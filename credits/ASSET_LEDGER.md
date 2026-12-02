@@ -16,20 +16,20 @@
 | `sources/rend386/wld2vrml/` | 37 | 1,522,132 B | Tier A (freeware converter + `SAMPLE.ZIP`) |
 | `sources/rend386/ogre/` | 154 | 481,173 B | Tier A (freeware; 22 franchise-IP files excluded) |
 | `sources/rend386/avril_gpl/` | 39 | 882,259 B | Quarantined `GPL-2.0` (do not mix into non-GPL code) |
-| `sources/web3d_vrml2sourcebook/` | 1178 | 19,172,100 B | Tier A (Web3D BSD-3; review bundled JPG/WAV media) |
+| `sources/web3d_vrml2sourcebook/` | 1171 | 19,045,352 B | Tier A (Web3D BSD-3; review bundled JPG/WAV media) |
 | `sources/archival_unaltered_only/` | 5 | 109,261 B | Unaltered redistribution only (do not modify) |
-| `credits/notices/` | 10 | 38,201 B | Verbatim license & notice records |
-| **Total** | **1709** | **23,969,715 B (22.86 MB)** | |
+| `credits/notices/` | 12 | 39,328 B | Verbatim license & notice records |
+| **Total** | **1704** | **23,844,094 B (22.74 MB)** | |
 
 ## 1. Stored & Cleared for v1 / Tooling (Tier A)
 
 | ID | Asset | Creator | License / Terms | SHA-256 (prefix) | Local Path |
 |---|---|---|---|---|---|
-| `rend386-scuba` | Virtual SCUBA (37 PLG, 3 WLD) | Dennis McKenzie | Modification and redistribution permitted with acknowledgment (per Development Brief) | `68c875fc7642c089...` | `sources/rend386/scuba/` |
+| `rend386-scuba` | Virtual SCUBA (37 PLG, 3 WLD) | Dennis McKenzie | SCUBA.WLD:304-306: feel free to add/modify; redistribute modified form only with acknowledgement of author (commercial store release unspecified) | `68c875fc7642c089...` | `sources/rend386/scuba/` |
 | `rend386-figures` | Figures: 3DMan, Robot, Dragon (51 PLG, 3 FIG, 5 ANI) | Dennis McKenzie | Free to use and distribute provided embedded .FIG copyright notices remain intact | `9b3615820cf60e95...` | `sources/rend386/figures/` |
 | `rend386-car` | Car Ride (CAR.WLD, 3 FIG, 22 PLG) | James F. Moon-Dupree | Explicitly permits modification and redistribution (CAR/README.TXT) | `c2997d84584cabed...` | `sources/rend386/car/` |
 | `rend386-demo4` | REND386 v4.10 Demo + Format Docs + ROOM5.WLD | Dave Stampe & Bernie Roehl | Freeware w/ attribution (Dave Stampe & Bernie Roehl) | `548cac094e857289...` | `sources/rend386/rend386_core/demo4.zip` |
-| `rend386-devel5` | REND386 v5 Source & Docs | Dave Stampe & Bernie Roehl | (c) 1992 Dave Stampe & Bernie Roehl; free use w/ attribution in docs, source & startup | `463dbf01747cbd0a...` | `sources/rend386/rend386_core/devel5.zip` |
+| `rend386-devel5` | REND386 v5 Source & Docs | Dave Stampe & Bernie Roehl | WPARSE.C/STATMACH.C: public-domain/freeware ok; commercial endeavours MUST contact Bernie Roehl & Dave Stampe | `463dbf01747cbd0a...` | `sources/rend386/rend386_core/devel5.zip` |
 | `rend386-prims` | REND386 Geometric Primitives (PRIMS.IRT + 6 PLGs) | Bernie Roehl | Bernie Roehl REND386 distribution | `519d9c9814ca6b86...` | `sources/rend386/rend386_core/prims.zip` |
 | `rend386-prism` | PRISM v1.1 Generator + Portico FIG/PLGs | Chris Hand | Public Domain (PRISM.C header, Chris Hand 1992) | `db098d4be32a1095...` | `sources/rend386/rend386_core/prism.zip` |
 | `rend386-plgstars` | PLGStars Starfield Generator | Bernie Roehl | Written by Bernie Roehl (REND386 utils) | `f8a8b5375a56d759...` | `sources/rend386/rend386_core/plgstars.zip` |

@@ -1,0 +1,9 @@
+﻿#-----------------------------------END------------------------------------
+#--------------------------------------------------------------------------
+title  SCUBA
+title by Dennis McKenzie
+title memory
+
+#plg's done with MODit during 30 day trial
+#feel free to add to or modify this world as you see fit
+#redistribute any modified form of this world only with aknowledgement of author
