@@ -1,0 +1,19 @@
+# 15 Vertices
+# 13 Polygons
+
+OBJECT tree
+OBJECT leaves
+OBJECT trunk
+
+# Make a pine tree
+trunk = cylinder 50 50 200 4
+trunk = trans trunk 0 -200 0
+trunk = paint trunk 210 180 120
+
+leaves = pyramid 180 600 6
+leaves = trans leaves 0 200 0
+leaves = paint leaves 0 200 0
+
+tree = merge trunk leaves
+savePLG tree tree1.plg
+

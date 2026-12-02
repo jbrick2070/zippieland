@@ -1,0 +1,20 @@
+OBJECT buoy
+OBJECT post
+OBJECT ball
+
+buoy = revolution 50 10 8 0 [ 40 60 80 100 120 140 160 150 120 60 ]
+buoy = paint buoy 255 255 255
+
+post = cylinder 20 20 100 8
+post = paint post 255 255 255
+post = trans post 0 275 0
+
+ball = soccer 50
+ball = paint ball 255 0 0
+ball = trans ball 0 310 0
+
+buoy = merge buoy post
+buoy = merge buoy ball
+
+savePLG buoy buoy.plg
+

@@ -1,0 +1,53 @@
+OBJECT tikimask head mouth temp
+OBJECT eye pupil leye reye nose lnost rnost
+
+colordef mask_color 255 255 255
+colordef eye_color 0 0 0
+colordef mouth_color 0 0 0
+
+
+# Make a head
+head = polygon 12 600
+head = scale head 0.6 1.0 1.0
+head = paint head mask_color
+head = doubleside head
+head = trans head 0 0 20
+
+
+# Make eyes
+eye = polygon 12 80
+eye = paint eye eye_color
+pupil = polygon 12 20
+pupil = paint pupil 255 0 0
+pupil = trans pupil 0 -20 -10
+eye = merge eye pupil
+leye = trans eye  150 280 0
+reye = trans eye -150 280 0
+
+
+# Make nose (nostrils)
+nose = polygon 8 50
+nose = paint nose 0 0 0
+nose = scale nose 0.25 1.0 1.0
+lnost = trans nose  50 -60 0
+rnost = trans nose -50 -60 0
+nose = merge lnost rnost
+
+
+# Make a mouth
+mouth = polygon 4 200
+mouth = rotz mouth 45
+mouth = scale mouth 1.0 0.25 1.0
+mouth = paint mouth mouth_color
+mouth = trans mouth 0 -300 0
+
+
+# Merge and save
+tikimask = merge leye reye
+tikimask = merge tikimask head
+tikimask = merge tikimask nose
+tikimask = merge tikimask mouth
+
+
+savePLG tikimask tiki_4.plg
+

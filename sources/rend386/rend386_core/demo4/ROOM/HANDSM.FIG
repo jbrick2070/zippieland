@@ -1,0 +1,69 @@
+comment = A more complex hand smaller version;
+comment = Created by Dave Stampe, July 1992;
+comment = Part of the REND386 distribution;
+
+{
+	name = palm;
+	plgfile = palm.plg scale 0.25,0.325,0.25 shift 0,0,0 sort 768;
+	pos = 0,-49,0;
+	segnum = 0;
+	{
+		name = thumb;
+		plgfile = thumb.plg scale 0.25,0.25,0.25 shift 0,0,12 sort 768;
+		pos = -64,0,-12;
+		rot = 0,30,0;
+		segnum = 1;
+		{
+			plgfile = thtip.plg scale 0.25,0.5,0.25 shift -25,0,0 sort 768;
+			pos = -40,64,0;
+			rot = 0,90,0;
+			segnum = 2;
+		}
+	}
+	{
+		name = index finger;
+		plgfile = finger1.plg scale 0.25,0.625,0.25 shift -12,0,0 sort 768;
+		pos = -52,129,-12;
+		segnum = 3;
+		{
+			plgfile = finger2.plg scale 0.25,0.625,0.25 shift -12,0,0 sort 0;
+			pos = 0,62,0;
+			segnum = 4;
+		}
+	}
+	{
+		name = middle finger;
+		plgfile = finger1.plg scale 0.25,0.75,0.25 shift -12,0,0 sort 768;
+		pos = -17,129,-12;
+		segnum = 5;
+		{
+			plgfile = finger2.plg scale 0.25,0.75,0.25 shift -12,0,0 sort 0;
+			pos = 0,74,0;
+			segnum = 6;
+		}
+	}
+	{
+		name = ring finger;
+		plgfile = finger1.plg scale 0.25,0.75,0.25 shift -12,0,0 sort 768;
+		pos = 17,129,-12;
+		segnum = 7;
+		{
+			plgfile = finger2.plg scale 0.25,0.625,0.25 shift -12,0,0 sort 0;
+			pos = 0,74,0;
+			segnum = 8;
+		}
+	}
+	{
+		name = pinky;
+		plgfile = finger1.plg scale 0.25,0.5,0.25 shift -12,0,0 sort 768;
+		pos = 52,129,-12;
+		segnum = 9;
+		{
+			plgfile = finger2.plg scale 0.25,0.5,0.25 shift -12,0,0 sort 0;
+			pos = 0,49,0;
+			segnum = 10;
+		}
+	}
+}
+
+

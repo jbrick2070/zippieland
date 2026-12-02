@@ -1,0 +1,100 @@
+# 256 Vertices
+# 216 Polygons
+
+OBJECT teddy
+OBJECT teddy_head
+OBJECT teddy_tum
+OBJECT teddy_Leye
+OBJECT teddy_Reye
+OBJECT teddy_nose
+OBJECT teddy_Lear
+OBJECT teddy_Rear
+OBJECT teddy_mouth
+OBJECT teddy_Larm
+OBJECT teddy_Rarm
+OBJECT teddy_Lleg
+OBJECT teddy_Rleg
+
+# Create the head
+teddy_head = sphere 200 6 12
+teddy_head = scale teddy_head 0.8 1.0 0.6
+teddy_head = trans teddy_head 0.0 500.0 0.0
+teddy_head = paint teddy_head 255 220 150
+
+
+# Create the body
+teddy_tum = sphere 400 6 8
+teddy_tum = scale teddy_tum 0.6 1.0 0.40
+teddy_tum = paint teddy_tum 255 220 150
+
+
+# Create the 2 eyes
+teddy_Leye = block 50 50 50
+teddy_Leye = paint teddy_Leye 0 150 255
+teddy_Reye = copy teddy_Leye
+teddy_Leye = trans teddy_Leye -70.0 580.0 -90.0
+teddy_Reye = trans teddy_Reye  70.0 580.0 -90.0
+
+
+# Create the nose
+teddy_nose = block 50 50 50
+teddy_nose = paint teddy_nose 50 50 50
+teddy_nose = trans teddy_nose 0.0 500.0 -110.0
+
+
+# Create the 2 ears
+teddy_Lear = cylinder 30 80 40 6
+teddy_Lear = rotx teddy_Lear 90
+teddy_Lear = paint teddy_Lear 255 220 150
+teddy_Rear = copy teddy_Lear
+teddy_Lear = trans teddy_Lear -120.0 650.0 -20.0
+teddy_Rear = trans teddy_Rear  120.0 650.0 -20.0
+
+
+# Create the mouth
+teddy_mouth = block 150 30 30
+teddy_mouth = paint teddy_mouth 255 100 100
+teddy_mouth = trans teddy_mouth 0.0 420.0 -110.0
+
+
+# Create the 2 arms
+teddy_Larm = cylinder 60 100 400 12
+teddy_Larm = paint teddy_Larm 255 220 150
+teddy_Rarm = copy teddy_Larm
+
+teddy_Larm = rotz teddy_Larm  90
+teddy_Rarm = rotz teddy_Rarm -90
+teddy_Larm = roty teddy_Larm  30
+teddy_Rarm = roty teddy_Rarm -30
+teddy_Larm = trans teddy_Larm  220.0 260.0 -100.0
+teddy_Rarm = trans teddy_Rarm -220.0 260.0 -100.0
+
+# Create the 2 legs
+teddy_Lleg = cylinder 60 100 400 12
+teddy_Lleg = paint teddy_Lleg 255 220 150
+teddy_Rleg = copy teddy_Lleg
+
+teddy_Lleg = rotx teddy_Lleg  60
+teddy_Rleg = rotx teddy_Rleg  60
+teddy_Lleg = roty teddy_Lleg -30
+teddy_Rleg = roty teddy_Rleg  30
+
+teddy_Lleg = trans teddy_Lleg  180.0 -380.0 -200.0
+teddy_Rleg = trans teddy_Rleg -180.0 -380.0 -200.0
+
+
+# Merge it and save
+teddy = merge teddy_head teddy_tum
+teddy = merge teddy teddy_Leye
+teddy = merge teddy teddy_Reye
+teddy = merge teddy teddy_nose
+teddy = merge teddy teddy_Lear
+teddy = merge teddy teddy_Rear
+teddy = merge teddy teddy_mouth
+teddy = merge teddy teddy_Larm
+teddy = merge teddy teddy_Rarm
+teddy = merge teddy teddy_Lleg
+teddy = merge teddy teddy_Rleg
+teddy = scale teddy 0.8 0.8 0.8
+savePLG teddy teddy.plg
+

@@ -1,0 +1,44 @@
+WLD2VRML is a converter that reads a WLD file (and any PLG and FIG files
+it references) and converts it to a VRML file.
+
+The WLD/PLG/FIG file format is used by a number of freeware VR programs,
+including REND386, AVRIL, VR-386 and Gossamer.
+
+The command syntax is:
+
+     wld2vrml somefile.wld >somefile.wrl
+
+Note that VRML files generally have an extension of ".wrl".
+
+If you specify a -b option, like this:
+
+     wld2vrml -b somefile.wld >somefile.wrl
+
+then the output file will contain a BackgroundColor node.  Although
+BackgroundColor isn't part of VRML 1.0, it will probably be in future
+revisions of the VRML specification.
+
+Note that this program is being given away for free.  I make no guarantees
+or warrantees of any kind whatsoever.  I also don't have time to provide
+much in the way of support (sorry).
+
+The source code for WLD2VRML contains comments at the top that explain
+how to recompile it using either Borland C 3.1 or Watcom C.  If you make
+changes or improvements to the code, please let me know; my email
+address is <broehl@sunee.uwaterloo.ca>.  The latest version of WLD2VRML
+will always be available on sunee.uwaterloo.ca, in the
+pub/rend386/converters directory.
+
+The files in this zip are as follows:
+
+  WLD2VRML.EXE  The actual converter itself (compiled using Watcom C)
+  WLD2VRML.C    The source code; links with avrilw.lib or avrilb.lib
+  AVRILW.LIB    The Watcom version of the AVRIL library
+  AVRILB.LIB    The Borland C 3.1 version of the AVRIL library
+  DOS4GW.EXE    The DOS4GW extender, used by WLD2VRML.EXE
+  SAMPLE.ZIP    Zipfile containing a sample WLD file and PLG files
+
+Good luck, and happy converting!
+
+                          -- Bernie Roehl
+                             August, 1995

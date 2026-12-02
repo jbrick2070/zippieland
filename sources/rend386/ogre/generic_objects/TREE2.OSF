@@ -1,0 +1,19 @@
+# 34 Vertices
+# 38 Polygons
+
+OBJECT tree
+OBJECT leaves
+OBJECT trunk
+
+# Make an oak tree
+trunk = cylinder 50 50 240 4
+trunk = trans trunk 0 -100 0
+trunk = paint trunk 210 180 120
+
+leaves = sphere 200 4 8
+leaves = trans leaves 0 200 0
+leaves = paint leaves 0 200 0
+
+tree = merge trunk leaves
+savePLG tree tree2.plg
+

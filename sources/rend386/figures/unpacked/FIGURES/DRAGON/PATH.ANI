@@ -1,0 +1,33 @@
+#dragon move ani
+animation 100
+   state start
+      do set [p=1 state=a]
+   state a
+      do dgn.bode=step(x,-6000,x   x,x,x)[]
+      do dgn.bode=poslimit(x,-590000,x  x,x,x)[state=b][] 
+   state b                                         #target area -10000z to 0z
+      do dgn.bode=step(x,-6000,x   x,x,x)[]
+      do dgn.bode=poslimit(x,-600000,x  x,x,x)[state=c][p=0] 
+   state c
+      do dgn.bode=step(x,-6000,x   x,x,x)[]
+      do dgn.bode=poslimit(x,-1200000,x  x,,x)[state=d][p=1] 
+   state d
+      do dgn.bode=moveto(0,0,0   x,x,x)[state=a]
+animation 100
+   state a
+      do dgn.bode=step(1000,x,x   x,x,x)[]
+      do dgn.bode=poslimit(x,x,x  50000,x,x)[state=b][] 
+
+   state b
+      do dgn.bode=step(-1000,x,x   x,x,x)[]
+      do dgn.bode=poslimit(-50000,x,x  x,x,x)[state=a]
+animation 100
+   state a
+      if (p=0) set [state=shoot]
+   state shoot
+      do aw=step(x,10000,x   x,x,x)[]
+      do aw=poslimit(x,x,x   x,10000,x)[state=c][p=1]
+   state c
+      if (p=1) set [state=d]        
+   state d
+      do aw=moveto(x,0,x  x,x,x)[]

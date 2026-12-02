@@ -1,0 +1,19 @@
+OBJECT column
+OBJECT top_cap
+OBJECT bottom_cap
+
+colordef marble 255 255 255
+
+column = gear 80 60 600 8
+
+bottom_cap = revolution 40 3 8 0 [ 80 120 120 ]
+bottom_cap = trans bottom_cap 0 -340 0
+
+top_cap = rotx bottom_cap 180
+
+column = merge column top_cap
+column = merge column bottom_cap
+column = paint column marble
+
+savePLG column column.plg
+

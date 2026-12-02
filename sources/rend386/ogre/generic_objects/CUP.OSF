@@ -1,0 +1,11 @@
+# 108 Vertices
+#  98 Polygons
+
+OBJECT wineglass
+
+# Generate a wine glass
+wineglass = revolution 50 10 12 0  [ 115 120 125 110 80 30 20 20 40 100 ]
+wineglass = paint wineglass 255 255 255
+wineglass = scale wineglass .3 .3 .3
+savePLG wineglass cup.plg
+

@@ -1,0 +1,8 @@
+# 64 Vertices
+# 58 Polygons
+
+OBJECT pawn
+
+pawn = revolution 10 9 8 0 [ 10 20 20 5 20 5 10 15 30 ]
+savePLG pawn pawn.plg
+

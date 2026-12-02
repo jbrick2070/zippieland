@@ -1,0 +1,52 @@
+OBJECT shark dorsal tail head body
+OBJECT tpec lpec rpec
+OBJECT teye leye reye
+
+body = revolution 20 13 4 0 [ 15 19 23 27 25 23 21 19 17 15 13 11 9 ]
+body = rotz body 90
+
+dorsal = panel 30 2 8 0 [ 2 30 ]
+dorsal = rotz dorsal -7.5
+dorsal = trans dorsal -25 14 0
+
+tpec = panel 30 2 6 0 [ 2 40 ]
+tpec = rotz tpec -7.5
+tpec = trans tpec -25 22 0
+
+lpec = rotx tpec  135
+rpec = rotx tpec -135
+
+tail = panel 20 4 6 0 [ 2 30 30 2 ]
+tail = rotz tail 90
+tail = trans tail 130 0 0
+
+head = panel 7 4 21 0 [ 2 30 30 2 ]
+head = rotz head 90
+head = trans head -120 0 0
+
+teye = pyramid 10 2 3
+teye = trans teye 0 16 0
+teye = paint teye 255 0 0
+
+leye = rotx teye -45
+teye = roty teye 180
+reye = rotx teye  45
+
+leye = trans leye -120 0 0
+reye = trans reye -120 0 0
+
+shark = merge body dorsal
+shark = merge shark lpec
+shark = merge shark rpec
+shark = merge shark tail
+shark = merge shark head
+
+shark = paint shark 128 128 128
+
+shark = merge shark leye
+shark = merge shark reye
+
+shark = scale shark 2.0 2.0 2.0
+
+savePLG shark shark2.plg
+

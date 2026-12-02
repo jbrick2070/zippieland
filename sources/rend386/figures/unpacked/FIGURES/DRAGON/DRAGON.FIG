@@ -1,0 +1,109 @@
+
+############################################################################
+# This figure may be used and freely distributed as long as this notice    #
+# remains fully intact.                                                    #
+#                                                                          #
+#                             DRAGON.FIG                                   #
+#                                                                          #
+#(c) Apr 10,1995 by Dennis McKenzie   All rights reserved                  #
+############################################################################
+
+
+{
+   name = bode;
+   plgfile = body.plg   scale  1,1,1   shift  0,0,0;
+   pos = 0,0,0;
+   rot = 0,0,0;
+   segnum = 0;
+   {
+      name = lw1;
+      plgfile = lw1.plg   scale  1,1,1   shift  0,0,0;
+      pos = 1500,0,0;
+      rot = 0,0,0;
+      segnum = 1; 
+      {
+         name = lw2;
+         plgfile = lw2.plg   scale  1,1,1   shift  0,0,0;
+         pos = 2000,0,0;
+         rot = 0,0,0;
+         segnum = 2; 
+         {
+            name = lw3;
+            plgfile = lw3.plg   scale  1,1,1   shift  0,0,0;
+            pos = 2500,0,0;
+            rot = 0,0,0;
+            segnum = 3; 
+         }
+      }
+   }
+   {
+      name = rw1;
+      plgfile = rw1.plg   scale  1,1,1   shift  0,0,0;
+      pos = -1500,0,0;
+      rot = 0,0,0;
+      segnum = 1; 
+      {
+         name = rw2;
+         plgfile = rw2.plg   scale  1,1,1   shift  0,0,0;
+         pos = -2000,0,0;
+         rot = 0,0,0;
+         segnum = 2; 
+         {
+            name = rw3;
+            plgfile = rw3.plg   scale  1,1,1   shift  0,0,0;
+            pos = -2500,0,0;
+            rot = 0,0,0;
+            segnum = 3; 
+         }
+      }
+   }
+   {
+      name = t1;
+      plgfile = t1.plg   scale  1,1,1   shift  0,0,0;
+      pos = 0,3000,0;
+      rot = 0,0,0;
+      segnum = 1; 
+      {
+         name = t2;
+         plgfile = t2.plg   scale  1,1,1   shift  0,0,0;
+         pos = 0,3000,0;
+         rot = 0,0,0;
+         segnum = 2; 
+         {
+            name = t3;
+            plgfile = t3.plg   scale  1,1,1   shift  0,0,0;
+            pos = 0,3500,0;
+            rot = 0,0,0;
+            segnum = 3; 
+         }
+      }
+   }
+   {
+      name = neck;
+      plgfile = neck.plg   scale  1,1,1   shift  0,0,0;
+      pos = 0,-2000,0;
+      rot = 0,0,0;
+      segnum = 1; 
+      {
+         name = head;
+         plgfile = head.plg   scale  1,1,1   shift  0,0,0;
+         pos = 10,-2000,0;
+         rot = 0,0,0;
+         segnum = 2; 
+         {
+            name = jaw;
+            plgfile = jaw.plg   scale  1,1,1   shift  0,0,0;
+            pos = 0,-500,-200;
+            rot = 0,0,0;
+            segnum = 2; 
+            {
+               name = tounge;
+               plgfile = tounge.plg   scale  1,1,1   shift  0,0,0;
+               pos = 0,0,200;
+               rot = 0,0,0;
+               segnum = 2; 
+             }
+         }
+      }
+   }
+}

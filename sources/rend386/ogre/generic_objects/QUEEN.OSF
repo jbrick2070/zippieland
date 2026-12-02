@@ -1,0 +1,9 @@
+# 56 Vertices
+# 50 Polygons
+
+OBJECT queen
+
+queen = revolution 20 12 8 0 [ 2 4 6 25 10 10 10 10 10 10 15 30 ]
+queen = paint queen 255 255 255
+savePLG queen queen.plg
+

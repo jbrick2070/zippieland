@@ -1,0 +1,746 @@
+Herein is contained the documentation for the OGRE Script Language.
+
+General Notes:
+    Most numerical parameters are floating point numbers, those which are
+        expecting integers (like the number of sides in a cylinder) should
+        be fairly obvious, but if you specify a floating point number,
+        then OGRE will just ignore anything after the decimal point.
+    All parameters MUST be separated by spaces
+    All angles are specified in degrees.
+    Newly declared numerical variables are pre-set to zero.
+    All object are created centered at (0,0,0) except the following:
+        BICONE: This is centered in X and Z, but Y is centered between the
+            two cones.
+        DOME:  This is centered in X and Z, but Y starts at 0 and goes upward.
+        PANEL: This is centered in X and Z, but Y starts at 0 and goes upward.
+        TRIANGLE: This is centered in X and Z, but Y starts at 0 and goes
+            up or down (depending on the height of the triangle).
+
+    The coordinate frame is as follows:
+        +X = Right
+        +Y = Up
+        +Z = Away
+    All commands must be on one line.  This docfile may have them split
+        to improve readability.
+    Unless otherwise specified, source and destination object names
+        can overlap.  So it is valid to say things like:
+        object1 = scale object1 .5 .5 .5
+        object1 = merge object1 object2
+
+
+// Internal Instructions
+CALL:
+    Description:  Execute an external script.
+    Syntax:  call fname
+    Parameters:
+        fname = The filename of the script to execute.
+
+
+OBJECT:
+    Description:  Declares one or more object variables.
+    Syntax:  object name1 name2 ... nameN
+    Parameters:
+        name = The name of your new variable.
+    Notes:  All variables MUST be declared before using them.  Don't worry,
+        OGRE will tell you if you forget ;)
+
+
+// Numerical Instructions
+ADD or INC:
+    Description:  Increments a variable.
+    Syntax:  add name value
+             inc name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The numerical value to be added to the variable or the
+            name of a previously declared numerical variable.
+
+
+DEFINE:
+    Description:  Defines a name to a constant value.
+    Syntax:  define name value
+    Parameters:
+        name = The name of your new constant.
+        value = The numerical value to be assigned to the constant or
+            the name of a previously declared numerical variable.
+    Notes:  This is mostly here for compatability with older scripts.
+            It would be better if you started using the VAR command
+            instead.  You should this only for a value that won't ever be
+            changed, although there isn't anything stopping you from
+            modifying it if you REALLY want to.
+
+
+DIV:
+    Description:  Divides a variable.
+    Syntax:  div name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The numerical value to divide the variable by or the name
+            of a previously declared numerical variable.
+
+
+MOD:
+    Description:  Modulos a variable.
+    Syntax:  mod name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The numerical value to mod the variable by or the name
+            of a previously declared numerical variable.
+    Notes:  A "mod" means to divide and take the remainder.
+
+
+MUL:
+    Description:  Multiplies a variable.
+    Syntax:  mul name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The numerical value to be multiplied by the variable or
+            the name of a previously declared numerical variable.
+
+
+NEG:
+    Description:  Negates a variable.
+    Syntax:  neg name
+    Parameters:
+        name = The name of a previously declared numerical variable.
+
+
+SET:
+    Description:  Sets the value of a variable.
+    Syntax:  set name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The numerical value to be stored by the variable or
+            the name of a previously declared numerical variable.
+
+
+SUB or DEC:
+    Description:  Decrements a variable.
+    Syntax:  sub name value
+             dec name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The numerical value to be subtracted from the variable
+            or the name of a previously declared numerical variable.
+
+
+VAR:
+    Description:  Declares one or more numerical variables.
+    Syntax:  define name1 name2 ... nameN
+    Parameters:
+        name = The name of your new numerical variable.
+    Notes:  This replaces the old DEFINE opcode.  Please use this instead
+        of the old version.
+
+
+// Branching Instructions
+DJNZ:
+    Description: Decrement, Jump if Not Zero
+    Syntax: djnz name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The number of lines to jump or the name of a previously
+            declared numerical variable (typically negative).
+    Notes:  This instruction changes OGRE more than any opcode since MERGE.
+        Now you can do loops.  The usual way to do so is to load a variable
+        with the count of how many times you want to do something, then
+        do something, merge it, increment any angles or whatever, and have
+        a DJNZ that takes you back up to the top.  Look at the example
+        scripts for how to use it.
+
+
+JNZ:
+    Description: Jump if Not Zero
+    Syntax: jnz name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The number of lines to jump or the name of a previously
+            declared numerical variable (typically negative).
+
+
+JUMP:
+    Description: Jump Unconditional
+    Syntax: jump value
+    Parameters:
+        value = The number of lines to jump or the name of a previously
+            declared numerical variable (typically negative).
+
+
+JZ:
+    Description: Jump if Zero
+    Syntax: jz name value
+    Parameters:
+        name = The name of a previously declared numerical variable.
+        value = The number of lines to jump or the name of a previously
+            declared numerical variable (typically negative).
+
+
+// File Instructions
+LOAD:
+    Description:  Loads a file in OGR format into an object variable
+    Syntax:  load object fname
+    Parameters:
+        object = The name of a previously declared object
+        fname  = The filename to load from
+
+
+SAVENFF10:
+    Description:  Saves an object to a file in NFF (WorldToolkit) format.
+        You must use NFF 1.0 if you have a WTK version before 2.0.
+    Syntax:  saveNFF10 object fname
+    Parameters:
+        object = The name of a previously declared non-NULL object
+        fname  = The filename to save to in NFF format
+
+
+SAVENFF17:
+    Description:  Saves an object to a file in NFF (WorldToolkit) format.
+        You must use NFF 1.7 if you have WTK 2.0 Beta or later.
+    Syntax:  saveNFF object17 fname
+    Parameters:
+        object = The name of a previously declared non-NULL object
+        fname  = The filename to save to in NFF format
+
+
+SAVEOGR:
+    Description:  Saves an object to a file in OGR format
+    Syntax:  saveOGR object fname
+    Parameters:
+        object = The name of a previously declared non-NULL object
+        fname  = The filename to save to in OGR format
+    Notes: As of this writing, the PCVRrend program doesn't work.
+        Therefore, this probably won't be useful for a while yet. ;)
+
+
+SAVEOBT:
+    Description:  Saves an object to a file in OBT (PCVRrend) format
+    Syntax:  saveOBT object fname
+    Parameters:
+        object = The name of a previously declared non-NULL object
+        fname  = The filename to save to in OBT format
+
+
+SAVEPLG:
+    Description:  Saves an object to a file in PLG (REND386) format
+    Syntax:  savePLG object fname
+    Parameters:
+        object = The name of a previously declared non-NULL object
+        fname  = The filename to save to in PLG format
+
+
+
+
+// Misc Instructions
+COLORDEF:
+    Description: Defines a name for an RGB color.
+    Syntax: colordef name red green blue
+    Parameters:
+        name = The name you want to call the color.
+        red, green, blue = The color to put in the name.
+
+
+FREE:
+    Description: Free the memory allocated to an object.  This function
+        is probably totally useless, but on huge scripts with MANY
+        temporary variables, it may be useful.  My advice is to ignore it
+        unless you are sure you are running out or memory.  Also consider
+        that any object so huge as to run you out of memory also won't run
+        at any decent rate in REND386 or anything else on a PC.
+    Syntax: free object
+    Parameters:
+        object = The name of a previously declared object
+    Notes:  This is a highly optional command.  I've never had to use it,
+        but on a REALLY big script with very little RAM, it may be useful.
+
+
+// Object Creation Instructions
+BICONE:
+    Description:  Creates a bicone object type
+    Syntax:  object = bicone radius top_height bottom_height sides
+    Parameters:
+        object = The name of a previously declared object
+        radius = The radius at the center of the bicone.
+        top_height = The height of the upper half of the bicone.
+        bottom_height = The height of lower half of the bicone.
+        sides = The number of sides the bicone has.
+    Notes:  A BICONE looks like two pyramids with their bases stuck
+            together.  Both halves have the same radius, and their bases
+            coincide.  However, a bicone is much more efficient than two
+            pyramids.  It's about 1/2 the vertices and two less polygons.
+
+
+BLOCK:
+    Description:  Creates a block object type
+    Syntax:  object = block x y z
+    Parameters:
+        object = The name of a previously declared object
+        x = The X dimension of the block (width).
+        y = The Y dimension of the block (height).
+        z = The Z dimension of the block (depth).
+
+
+CHECKER:
+    Description:  Creates a checkerboard object type
+    Syntax:  object = checker xdim ydim patchx patchy thickness
+                      r1 g1 b1 r2 g2 b2
+    Parameters:
+        object = The name of a previously declared object
+        xdim = The number of blocks wide the checkerboard is
+        ydim = The number of blocks tall the checkerboard is
+        patchx = The width of a single block
+        patchy = The height of a single block
+        thickness = The thickness of the checkerboard
+        r1,g1,b1 = The color of one checker type
+        r2,g2,b2 = The color of the other checker type
+    Notes: The color of the sides and bottom of the checkerboard is the
+        average of the two checker colors.
+
+
+CONE:  See PYRAMID
+
+
+CYLINDER:
+    Description:  Creates a cylinder object type
+    Syntax:  object = cylinder top_radius bottom_radius height sides
+    Parameters:
+        object = The name of a previously declared object
+        top_radius = The radius at the top of the cylinder.
+        bottom_radius = The radius at the bottom of the cylinder.
+        height = The height of the cylinder.
+        sides = The number of sides the cylinder has.
+
+
+DOME:
+    Description:  Creates a dome (hemisphere) object type
+    Syntax:  object = dome radius tall around
+    Parameters:
+        object = The name of a previously declared
+        radius = The radius of the dome
+        tall = The number of bands tall the dome is.
+        around = The number of bands around the dome is.
+    Notes:  Since a dome only covers 90 degrees vertically, it usually
+            has 1/2 as many bands tall as a corresponding sphere.
+
+
+FUZZY:
+    Description:  Creates a fuzzy sphere object type
+    Syntax:  object = fuzzy base_radius random_radius tall around
+             object = fuzzy fname
+    Parameters:
+        object = The name of a previously declared
+        base_radius = The smallest possible radius of the sphere
+        random_radius = The maximum random radius component, as an integer.
+        tall = The number of bands tall the sphere is.
+        around = The number of bands around the sphere is.
+        fname = The name of a file to read radius data from.
+    Notes:  The fuzzy sphere is a sphere with a variable radius.  At each
+            point on the object, a new radius is calculated.  The formula
+            looks like: radius = base radius + random(random_radius).  So
+            that much should be easy to understand.  Look at one and you'll
+            get the idea.  Also, the number of bands around is typically
+            set to double the bands tall, since bands around covers 360
+            degrees, and bands tall covers only 180 degrees.  Therefore a
+            2:1 ratio will produce roughly square patches.  Feel free to
+            play with this though.  Fuzzy Spheres usually produce non-coplanar
+            polygons if they are tesselated with rectangles, therefore they
+            must be triangularized.
+            If you are using a datafile, the format looks like this:
+            1: xdim ydim base_radius north_radius south radius
+            2: height[1][1] .. height[xdim][1]
+             .
+             .
+           ydim+1: height[1][ydim] .. height[xdim][ydim]
+            If you think this looks a lot like the postfield file, you're
+            right!  Just make a 2D map and the fuzzy will wrap your 2D
+            terrain around a sphere!  Fun, huh?  North and South radius are
+            the radius to the North/South poles, since they aren't covered by
+            the 2D map.  Base_radius is added to all other radii (except
+            N/S radius) to give you an easy way of playing with size,
+            besides, it was only one extra line of code.  Fuzzy spheres from
+            datafiles are automatically smoothed by detection of flat
+            patches.  This reduces pairs of triangles into one rectangle
+            wherever possible to get fewer polys.
+
+
+GEAR:
+    Description:  Creates a gear object type
+    Syntax:  object = gear major_radius minor_radius height teeth
+    Parameters:
+        object = The name of a previously declared object
+        major_radius = The radius at the outside of the gear teeth.
+        major_radius = The radius at the inside of the gear teeth.
+        height = The height of the gear.
+        teeth = The number of teeth the gear has.
+    Notes:  The major_radius must be larger than the minor_radius.
+
+
+PANEL:
+    Description:  Creates a panel object type
+    Syntax:  object = panel band_width num_points thickness threshold
+                      [ data1 .. dataNUM_POINTS ]
+    Parameters:
+        object = The name of a previously declared object
+        band_width = The width of each band.
+        num_points = The number of height values passed.
+        thickness = The thickness of the panel.
+        threshold = A smoothing parameter, see NOTES section.
+        dataN = The height of the panel at a particular X value.
+    Notes:  A panel looks like a bed headboard, or a piece of wood that
+        was jigsawed across the top.  It has a flat bottom, but the top
+        is carved into some sort of curved shape.  The best way to get the
+        idea is to look at some or better yet, create a few.  The threshold
+        value is used for automatic polygon reduction.  There are three
+        types of values you can pass.  A negative value means not to do
+        any polygon reduction at all.  I cannot see why anyone would use
+        this, but it's there.  A value of zero means to do reduction, but
+        not to lose any detail.  At this value, any adjacent polygons
+        which are coplanar will be reduced into a single larger poly.
+        If the value is over zero, then polys which are ALMOST coplanar
+        will be reduced as well.  The higher the threshold value, the
+        more detail OGRE will be willing to throw away to get less vertices
+        and less polys.  This is a good way to generate several detail
+        levels for objects, or to downgrade models when using slow machines.
+        It is quite easy to specify a concave polygon when using the
+        PANEL datatype.  The example VWBUG script does so at the junction
+        of the hood and midsection.  However, since OGRE will automatically
+        detect this and split the nasty concave poly into multiple convex
+        polys, nobody needs to lose any sleep over this.  Very important!
+        PLEASE do not use a height of zero.  If you do, your model will
+        have visual anomalies.  Nothing horrible should happen, but if you
+        want to do that kind of thing, just use a height of 2 or something
+        like that instead.
+
+
+POLYGON:
+    Description:  Creates a regular polygon object type
+    Syntax:  object = polygon sides radius
+    Parameters:
+        object = The name of a previously declared object
+        sides = The number of sides the polygon has.
+        radius = The radius of the polygon.
+
+
+POSTFIELD:
+    Description:  Creates a postfield (terrain) object type
+    Syntax:  object = postfield xdim ydim patchx patchy maxheight
+             object = postfield fname
+    Parameters:
+        object = The name of a previously declared object
+        xdim = The number of blocks wide the postfield is.
+        ydim = The number of blocks tall the postfield is.
+        patchx = The width of a single block.
+        patchy = The height of a single block.
+        maxheight = The maximum height of a post as an integer.
+        fname = The name of a file to read postfield information from.
+    Notes:  VERY IMPORTANT!  (xdim,ydim) are the number of blocks wide
+        and tall of the postfield.  The number of datapoints is NOT equal
+        to the number of blocks.  The number of datapoints is equal to the
+        number of blocks + 1.  So if you have something that is 20 blocks
+        wide, you need 21 datapoints wide.  The same goes for blocks tall.
+        Each post has a height of (0..maxheight-1) for a random
+        postfield.  A datafile has the following format:
+        1: xdim ydim patchx patchy
+        2: height[1][1] .. height[xdim][1]
+         .
+         .
+       ydim+1: height[1][ydim] .. height[xdim][ydim]
+
+
+PYRAMID:
+    Description:  Creates a pyramid object type
+    Syntax:  object = pyramid radius height sides
+    Parameters:
+        object = The name of a previously declared object
+        radius = The radius at the bottom of the pyramid.
+        height = The height of the pyramid.
+        sides = The number of sides the pyramid has.
+    Notes:  You can also use the command "CONE" instead of "PYRAMID" if
+        you prefer.  They both do exactly the same thing.
+
+
+RECTANGLE:
+    Description:  Creates a rectangle object type
+    Syntax:  object = rectangle x_size y_size
+    Parameters:
+        object = The name of a previously declared object
+        x_size = The width of the rectangle.
+        y_size = The height of the rectangle.
+
+
+REVOLUTION:
+    Description:  Creates a solid of revolution object type
+    Syntax:  object = revolution band_height num_points around threshold
+                      [ data1 .. dataNUM_POINTS ]
+    Parameters:
+        object = The name of a previously declared object
+        band_height = The height of each band.
+        num_points = The number of radius values passed.
+        around = The number of points around the Y axis to rotate the
+            datapoints.
+        threshold = A smoothing parameter, see NOTES section.
+        dataN = The radius of the revolution at a particular Y value.
+    Notes:  A solid of revolution looks like a cup, or a vase, or anything
+        that is round around the Y axis.  If you can make it on a spinning
+        potter's wheel, you can make it with a revolution.  Try a few out,
+        this is one of the most useful object types.  The threshold value is
+        used for automatic polygon reduction.  There are three types of
+        values you can pass.  A negative value means not to do any polygon
+        reduction at all.  I cannot see why anyone would use this, but it's
+        there.  A value of zero means to do reduction, but not to lose any
+        detail.  At this value, any adjacent polygons which are coplanar will
+        be reduced into a single larger poly.  If the value is over zero,
+        then polys which are ALMOST coplanar will be reduced as well.  The
+        higher the threshold value, the more detail OGRE will be willing to
+        throw away to get less vertices and less polys.  This is a good way
+        to generate several detail levels for objects, or to downgrade models
+        when using slow machines. 
+
+
+SOCCER:
+    Description:  Creates a soccer ball object type
+    Syntax:  object = soccer radius
+    Parameters:
+        object = The name of a previously declared
+        radius = The radius of the soccer ball
+    Notes:  The soccer ball type is generally used as a cheap low-detail
+            sphere.  It has the advantage of only having 32 polys, and it
+            looks rounder than a sphere with a similar polycount.  It also
+            has the property that it looks equally round from all angles,
+            whereas spheres have a definate top and bottom.  However, this
+            is not necessarily always an advantage.  Look at the wheels on
+            the "vwbug.osf" script and consider how they'd look as scaled
+            soccer balls.
+
+
+SPHERE:
+    Description:  Creates a sphere object type
+    Syntax:  object = sphere radius tall around
+    Parameters:
+        object = The name of a previously declared
+        radius = The radius of the sphere
+        tall = The number of bands tall the sphere is.
+        around = The number of bands around the sphere is.
+    Notes:  The number of bands around is typically set to double the bands
+            tall, since bands around covers 360 degrees, and bands tall
+            covers only 180 degrees.  Therefore a 2:1 ratio will produce
+            roughly square patches.  Feel free to play with this though.
+
+
+TORUS:
+    Description:  Creates a torus (donut) object type
+    Syntax:  object = torus orbit_radius ring_radius orbit_around ring_around
+    Parameters:
+        object = The name of a previously declared
+        orbit_radius = The distance from the center of the object to the
+            middle of the ring
+        ring_radius = The radius of the ring
+        orbit_around = The number of segments approximating the ring.
+        ring_around = The number of bands around the cross-section of the
+            ring.
+    Notes:  I have found that the orbit_around is MUCH more important than
+        the ring_around in making realistic rings.  I usually use about
+        6 or so for ring_around, and 12 or so for orbit_around.  You'll
+        see what I mean, extra tesselation of the ring cross-section doesn't
+        do much for giving you better looking models.
+
+
+TRIANGLE:
+    Description:  Creates a triangle object type
+    Syntax:  object = triangle width height skew
+    Parameters:
+        object = The name of a previously declared object
+        width  = The width of the triangle.
+        height = The height of the triangle.
+        skew   = The X value of the top vertex.
+
+
+TWIST:
+    Description:  Creates a solid of revolution object type with 2-D offsets
+    Syntax:  object = twist fname
+    Parameters:
+        object = The name of a previously declared object
+        fname  = The name of a file to read revolution data from.
+    Notes:  A twist is exactly like a revolution, but along with a radius
+        at each level, there is also a 2D offset.  This allows the creation
+        of round, curved objects, like coffee mug handles.  Automatic
+        polygon reduction is not yet fully functional for twists, due to
+        the greater complexity.  The datafile has the following format:
+        1: band_height  num_points  around  threshold
+        2: radius[1]  x_offset[1]  z_offset[1]
+         .
+         .
+      num_points-1:
+           radius[num_points-1] x_offset[num_points-1] z_offset[num_points-1]
+
+
+WEDGE:
+    Description:  Creates a wedge object type
+    Syntax:  object = wedge arc_angle radius height sides
+    Parameters:
+        object = The name of a previously declared object
+        arc_angle = The angle of the tip of the wedge.
+        radius = The radius of the wedge.
+        height = The height of the wedge.
+        sides = The number of sides the rim of the wedge has.
+
+
+// Editing Instructions
+CENTER:
+    Description:  Re-centers an object in XYZ
+    Syntax: object1 = center object2
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+
+
+COPY:
+    Description:  Copies one object into another
+    Syntax:  object1 = copy object2
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+
+
+DOUBLESIDE:
+    Description:  Turns an object inside out and merges it with itself.
+        This has the effect of making all polygons two sided.  This is
+        more efficient than the invert+merge method.
+    Syntax:  object1 = invert object2
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+
+
+FLOOR:
+    Description:  Floors an an object.  (Sets minZ to zero).
+    Syntax: object1 = floor object2
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+
+
+INVERT:
+    Description:  Turns an object inside out by reversing the order of
+        its polygon vertex lists.  Use this to make 2-sided objects, or
+        model interiors of objects.
+    Syntax:  object1 = invert object2
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+
+
+MERGE:
+    Description:  Merges two objects together into one.
+    Syntax:  object1 = merge object2 object3
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            first source.
+        object3 = the name of a previously declared non-NULL object as the
+            second source.
+    Notes:  Object1 can be the same object as object2 or object3, but
+            object2 and object3 must be different.
+
+
+PAINT:
+    Description:  Paints an object a specified RGB color
+    Syntax:  object1 = paint object2 r g b
+             object1 = paint object2 colorname
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        r = Red color component 0..255
+        g = Green color component 0..255
+        b = Blue color component 0..255
+        colorname = The name of a previously COLORDEFed color.
+
+
+PAINTPOLY:
+    Description:  Paints a single polygon of an object a specified RGB color
+    Syntax:  object1 = paint object2 pnum r g b
+             object1 = paint object2 pnum colorname
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        pnum = The number of the polygon
+        r = Red color component 0..255
+        g = Green color component 0..255
+        b = Blue color component 0..255
+        colorname = The name of a previously COLORDEFed color.
+    Notes:  Although this command is in some ways useless since you don't
+        know what the number of a certain polygon is, it still has two
+        major uses.  One, you can use trial and error.  Two, you can paint
+        polys randomly.
+
+
+ROTATE:
+    Description:  Rotates an object around the specified axis
+    Syntax:  object1 = rotate object2 axis angle
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        axis  = the axis to rotate around: X, Y, or Z.
+        angle = the angle to rotate through, specified in degrees.
+
+
+ROTX:
+    Description:  Rotates an object around the X axis
+    Syntax:  object1 = rotx object2 angle
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        angle = the angle to rotate through, specified in degrees.
+
+
+ROTY:
+    Description:  Rotates an object around the Y axis
+    Syntax:  object1 = roty object2 angle
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        angle = the angle to rotate through, specified in degrees.
+
+
+ROTZ:
+    Description:  Rotates an object around the Z axis
+    Syntax:  object1 = rotz object2 angle
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        angle = the angle to rotate through, specified in degrees.
+
+
+SCALE:
+    Description:  Scales an object by a specified amount in the X, Y, and Z
+        dimensions.  1.0 = Keep same size.
+    Syntax:  object1 = scale object2 x y z
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        x = Scaling factor in the X dimension
+        y = Scaling factor in the Y dimension
+        z = Scaling factor in the Z dimension
+
+
+TRANS:
+    Description:  Translates an object by a specified amount in the X, Y, and
+        Z dimensions.
+    Syntax:  object1 = trans object2 x y z
+    Parameters:
+        object1 = the name of a previously declared object as the destination.
+        object2 = the name of a previously declared non-NULL object as the
+            source.
+        x = Translation factor in the X dimension
+        y = Translation factor in the Y dimension
+        z = Translation factor in the Z dimension
+

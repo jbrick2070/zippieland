@@ -1,0 +1,85 @@
+OBJECT kingfish face nose lhorn rhorn horn temp
+OBJECT tooth teeth topteeth botteeth top1 top2 top3 bot1 bot2 bot3
+OBJECT shade lshade rshade
+
+# Make a face
+face = panel 100 13 60 0 [ 120 140 160 200 240 600 800 600 240 200 160 140 120]
+face = trans face 0 -400 0
+face = paint face 0 150 0
+
+
+# Make teeth
+tooth = pyramid 15 50 3
+tooth = rotz tooth 180
+tooth = paint tooth 255 255 255
+
+temp = rotz tooth 30
+top1 = trans temp  -60  40 0
+temp = rotz tooth 0
+top2 = trans temp    0  40 0
+temp = rotz tooth -30
+top3 = trans temp   60  40 0
+
+tooth = rotz tooth 180
+
+temp = rotz tooth -30
+bot1 = trans temp  -60 -40 0
+temp = rotz tooth 0
+bot2 = trans temp    0 -40 0
+temp = rotz tooth 30
+bot3 = trans temp   60 -40 0
+
+
+# Merge teeth
+topteeth = merge top1 top2
+topteeth = merge topteeth top3
+botteeth = merge bot1 bot2
+botteeth = merge botteeth bot3
+
+topteeth = rotx topteeth  45
+botteeth = rotx botteeth -45
+
+teeth = merge topteeth botteeth
+teeth = scale teeth 1.5 2.0 1.0
+teeth = trans teeth 0 -250 -100
+
+# Make some cool shades
+shade = rectangle 150 80
+shade = paint shade 50 50 50
+
+lshade = trans shade  120 200 -50
+rshade = trans shade -120 200 -50
+
+shade = rectangle 140 20
+shade = paint shade 120 120 120
+shade = trans shade 0 250 -50
+
+
+# Make a nose
+nose = pyramid 200 200 3
+nose = paint nose 0 150 0
+nose = rotx nose -90
+nose = trans nose 0 0 -150
+nose = rotz nose 180
+nose = scale nose 0.5 0.8 1.0
+
+
+# Make horns
+horn = panel 50 8 60 0 [ 40 250 100 100 100 100 100 20 ]
+horn = paint horn 0 150 0
+
+lhorn = rotz horn -50
+lhorn = trans lhorn -250 200 0
+rhorn = roty lhorn 180
+
+
+kingfish = merge face teeth
+kingfish = merge kingfish lshade
+kingfish = merge kingfish rshade
+kingfish = merge kingfish shade
+kingfish = merge kingfish nose
+kingfish = merge kingfish lhorn
+kingfish = merge kingfish rhorn
+
+savePLG kingfish kingfish.plg
+

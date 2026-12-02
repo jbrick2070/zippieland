@@ -1,0 +1,6 @@
+OBJECT cog
+
+cog = gear 300 150 40 12
+
+savePLG cog cog.plg
+

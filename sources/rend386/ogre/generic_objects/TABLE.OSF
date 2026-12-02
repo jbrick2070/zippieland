@@ -1,0 +1,28 @@
+# 40 Vertices
+# 30 Polygons
+
+OBJECT table
+OBJECT leg leg1 leg2 leg3 leg4
+
+# Create the tabletop
+table = block 400 40 400
+
+# Create a leg
+leg = block 40 400 40
+
+# Duplicate into 4 legs
+leg1 = trans leg -180 -190 -180
+leg2 = trans leg  180 -190 -180
+leg3 = trans leg -180 -190  180
+leg4 = trans leg  180 -190  180
+
+# Merge pieces together and paint
+table = merge table leg1
+table = merge table leg2
+table = merge table leg3
+table = merge table leg4
+table = paint table 156 116 76
+
+table = scale table 2.0 1.0 2.0
+savePLG table table.plg
+

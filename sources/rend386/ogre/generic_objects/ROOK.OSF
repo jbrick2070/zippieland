@@ -1,0 +1,8 @@
+# 24 Vertices
+# 22 Polygons
+
+OBJECT rook
+
+rook = revolution 20 7 4 0 [ 40 40 20 20 20 40 40 ]
+savePLG rook rook.plg
+

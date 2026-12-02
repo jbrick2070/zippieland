@@ -1,0 +1,110 @@
+# Back by popular demand, the giant hairy spider!
+# New and improved, with a much better script!
+# 348 Vertices
+# 286 Polygons
+
+OBJECT spider abdomen torso head legs
+OBJECT eye eye1 eye2 eye3 eye4 lefteyes righteyes eyes
+OBJECT fang1 fang2 fang lfang rfang fangs
+OBJECT leg1 leg2 leg3 leg Lleg1 Rleg1 Lleg2 Rleg2 Lleg3 Rleg3 Lleg4 Rleg4
+
+
+# Spider Abdomen
+# abdomen = sphere 150 6 8
+abdomen = soccer 150
+abdomen = trans abdomen 0 -200 0
+
+
+# Spider Torso
+torso = sphere 150 6 8
+torso = scale torso 0.8 1.0 0.5
+
+
+# Spider Head
+head = sphere 100 4 6
+head = scale head 0.5 1.0 0.5
+head = rotz head 90
+head = trans head 0 160 0
+
+
+# Create an eye
+eye = block 20 20 20
+
+
+# Duplicate to 4 eyes
+eye1 = trans eye -60 200 20
+eye2 = trans eye -20 200 20
+eye3 = trans eye  20 200 20
+eye4 = trans eye  60 200 20
+
+
+# Merge 4 eyes into 1 file, paint and merge into sbody.plg
+lefteyes  = merge eye1 eye2
+righteyes = merge eye3 eye4
+eyes = merge righteyes lefteyes
+eyes = paint eyes 255 0 0
+
+
+# Make fangs!
+fang1 = pyramid 10 40 4
+fang2 = cylinder 10 10 50 4
+fang1 = rotz fang1 -150
+fang1 = trans fang1 20 7 0
+fang  = merge fang1 fang2
+lfang = rotz fang 60
+lfang = trans lfang -34 0 0
+rfang = roty lfang 180
+fangs = merge lfang rfang
+fangs = rotx fangs -60
+fangs = trans fangs 0 200 -20
+fangs = paint fangs 50 50 50
+
+
+# Create a leg
+leg1 = pyramid 10 200 4
+leg2 = cylinder 10 10 200 4
+leg3 = cylinder 10 10 300 4
+
+leg1 = trans leg1 0 100 0
+leg1 = rotz leg1 -30
+leg1 = trans leg1 0 100 0
+leg  = merge leg1 leg2
+leg  = trans leg 0 100 0
+leg  = rotz leg -60
+leg  = trans leg 0 150 0
+leg  = merge leg leg3
+leg  = trans leg 0 150 0
+leg  = rotz leg -30
+leg  = rotx leg 90
+leg  = roty leg 30
+
+Rleg1 = rotz leg  30
+Lleg1 = rotz leg 150
+Rleg2 = rotz leg  15
+Lleg2 = rotz leg 165
+Rleg3 = rotz leg  -5
+Lleg3 = rotz leg 185
+Rleg4 = rotz leg -20
+Lleg4 = rotz leg 200
+
+
+legs = merge Lleg1 Rleg1
+legs = merge legs Lleg2
+legs = merge legs Rleg2
+legs = merge legs Lleg3
+legs = merge legs Rleg3
+legs = merge legs Lleg4
+legs = merge legs Rleg4
+legs = paint legs 132 96 64
+legs = scale legs 1.0 2.0 2.0
+
+
+# Merge body parts and save
+spider = merge abdomen torso
+spider = merge spider head
+spider = paint spider 132 96 64
+spider = merge spider eyes
+spider = merge spider fangs
+spider = merge spider legs
+savePLG spider spider.plg
+

@@ -1,0 +1,50 @@
+animation 100
+   state set
+     do pt.lhand=moveto(x,x,x  x,-90,x)[] 
+     do pt.rhand=moveto(x,x,x  x,90,x)[]  
+     do pt.head=moveto(x,x,x  x,20,x)[state=a] 
+     
+   state a
+     do pt.head=step(x,x,x x,-40,x)[]   
+     do pt.waist=step(x,150,x x,x,x)[]
+     do pt.lhand=step(x,x,x  x,-80,x)[]
+     do pt.rhand=step(x,x,x  x,80,x)[]               #8 steps
+     do pt.lfarm=step(x,x,x  x,x,40)[]
+     do pt.rfarm=step(x,x,x  x,x,-40)[]               
+     do pt.larm=step(x,x,x  x,x,160)[]
+     do pt.rarm=step(x,x,x  x,x,-160)[]               
+     do pt.lthigh=step(x,x,x  x,x,16)[]
+     do pt.rthigh=step(x,x,x  x,x,-16)[]               
+     
+     do pt.head=rotlimit(x,-20,x  x,x,x)[] 
+     do pt.lhand=rotlimit(x,-170,x  x,x,x)[]
+     do pt.rhand=rotlimit(x,x,x  x,170,x)[]   
+     do pt.lfarm=rotlimit(x,x,x  x,x,40)[]
+     do pt.rfarm=rotlimit(x,x,-40  x,x,x)[]   
+     do pt.larm=rotlimit(x,x,x  x,x,160)[]
+     do pt.rarm=rotlimit(x,x,-160  x,x,x)[]   
+     do pt.lthigh=rotlimit(x,x,x  x,x,16)[]
+     do pt.rthigh=rotlimit(x,x,-16  x,x,x)[state=b]   
+     
+   state b
+     do pt.head=step(x,x,x x,40,x)[] 
+     do pt.waist=step(x,-150,x x,x,x)[]     
+     do pt.lhand=step(x,x,x  x,80,x)[]
+     do pt.rhand=step(x,x,x  x,-80,x)[] 
+     do pt.lfarm=step(x,x,x  x,x,-40)[]                
+     do pt.rfarm=step(x,x,x  x,x,40)[] 
+     do pt.larm=step(x,x,x  x,x,-160)[]                #8 steps
+     do pt.rarm=step(x,x,x  x,x,160)[] 
+     do pt.lthigh=step(x,x,x  x,x,-16)[]                
+     do pt.rthigh=step(x,x,x  x,x,16)[] 
+     
+     do pt.head=rotlimit(x,x,x  x,20,x)[] 
+     do pt.lhand=rotlimit(x,x,x  x,-90,x)[]
+     do pt.rhand=rotlimit(x,90,x  x,x,x)[]   
+     do pt.lfarm=rotlimit(x,x,0  x,x,x)[]
+     do pt.rfarm=rotlimit(x,x,x  x,x,0)[]   
+     do pt.larm=rotlimit(x,x,0  x,x,x)[]
+     do pt.rarm=rotlimit(x,x,x  x,x,0)[]   
+     do pt.lthigh=rotlimit(x,x,0  x,x,x)[]
+     do pt.rthigh=rotlimit(x,x,x  x,x,0)[state=a]   
+     

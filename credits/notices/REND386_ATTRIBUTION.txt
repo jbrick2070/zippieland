@@ -1,0 +1,17 @@
+/* Written by Bernie Roehl, February 1992 */
+/* Latest version (re)written Nov. 7 1992 */
+/* by Dave Stampe for book release        */
+/* Latest version (re)written Feb. 9 1993 */
+/* by Bernie Roehl to add additional features */
+
+/* Contact: broehl@sunee.waterloo.edu */
+/* Dave Stampe : dstampe@sunee.uwaterloo.edu */
+/*
+   (c) 1992 by Dave Stampe and Bernie Roehl
+   ATTRIBUTION:  If you use any part of this source code or the libraries
+   in your projects, you must give attribution to REND386, Dave Stampe,
+   and Bernie Roehl in your documentation, source code, and at startup
+   of your program.  Let's keep the freeware ball rolling!
+*/
+
+#include <stdio.h>

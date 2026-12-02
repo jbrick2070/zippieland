@@ -1,0 +1,65 @@
+# 148 Vertices
+# 104 Polygons
+
+OBJECT evilface smile
+OBJECT eyes beye seye
+OBJECT fangs lfang rfang
+OBJECT brows rbrow lbrow
+
+
+evilface = soccer 500
+evilface = paint evilface 200 200 0
+
+beye = block 120 120 50
+beye = paint beye 255 255 255
+seye = block 40 40 25
+seye = paint seye 0 0 0
+seye = trans seye 0 0 -40
+beye = merge beye seye
+beye = rotz beye 45
+beye = trans beye 0 0 -550
+beye = rotx beye 20
+
+eyes = roty beye  20
+beye = roty beye -20
+eyes = merge eyes beye
+
+smile = twist smile.tw1
+smile = rotz smile -90
+smile = rotx smile -20
+smile = scale smile 3.0 3.0 3.0
+smile = trans smile 0 0 -550
+smile = rotx smile -20
+smile = paint smile 255 50 50
+
+rfang = pyramid 20 150 4
+rfang = rotx rfang -62
+rfang = trans rfang 0 -155 -570
+rfang = rotz rfang 180
+lfang = copy rfang
+rfang = trans rfang -120 0 0
+lfang = trans lfang  120 0 0
+fangs = merge rfang lfang
+fangs = rotx fangs -62
+fangs = paint fangs 255 255 255
+
+rbrow = cylinder 20 10 180 4
+rbrow = trans rbrow 0 0 -560
+rbrow = rotz rbrow 90
+lbrow = copy rbrow
+lbrow = rotz lbrow 180
+rbrow = rotz rbrow -30
+lbrow = rotz lbrow  30
+rbrow = rotx rbrow 33
+lbrow = rotx lbrow 33
+rbrow = roty rbrow  20
+lbrow = roty lbrow -20
+
+brows = merge rbrow lbrow
+
+evilface = merge evilface eyes
+evilface = merge evilface smile
+evilface = merge evilface fangs
+evilface = merge evilface brows
+savePLG evilface smily.plg
+

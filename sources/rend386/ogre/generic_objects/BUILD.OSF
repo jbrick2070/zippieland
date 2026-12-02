@@ -1,0 +1,50 @@
+# Make generic library objects
+call buoy.osf
+call chair.osf
+call couch.osf
+call cup.osf
+call genie.osf
+call lamp1.osf
+call lamp2.osf
+call sword.osf
+call table.osf
+call trash.osf
+call tree1.osf
+call tree2.osf
+call vase.osf
+
+
+# Make chess set
+call chess.osf
+call pawn.osf
+call bishop.osf
+call rook.osf
+call queen.osf
+
+
+# Make special objects
+call 1701.osf
+call cheshire.osf
+call clay.osf
+call dactwld.osf
+call dactyl.osf
+call dart.osf
+call ginger.osf
+call klingon.osf
+call luxo.osf
+call ncc1701.osf
+call ncc1701a.osf
+call ncc1701b.osf
+call plane.osf
+call malhavok.osf
+call mimic.osf
+call shark.osf
+call shark2.osf
+call smily.osf
+call spaceshp.osf
+call spider.osf
+call sstation.osf
+call teddy.osf
+call vwbug.osf
+call witch.osf
+

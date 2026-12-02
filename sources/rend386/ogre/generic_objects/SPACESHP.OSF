@@ -1,0 +1,44 @@
+OBJECT spaceship
+OBJECT body
+OBJECT tempwing
+OBJECT leftwing
+OBJECT rightwing
+OBJECT tempcannon
+OBJECT leftcannon
+OBJECT rightcannon
+OBJECT cockpit
+
+# Create the body
+body = cylinder 40 100 500 4
+body = paint body 0 0 255
+
+# Create the cockpit
+cockpit = sphere 30 6 6
+cockpit = scale cockpit 1.0 2.0 1.0
+cockpit = trans cockpit 0 -100 70
+cockpit = paint cockpit 255 255 255
+
+# Create the wings
+tempwing = panel 50 8 20 0 [ 200 180 160 140 140 140 140 180]
+tempwing = paint tempwing 0 0 255
+tempwing = trans tempwing 220 -200 0
+leftwing = copy tempwing
+rightwing = roty tempwing 180
+
+# Create some nasty-looking laser cannons
+tempcannon = revolution 30 16 6 0 [ 1 5 20 8 20 8 8 8 8 8 8 8 8 8 8 8 ]
+tempcannon = paint tempcannon 255 255 255
+tempcannon = trans tempcannon 400 -50 0
+leftcannon = copy tempcannon
+rightcannon = roty tempcannon 180
+
+
+# Put the parts together
+spaceship = merge body cockpit
+spaceship = merge spaceship leftwing
+spaceship = merge spaceship rightwing
+spaceship = merge spaceship leftcannon
+spaceship = merge spaceship rightcannon
+
+savePLG spaceship spaceshp.plg
+

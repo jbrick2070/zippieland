@@ -1,0 +1,70 @@
+OBJECT dart
+OBJECT body
+OBJECT fin
+
+body = revolution 50 7 4 0 [ 1 5 20 10 10 10 10 ]
+body = paint body 196 128 56
+
+fin  = panel 50 3 5 0 [ 50 100 50 ]
+fin  = paint fin 255 0 0
+fin  = trans fin 0 -150 0
+
+dart = merge body fin
+fin  = roty fin 90
+dart = merge dart fin
+
+savePLG dart dart.plg
+
+
+# Part II
+OBJECT board
+OBJECT red_wedge
+OBJECT green_wedge
+OBJECT wedgie
+
+define ANGLE 18
+define DANGLE 36
+
+red_wedge   = wedge ANGLE 500 20 1
+red_wedge   = trans red_wedge 0 0 250
+green_wedge = copy red_wedge
+
+red_wedge   = paint red_wedge 150 0 0
+green_wedge = paint green_wedge 255 255 255
+
+green_wedge = roty green_wedge ANGLE
+
+wedgie = merge red_wedge green_wedge
+wedgie = rotx wedgie 90
+board = copy wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+wedgie = rotz wedgie DANGLE
+board = merge board wedgie
+
+
+savePLG board dartbrd.plg
+

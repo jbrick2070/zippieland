@@ -1,0 +1,62 @@
+animation 100
+   state a
+    do pt.torso=step(x,x,x  -30,x,x)[]
+    do pt.head=step(x,x,x  -30,x,x)[] 
+    do pt.larm=step(x,x,x  30,x,x)[]
+    do pt.rarm=step(x,x,x  30,x,x)[] 
+    do pt.lfarm=step(x,x,x  50,x,x)[]
+    do pt.rfarm=step(x,x,x  50,x,x)[] 
+    do pt.lhand=step(x,x,x  x,-100,x)[]
+    do pt.rhand=step(x,x,x  x,100,x)[] 
+    
+    do pt.torso=rotlimit(-27,x,x  x,x,x)[]
+    do pt.head=rotlimit(-27,x,x  x,x,x)[]   
+    do pt.larm=rotlimit(x,x,x  27,x,x)[]
+    do pt.rarm=rotlimit(x,x,x  27,x,x)[]   
+    do pt.lfarm=rotlimit(x,x,x  45,x,x)[]
+    do pt.rfarm=rotlimit(x,x,x  45,x,x)[]   
+    do pt.lhand=rotlimit(x,-90,x  x,x,x)[]
+    do pt.rhand=rotlimit(x,x,x  x,90,x)[state=c]   
+    
+    
+    
+   state c
+     do pt.lfing=step(x,x,x  -100,x,x)[]           #9 steps
+     do pt.rfing=step(x,x,x  -100,x,x)[] 
+     do pt.lthumb=step(x,x,x  -40,50,x)[]
+     do pt.rthumb=step(x,x,x  -40,-50,x)[] 
+
+     do pt.lfing=rotlimit(-90,x,x  x,x,x)[]
+     do pt.rfing=rotlimit(-90,x,x  x,x,x)[]  
+     do pt.lthumb=rotlimit(-36,x,x  x,45,x)[]
+     do pt.rthumb=rotlimit(-36,-45,x  x,x,x)[state=d]  
+
+   state d
+     do pt.lfing=step(x,x,x  100,x,x)[]
+     do pt.rfing=step(x,x,x  100,x,x)[] 
+     do pt.lthumb=step(x,x,x  40,-50,x)[]
+     do pt.rthumb=step(x,x,x  40,50,x)[] 
+
+     do pt.lfing=rotlimit(x,x,x  0,x,x)[]
+     do pt.rfing=rotlimit(x,x,x  0,x,x)[]  
+     do pt.lthumb=rotlimit(x,0,x  0,x,x)[]
+     do pt.rthumb=rotlimit(x,x,x  0,0,x)[state=e]  
+
+   state e
+    do pt.torso=step(x,x,x  30,x,x)[]
+    do pt.head=step(x,x,x  30,x,x)[] 
+    do pt.larm=step(x,x,x  -30,x,x)[]
+    do pt.rarm=step(x,x,x  -30,x,x)[] 
+    do pt.lfarm=step(x,x,x  -50,x,x)[]
+    do pt.rfarm=step(x,x,x  -50,x,x)[] 
+    do pt.lhand=step(x,x,x  x,100,x)[]
+    do pt.rhand=step(x,x,x  x,-100,x)[] 
+    
+    do pt.torso=rotlimit(x,x,x  0,x,x)[]
+    do pt.head=rotlimit(x,x,x  0,x,x)[]   
+    do pt.larm=rotlimit(0,x,x  x,x,x)[]
+    do pt.rarm=rotlimit(0,x,x  x,x,x)[]   
+    do pt.lfarm=rotlimit(0,x,x  x,x,x)[]
+    do pt.rfarm=rotlimit(0,x,x  x,x,x)[]   
+    do pt.lhand=rotlimit(x,x,x  x,0,x)[]
+    do pt.rhand=rotlimit(x,0,x  x,x,x)[state=a]   

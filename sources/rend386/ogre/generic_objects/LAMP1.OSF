@@ -1,0 +1,21 @@
+# 44 Vertices
+# 28 Polygons
+
+OBJECT lamp lampshade post base
+
+# Create a tall, floor-style lamp
+lampshade = cylinder 50 100 100 12
+lampshade = trans lampshade 0 250 0
+lampshade = paint lampshade 255 255 0
+
+post = cylinder 10 10 400 4
+post = paint post 200 128 56
+
+base = cylinder 20 70 15 6
+base = trans base 0 -200 0
+base = paint base 0 128 204
+
+lamp = merge lampshade post
+lamp = merge lamp base
+savePLG lamp lamp1.plg
+

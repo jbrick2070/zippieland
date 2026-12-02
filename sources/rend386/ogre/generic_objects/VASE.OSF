@@ -1,0 +1,10 @@
+# 108 Vertices
+#  98 Polygons
+
+OBJECT vase
+
+# Generate a vase
+vase = revolution 50 15 12 0  [ 70 50 40 30 30 30 30 60 80 90 100 90 80 60 50 ]
+vase = paint vase 255 255 255
+savePLG vase vase.plg
+

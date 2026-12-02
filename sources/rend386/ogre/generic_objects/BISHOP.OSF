@@ -1,0 +1,8 @@
+# 64 Vertices
+# 58 Polygons
+
+OBJECT bishop
+
+bishop = revolution 18 9 8 0 [ 5 12 20 10 8 8 8 15 30 ]
+savePLG bishop bishop.plg
+

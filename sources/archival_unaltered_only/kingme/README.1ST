@@ -1,0 +1,94 @@
+***************************************************************************
+***************************************************************************
+*******************************KING ME*************************************
+****************************(C) March 1995*********************************
+****************************Dennis McKenzie********************************
+***************************************************************************
+***************************************************************************
+All rights reserved 
+This world may be freely distributed in unaltered form.
+This file must be included with the .wld file.
+
+-----------------------------------------------------------------------------
+     Kingme was written useing the VR386 software written by Dave Stampe. 
+Many thanks to both he and Bernie Roehl for my addiction to virtual world
+building!
+
+                                TO RUN
+To run Kingme.wld type VR386 -emm -k kingme.wld in a directory holding 
+the VR386 files. This world will not run fully without the -emm switch!
+Expanded memory  and at least 520K of conventional memory MUST be present! 
+The working directory is \quest
+
+
+                                TO PLAY
+The grey icon button in the lower left portion of the screen brings item 
+icons into view when pushed. Click on it and other items with the mouse 
+cusor. When you wish to gather an item click on it, if it is highlited it 
+is not unusable (at that time). If it disappears it has become a usable icon. 
+The game is linear, and many items are unusable or unreachable until 
+another area of the game has been completed. Have fun.
+
+
+                            KNOWN BUG WARNING
+When in the clouds do NOT press the blue button while moving. This will 
+release you from the cloud and you will be unable to catch it! It is OK 
+to press it when you are stopped. This will allow you to move around. 
+
+
+                                  CLUES
+                       (do not read unless stuck)
+***************************************************************************
+***************************************************************************
+***************************************************************************
+***************************************************************************
+***************************************************************************
+***************************************************************************
+1. Reading the book will give you the first quest to be completed. After
+   completing the candle quest the book will give you other instruction/clues
+***************************************************************************
+***************************************************************************
+2. When you have the sword go to the arena. Once the gaurdian is set for
+   battle you will have an arm icon. The gaurdian must be hit in the heart.
+*************************************************************************
+*************************************************************************
+3. After getting the seed and key at the arena go to the garden area. Plant 
+   the seed by selecting the seed icon and then the brown plot of ground.
+*************************************************************************
+*************************************************************************
+4. Use the key to unlock the tower. Click on the icon while on the walkway.
+   Then click on the key. The drawbridge lowers when you select the blue
+   handle on top of the stone.
+*************************************************************************
+*************************************************************************
+5. Once you have reached the top of the tower wait for the dragon to arrive.
+   Go to the ladder. You will sink to cloud level when th dragon reaches
+   the cloud.
+*************************************************************************
+*************************************************************************
+6. Push the blue button to activate the cloud engine. The two handles and the
+   diamond shape move you in various ways. While on the cloud collect the red
+   potion bottle, the bow, and the arrow.
+*************************************************************************
+*************************************************************************
+7. Postion yourself in front of the hang glider, push the blue button and
+   click on the wing to start down. The glider is controlled by clicking on
+   the three bars.
+*************************************************************************
+*************************************************************************
+8. Go to the lava pool by the volcano. Cross the bridge and kill the dragon
+   with bow and arrow. You must be very accurate! If you fall in the lava use
+   the potion icon.
+*************************************************************************
+*************************************************************************
+9. Once the dragon is slain cross on top of him and get the wand. Go to the
+   throne. Select the wand twice to shoot the magic at the barrier. When the
+   throne has stopped spining collect the crown by standing under it. 
+   Congratulations---King.
+
+
+Any comments are welcomed.
+E-mail  DennisM357@aol.com
+
+
+

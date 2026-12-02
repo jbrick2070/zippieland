@@ -1,0 +1,158 @@
+Current Version: OGRE 5.0
+
+General Information about OGRE  (Object GeneRator / Editor)
+    OGRE is a program written to automatically create three dimensional
+data files for use in virtual reality simulations.  This geometry can
+be converted into PLG (REND386) format, NFF (Sense8 WorldToolkit), or
+OBT (PCVR-Rend) format.  OGRE allows the creation of basic building
+blocks such as blocks, pyramids, cylinders, spheres, objects of
+revolution, terrains in the form of postfield arrays, fuzzy spheres, and
+panels.  In addition, OGRE has the capability to assemble these basic
+objects into larger, more complex objects.  It thereby changes objects
+creation from a difficult and often inaccurate manual task into a fairly
+simple and automatic one.
+    OGRE was written by David Boeren, a member of the Toy Scouts of
+America at the University of Central Florida.  The Toy Scouts are a
+group of undergraduate students at UCF who are dedicated to Virtual
+Reality research.  OGRE outputs to PLG format, which is used by the
+program REND386, a standard hobbyist VR simulator for the IBM PC.  It
+also can output to NFF format, which is used by Sense8 Corporation's
+WorldToolkit simulation libraries.  For further information, suggestions,
+or feedback, you can contact the author in any of the following ways:
+
+Voice Phone:
+    David Boeren  (407) 381-2495
+
+Internet:
+    boeren@vsl.ist.ucf.edu
+
+Mail:
+    David Boeren
+    12119 Pepperdine Place
+    Orlando, Florida 32826-3901
+
+
+OGRE Misc Information
+    Formats:
+        FLB - Object Datafile in Fast Loading Binary Format
+        NFF - Object Datafile in Sense8 WorldToolkit Format
+        OBT - Object Datafile in PCVR-REND Format
+        OGR - Object Datafile in OGRE Internal Format
+        OSF - OGRE Script File
+        PLG - Object Datafile in REND386 Format
+
+
+OGRE in the Future
+    I may or may not include DXF output support in later versions,
+    depending partly on whether I can get some docs and figure out the
+    format.  Quite frankly, I've seen some DXFs and they look horrible.
+    I am planning to add support for loading most or all of the file
+    formats that I can save to.
+
+
+OGRE in the Past
+    Changes since 4.0:
+        1.  I found a bug which occurred if many (4 or more) panels were
+            used.  The program would crash with a "Floating Point Error:
+            Domain" message.  After several hours of tracing code, I turned
+            off the Borland optimization flags and it worked perfectly.  It
+            was one of those days.  Future versions will NOT be using the
+            optimization flags!
+        2.  The torus datatype is finished.
+        3.  I also added an object type called a "twist".  A twist is exactly
+            like a revolution, except it has a 2D offset at each level.  This
+            allows making spirals, curves, etc...  Look at luxo.plg for an
+            example, or the dactyl's neck.
+        4.  The fuzzy spheres have been modified to be able to take their
+            radii from a datafile.  This allows fairly complex sculpting of
+            shapes, perhaps we can get some decent-looking heads now.  It
+            takes a 2D terrain and wraps it around a sphere.  There is also
+            an automatic detection and reduction of coplanar patches.  This
+            means that if the patch is flat, it will be one rectangle instead
+            of two triangles.  This will considerably help rendering speed.
+
+    Changes since 4.1:
+        1.  I have included a 'wedge' datatype.  The wedge is like a slice
+            of pie, it has a user-definable height, a radius, an angle at
+            the tip, and a number of sides along the outer 'crust'.
+        2.  I have added a soccerball datatype similar to that created by
+            John Bell.  Actually, I started from his source and reorganized
+            it a lot to make it work within my system, instead of just
+            fprintf()ing to disk.  Also I made it centered about (0,0,0)
+            and let the user specify the radius instead of the length of
+            a side on the pentagon.  I tried to clean up the formulas, but
+            wasn't able to do much with them.
+        3.  This won't affect most of you, but a couple of minor bugs with
+            WorldToolkit's NFF format were fixed.  If you want to know
+            specifically, WTK won't read hex numbers if the A-F digits are
+            in upper case.  Also, they have a strange system of axes which
+            required me to turn my object inside out prior to saving.
+            Anyhow, it works great now.  To be honest, a few days ago was
+            the first time we actually tested NFF output.
+        4.  More example scripts have been included, including a Klingon
+            ship, a human head model based on the datafile fuzzy spheres,
+            a cheshire-cat face, and a few others.  Hey!  Let's get some of
+            you out there making models and uploading them to waterloo!
+            I know I have a head start in experience with the script
+            language, but new guys here can do it after only a short
+            tutorial.  It's EXTREMELY simple, and most of us would love to
+            get huge object libraries of everything they could ever need!
+        5.  WorldToolkit has just changed their NFF format starting with
+            WTK version 2.0 Beta.  OGRE now supports both the old and new
+            NFF formats, by splitting the SAVENFF command into two commands,
+            SAVENFF10 and SAVENFF17 which use version 1.0 and 1.7 of NFF
+            format respectively.
+        6.  Support will be included for PCVR-REND's OBT format as soon as
+            PCVR-REND is working properly.  As of the last version I
+            received from them, it still had errors in rendering.
+        7.  I added a dome (hemisphere) datatype.  Have fun with it.
+        8.  I finally fixed some minor errors in the automatic polygon
+            reduction in the revolutions.  Now it works correctly, and
+            models using revolutions may be a bit smaller (and faster).
+
+    Changes since 4.2:
+        1.  I added a single regular polygons type.
+        2.  I added increment/decrement instructions for numerical variables.
+        3.  I added a looping instruction.
+
+    Changes since 4.3:
+        1.  I added multiply, divide, modulus, equal instructions.
+        2.  Every line of script interpreting code has been rewritten.
+            This should make it faster and cleaner and easier to modify.
+        3.  A numeric variable can be used ANYWHERE that a number can be
+            used.
+        4.  Multiple object or numeric variables can be declared on a
+            single line.
+        5.  To make looping easier, I now allow merging with NULL objects.
+            If one object is NULL, it just copies the other one.
+        6.  Added bicone, gear, rectangle, and triangle object types.
+        7.  Minor bug fixes.  These usually happened only if you ran a
+            script that called about 12 or more other scripts.
+        8.  OGRE now sets the DOS errorlevel when it returns to DOS.
+            The possible values are as follows:
+                0 - Everything is OK
+                1 - A script syntax error occurred
+                2 - A script file was not found
+        9.  The support for the PCVR-Rend OBT format is back.  I have
+            not yet seen a working version of PCVR-Rend, but once it
+            appears, we'll be ready for it!
+       10.  To help out with RGB colors, I have included a separate program
+            called RGB.  When you run it, press uppercase RGB to add more
+            of the color primaries, and lowercase rgb to make less.  To
+            quit, hit Q in either case and it will tell you where you were
+            in the RGB cube.  It's not exactly elegant, but it works.
+       11.  Added the CENTER instruction to re-center an object.
+       12.  Added instructions to negate a numerical variable, generate a
+            random number, and added more branching instructions:
+            JUMP, JUMP IF NOT ZERO, and JUMP IF ZERO.
+       13.  Added the COLORDEF command to name RGB colors for easier
+            painting.  I also rewrote the color mapping from RGB to the
+            REND386 colorset.  Now the REND386 colors should closely
+            resemble the RGB colors.  Also added PAINTPOLY and DOUBLESIDE.
+       14.  Added lots of aliases for commands.  ie - Pyramid and Cone both
+            are acceptable aliases for the same thing.
+       15.  Fixed some long-standing bugs in the PANEL datatype dealing
+            with polygon optimization.  If you used to get panel sides
+            that disappeared at certain angles, you know the bug I'm talking
+            about!
+

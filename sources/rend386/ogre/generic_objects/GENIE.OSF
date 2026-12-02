@@ -1,0 +1,10 @@
+# 144 Vertices
+# 134 Polygons
+
+OBJECT genie
+
+# Generate an "I Dream of Genie" bottle
+genie = revolution 50 15 12 0  [ 70 50 30 25 25 25 25 35 60 80 140 160 140 100 80 ]
+genie = paint genie 255 255 255
+savePLG genie genie.plg
+

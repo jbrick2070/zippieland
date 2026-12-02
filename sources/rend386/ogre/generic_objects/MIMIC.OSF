@@ -1,0 +1,52 @@
+OBJECT mimic
+OBJECT donut
+OBJECT beye
+OBJECT seye
+OBJECT eyes
+OBJECT tooth
+
+donut = torus 500 50 8 5
+donut = paint donut 255 0 0
+
+beye = block 80 80 50
+beye = paint beye 255 255 255
+seye = block 25 25 25
+seye = paint seye 0 0 0
+seye = trans seye 0 0 -40
+beye = merge beye seye
+beye = rotz beye 45
+beye = rotx beye 20
+
+eyes = roty beye  20
+beye = roty beye -20
+eyes = trans eyes  120 0 0
+beye = trans beye -120 0 0
+eyes = merge eyes beye
+eyes = trans eyes 0 480 -60
+
+mimic = merge donut eyes
+
+tooth = pyramid 20 50 3
+tooth = paint tooth 255 255 255
+tooth = trans tooth 0 -425 0
+
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+tooth = rotz tooth 45
+mimic = merge mimic tooth
+
+savePLG mimic mimic.plg
+

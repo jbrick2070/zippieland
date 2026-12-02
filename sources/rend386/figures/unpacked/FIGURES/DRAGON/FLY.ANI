@@ -1,0 +1,52 @@
+#fly ani
+animation 100
+   state start
+      do dgn.t1=moveto(x,x,x -10,x,x)[]
+      do dgn.t2=moveto(x,x,x -10,x,x)[]  
+      do dgn.t3=moveto(x,x,x -10,x,x)[state=a]  
+   state a
+      do dgn.bode=step(x,x,x  5,x,x)[]
+      do dgn.bode=rotlimit(x,x,x  10,x,x)[]
+
+      do dgn.t1=step(x,x,x  x,x,10)[]
+      do dgn.t1=rotlimit(x,x,x  x,x,10)[]
+      do dgn.t2=step(x,x,x  x,x,10)[]
+      do dgn.t2=rotlimit(x,x,x  x,x,10)[]
+      do dgn.t3=step(x,x,x  x,x,10)[]
+      do dgn.t3=rotlimit(x,x,x  x,x,10)[]
+      do dgn.rw1=step(x,x,x  x,30,x)[]
+      do dgn.rw1=rotlimit(x,x,x  x,20,x)[]
+      do dgn.rw2=step(x,x,x  x,30,x)[]
+      do dgn.rw2=rotlimit(x,x,x  x,30,x)[]
+      do dgn.rw3=step(x,x,x  x,30,x)[]
+      do dgn.rw3=rotlimit(x,x,x  x,30,x)[]
+      do dgn.lw1=step(x,x,x  x,-30,x)[]
+      do dgn.lw1=rotlimit(x,-20,x  x,x,x)[]
+      do dgn.lw2=step(x,x,x  x,-30,x)[]
+      do dgn.lw2=rotlimit(x,-30,x  x,x,x)[]
+      do dgn.lw3=step(x,x,x  x,-30,x)[]
+      do dgn.lw3=rotlimit(x,-30,x  x,x,x)[state=b]
+
+   state b
+      do dgn.bode=step(x,x,x  -5,x,x)[]
+      do dgn.bode=rotlimit(0,x,x  x,x,x)[]
+
+      do dgn.t1=step(x,x,x  x,x,-10)[]
+      do dgn.t1=rotlimit(x,x,-10  x,x,x)[]
+      do dgn.t2=step(x,x,x  x,x,-10)[]
+      do dgn.t2=rotlimit(x,x,-10  x,x,x)[]
+      do dgn.t3=step(x,x,x  x,x,-10)[]
+      do dgn.t3=rotlimit(x,x,-10  x,x,x)[]
+      do dgn.rw1=step(x,x,x  x,-30,x)[]
+      do dgn.rw1=rotlimit(x,-20,x  x,x,x)[]
+      do dgn.rw2=step(x,x,x  x,-30,x)[]
+      do dgn.rw2=rotlimit(x,-25,x  x,x,x)[]
+      do dgn.rw3=step(x,x,x  x,-30,x)[]
+      do dgn.rw3=rotlimit(x,-30,x  x,x,x)[]
+      do dgn.lw1=step(x,x,x  x,30,x)[]
+      do dgn.lw1=rotlimit(x,x,x  x,20,x)[]
+      do dgn.lw2=step(x,x,x  x,30,x)[]
+      do dgn.lw2=rotlimit(x,x,x  x,25,x)[]
+      do dgn.lw3=step(x,x,x  x,30,x)[]
+      do dgn.lw3=rotlimit(x,x,x  x,35,x)[state=a]
+

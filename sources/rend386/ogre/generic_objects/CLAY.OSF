@@ -1,0 +1,51 @@
+OBJECT head
+OBJECT hat
+OBJECT brim
+OBJECT clay
+OBJECT nose
+OBJECT leye
+OBJECT reye
+OBJECT smile
+
+clay = fuzzy clay.dat
+clay = paint clay 225 225 225
+clay = roty clay 180
+
+leye = sphere 40 4 8
+leye = paint leye 0 180 255
+leye = trans leye 0 0 -250
+leye = rotx leye 35
+reye = copy leye
+
+leye = roty leye  25
+reye = roty reye -25
+
+nose = pyramid 50 160 3
+nose = trans nose 0 0 -20
+nose = rotx nose 10
+nose = paint nose 225 225 225
+nose = trans nose 0 0 -215
+
+smile = twist clay.tw1
+smile = rotz smile -90
+smile = rotx smile -20
+smile = trans smile 0 -100 -210
+smile = paint smile 255 50 50
+
+hat  = cylinder 120 120 200 12
+hat  = paint hat 0 0 0
+brim = cylinder 200 200  10 12
+brim = paint brim 100 100 100
+hat  = trans hat  0 110 0
+brim = trans brim 0   5 0
+hat  = merge hat brim
+hat  = trans hat 0 210 0
+
+head = merge leye reye
+head = merge head clay
+head = merge head nose
+head = merge head smile
+head = merge head hat
+
+savePLG head clay.plg
+

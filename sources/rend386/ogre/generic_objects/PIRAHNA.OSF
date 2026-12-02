@@ -1,0 +1,80 @@
+OBJECT pirahna head leye reye eye lfin rfin fin dorsal tail
+OBJECT tooth teeth temp top1 top2 top3 bot1 bot2 bot3
+
+head = pyramid 400 500 3
+head = roty head 180
+head = paint head 0 0 200
+
+
+# Make some eyes
+eye = pyramid 40 50 3
+eye = roty eye 180
+eye = paint eye 200 0 0
+leye = trans eye  50 75 -100
+reye = trans eye -50 75 -100
+
+
+# Make fins
+fin = pyramid 20 300 3
+fin = paint fin 200 200 0
+
+dorsal = trans fin 0 350 0
+
+fin = trans fin 0 150 0
+fin = rotx fin -120
+
+lfin = roty fin -30
+rfin = roty fin  30
+lfin = trans lfin  300 -230 -190
+rfin = trans rfin -300 -230 -190
+
+
+# Make teeth
+tooth = pyramid 15 50 3
+tooth = rotz tooth 180
+tooth = paint tooth 255 255 255
+
+temp = rotz tooth 30
+top1 = trans temp  -60 -120 -160
+temp = rotz tooth 0
+top2 = trans temp    0 -120 -160
+temp = rotz tooth -30
+top3 = trans temp   60 -120 -160
+
+tooth = rotz tooth 180
+
+temp = rotz tooth -30
+bot1 = trans temp  -60 -200 -180
+temp = rotz tooth 0
+bot2 = trans temp    0 -200 -180
+temp = rotz tooth 30
+bot3 = trans temp   60 -200 -180
+
+
+# Merge teeth
+teeth = merge top1 top2
+teeth = merge teeth top3
+teeth = merge teeth bot1
+teeth = merge teeth bot2
+teeth = merge teeth bot3
+
+
+# Make a tail
+tail = pyramid 200 250 3
+tail = paint tail 0 0 200
+tail = scale tail 1.0 0.5 1.0
+tail = trans tail 0 -195 500
+
+
+# Merge parts and save
+pirahna = copy head
+pirahna = merge pirahna leye
+pirahna = merge pirahna reye
+pirahna = merge pirahna dorsal
+pirahna = merge pirahna lfin
+pirahna = merge pirahna rfin
+pirahna = merge pirahna teeth
+pirahna = merge pirahna tail
+
+savePLG pirahna pirahna.plg
+

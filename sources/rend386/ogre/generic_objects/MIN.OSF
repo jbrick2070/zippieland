@@ -1,0 +1,6 @@
+OBJECT min
+
+min = panel 50 4 40 0 [ 200 180 160 140 ]
+
+savePLG min min.plg
+

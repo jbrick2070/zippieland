@@ -1,0 +1,32 @@
+# 48 Vertices
+# 36 Polygons
+
+OBJECT chair seat back
+OBJECT leg leg1 leg2 leg3 leg4
+
+# Create the seat
+seat = block 400 40 400
+
+# Create the back
+back = block 400 400 40
+back = trans back 0 190 180
+
+chair = merge seat back
+
+# Create a leg
+leg = block 40 400 40
+
+# Duplicate into 4 legs
+leg1 = trans leg -180 -190 -180
+leg2 = trans leg  180 -190 -180
+leg3 = trans leg -180 -190  180
+leg4 = trans leg  180 -190  180
+
+# Merge pieces together and paint
+chair = merge chair leg1
+chair = merge chair leg2
+chair = merge chair leg3
+chair = merge chair leg4
+chair = paint chair 156 116 76
+savePLG chair chair.plg
+

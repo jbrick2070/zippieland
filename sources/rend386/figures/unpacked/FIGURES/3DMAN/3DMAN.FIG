@@ -1,0 +1,151 @@
+############################################################################
+# This figure may be used and freely distributed as long as this notice    #
+# remains fully intact.                                                    #
+#                                                                          #
+#                             3DMAN.FIG                                    #
+#                                                                          #
+#Copyright Jan 10,1995 by Dennis McKenzie   All rights reserved            #
+#############################################################################
+{
+ name = waist;
+ plgfile = waist.plg scale  1,1,1  shift  0,0,0; 
+ pos = 0,700,0;
+ rot = 0,0,0;
+ segnum = 0;
+   {
+     name = torso;
+     plgfile = torso.plg scale  1,1,1  shift  0,0,0; 
+     pos = 0,200,0;
+     rot = 0,0,0;
+     segnum = 1;
+      {
+        name = head;
+        plgfile = head.plg scale  1,1,1  shift  0,0,0; 
+        pos = 0,700,0;
+        rot = 0,0,0;
+        segnum = 2;
+      }
+      {
+        name = larm;
+        plgfile = la.plg scale  1,1,1  shift  0,0,0; 
+        pos = 300,500,0;
+        rot = 0,0,0;
+        segnum = 3;
+         {
+           name = lfarm;
+           plgfile = lfa.plg scale  1,1,1  shift  0,0,0; 
+           pos = 100,-250,0;
+           rot = 0,0,0;
+           segnum = 4;
+            {
+              name = lhand;
+              plgfile = lh.plg scale  1,1,1  shift  0,0,0; 
+              pos = 0,-280,0;
+              rot = 0,0,0;
+              segnum = 5;
+               {
+                 name = lfing;
+                 plgfile = lf.plg scale  1,1,1  shift  0,0,0; 
+                 pos = 0,-100,0;
+                 rot = 0,0,0;
+                 segnum = 6;
+               }
+               {
+                 name = lthumb;
+                 plgfile = lt.plg scale  1,1,1  shift  0,0,0; 
+                 pos = -75,-25,0;
+                 rot = 0,0,0;
+                 segnum = 7;
+               }
+            }
+         }
+      }
+     
+      {
+        name = rarm;
+        plgfile = ra.plg scale  1,1,1  shift  0,0,0; 
+        pos = -300,500,0;
+        rot = 0,0,0;
+        segnum = 8;
+         {
+           name = rfarm;
+           plgfile = rfa.plg scale  1,1,1  shift  0,0,0; 
+           pos = -100,-250,0;
+           rot = 0,0,0;
+           segnum = 9;
+            {
+              name = rhand;
+              plgfile = rh.plg scale  1,1,1  shift  0,0,0; 
+              pos = 0,-280,0;
+              rot = 0,0,0;
+              segnum = 10;
+               {
+                 name = rfing;
+                 plgfile = rf.plg scale  1,1,1  shift  0,0,0; 
+                 pos = 0,-100,0;
+                 rot = 0,0,0;
+                 segnum = 11;
+               }
+               {
+                 name = rthumb;
+                 plgfile = rt.plg scale  1,1,1  shift  0,0,0; 
+                 pos = 75,-25,0;
+                 rot = 0,0,0;
+                 segnum = 12;
+               }
+            }
+         }
+      }
+   }
+   {
+     name = lthigh;
+     plgfile = lth.plg scale  1,1,1  shift  0,0,0; 
+     pos = 100,100,0;
+     rot = 0,0,0;
+     segnum = 13;
+      {
+        name = lshin;
+        plgfile = lsh.plg scale  1,1,1  shift  0,0,0; 
+        pos = 50,-400,0;
+        rot = 0,0,0;
+        segnum = 14;
+          {
+            name = lfoot;
+            plgfile = lrshoe.plg scale  1,1,1  shift  0,0,0; 
+            pos = 0,-350,-100;
+            rot = 0,0,0;
+            segnum = 15;
+          }
+      }
+   }
+   {
+     name = rthigh;
+     plgfile = rth.plg scale  1,1,1  shift  0,0,0; 
+     pos = -100,100,0;
+     rot = 0,0,0;
+     segnum = 16;
+       {
+         name = rshin;
+         plgfile = rsh.plg scale  1,1,1  shift  0,0,0; 
+         pos = -50,-400,0;
+         rot = 0,0,0;
+         segnum = 17;
+          {
+            name = rfoot;
+            plgfile = lrshoe.plg scale  1,1,1  shift  0,0,0; 
+            pos = 0,-350,-100;
+            rot = 0,0,0;
+            segnum = 18;
+          }
+       }
+   }
+}
+
+
+
+
+
+
+
+
+

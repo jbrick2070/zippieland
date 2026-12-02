@@ -1,0 +1,9 @@
+OBJECT column
+
+colordef marble 255 255 255
+
+column = revolution 40 20 6 0 [ 120 120 80 80 80 80 80 80 80 80 80 80 80 80 80 80 80 80 120 120 ]
+column = paint column marble
+
+savePLG column column2.plg
+

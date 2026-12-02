@@ -1,0 +1,16 @@
+/*
+ *  PRISM -- create a prism in .PLG format 
+ *
+ *  Copyright (c) Chris Hand 1992
+ *
+ *  This program is intended for use with the marvellous REND386 3-D
+ *  rendering software for the IBM PC, written by Bernie Roehl
+ *  <broehl@sunee.uwaterloo.ca> and Dave Stampe <dstampe@sunee.uwaterloo.ca>.  
+ *
+ *  This code is Public Domain.
+ *
+ *  History
+ *  -------
+ *		v1.0	09-Aug-92	Original version.
+ *		v1.1	12-Aug-92	Added "fluted" prism capability.
+ */

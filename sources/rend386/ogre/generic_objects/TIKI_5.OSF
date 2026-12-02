@@ -1,0 +1,86 @@
+OBJECT tikimask head lhead rhead temp
+OBJECT eye pupil iris leye reye lmouth rmouth mouth
+OBJECT lstreak rstreak streak nose
+
+colordef mask_color  160  160    0
+colordef eye_color     0  120    0
+colordef iris_color    0    0    0
+
+
+# Make a head
+head = triangle 1000 450 700
+head = paint head mask_color
+head = doubleside head
+lhead = rotz head  90
+rhead = roty lhead 180
+head = merge lhead rhead
+head = trans head 0 -100 20
+
+
+# Make eyes
+eye = block 200 200 50
+eye = paint eye 255 255 255
+
+pupil = rectangle 100 100
+pupil = trans pupil 0 0 -30
+pupil = paint pupil eye_color
+
+iris = rectangle 100 100
+iris = rotz iris 45
+iris = scale iris 0.2 1.0 1.0
+iris = rotz iris -45
+iris = trans iris 0 0 -40
+iris = paint iris iris_color
+
+eye = merge eye pupil
+eye = merge eye iris
+
+eye = rotz eye 45
+eye = scale eye 0.8 0.3 0.6
+
+temp = rotz eye 45
+leye = trans temp  150 250 0
+temp = rotz eye -45
+reye = trans temp -150 250 0
+
+
+# Make a mouth
+mouth = triangle 40 120 -50
+mouth = paint mouth 0 0 0
+lmouth = rotz mouth  90
+rmouth = roty lmouth 180
+rmouth = invert rmouth
+mouth = merge lmouth rmouth
+mouth = trans mouth 0 -220 0
+
+
+# Make some paint streaks
+streak = triangle 40 120 50
+streak = paint streak 180 0 0
+lstreak = rotz streak  75
+lstreak = trans lstreak -80 0 0
+rstreak = roty lstreak 180
+rstreak = invert rstreak
+streak = merge lstreak rstreak
+temp   = trans streak 0 0 0
+streak = trans streak 0 100 0
+streak = merge streak temp
+
+
+# Make a nose
+nose = panel 100 4 60 0 [ 20 70 120 120 ]
+nose = roty nose  90
+nose = rotx nose -90
+nose = trans nose 0 0 10
+nose = paint nose mask_color
+
+
+# Merge and save
+tikimask = merge leye reye
+tikimask = merge tikimask head
+tikimask = merge tikimask mouth
+tikimask = merge tikimask streak
+tikimask = merge tikimask nose
+
+savePLG tikimask tiki_5.plg
+

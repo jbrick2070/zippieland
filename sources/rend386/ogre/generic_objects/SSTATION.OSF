@@ -1,0 +1,42 @@
+OBJECT spacestation
+OBJECT ring
+OBJECT axis
+OBJECT top_ball
+OBJECT bottom_ball
+OBJECT spoke1
+OBJECT spoke2
+OBJECT spoke3
+OBJECT spoke4
+
+
+axis = revolution 80 13 8 0 [ 30 36 45 60 75 95 100 95 75 60 50 45 40 ]
+
+ring = torus 500 100 12 6
+ring = scale ring 1.0 1.0 0.4
+ring = rotx ring 90
+
+top_ball = soccer 60
+bottom_ball = copy top_ball
+top_ball = trans top_ball 0 500 0
+bottom_ball = trans bottom_ball 0 -500 0
+
+spoke1 = block 400 30 30
+spoke1 = trans spoke1 200 0 0
+spoke1 = roty spoke1 15
+
+spoke2 = roty spoke1 90
+spoke3 = roty spoke2 90
+spoke4 = roty spoke3 90
+
+
+spacestation = merge ring axis
+spacestation = merge spacestation top_ball
+spacestation = merge spacestation bottom_ball
+spacestation = merge spacestation spoke1
+spacestation = merge spacestation spoke2
+spacestation = merge spacestation spoke3
+spacestation = merge spacestation spoke4
+spacestation = paint spacestation 255 255 255
+
+savePLG spacestation sstation.plg
+

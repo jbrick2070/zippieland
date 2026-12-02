@@ -1,0 +1,25 @@
+OBJECT trashcan
+OBJECT lid
+OBJECT handle
+
+trashcan = cylinder 250 180 600 6
+trashcan = paint trashcan 0 160 0
+
+lid = cylinder 260 280 60 6
+lid = trans lid 0 330 0
+lid = paint lid 0 160 0
+
+handle = twist trash.twi
+handle = rotz handle 90
+handle = trans handle 0 360 0
+handle = paint handle 0 0 0
+
+trashcan = merge trashcan lid
+trashcan = merge trashcan handle
+
+savePLG trashcan trashcan.plg
+
+trashcan = scale trashcan 0.002 0.002 0.002
+
+#saveNFF17 trashcan trashcan.nff
+

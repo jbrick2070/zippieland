@@ -1,0 +1,37 @@
+OBJECT the_eye eye pupil iris lhorn rhorn horn
+
+eye = block 200 200 50
+eye = paint eye 200 100 0
+
+pupil = rectangle 100 100
+pupil = trans pupil 0 0 -30
+pupil = paint pupil 200 200 0
+
+iris = rectangle 100 100
+iris = rotz iris 45
+iris = scale iris 0.2 1.0 1.0
+iris = rotz iris -45
+iris = trans iris 0 0 -40
+iris = paint iris 0 0 0
+
+the_eye = merge eye pupil
+the_eye = merge the_eye iris
+
+the_eye = rotz the_eye 45
+the_eye = scale the_eye 3.0 2.0 2.0
+
+horn = pyramid 40 250 4
+horn = trans horn 0 -125 0
+horn = paint horn 150 0 0
+
+lhorn = rotz horn  45
+rhorn = rotz horn -45
+
+lhorn = trans lhorn -350 320 0
+rhorn = trans rhorn  350 320 0
+
+the_eye = merge the_eye lhorn
+the_eye = merge the_eye rhorn
+
+savePLG the_eye the_eye.plg
+

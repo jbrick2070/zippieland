@@ -1,0 +1,24 @@
+OBJECT hemi
+OBJECT hemi2
+OBJECT hemi-r
+OBJECT nose
+
+hemi = dome 200 6 12
+hemi = scale hemi 1.0 1.5 1.0
+hemi = paint hemi 255 120 160
+
+hemi2 = dome 50 6 12
+hemi2 = paint hemi2 255 25 150
+hemi2 = trans hemi2 0 290 0
+
+
+hemi = merge hemi hemi2
+
+hemi-r = copy hemi
+hemi-r = trans hemi-r 200 0 0
+hemi = trans hemi -200 0 0
+
+hemi = merge hemi hemi-r
+
+savePLG hemi hemi.plg
+

@@ -1,0 +1,36 @@
+=== 3DMAN.FIG ===
+############################################################################
+# This figure may be used and freely distributed as long as this notice    #
+# remains fully intact.                                                    #
+#                                                                          #
+#                             3DMAN.FIG                                    #
+#                                                                          #
+#Copyright Jan 10,1995 by Dennis McKenzie   All rights reserved            #
+#############################################################################
+{
+ name = waist;
+
+=== ROBOT.FIG ===
+############################################################################
+# This figure may be used and freely distributed as long as this notice    #
+# remains fully intact.                                                    #
+#                                                                          #
+#                             ROBOT.FIG                                    #
+#                                                                          #
+#Copyright Apr 15,1995 by Dennis McKenzie   All rights reserved            #
+#############################################################################
+
+{
+
+=== DRAGON.FIG ===
+
+############################################################################
+# This figure may be used and freely distributed as long as this notice    #
+# remains fully intact.                                                    #
+#                                                                          #
+#                             DRAGON.FIG                                   #
+#                                                                          #
+#(c) Apr 10,1995 by Dennis McKenzie   All rights reserved                  #
+############################################################################
+
+

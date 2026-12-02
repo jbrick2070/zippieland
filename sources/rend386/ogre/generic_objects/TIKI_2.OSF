@@ -1,0 +1,106 @@
+OBJECT tikimask head nose lhorn rhorn horn
+OBJECT eye pupil iris leye reye
+OBJECT tooth teeth topteeth botteeth temp top1 top2 top3 bot1 bot2 bot3
+
+colordef mask_color 0 180 0
+
+# Make teeth
+tooth = pyramid 15 50 3
+tooth = rotz tooth 180
+tooth = paint tooth 255 255 255
+
+temp = rotz tooth 30
+top1 = trans temp  -60  40 0
+temp = rotz tooth 0
+top2 = trans temp    0  40 0
+temp = rotz tooth -30
+top3 = trans temp   60  40 0
+
+tooth = rotz tooth 180
+
+temp = rotz tooth -30
+bot1 = trans temp  -60 -40 0
+temp = rotz tooth 0
+bot2 = trans temp    0 -40 0
+temp = rotz tooth 30
+bot3 = trans temp   60 -40 0
+
+
+# Merge teeth
+topteeth = merge top1 top2
+topteeth = merge topteeth top3
+botteeth = merge bot1 bot2
+botteeth = merge botteeth bot3
+
+topteeth = rotx topteeth  45
+botteeth = rotx botteeth -45
+
+teeth = merge topteeth botteeth
+teeth = scale teeth 1.5 2.0 1.0
+teeth = trans teeth 0 -250 -40
+
+# Make eyes
+eye = block 200 200 50
+eye = paint eye 255 255 255
+
+pupil = rectangle 100 100
+pupil = trans pupil 0 0 -30
+pupil = paint pupil 0 0 200
+
+iris = rectangle 100 100
+iris = rotz iris 45
+iris = scale iris 0.2 1.0 1.0
+iris = rotz iris -45
+iris = trans iris 0 0 -40
+iris = paint iris 0 0 0
+
+eye = merge eye pupil
+eye = merge eye iris
+
+eye = rotz eye 45
+eye = scale eye 0.8 0.3 0.6
+
+temp = rotz eye 45
+leye = trans temp  200 300 0
+temp = rotz eye -45
+reye = trans temp -200 300 0
+
+
+# Make a two-sided triangle head
+head = polygon 3 500
+head = paint head mask_color
+head = doubleside head
+head = rotz head 180
+head = scale head 1.0 1.5 1.0
+head = trans head 0 200 20
+
+
+# Make a nose
+nose = pyramid 200 200 3
+nose = paint nose mask_color
+nose = rotx nose -90
+nose = trans nose 0 0 -90
+nose = rotz nose 180
+nose = scale nose 0.5 0.8 1.0
+
+
+# Make horns
+horn = twist tiki_2.tw1
+horn = paint horn 200 200 0
+horn = rotx horn 90
+horn = trans horn 0 0 -150
+horn = rotz horn 180
+
+lhorn = trans horn  200 450 0
+rhorn = trans horn -200 450 0
+
+tikimask = merge leye reye
+tikimask = merge tikimask teeth
+tikimask = merge tikimask head
+tikimask = merge tikimask nose
+#tikimask = scale tikimask 1.0 0.8 1.0
+tikimask = merge tikimask lhorn
+tikimask = merge tikimask rhorn
+
+savePLG tikimask tiki_2.plg
+

@@ -1,0 +1,76 @@
+OBJECT tikimask head tophead bottomhead temp
+OBJECT eye pupil iris leye reye mouth nose
+
+colordef mask_color    0    0  150
+colordef eye_color   200    0    0
+
+
+# Make a two-sided triangle head
+tophead = polygon 3 400
+tophead = scale tophead 1.0 0.5 1.0
+tophead = trans tophead 0 240 0
+bottomhead = polygon 3 400
+bottomhead = scale bottomhead 1.0 1.2 1.0
+bottomhead = rotz bottomhead 180
+bottomhead = trans bottomhead 0 -100 0
+
+head = merge tophead bottomhead
+head = paint head mask_color
+head = doubleside head
+head = trans head 0 0 20
+
+
+# Make eyes
+eye = block 200 200 50
+eye = paint eye 255 255 255
+
+pupil = rectangle 100 100
+pupil = trans pupil 0 0 -30
+pupil = paint pupil eye_color
+
+iris = rectangle 100 100
+iris = rotz iris 45
+iris = scale iris 0.2 1.0 1.0
+iris = rotz iris -45
+iris = trans iris 0 0 -40
+iris = paint iris 0 0 0
+
+eye = merge eye pupil
+eye = merge eye iris
+
+eye = rotz eye 45
+eye = scale eye 0.8 0.3 0.6
+
+temp = rotz eye 45
+leye = trans temp  150 200 0
+temp = rotz eye -45
+reye = trans temp -150 200 0
+
+
+# Make a mouth
+mouth = polygon 12 150
+mouth = paint mouth 0 0 0
+mouth = scale mouth 1.0 0.6 1.0
+mouth = trans mouth 0 -200 0
+
+
+# Make a nose
+nose = pyramid 200 200 3
+nose = paint nose mask_color
+nose = rotx nose -90
+nose = trans nose 0 0 -90
+nose = rotz nose 180
+nose = scale nose 0.5 0.8 1.0
+
+
+# Merge and save
+tikimask = merge leye reye
+tikimask = merge tikimask head
+tikimask = merge tikimask mouth
+tikimask = merge tikimask nose
+
+tikimask = trans tikimask 0 50 0
+tikimask = scale tikimask 1.2 1.1 1.0
+
+savePLG tikimask tiki_3.plg
+

@@ -1,0 +1,6 @@
+# Created by Todd Porter March 1993
+# May be freely distributed as long as ident. lines stay in and it 
+# remains unmodified.
+# Chess.wld -- A chess game ready to play in VR
+
+worldscale 1.0

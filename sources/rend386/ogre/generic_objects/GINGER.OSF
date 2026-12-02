@@ -1,0 +1,77 @@
+# 96 Vertices
+# 78 Polygons
+
+OBJECT ginger
+OBJECT ginger_head
+OBJECT ginger_tum
+OBJECT ginger_Leye
+OBJECT ginger_Reye
+OBJECT ginger_mouth
+OBJECT ginger_Larm
+OBJECT ginger_Rarm
+OBJECT ginger_Lleg
+OBJECT ginger_Rleg
+
+# Create the head
+ginger_head = sphere 200 4 6
+ginger_head = scale ginger_head 0.8 1.0 0.6
+ginger_head = trans ginger_head 0.0 500.0 0.0
+ginger_head = paint ginger_head 255 220 150
+
+
+# Create the body
+ginger_tum = cylinder 200 200 600 6
+ginger_tum = scale ginger_tum 0.6 1.0 0.40
+ginger_tum = paint ginger_tum 255 220 150
+
+
+# Create the 2 eyes
+ginger_Leye = block 50 50 50
+ginger_Leye = paint ginger_Leye 0 150 255
+ginger_Reye = copy ginger_Leye
+ginger_Leye = trans ginger_Leye -70.0 580.0 -90.0
+ginger_Reye = trans ginger_Reye  70.0 580.0 -90.0
+
+
+# Create the mouth
+ginger_mouth = block 150 30 30
+ginger_mouth = paint ginger_mouth 255 50 50
+ginger_mouth = trans ginger_mouth 0.0 420.0 -110.0
+
+
+# Create the 2 arms
+ginger_Larm = cylinder 60 100 400 5
+ginger_Larm = paint ginger_Larm 255 220 150
+ginger_Rarm = copy ginger_Larm
+
+ginger_Larm = rotz ginger_Larm  90
+ginger_Rarm = rotz ginger_Rarm -90
+ginger_Larm = roty ginger_Larm  30
+ginger_Rarm = roty ginger_Rarm -30
+ginger_Larm = trans ginger_Larm  220.0 260.0 -100.0
+ginger_Rarm = trans ginger_Rarm -220.0 260.0 -100.0
+
+# Create the 2 legs
+ginger_Lleg = cylinder 60 100 400 5
+ginger_Lleg = paint ginger_Lleg 255 220 150
+ginger_Rleg = copy ginger_Lleg
+
+ginger_Lleg = rotz ginger_Lleg  30
+ginger_Rleg = rotz ginger_Rleg -30
+
+ginger_Lleg = trans ginger_Lleg  160.0 -380.0 0.0
+ginger_Rleg = trans ginger_Rleg -160.0 -380.0 0.0
+
+
+# Merge it and save
+ginger = merge ginger_head ginger_tum
+ginger = merge ginger ginger_Leye
+ginger = merge ginger ginger_Reye
+ginger = merge ginger ginger_mouth
+ginger = merge ginger ginger_Larm
+ginger = merge ginger ginger_Rarm
+ginger = merge ginger ginger_Lleg
+ginger = merge ginger ginger_Rleg
+ginger = scale ginger 0.8 0.8 0.8
+savePLG ginger ginger.plg
+

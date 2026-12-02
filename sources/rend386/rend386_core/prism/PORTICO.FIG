@@ -1,0 +1,43 @@
+comment = a portico
+{
+	segnum = 0;
+	{
+		name = lintel;
+		plgfile = lintel.plg scale 0.25, 1, 1 shift 480, -400, 0;
+		rot = 0, 0, 90;
+	}
+	
+	segnum = 1;
+	{
+		name = col20;
+		plgfile = col20.plg scale 1, 1, 8 shift 100, 0, 0;
+		rot = 90, 0, 0;
+	}
+	segnum = 2;
+	{
+		name = col20;
+		plgfile = col20.plg scale 1, 1, 8 shift 300, 0, 0;
+		rot = 90, 0, 0;
+	}
+	segnum = 3;
+	{
+		name = col20;
+		plgfile = col20.plg scale 1, 1, 8 shift 500, 0, 0;
+		rot = 90, 0, 0;
+	}
+	segnum = 4;
+	{
+		name = col20;
+		plgfile = col20.plg scale 1, 1, 8 shift 700, 0, 0;
+		rot = 90, 0, 0;
+	}
+
+	segnum = 5;
+	{
+		name = podium;
+		plgfile = podium.plg scale 1, 1, 1.5 shift 500, -120, -400;
+		rot = 45, 90, 0;
+		pos = 0, 0, -265;
+	}
+
+}

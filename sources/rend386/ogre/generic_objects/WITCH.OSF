@@ -1,0 +1,53 @@
+OBJECT witch
+OBJECT hat hatbrim
+OBJECT head nose chin mouth
+OBJECT leye reye eyes
+
+
+hat     = pyramid  200 500 8
+hatbrim = cylinder 200 500 20 8
+hatbrim = trans hatbrim 0 -260 0
+hat = merge hat hatbrim
+hat = paint hat 0 0 0
+hat = trans hat 0 560 0
+
+
+head = revolution 60 10 6 0 [ 200 220 230 230 215 195 160 135 105 80 ]
+head = trans head 0 30 0
+head = paint head 0 160 0
+
+
+nose = panel 50 6 50 0 [ 100 95 90 70 50 30 ]
+nose = roty nose 90
+nose = paint nose 0 160 0
+nose = trans nose 0 0 -300
+
+
+chin = twist witch.tw1
+chin = paint chin 0 160 0
+chin = trans chin 0 -320 0
+
+
+reye = soccer 30
+reye = trans reye -120 200 -200
+leye = soccer 30
+leye = trans leye  120 200 -200
+eyes = merge reye leye
+eyes = paint eyes 255 200 128
+
+
+mouth = twist witch.tw2
+mouth = rotz mouth -90
+mouth = rotx mouth -20
+mouth = trans mouth 0 -100 -125
+mouth = paint mouth 255 50 50
+
+
+witch = merge head nose
+witch = merge witch hat
+witch = merge witch eyes
+witch = merge witch chin
+witch = merge witch mouth
+
+savePLG witch witch.plg
+

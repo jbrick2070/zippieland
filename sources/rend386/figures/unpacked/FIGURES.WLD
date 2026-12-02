@@ -1,0 +1,214 @@
+loadpath figures
+hither10
+yon 10000000
+
+options a
+      
+camera 1   0 1000 0   0 0 0  2    #below  
+
+options  cfph 
+
+stepsize  10
+
+anglestep 1
+
+ambient 90
+light 150000,50000,40000 0
+
+groundcolor  2
+skycolor  2
+#horizon 0
+#object book  1,1,1  0,0,0  5000,1000,0  0 . 
+  
+loadpath figures\robot
+figure rob=robot   1,1,1   0,0,0    -1000,0,0  
+object lzr=lzrbolt  1,5,1  0,0,0  0,1000,0  0 .    rob.rfing11
+animation 100
+   state a
+      do rob.lelbow=step(x,x,x  30,x,x)[]
+      do rob.lelbow=rotlimit(x,x,x  90,x,x)[state=b][]
+   state b
+      do rob.lwrist=step(x,x,x  10,x,x)[]
+      do rob.lwrist=rotlimit(x,x,x  30,x,x)[state=c][]
+   state c
+      do rob.lshould=step(x,x,x  30,x,x)[]
+      do rob.lshould=rotlimit(x,x,x  90,x,x)[][]
+      do rob.lelbow=step(x,x,x  -30,x,x)[]
+      do rob.lelbow=rotlimit(0,x,x  x,x,x)[state=d][]
+   state d
+      do rob.lfing11=step(x,x,x  10,x,x)[]
+      do rob.lfing11=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lknuck12=step(x,x,x  -20,x,x)[]
+      do rob.lknuck12=rotlimit(-60,x,x  x,x,x)[][]
+      do rob.lfing21=step(x,x,x  10,x,x)[]
+      do rob.lfing21=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lknuck22=step(x,x,x  -20,x,x)[]
+      do rob.lknuck22=rotlimit(-60,x,x  x,x,x)[][]
+      do rob.lknuck32=step(x,x,x  20,x,x)[]
+      do rob.lknuck32=rotlimit(x,x,x  60,x,x)[state=e][]
+   state e 
+      do rob.lfing11=step(x,x,x  -10,x,x)[]
+      do rob.lfing11=rotlimit(0,x,x  x,x,x)[][]
+      do rob.lfing21=step(x,x,x  -10,x,x)[]
+      do rob.lfing21=rotlimit(0,x,x  x,x,x)[][]
+      do rob.lthumb31=step(x,x,x  20,x,x)[]
+      do rob.lthumb31=rotlimit(x,x,x  -30,x,x)[state=f][]
+   state f 
+      do rob.lfing11=step(x,x,x  10,x,x)[]
+      do rob.lfing11=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lfing21=step(x,x,x  10,x,x)[]
+      do rob.lfing21=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lthumb31=step(x,x,x  -20,x,x)[]
+      do rob.lthumb31=rotlimit(-90,x,x  x,x,x)[state=g][]
+   state g
+      do rob.lfing11=step(x,x,x  -10,x,x)[]
+      do rob.lfing11=rotlimit(0,x,x   x,x,x)[][]
+      do rob.lknuck12=step(x,x,x  20,x,x)[]
+      do rob.lknuck12=rotlimit(x,x,x  0,x,x)[][]
+      do rob.lfing21=step(x,x,x -10,x,x)[]
+      do rob.lfing21=rotlimit(0,x,x  x,x,x)[][]
+      do rob.lknuck22=step(x,x,x  20,x,x)[]
+      do rob.lknuck22=rotlimit(x,x,x  0,x,x)[][]
+      do rob.lknuck32=step(x,x,x -20,x,x)[]
+      do rob.lknuck32=rotlimit(0,x,x   x,x,x)[state=h][]
+   state h
+      do rob.lshould=step(x,x,x  -30,x,x)[]
+      do rob.lshould=rotlimit(0,x,x  x,x,x)[][]
+      do rob.lelbow=step(x,x,x  30,x,x)[]
+      do rob.lelbow=rotlimit(x,x,x  90,x,x)[state=i][]
+   state i
+      do rob.lthumb31=step(-50,x,x  x,x,x)[]
+      do rob.lthumb31=poslimit(-50,x,x  x,x,x)[state=j1][]
+   state j1
+      do rob.lfing21=step(x,x,x  10,x,x)[]
+      do rob.lfing21=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lknuck22=step(x,x,x  -20,x,x)[]
+      do rob.lknuck22=rotlimit(-60,x,x  x,x,x)[][]
+      do rob.lknuck32=step(x,x,x  20,x,x)[]
+      do rob.lknuck32=rotlimit(x,x,x  60,x,x)[state=j2][]
+   state j2 
+      do rob.lfing21=step(x,x,x  -10,x,x)[]
+      do rob.lfing21=rotlimit(10,x,x  x,x,x)[][]
+      do rob.lthumb31=step(x,x,x  20,x,x)[]
+      do rob.lthumb31=rotlimit(x,x,x  -50,x,x)[state=j3][]
+   state j3 
+      do rob.lfing21=step(x,x,x  10,x,x)[]
+      do rob.lfing21=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lthumb31=step(x,x,x  -20,x,x)[]
+      do rob.lthumb31=rotlimit(-90,x,x  x,x,x)[state=j4][]
+   state j4
+      do rob.lfing21=step(x,x,x -10,x,x)[]
+      do rob.lfing21=rotlimit(0,x,x  x,x,x)[][]
+      do rob.lknuck22=step(x,x,x  20,x,x)[]
+      do rob.lknuck22=rotlimit(x,x,x  0,x,x)[][]
+      do rob.lknuck32=step(x,x,x -20,x,x)[]
+      do rob.lknuck32=rotlimit(0,x,x   x,x,x)[state=j][]
+
+   state j
+      do rob.lthumb31=step(50,x,x  x,x,x)[]
+      do rob.lthumb31=poslimit(x,x,x  50,x,x)[state=k1][]
+   state k1
+      do rob.lfing11=step(x,x,x  20,x,x)[]
+      do rob.lfing11=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lknuck12=step(x,x,x  -40,x,x)[]
+      do rob.lknuck12=rotlimit(-60,x,x  x,x,x)[][]
+      do rob.lknuck32=step(x,x,x  40,x,x)[]
+      do rob.lknuck32=rotlimit(x,x,x  60,x,x)[state=k2][]
+   state k2 
+      do rob.lfing11=step(x,x,x  -20,x,x)[]
+      do rob.lfing11=rotlimit(10,x,x  x,x,x)[][]
+      do rob.lthumb31=step(x,x,x  40,x,x)[]
+      do rob.lthumb31=rotlimit(x,x,x  -50,x,x)[state=k3][]
+   state k3 
+      do rob.lfing11=step(x,x,x  20,x,x)[]
+      do rob.lfing11=rotlimit(x,x,x  30,x,x)[][]
+      do rob.lthumb31=step(x,x,x  -40,x,x)[]
+      do rob.lthumb31=rotlimit(-90,x,x  x,x,x)[state=k4][]
+   state k4
+      do rob.lfing11=step(x,x,x -20,x,x)[]
+      do rob.lfing11=rotlimit(0,x,x  x,x,x)[][]
+      do rob.lknuck12=step(x,x,x  40,x,x)[]
+      do rob.lknuck12=rotlimit(x,x,x  0,x,x)[][]
+      do rob.lknuck32=step(x,x,x -40,x,x)[]
+      do rob.lknuck32=rotlimit(0,x,x   x,x,x)[state=k][]
+
+   state k
+      do rob.lthumb31=step(-50,x,x  x,x,x)[]
+      do rob.lthumb31=poslimit(0,x,x  x,x,x)[state=l][]
+   state l
+      do rob.lwrist=step(x,x,x  -10,x,x)[]
+      do rob.lwrist=rotlimit(0,x,x  x,x,x)[state=m][]
+   state m
+      do rob.lelbow=step(x,x,x  -30,x,x)[]
+      do rob.lelbow=rotlimit(0,x,x  x,x,x)[state=n][]
+   state n
+      do rob.spine=step(x,x,x  x,-10,x)[]
+      do rob.spine=rotlimit(x,-30,x  x,x,x)[state=o][]
+   state o
+      do rob.spine=step(x,x,x  x,10,x)[]
+      do rob.spine=rotlimit(x,x,x  x,30,x)[state=p][]
+   state p
+      do rob.spine=step(x,x,x  x,-10,x)[]
+      do rob.spine=rotlimit(x,0,x  x,x,x)[state=a][]
+
+animation 100
+   state a
+      do rob.rshould=step(x,x,x  30,x,x)[]
+      do rob.rshould=rotlimit(x,x,x  90,x,x)[state=b1][]
+   state b1
+      do rob.rwrist=step(x,x,x  x,30,x)[]
+      do rob.rwrist=rotlimit(x,x,x  x,90,x)[state=b][]
+   state b
+      do lzr=moveto(x,1000,x  x,x,x)[state=c]
+   state c
+      do lzr=step(x,-20000,x  x,1000,x)[]
+      do lzr=poslimit(x,-20000,x  x,x,x)[state=d][]
+   state d
+      do lzr=moveto(x,-10000000,x  x,x,x)[state=e1]
+   state e1
+      do rob.rwrist=step(x,x,x  x,-30,x)[]
+      do rob.rwrist=rotlimit(x,0,x  x,x,x)[state=e][]
+   state e
+      do rob.rshould=step(x,x,x  -30,x,x)[]
+      do rob.rshould=rotlimit(0,x,x  x,x,x)[state=f][]
+   state f
+      do rob.head=step(x,x,x  x,-10,x)[]
+      do rob.head=rotlimit(x,-30,x  x,x,x)[state=g][]
+   state g
+      do rob.head=step(x,x,x  x,10,x)[]
+      do rob.head=rotlimit(x,x,x  x,30,x)[state=h][]
+   state h
+      do rob.head=step(x,x,x  x,-10,x)[]
+      do rob.head=rotlimit(x,0,x  x,x,x)[state=a][]
+
+animation 100
+   state a
+      do rob.eye=step(-200,x,x   x,3000,x)[]
+      do rob.eye=poslimit(-80,x,x   x,x,x)[state=b][]
+   state b
+      do rob.eye=step(200,x,x   x,3000,x)[]
+      do rob.eye=poslimit(x,x,x   80,x,x)[state=a][]
+
+
+loadpath figures\3dman
+figure pt=3dman   1,1,1   0,0,0    1000,0,0  
+include run.ani
+
+loadpath figures\dragon
+figure dgn=dragon   1,1,1   -90,0,180    0,5000,5000  
+object fa=flame      2,2,3    90,0,0          0,-100,0         0 . dgn.tounge
+object fb=flame      2,2,3    90,0,0          0,-100,0         0 . dgn.tounge
+object fc=flame      2,2,3    90,0,0          0,-100,0         0 . dgn.tounge
+include fly.ani
+include fire.ani
+
+
+
+
+
+
+
+
+
+
+

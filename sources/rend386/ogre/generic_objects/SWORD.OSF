@@ -1,0 +1,38 @@
+# 93 Vertices
+# 97 Polygons
+
+OBJECT Blade
+OBJECT Handl
+OBJECT Lhilt
+OBJECT Rhilt
+OBJECT Pomml
+OBJECT Sword
+
+
+Blade = pyramid 25 300 4
+Blade = roty Blade 45
+Blade = scale Blade 1.0 1.0 0.3
+Blade = trans Blade 0.0 150.0 0.0
+Blade = paint Blade 120 136 176
+
+Handl = cylinder 15 10 100 8
+Handl = trans Handl 0.0 -50.0 0.0
+Handl = paint Handl 255 220 150
+
+Pomml = sphere 15 6 12
+Pomml = trans Pomml 0.0 -100.0 0.0
+Pomml = paint Pomml 200 50 50
+
+Lhilt = pyramid 25 100 4
+Lhilt = rotx Lhilt 90
+Rhilt = copy Lhilt
+
+Lhilt = roty Lhilt 90
+Rhilt = roty Rhilt 270
+
+Sword = merge Lhilt Rhilt
+Sword = merge Sword Blade
+Sword = merge Sword Handl
+Sword = merge Sword Pomml
+savePLG Sword sword.plg
+

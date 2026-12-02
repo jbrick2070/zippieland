@@ -1,0 +1,82 @@
+Introduction:
+    I'd like to start out by pointing out something obvious.  I write code
+    better than I write docs.  Actually, it's just that it's more fun and
+    it's a chore keeping the text up to date with the code.  Sometime soon
+    I'll probably try to organize the documentation better, possibly after
+    I get a few questions coming in so that I know what needs to be
+    elaborated on more.
+
+
+Things you should know:
+    1.  Expect new versions to be coming out rather quickly, especially at
+        first.  I am still adding more object types, and new ways to specify
+        old types.
+    2.  There is a file called "build.osf" which will create all the objects
+        listed below.  Just type "ogre build.osf" to make the whole object
+        library.  Future OGRE versions will probably not include any PLGs,
+        only the scripts, to cut down on transfer times and file sizes.
+    3.  I would greatly appreciate it if anyone who makes anything even
+        vaguely neat with ogre would upload it to waterloo.  PLEASE send the
+        scripts, not just the PLGs.  This lets people modify the objects much
+        easier and it will make more models available to more people faster.
+    4.  OGRE is free, and will stay free forever as far as I know.  Donations
+        of cash are not desired.  Donations of cool object scripts or maybe
+        some good source code for language interpreters would be nice.  I'm
+        not sure what I am going to do about source distribution yet.  I think
+        I'll clean it up a bit and wait to see if anyone is interested before
+        I decide.  Or maybe I'll charge you a couple of nice scripts to
+        get a copy :).  OGRE is written using Borland C++ Version 3.1.
+    5.  Please feel free to send me mail with comments.  If there's a new
+        object type you think would be useful, or a suggestion about the
+        script language, or anything else you want to say, just let me know.
+        OGRE is still pretty new, and I do not expect it to be in a polished
+        form yet.
+
+
+Known Problems:
+    1.  The color mapping from RGB to "base color + brightness" isn't too
+        good yet.  It can be hard to get the colors to come out how you
+        want, but I'll be working on it.  If anyone knows how to do it well,
+        send me some code and I'll put it in.
+    2.  The automatic optimizations for revolutions, panels, and twists need
+        tweaking.
+    3.  In version 4.0, OGRE would crash if you used 4 or more panels.  This
+        has been fixed.
+    4.  The merge command needs work.  I'm going to work on a version that
+        automatically removes interior polygons and vertices (since they are
+        not visible anyway).
+
+
+Really Neat Objects Included:
+    1701     -  A low-detail (and inaccurate) model of the old USS Enterprise.
+    CLAY     -  A fairly detailed human head.  I just wanted to try something
+                big and see how good it looked.  (Mr. Clayhead)
+    DACTYL   -  A pteradactyl.  (You knew it was coming)
+    MALHAVOK -  A strange sort of robotic vehicle.
+    NCC1701  -  A higher detail (and much more accurate) model of the
+                new USS Enterprise
+    PLANE    -  A WWII fighter/bomber airplane.
+    SPIDER   -  A creepy spider.  (Classic favourite)
+    TEDDY    -  A teddy bear.
+    VWBUG    -  A volkswagen beetle.
+
+
+Not-Quite-As-Neat Objects Included:
+    BISHOP   -  A chess bishop.
+    CHAIR    -  A wooden chair.
+    CHESS    -  A chessboard.
+    COUCH    -  A couch.
+    CUP      -  A wineglass.
+    GENIE    -  An "I dream of Genie" bottle.
+    LAMP1    -  A floor lamp.
+    LAMP2    -  A desk lamp.
+    LUXO     -  A really low detail LUXO lamp.
+    PAWN     -  A chess pawn.
+    QUEEN    -  A chess queen.
+    ROOK     -  A chess rook.
+    SWORD    -  A sword.
+    TABLE    -  A wooden table.
+    TREE1    -  A pine tree.
+    TREE2    -  An oak tree.
+    VASE     -  A flower vase.
+

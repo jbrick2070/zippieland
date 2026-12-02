@@ -1,0 +1,296 @@
+############################################################################
+# This figure may be used and freely distributed as long as this notice    #
+# remains fully intact.                                                    #
+#                                                                          #
+#                             ROBOT.FIG                                    #
+#                                                                          #
+#Copyright Apr 15,1995 by Dennis McKenzie   All rights reserved            #
+#############################################################################
+
+{
+ name = waist;
+ plgfile = waist.plg   scale  1,1,1   shift  0,0,0;
+ pos = 0,975,0;
+ rot = 0,0,0;
+ segnum = 0;
+ {
+  name = rthigh;
+  plgfile = thigh.plg   scale  1,1,1   shift  0,0,0;
+  pos = -120,0,0;
+  rot = 0,0,0;
+  segnum = 1; 
+  {
+   name = rknee;
+   plgfile = knee.plg   scale  1,1,1   shift  0,0,0;
+   pos = 0,-525,0;
+   rot = 0,0,0;
+   segnum = 2; 
+   {
+    name = rshin;
+    plgfile = shin.plg   scale  1,1,1   shift  0,0,0;
+    pos = 0,0,0;
+    rot = 0,0,0;
+    segnum = 3; 
+    {
+     name = rfoot;
+     plgfile = foot.plg   scale  1,1,1   shift  0,0,0;
+     pos = 0,-400,0;
+     rot = 0,0,0;
+     segnum = 4; 
+    }
+   }
+  }
+ }#right leg to waist
+ {
+  name = lthigh;
+  plgfile = thigh.plg   scale  1,1,1   shift  0,0,0;
+  pos = 120,0,0;
+  rot = 0,0,0;
+  segnum = 5; 
+  {
+   name = lknee;
+   plgfile = knee.plg   scale  1,1,1   shift  0,0,0;
+   pos = 0,-525,0;
+   rot = 0,0,0;
+   segnum = 6; 
+   {
+    name = lshin;
+    plgfile = shin.plg   scale  1,1,1   shift  0,0,0;
+    pos = 0,0,0;
+    rot = 0,0,0;
+    segnum = 7; 
+    {
+     name = lfoot;
+     plgfile = foot.plg   scale  1,1,1   shift  0,0,0;
+     pos = 0,-400,0;
+     rot = 0,0,0;
+     segnum = 8; 
+    }
+   }
+  }
+ }#left leg to waist
+ {
+  name = spine;
+  plgfile = spine.plg   scale  1,1,1   shift  0,0,0;
+  pos = 0,0,0;
+  rot = 0,0,0;
+  segnum = 9; 
+  {
+   name = chest;
+   plgfile = chest.plg   scale  1,1,1   shift  0,0,0;
+   pos = 0,425,0;
+   rot = 0,0,0;
+   segnum = 10; 
+   {
+    name = head;
+    plgfile = head.plg   scale  1,1,1   shift  0,0,0;
+    pos = 0,700,0;
+    rot = 0,0,0;
+    segnum = 10; 
+    {
+     name = eye;
+     plgfile = eye.plg   scale  1,1,1   shift  0,0,0;
+     pos = 0,0,-200;
+     rot = 0,0,0;
+     segnum = 10; 
+    }
+   }#colse head
+   {
+    name = rshould;
+    plgfile = shoulder.plg   scale  1,1,1   shift  0,0,0;
+    pos = -400,625,0;
+    rot = 0,0,0;
+    segnum = 11; 
+    {
+     name = rarm;
+     plgfile = arm.plg   scale  1,1,1   shift  0,0,0;
+     pos = 0,0,0;
+     rot = 0,0,0;
+     segnum = 12; 
+     {
+      name = relbow;
+      plgfile = elbow.plg   scale  1,1,1   shift  0,0,0;
+      pos = 0,-475,0;
+      rot = 0,0,0;
+      segnum = 13; 
+      {
+       name = rfarm;
+       plgfile = farm.plg   scale  1,1,1   shift  0,0,0;
+       pos = 0,0,0;
+       rot = 0,0,0;
+       segnum = 14; 
+       {
+        name = rwrist;
+        plgfile = wrist.plg   scale  1,1,1   shift  0,0,0;
+        pos = 0,-450,0;
+        rot = 0,0,0;
+        segnum = 15; 
+        {
+         name = rfing11;
+         plgfile = finger1.plg   scale  1,1,1   shift  0,0,0;
+         pos = 50,0,0;
+         rot = 0,0,0;
+         segnum = 16; 
+         {
+          name = rknuck12;
+          plgfile = knuckle.plg   scale  1,1,1   shift  0,0,0;
+          pos = 0,-150,0;
+          rot = 0,0,0;
+          segnum = 17; 
+          {
+           name = rfing13;
+           plgfile = finger2.plg   scale  1,1,1   shift  0,0,0;
+           pos = 0,0,0;
+           rot = 0,0,0;
+           segnum = 18; 
+          }
+         }
+        }#right finger1 to right wrist
+        {
+         name = rfing21;
+         plgfile = finger1.plg   scale  1,1,1   shift  0,0,0;
+         pos = -50,0,0;
+         rot = 0,0,0;
+         segnum = 19; 
+         {
+          name = rknuck22;
+          plgfile = knuckle.plg   scale  1,1,1   shift  0,0,0;
+          pos = 0,-150,0;
+          rot = 0,0,0;
+          segnum = 20; 
+          {
+           name = rfing23;
+           plgfile = finger2.plg   scale  1,1,1   shift  0,0,0;
+           pos = 0,0,0;
+           rot = 0,0,0;
+           segnum = 21; 
+          }
+         }
+        }#right finger2 to right wrist
+        {
+         name = rthumb31;
+         plgfile = thumb1.plg   scale  1,1,1   shift  0,0,0;
+         pos = 0,0,0;
+         rot = -90,0,0;
+         segnum = 22; 
+         {
+          name = rknuck32;
+          plgfile = knuckle.plg   scale  1,1,1   shift  0,0,0;
+          pos = 0,-115,0;
+          rot = 0,0,0;
+          segnum = 23; 
+          {
+           name = rthumb33;
+           plgfile = thumb2.plg   scale  1,1,1   shift  0,0,0;
+           pos = 0,0,0;
+           rot = 0,0,0;
+           segnum = 24; 
+          }
+         }
+        }#right thumb to right wrist
+       }#close wrist
+      }
+     }
+    }
+   }#close right shoulder
+   {
+    name = lshould;
+    plgfile = shoulder.plg   scale  1,1,1   shift  0,0,0;
+    pos = 400,625,0;
+    rot = 0,0,0;
+    segnum = 11; 
+    {
+     name = larm;
+     plgfile = arm.plg   scale  1,1,1   shift  0,0,0;
+     pos = 0,0,0;
+     rot = 0,0,0;
+     segnum = 12; 
+     {
+      name = lelbow;
+      plgfile = elbow.plg   scale  1,1,1   shift  0,0,0;
+      pos = 0,-475,0;
+      rot = 0,0,0;
+      segnum = 13; 
+      {
+       name = lfarm;
+       plgfile = farm.plg   scale  1,1,1   shift  0,0,0;
+       pos = 0,0,0;
+       rot = 0,0,0;
+       segnum = 14; 
+       {
+        name = lwrist;
+        plgfile = wrist.plg   scale  1,1,1   shift  0,0,0;
+        pos = 0,-450,0;
+        rot = 0,0,0;
+        segnum = 15; 
+        {
+         name = lfing11;
+         plgfile = finger1.plg   scale  1,1,1   shift  0,0,0;
+         pos = 50,0,0;
+         rot = 0,0,0;
+         segnum = 16; 
+         {
+          name = lknuck12;
+          plgfile = knuckle.plg   scale  1,1,1   shift  0,0,0;
+          pos = 0,-150,0;
+          rot = 0,0,0;
+          segnum = 17; 
+          {
+           name = lfing13;
+           plgfile = finger2.plg   scale  1,1,1   shift  0,0,0;
+           pos = 0,0,0;
+           rot = 0,0,0;
+           segnum = 18; 
+          }
+         }
+        }
+        {
+         name = lfing21;
+         plgfile = finger1.plg   scale  1,1,1   shift  0,0,0;
+         pos = -50,0,0;
+         rot = 0,0,0;
+         segnum = 19; 
+         {
+          name = lknuck22;
+          plgfile = knuckle.plg   scale  1,1,1   shift  0,0,0;
+          pos = 0,-150,0;
+          rot = 0,0,0;
+          segnum = 20; 
+          {
+           name = lfing23;
+           plgfile = finger2.plg   scale  1,1,1   shift  0,0,0;
+           pos = 0,0,0;
+           rot = 0,0,0;
+           segnum = 21; 
+          }
+         }
+        }
+        {
+         name = lthumb31;
+         plgfile = thumb1.plg   scale  1,1,1   shift  0,0,0;
+         pos = 0,0,0;
+         rot = -90,0,0;
+         segnum = 22; 
+         {
+          name = lknuck32;
+          plgfile = knuckle.plg   scale  1,1,1   shift  0,0,0;
+          pos = 0,-115,0;
+          rot = 0,0,0;
+          segnum = 23; 
+          {
+           name = lthumb33;
+           plgfile = thumb2.plg   scale  1,1,1   shift  0,0,0;
+           pos = 0,0,0;
+           rot = 0,0,0;
+           segnum = 24; 
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
