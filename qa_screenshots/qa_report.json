@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 487,
+    "scuba_vm_ticks_after": 485,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.3,
-    "scuba_whale_moved_m": 59.674,
-    "scuba_wheel_quat_delta": 0.1719,
+    "scuba_swap_ms": 0.2,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1751,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2243,
-      0.4882,
-      0.7631
+      0.2246,
+      0.4885,
+      0.7633
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -64,23 +64,25 @@
     "temple_orb_active": true,
     "stairway_anchors_count": 6,
     "squisher_state": {
-      "phase": 0.6782,
-      "swing1Z": -0.3069,
-      "swing2Z": 0.3069,
+      "phase": 0.6729,
+      "swing1Z": -0.3037,
+      "swing2Z": 0.3037,
       "squishScale": [
-        0.6782,
-        1.2574,
-        1.2574
+        0.6729,
+        1.2617,
+        1.2617
       ],
       "squishColor": [
-        0.6436,
-        0.1782,
-        0.3564
+        0.6542,
+        0.1729,
+        0.3458
       ],
       "score": 0,
       "combo": 0
     },
     "squisher_compressed": true,
-    "passport_count": 13
+    "passport_count": 13,
+    "time_lens_captured": true,
+    "castle_aurora_captured": true
   }
 }

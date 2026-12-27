@@ -56,6 +56,11 @@ const state = {
   edition: 'enhanced', // 'original' | 'enhanced'
   splitActive: false,
   splitRatio: 0.5,
+  timeLensActive: false,
+  timeLensPos: { x: 0.5, y: 0.5 },
+  timeLensRadius: 0.24,
+  castleMoodIdx: 0,
+  castleLights: {},
   xrayActive: false,
   crtActive: false,
   rippleWriteIdx: 0,
@@ -349,13 +354,14 @@ function buildExhibitLights(exhibitId, sceneData) {
     dO.position.set(120, 220, 140);
     state.origLightsGroup.add(dO);
 
-    state.enhLightsGroup.add(new THREE.HemisphereLight('#ffd8aa', '#385432', 1.35));
+    const hemiC = new THREE.HemisphereLight('#ffd8aa', '#385432', 1.35);
     const sunC = new THREE.DirectionalLight('#ffe0b2', 2.4);
     sunC.position.set(180, 160, 140);
-    state.enhLightsGroup.add(sunC);
     const coolC = new THREE.DirectionalLight('#7cc4ff', 0.85);
     coolC.position.set(-140, 110, -160);
-    state.enhLightsGroup.add(coolC);
+    state.enhLightsGroup.add(hemiC, sunC, coolC);
+    state.castleLights = { hemi: hemiC, sun: sunC, rim: coolC };
+    state.castleMoodIdx = 0;
   } else if (exhibitId === 'temple') {
     state.templeOrbLights = [];
     // Authentic 1997 temple.wrl warm orange + crimson directional lights flanking the nave
@@ -381,6 +387,12 @@ function buildExhibitLights(exhibitId, sceneData) {
     const p1 = new THREE.PointLight('#ffcf56', 18, 16, 1.3); p1.position.set(2.0, 2.2, -3.2);
     const p2 = new THREE.PointLight('#c084fc', 16, 16, 1.3); p2.position.set(-2.2, 2.6, 1.8);
     state.enhLightsGroup.add(dE, p1, p2);
+  } else if (exhibitId === 'castle') {
+    actionButtons.push({
+      id: 'btn-castle-sky',
+      label: 'Sky: Golden Sunset',
+      onClick: () => cycleCastleMood(),
+    });
   } else if (exhibitId === 'squisher') {
     state.origLightsGroup.add(new THREE.AmbientLight('#dce4f4', 0.95));
     const dO = new THREE.DirectionalLight('#ffffff', 1.4); dO.position.set(4, 6, 8);
@@ -657,6 +669,12 @@ async function enterExhibit(exhibitId, opts = {}) {
         hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
       },
     });
+  } else if (exhibitId === 'castle') {
+    actionButtons.push({
+      id: 'btn-castle-sky',
+      label: 'Sky: Golden Sunset',
+      onClick: () => cycleCastleMood(),
+    });
   } else if (exhibitId === 'squisher') {
     state.squisherSim = new SquisherSim(bound.sceneData);
     state.squisheeMats = [];
@@ -680,6 +698,13 @@ async function enterExhibit(exhibitId, opts = {}) {
       },
     });
   }
+
+  // Always expose the signature 1992 Handheld Time Lens on every exhibit!
+  actionButtons.push({
+    id: 'btn-time-lens',
+    label: 'Time Lens (O)',
+    onClick: () => setTimeLens(!state.timeLensActive),
+  });
 
   // Persistent Discovery Passport across worlds (Astra Sprint E Idea #1 foundation!)
   state.discoveredWorlds.add(exhibitId);
@@ -727,6 +752,91 @@ function startCarIgnition() {
   if (keyP) state.vm.setSelected(keyP.id, true);
   spatialAudio.setCarRev(true);
   hud.showToast('Ignition key selected — starting engine & loop ride!');
+}
+
+const CASTLE_MOODS = [
+  { name: 'Golden Sunset', zenith: '#1a3562', horizon: '#f2a46c', ground: '#2a2232', fog: '#c98658', sun: '#ffe0b2', sunInt: 2.4, hemiSky: '#ffd8aa', rim: '#7cc4ff', bell: 440 },
+  { name: 'Moonlit Blue', zenith: '#050b24', horizon: '#1f3e78', ground: '#0a1428', fog: '#142a52', sun: '#a8d0ff', sunInt: 1.55, hemiSky: '#5882cc', rim: '#38bdf8', bell: 523.25 },
+  { name: 'Electric Aurora', zenith: '#081b30', horizon: '#24d8b4', ground: '#1c0b30', fog: '#164e52', sun: '#88ffe0', sunInt: 1.85, hemiSky: '#60f0c8', rim: '#ff47c2', bell: 659.25 },
+  { name: 'Crystal Dawn', zenith: '#2c5ca8', horizon: '#ffc4df', ground: '#2e4838', fog: '#d8a8c0', sun: '#fff4e0', sunInt: 2.25, hemiSky: '#ffd4ec', rim: '#88e0ff', bell: 783.99 },
+];
+
+function applyCastleMood(idx) {
+  state.castleMoodIdx = ((idx % CASTLE_MOODS.length) + CASTLE_MOODS.length) % CASTLE_MOODS.length;
+  const m = CASTLE_MOODS[state.castleMoodIdx];
+  const mat = state.bound?.fxRefs?.skyDomeMat;
+  if (mat?.uniforms) {
+    mat.uniforms.uZenith.value.set(m.zenith);
+    mat.uniforms.uHorizon.value.set(m.horizon);
+    mat.uniforms.uGround.value.set(m.ground);
+  }
+  if (state.castleLights?.sun) {
+    state.castleLights.sun.color.set(m.sun);
+    state.castleLights.sun.intensity = m.sunInt;
+  }
+  if (state.castleLights?.hemi) state.castleLights.hemi.color.set(m.hemiSky);
+  if (state.castleLights?.rim) state.castleLights.rim.color.set(m.rim);
+  if (scene.fog) scene.fog.color.set(m.fog);
+  const btn = document.getElementById('btn-castle-sky');
+  if (btn) btn.textContent = `Sky: ${m.name}`;
+  spatialAudio.playChime(m.bell, [0, 40, -180], 0.55);
+  hud.showToast(`Castle Sky: ${m.name}`);
+}
+
+function cycleCastleMood() {
+  applyCastleMood(state.castleMoodIdx + 1);
+}
+
+// 1992 Handheld Time Lens: renders Original 1990s pass into offscreen target, composites glowing circular portal!
+let timeLensRT = null;
+const timeLensScene = new THREE.Scene();
+const timeLensCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const timeLensMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthTest: false,
+  depthWrite: false,
+  toneMapped: true,
+  uniforms: {
+    uTex: { value: null },
+    uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+    uRadius: { value: 0.24 },
+    uAspect: { value: 16 / 9 },
+  },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D uTex;
+    uniform vec2 uCenter;
+    uniform float uRadius;
+    uniform float uAspect;
+    varying vec2 vUv;
+    void main() {
+      vec2 d = vUv - uCenter;
+      d.x *= uAspect;
+      float r = length(d);
+      if (r > uRadius + 0.012) discard;
+      vec3 origCol = texture2D(uTex, vUv).rgb;
+      // Subtle 1992 CRT phosphor vignette inside the magic Time Lens
+      float innerEdge = smoothstep(uRadius - 0.018, uRadius, r);
+      float ring = smoothstep(uRadius - 0.005, uRadius, r) * (1.0 - smoothstep(uRadius + 0.003, uRadius + 0.010, r));
+      vec3 bezel = mix(vec3(0.17, 0.94, 1.0), vec3(1.0, 0.81, 0.34), smoothstep(-0.3, 0.3, d.y / max(uRadius, 0.01)));
+      vec3 col = mix(origCol * (1.0 - innerEdge * 0.25), bezel * 1.15, clamp(ring * 1.2, 0.0, 1.0));
+      float alpha = r <= uRadius ? 1.0 : clamp(ring * 1.2, 0.0, 1.0);
+      gl_FragColor = vec4(col, alpha);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+timeLensScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), timeLensMat));
+
+function setTimeLens(active) {
+  state.timeLensActive = Boolean(active);
+  if (state.timeLensActive) state.splitActive = false;
+  const btn = document.getElementById('btn-time-lens');
+  if (btn) btn.classList.toggle('active', state.timeLensActive);
+  if (state.timeLensActive) {
+    hud.showToast('1992 Time Lens active — sweep mouse to peel back 30 years!');
+  }
 }
 
 function applySquisherToVisuals() {
@@ -990,6 +1100,12 @@ function handleRayInteraction(rc, phase = 'click') {
 }
 
 let pointerDownPos = null;
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (state.timeLensActive) {
+    state.timeLensPos.x = e.clientX / window.innerWidth;
+    state.timeLensPos.y = 1.0 - e.clientY / window.innerHeight;
+  }
+});
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -1029,6 +1145,8 @@ window.addEventListener('keydown', (e) => {
     if (state.mode === 'exhibit') setEdition(state.edition, !state.splitActive);
   } else if (k === 'x') {
     if (state.mode === 'exhibit') setXRay(!state.xrayActive);
+  } else if (k === 'o') {
+    if (state.mode === 'exhibit') setTimeLens(!state.timeLensActive);
   } else if (k === 'v') {
     setCRT(!state.crtActive);
   } else if (k === 'm') {
@@ -1281,6 +1399,61 @@ renderer.setAnimationLoop(() => {
     scene.background = savedBg;
     scene.fog = savedFog;
     renderer.toneMappingExposure = savedExp;
+  } else if (state.mode === 'exhibit' && state.timeLensActive && state.bound && !renderer.xr.isPresenting) {
+    // 1992 Handheld Time Lens: render Enhanced-Lite full-screen, Original into offscreen RT, composite circular portal!
+    const sz = new THREE.Vector2();
+    renderer.getDrawingBufferSize(sz);
+    if (!timeLensRT || timeLensRT.width !== sz.x || timeLensRT.height !== sz.y) {
+      if (timeLensRT) timeLensRT.dispose();
+      timeLensRT = new THREE.WebGLRenderTarget(Math.max(1, sz.x), Math.max(1, sz.y));
+    }
+    const savedBg = scene.background;
+    const savedFog = scene.fog;
+    const savedExp = renderer.toneMappingExposure;
+    const origBgHex =
+      state.exhibitId === 'scuba' ? (state.bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c') :
+      state.exhibitId === 'monolith' ? '#030510' :
+      state.exhibitId === 'keyboard' ? '#141822' :
+      state.exhibitId === 'figures' ? '#1e3d1e' :
+      state.exhibitId === 'car' ? '#285e8e' :
+      state.exhibitId === 'room' ? '#000000' : '#141c2c';
+
+    // Pass 1: Original into offscreen target
+    renderer.setRenderTarget(timeLensRT);
+    scene.background = new THREE.Color(origBgHex);
+    scene.fog = null;
+    renderer.toneMappingExposure = 1.0;
+    state.bound.originalRoot.visible = true;
+    state.bound.originalExtrasGroup.visible = true;
+    state.bound.enhancedRoot.visible = false;
+    state.bound.enhancedExtrasGroup.visible = false;
+    state.origLightsGroup.visible = true;
+    state.enhLightsGroup.visible = false;
+    renderer.render(scene, camera);
+
+    // Pass 2: Enhanced-Lite to screen
+    renderer.setRenderTarget(null);
+    scene.background = savedBg;
+    scene.fog = savedFog;
+    renderer.toneMappingExposure = savedExp;
+    state.bound.originalRoot.visible = false;
+    state.bound.originalExtrasGroup.visible = false;
+    state.bound.enhancedRoot.visible = true;
+    state.bound.enhancedExtrasGroup.visible = true;
+    state.origLightsGroup.visible = false;
+    state.enhLightsGroup.visible = true;
+    renderer.render(scene, camera);
+
+    // Pass 3: Composite circular 1992 Time Lens portal
+    renderer.toneMappingExposure = 1.0;
+    timeLensMat.uniforms.uTex.value = timeLensRT.texture;
+    timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
+    timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
+    timeLensMat.uniforms.uAspect.value = sz.x / Math.max(1, sz.y);
+    renderer.autoClear = false;
+    renderer.render(timeLensScene, timeLensCam);
+    renderer.autoClear = true;
+    renderer.toneMappingExposure = savedExp;
   } else {
     renderer.render(scene, camera);
   }
@@ -1369,6 +1542,12 @@ window.__ZIPPIELAND__ = {
   getSquisherState: () => state.squisherSim?.getState() ?? null,
   attemptSquishBoing: () => state.squisherSim?.attemptBoing() ?? null,
   getPassportCount: () => state.discoveredWorlds.size,
+  setTimeLens: (active, x = 0.5, y = 0.5, r = 0.24) => {
+    state.timeLensPos = { x, y };
+    state.timeLensRadius = r;
+    setTimeLens(active);
+  },
+  setCastleMood: (idx) => applyCastleMood(idx),
   getScubaMotionSample: () => {
     if (!state.bound || state.exhibitId !== 'scuba') return null;
     const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));

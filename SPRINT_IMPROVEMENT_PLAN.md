@@ -1,7 +1,7 @@
-# Zippieland — Sprint Improvement Plan (Sprints A–D)
+# Zippieland — Sprint Improvement Plan (Sprints A–E)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A, B, and C COMPLETE** (11 cleared Tier-A exhibits, 11/11 automated tests, 16 verified screenshots, 0 console/page errors, 4 CLI Astra read-only sign-offs).  
+**Status:** **Sprints A, B, C, D, E1, and E2 COMPLETE** (13 cleared Tier-A exhibits, 13/13 automated tests, 20 verified screenshots, 0 console/page errors, 6 CLI Astra read-only sign-offs).  
 **Hard Constraints:** Strictly preserve §6 (**Zero AI-generated meshes**); Original mode stays source-faithful; Enhanced-Lite / Gold modes labeled clearly; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -41,14 +41,30 @@
 
 ---
 
-## 2. Sprint E — "The Museum Comes Alive" (from Astra Consult #5)
+## 2. Sprint E — "The Museum Comes Alive" (from Astra Consults #5 & #6)
 
-1. **Fix `glb-writer.js:140` `emissiveFactor` serialization:** Restores authentic blazing cyan Temple rings (and VRML emissives in Original mode across `temple` and `slabs`) with zero triangle changes.
-2. **Exhibit #13: `exhibits/squisher` — *The Squish Machine* (`squisher.wrl`, David R. Nadeau 1997, Tier-A BSD-3):** Self-contained carnival physics illusion (two swinging balls crush a third ball red & bulging on a 2s cycle) + timing combo game!
-3. **The Stairway of Secrets (Discovery Passport):** Persistent localStorage discovery flags across worlds; each doorway reacts on hover/approach and lights its marble staircase — complete all 6 to trigger a cascading aurora down the entire stairway!
-4. **The 1992 Handheld Time Lens:** Extend the Split Lens into a movable circular magic lens revealing Original 1990s rendering wherever you aim (signature Zippieland VR interaction!).
-5. **SCUBA Whale Whisperer & Castle Paint the Sunset:** Environmental secrets beneath the whale + interactive spire-connecting sky transitions (Golden Sunset → Moonlit Blue → Electric Aurora → Dawn).
-6. **Two-Handed Temple Orb:** Interactive Quest 3 / mouse drag energy resonance sending cyan light waves down the vaulted nave.
+### ✅ Sprint E1 (`b882a0a`)
+- Fixed `tools/converter/src/glb-writer.js` `emissiveFactor` serialization → restored blazing cyan rings in Temple Enhanced-Lite (**9.1/10**!) and valid glTF emissives in `slabs.glb`.
+- Added **Exhibit #13 `exhibits/squisher`** (*The Squish Machine*, `squisher.wrl`, David R. Nadeau 1997, Tier-A BSD-3) + `SquisherSim` + **"Boing! (Hit Peak)"** combo timing game — **8.4/10**.
+- Added persistent `localStorage` **Discovery Passport** write foundation (`zippieland_passport`, `passport_count: 13`).
+
+### ✅ Sprint E2 (Current Commit — 20 screenshots, Astra Consult #6: **8.2/10 GO for E3**)
+- Added **1992 Handheld Time Lens** (`O` key / dock button on every exhibit): linear offscreen `WebGLRenderTarget` + ACES + sRGB compositing (`#include <tonemapping_fragment>`, `#include <colorspace_fragment>`) — **8.6/10**.
+- Added **Castle Paint-the-Sunset Sky Conductor** (`Golden Sunset`, `Moonlit Blue`, `Electric Aurora`, `Crystal Dawn` w/ `spatialAudio.playChime` tower bells) — **6.7/10** (needs real aurora atmosphere shader).
+
+### 🔜 Sprint E3 — Defect Gates + Interconnected Play (Astra #6 Top Priorities)
+- **P0 — Source Emissive Fidelity:** Preserve `origMat.emissive` in `edition-binder.js:513` (fixes Original Temple rings!) and restrict decorative Squishee emission in `main.js:680–687` strictly to Enhanced-Lite.
+- **P0 — Squisher Single-Hit Gate:** Enforce one scored `attemptBoing()` per compression cycle in `SquisherSim`.
+- **P1 — Time Lens 1:1 Parity & Bezel Polish:** Fix sky `(0,0,165)` vs `(0,0,156)` discrepancy (bypass ACES on `toneMapped: false` Original sky or bake exact un-tonemapped output), slim bezel to saturated cyan/amber-gold 4–6 px core + soft 8–12 px glow, and restore edition/clipping state cleanly on toggle.
+- **P1 — True Electric Aurora Sky Shader:** Replace green-sunset gradient in `advanced-shaders.js` with midnight indigo zenith (`#050A21`), blue-teal horizon (`#183D52`), two undulating cyan/emerald/violet aurora curtains, procedural star field, cooler/smaller moon disc, and horizon fog.
+- **P1 — Discovery Passport Restore + Stairway of Secrets (Rank #1):** Load `zippieland_passport` on startup, illuminate visited marble staircases & doorway seals across `stairwy.wrl`'s 6 doorways, and trigger cascading aurora celebration when all 6 are discovered!
+- **P1 — SCUBA Whale Whisperer (Rank #2):** Aim & hold 2s at swimming whale (`wh`) → spatial pulse answer + 3-call Whale Whisperer stamp & caustic/bubble celebration.
+- **P1 — WebXR Controller Access:** Wire controller bindings for Boing! and Castle sky mood controls.
+- **P2 — Squish Machine Polish:** Pull front camera back ~10%, recenter above dock, add 3 soft tracking ball shadows, reactive neon stage ring, and world-space combo/judgement readout.
+
+### 🔜 Sprint F — Defining WebXR Signature Features (Astra #6 Ranks #3 & #4)
+- **Two-Handed Temple Orb — Resonance Ritual (Rank #3):** Dual-controller spread gesture (mouse drag desktop fallback) sends cyan illumination waves down the nave before triggering the 12s source animation.
+- **Controller-Mounted Time Lens — The Archaeologist's Instrument (Rank #4):** Attach floating circular historical lens to the non-dominant WebXR controller with stereo eye-correct projection (profile on physical Quest 3 before public VR release).
 
 ---
 

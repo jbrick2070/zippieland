@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–D Report
+# Zippieland — Vertical Slice & Sprints A–E2 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,22 +25,25 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (18 PNGs)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (20 PNGs)
 npm run qa:screenshots
 ```
 
 **Keyboard Shortcuts inside the Player:**
+- `O`: Toggle **1992 Handheld Time Lens** (sweep mouse to peel back 30 years on any exhibit!)
 - `X`: Toggle **X-Ray Polygon Archaeology** overlay + live telemetry pill
 - `V`: Toggle **1995 VGA CRT Scanline / Phosphor Lens**
-- Bottom Dock: **Original** | **Enhanced-Lite** | **Split Lens** (drag slider) | Viewpoints | Exhibit Actions | **Audio On/Off** (3D HRTF Spatial Audio!) | **Enter VR** (WebXR)
+- Bottom Dock: **Original** | **Enhanced-Lite** | **Split Lens** (drag slider) | Viewpoints | Exhibit Actions | **Time Lens (O)** | **Audio On/Off** (3D HRTF Spatial Audio!) | **Enter VR** (WebXR)
 - Synthesizer Keyboard: Click/release keys or press `A–K` for authentic `tone1.wav` pitches
 - 1992 Virtual Hand: `Open`, `Wave`, `Pinch`, `Peace`, `Fist` (plus live WebXR `XRHand` joint-curl mapper in Quest 3!)
 - 1996 Slab World: **Headlight: On / Off** recreating David Nadeau's emissive study
+- 1997 Fairy-tale Castle: **Sky: Golden Sunset / Moonlit Blue / Electric Aurora / Crystal Dawn** (with tower-bell chimes!)
 - 1997 Temple of the Orb: Click pedestal or **Activate Orb** (12s glowing cyan resonance cycle)
+- 1997 Squish Machine: **Boing! (Hit Peak)** combo timing game
 
 ---
 
-## 2. Verified Exhibit Packages (**11/11 Built** in 153 ms)
+## 2. Verified Exhibit Packages (**13/13 Built** in 149 ms)
 
 | # | Exhibit ID | Title | Source Era | GLB Size | Key Highlights |
 |---|---|---|---|---:|---|
@@ -62,7 +65,7 @@ npm run qa:screenshots
 
 ## 3. Automated Verification & Live Telemetry
 
-### Converter, VM & Determinism Suite (`npm run test:converter` — **12/12 PASS**, 376 ms)
+### Converter, VM & Determinism Suite (`npm run test:converter` — **13/13 PASS**, 396 ms)
 1. `BARREL.PLG` exact geometry (24v / 20p / 44t) & `0x1366` `lit_flat` decode
 2. `WHEEL.PLG` exact geometry (40v / 28p / 56t)
 3. `SAIL.PLG` `##MULTI` detection & reversed head-insertion `userep(1..3)` → blocks `3, 2, 1`
@@ -72,22 +75,24 @@ npm run qa:screenshots
 7. Monolith, Keyboard, Figures & Car Ride packages + GLB validation
 8. **Hierarchical `.FIG` joint registration** (Metalman root scale `[1.3, 1.5, 1.3]` + chest `[0.05, 0.45]m`, `HANDSM.FIG` 11 unique `segnum 0..10`)
 9. **`slabs.wrl` 7-material regression fixture**
-10. **`stairwy.wrl` Second Hub** (`Transform.center` `_invCenter` decomposition + 6 mapped `Anchor` doorways + 4 embedded textures)
-11. **`castle.wrl` & `temple.wrl` VRML 2.0 scene-graph validation** (5 embedded textures, `KHR_materials_unlit`, `willow1.wav`, zero `.htaccess`)
-12. **Byte-identical determinism** across 2 consecutive converter runs of all **12 exhibits**
+10. **`squisher.wrl` & glTF `emissiveFactor` serialization** (Temple rings + Slabs emissives)
+11. **`stairwy.wrl` Second Hub** (`Transform.center` `_invCenter` decomposition + 6 mapped `Anchor` doorways + 4 embedded textures)
+12. **`castle.wrl` & `temple.wrl` VRML 2.0 scene-graph validation** (5 embedded textures, `KHR_materials_unlit`, `willow1.wav`, zero `.htaccess`)
+13. **Byte-identical determinism** across 2 consecutive converter runs of all **13 exhibits**
 
 ### Headless Chrome WebGL2 Visual QA (`qa_screenshots/qa_report.json`)
 - **Console Errors:** `0` | **Page Errors:** `0` | **WebGL2:** `true`
 - **SCUBA Bindings:** `168` nodes, `15` multi-rep groups, **`0.2 ms` swap** preserving clock
 - **2-Frame Live SCUBA Motion Proof:** `scuba_whale_moved_m: 60.756`, `scuba_wheel_quat_delta: 0.1751`, `scuba_sail_reps_seen: [1, 2, 3]`, **`scuba_motion_proven: true`**
 - **Metalman Connectedness Proof:** `pelvis y=0.95`, `chest y=1.025`, `head y=1.70`, arms symmetric (`z=-0.875 / -1.525`), **`room_metalman_connected: true`**
-- **Monolith Mid-Fade:** `[0.2146, 0.4797, 0.7561]` (`monolith_mid_fade: true`)
+- **Monolith Mid-Fade:** `[0.2246, 0.4885, 0.7633]` (`monolith_mid_fade: true`)
 - **Keyboard G4 Pitch:** `1.498` (`tone1.wav · 1.498× (8988 Hz sr)`)
 - **Temple Orb Activation:** `scale: 3.25`, `lightIntensity: 0.9083`, `ring1Angle: -2.1991`, `ring2Angle: 0.8568`, **`temple_orb_active: true`**
+- **Squish Machine:** `squisher_compressed: true`, `passport_count: 13`, `time_lens_captured: true`, `castle_aurora_captured: true`
 
 ---
 
-## 4. All 16 Verified Screenshots (`1440 × 900`)
+## 4. All 20 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
@@ -107,6 +112,8 @@ npm run qa:screenshots
 16. [15_temple_orb_1997.png](qa_screenshots/15_temple_orb_1997.png) — 1997 Temple of the Orb (gothic vaults + levitating orb + cyan/crimson nave)
 17. [16_stairway_hub_1997.png](qa_screenshots/16_stairway_hub_1997.png) — 1997 The Stairway (2nd Hub, **9.7/10** — spiral marble stairs & 6 clickable doorways!)
 18. [17_squisher_1997.png](qa_screenshots/17_squisher_1997.png) — 1997 The Squish Machine (glossy jelly/chrome spheres mid-squish + Boing! timing game!)
+19. [18_time_lens_scuba.png](qa_screenshots/18_time_lens_scuba.png) — **1992 Handheld Time Lens** (linear RT + ACES + sRGB compositing over Enhanced-Lite SCUBA!)
+20. [19_castle_aurora_night.png](qa_screenshots/19_castle_aurora_night.png) — **Castle Sky Conductor** (Electric Aurora mood preview)
 
 ---
 
@@ -116,7 +123,8 @@ npm run qa:screenshots
 2. **Consult #2:** [research/Astra_Final_Visual_QA.md](research/Astra_Final_Visual_QA.md) — **8.4/10 GO**; flagged Keyboard fascia stripes, Figures toast ellipsis, Room ripples, SCUBA/OGRE framing. (All fixed.)
 3. **Consult #3 (Sprint B):** [research/Astra_SprintB_Visual_QA.md](research/Astra_SprintB_Visual_QA.md) — **9.3/10 🟢 GO**; **zero desktop visual P0s remain**, verified 99.62% Split Lens left-half pixel identity, Metalman, `DESK3.PLG`, `HANDSM.FIG`, `slabs.wrl`.
 4. **Consult #4 (Sprint C):** [research/Astra_SprintC_Visual_QA.md](research/Astra_SprintC_Visual_QA.md) — **8.7/10 🟢 SIGNED OFF**; Hub **9.0/10**, Temple **9.1/10**, Virtual Hand **8.5/10**, Castle **8.2/10**.
-5. **Consult #5 (Sprint D + Sprint E Creative Ideas):** [research/Astra_SprintD_Visual_QA.md](research/Astra_SprintD_Visual_QA.md) — **9.2/10 🟢** (**The Stairway 9.7/10**, `ROOM5` Hall **9.5/10**, Hub **9.4/10**, Castle **8.9/10**, Temple **8.6/10**). Caught missing `emissiveFactor` serialization in `glb-writer.js:140` (root cause of dark Temple rings!) and proposed Sprint E *"The Museum Comes Alive"* (featuring **`squisher.wrl`**, **Stairway of Secrets**, **1992 Handheld Time Lens**, **Whale Whisperer**, **Castle Paint the Sunset**, **Two-Handed Orb**).
+5. **Consult #5 (Sprint D + Sprint E Creative Ideas):** [research/Astra_SprintD_Visual_QA.md](research/Astra_SprintD_Visual_QA.md) — **9.2/10 🟢** (**The Stairway 9.7/10**, `ROOM5` Hall **9.5/10**, Hub **9.4/10**, Castle **8.9/10**, Temple **8.6/10**). Caught missing `emissiveFactor` serialization in `glb-writer.js:140` (root cause of dark Temple rings!) and proposed Sprint E *"The Museum Comes Alive"*.
+6. **Consult #6 (Sprint E1 + E2 QA):** [research/Astra_SprintE_Visual_QA.md](research/Astra_SprintE_Visual_QA.md) — **8.2/10 — GO for Sprint E3, HOLD public VR release** (Temple **9.1/10**, Time Lens **8.6/10**, Squish Machine **8.4/10**, Castle Electric Aurora **6.7/10**). Caught 3 real downstream bugs for Sprint E3 (`edition-binder.js:513` dropping Original Temple emissive, `SquisherSim.attemptBoing()` multi-hit per cycle + decorative Original Squishee emission, `zippieland_passport` not yet restored from `localStorage`), exact pixel sky delta in Time Lens (`(0,0,165)` vs `(0,0,156)`), and ranked top 4 Sprint E3/F attractions (**Stairway of Secrets**, **SCUBA Whale Whisperer**, **Two-Handed Temple Orb**, **Controller-mounted Time Lens**).
 
 ---
 

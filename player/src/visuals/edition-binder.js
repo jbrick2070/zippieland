@@ -734,6 +734,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     enhancedExtrasGroup.add(grass);
   } else if (exhibitId === 'ogre_gallery' || exhibitId === 'castle') {
     const gardenSky = createDaylightSkyDome(enhancedClipPlane, 'golden');
+    fxRefs.skyDomeMat = gardenSky.material;
     enhancedExtrasGroup.add(gardenSky.mesh);
     if (exhibitId === 'castle') {
       // Soft radial contact shadow decals grounding the citadel & entryway towers (Astra Sprint C Rank #1 fix!)

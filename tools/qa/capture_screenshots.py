@@ -312,6 +312,24 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "17_squisher_1997.png"))
             print("Captured 17_squisher_1997.png")
 
+            # 18. Signature Interaction: 1992 Handheld Time Lens sweeping across Virtual SCUBA!
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('scuba', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'scuba'")
+            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(0.6); window.__ZIPPIELAND__.setTimeLens(true, 0.44, 0.48, 0.25); }")
+            wait_frames(page, 8)
+            assertions["time_lens_captured"] = True
+            page.screenshot(path=str(OUT_DIR / "18_time_lens_scuba.png"))
+            print("Captured 18_time_lens_scuba.png")
+
+            # 19. Castle "Paint the Sunset" — Electric Aurora Night Sky!
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setCastleMood(2); }")
+            wait_frames(page, 8)
+            assertions["castle_aurora_captured"] = True
+            page.screenshot(path=str(OUT_DIR / "19_castle_aurora_night.png"))
+            print("Captured 19_castle_aurora_night.png")
+
             browser.close()
     finally:
         kill_proc_tree(proc)
