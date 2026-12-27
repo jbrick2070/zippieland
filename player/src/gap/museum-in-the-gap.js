@@ -368,6 +368,42 @@ export async function buildGapChamber() {
     sGroup.add(housing);
     housingGroups.push(housing);
 
+    // "The Breath Between" — faint procedural cyan traveling-wave RingGeometry overlay
+    const breathMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uPhase: { value: 0 },
+        uIntensity: { value: 0 },
+        uColor: { value: new THREE.Color(def.accent) },
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform float uPhase;
+        uniform float uIntensity;
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float ang = atan(p.y, p.x);
+          float travel = 0.5 + 0.5 * cos(ang - uPhase);
+          float arc = pow(travel, 3.0);
+          float edge = smoothstep(0.0, 0.25, 1.0 - abs(length(p) - 0.88) / 0.14);
+          float alpha = uIntensity * (0.28 + 0.72 * arc) * edge;
+          if (alpha < 0.004) discard;
+          gl_FragColor = vec4(uColor * (1.2 + 0.6 * arc), alpha);
+        }
+      `,
+    });
+    const breathRing = new THREE.Mesh(
+      new THREE.RingGeometry(def.radius * 0.66, def.radius * 0.77, 64),
+      breathMat
+    );
+    breathRing.position.z = 0.14;
+    sGroup.add(breathRing);
+
     const relicAnchor = new THREE.Group();
     sGroup.add(relicAnchor);
     relicSpinners.push(relicAnchor);
@@ -383,7 +419,7 @@ export async function buildGapChamber() {
     group.add(card);
 
     group.add(sGroup);
-    slots.set(def.key, { def, sGroup, housing, relicAnchor, loadedCommission: false });
+    slots.set(def.key, { def, sGroup, housing, relicAnchor, breathMat, loadedCommission: false });
   }
 
   // Provenance Banner above the center First Crown (clear separation from horns & moon)
@@ -431,6 +467,37 @@ export async function buildGapChamber() {
   const moonBack = new THREE.PointLight('#a78bfa', 14, 16, 1.4);
   moonBack.position.set(0, 8.8, -8.5);
   group.add(moonBack);
+
+  // Subtle floating sanctuary dust motes (zero-AI procedural atmosphere)
+  const moteCount = 96;
+  const motePos = new Float32Array(moteCount * 3);
+  const moteSeed = new Float32Array(moteCount);
+  for (let i = 0; i < moteCount; i++) {
+    const a = (i / moteCount) * Math.PI * 2 * 3.7;
+    const r = 1.8 + ((i * 19) % 100) / 100 * 10.5;
+    motePos[i * 3] = Math.cos(a) * r;
+    motePos[i * 3 + 1] = 0.8 + ((i * 37) % 100) / 100 * 8.2;
+    motePos[i * 3 + 2] = -3.0 + Math.sin(a) * r * 0.65;
+    moteSeed[i] = i * 0.618;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const moteBaseY = motePos.slice();
+  const moteCanvas = document.createElement('canvas');
+  moteCanvas.width = moteCanvas.height = 32;
+  const mctx = moteCanvas.getContext('2d');
+  const mg = mctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+  mg.addColorStop(0.0, 'rgba(220,245,255,0.95)');
+  mg.addColorStop(0.45, 'rgba(130,220,255,0.35)');
+  mg.addColorStop(1.0, 'rgba(0,0,0,0)');
+  mctx.fillStyle = mg;
+  mctx.fillRect(0, 0, 32, 32);
+  const moteTex = new THREE.CanvasTexture(moteCanvas);
+  const motes = new THREE.Points(
+    moteGeo,
+    new THREE.PointsMaterial({ map: moteTex, size: 0.16, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  group.add(motes);
 
   let canopyMoon = null;
   let handRelicObj = null;
@@ -548,20 +615,63 @@ export async function buildGapChamber() {
 
   const viewpoints = [
     { id: 'vista', label: 'Sanctuary Vista', position: [0, 2.85, 11.1], target: [0, 3.25, -4.5] },
+    { id: 'hand', label: 'Hand Oracle', position: [-2.65, 2.45, 2.6], target: [-5.1, 2.02, -2.0] },
     { id: 'crown', label: 'First Crown', position: [0, 2.72, 1.38], target: [0, 2.08, -4.5] },
+    { id: 'eye', label: 'Orbital Eye', position: [2.65, 2.45, 2.6], target: [5.1, 2.02, -2.0] },
     { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.6, -6.2] },
   ];
+
+  // "The Breath Between" wave state (6s traveling response, 8s cooldown)
+  const breath = {
+    active: false,
+    elapsed: 0,
+    cooldown: 0,
+    originKey: 'crown',
+    order: ['crown', 'hand', 'eye'],
+    gazeKey: null,
+    gazeHold: 0,
+    lastTime: 0,
+  };
+  const rayDir = new THREE.Vector3();
+  const toSlot = new THREE.Vector3();
+  const slotWorld = new THREE.Vector3();
+
+  function triggerBreath(originKey = 'crown') {
+    if (breath.cooldown > 0 || !slots.has(originKey)) return false;
+    breath.active = true;
+    breath.elapsed = 0;
+    breath.cooldown = 8.0;
+    breath.originKey = originKey;
+    const others = ['hand', 'crown', 'eye'].filter((k) => k !== originKey);
+    breath.order = [originKey, ...others];
+    return true;
+  }
 
   return {
     group,
     slots,
     viewpoints,
     returnPortal: retMesh,
+    triggerBreath,
+    getBreathState() {
+      const intensities = {};
+      for (const [k, s] of slots.entries()) {
+        intensities[k] = Number(s.breathMat.uniforms.uIntensity.value.toFixed(4));
+      }
+      return {
+        active: breath.active,
+        elapsed: Number(breath.elapsed.toFixed(3)),
+        cooldown: Number(breath.cooldown.toFixed(3)),
+        originKey: breath.originKey,
+        intensities,
+      };
+    },
     setHousingVisible(visible) {
       for (const h of housingGroups) h.visible = Boolean(visible);
     },
     loadCommissionGlb,
-    update(dt, time) {
+    update(dt, time, activeCamera = null) {
+      const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       relicSpinners.forEach((r, i) => {
@@ -572,6 +682,57 @@ export async function buildGapChamber() {
         }
         r.position.y = Math.sin(time * 1.4 + i * 1.5) * 0.08;
       });
+
+      // Gentle ambient dust drift
+      const posAttr = moteGeo.getAttribute('position');
+      for (let i = 0; i < moteCount; i++) {
+        posAttr.array[i * 3 + 1] = moteBaseY[i * 3 + 1] + Math.sin(time * 0.45 + moteSeed[i] * 6.0) * 0.24;
+      }
+      posAttr.needsUpdate = true;
+
+      // "The Breath Between" gaze-hold trigger (1.5s dwell) & 6s sequential wave
+      if (breath.cooldown > 0) breath.cooldown = Math.max(0, breath.cooldown - safeDt);
+      if (activeCamera && !breath.active && breath.cooldown <= 0) {
+        activeCamera.getWorldDirection(rayDir);
+        let hitKey = null;
+        let bestDot = 0.965;
+        for (const [k, s] of slots.entries()) {
+          s.sGroup.getWorldPosition(slotWorld);
+          toSlot.subVectors(slotWorld, activeCamera.position).normalize();
+          const d = rayDir.dot(toSlot);
+          if (d > bestDot) { bestDot = d; hitKey = k; }
+        }
+        if (hitKey && hitKey === breath.gazeKey) {
+          breath.gazeHold += safeDt;
+          if (breath.gazeHold >= 1.5) {
+            triggerBreath(hitKey);
+            breath.gazeHold = 0;
+          }
+        } else {
+          breath.gazeKey = hitKey;
+          breath.gazeHold = 0;
+        }
+      }
+      if (breath.active) {
+        breath.elapsed += safeDt;
+        const gains = [0.78, 0.48, 0.30];
+        breath.order.forEach((k, idx) => {
+          const s = slots.get(k);
+          if (!s) return;
+          const localT = breath.elapsed - idx * 1.35;
+          if (localT <= 0 || localT >= 3.2) {
+            s.breathMat.uniforms.uIntensity.value = 0;
+          } else {
+            const env = Math.sin((localT / 3.2) * Math.PI);
+            s.breathMat.uniforms.uIntensity.value = gains[idx] * env * env;
+            s.breathMat.uniforms.uPhase.value = localT * Math.PI * 1.55;
+          }
+        });
+        if (breath.elapsed >= 6.0) {
+          breath.active = false;
+          for (const s of slots.values()) s.breathMat.uniforms.uIntensity.value = 0;
+        }
+      }
     },
   };
 }

@@ -5,5 +5,19 @@
     "offsetY": 0.24,
     "offsetZ": 0.0,
     "rotY": 0.0
+  },
+  "hand": {
+    "scale": 1.15,
+    "offsetX": 0.0,
+    "offsetY": 0.26,
+    "offsetZ": 0.0,
+    "rotY": 0.0
+  },
+  "eye": {
+    "scale": 1.46,
+    "offsetX": 0.0,
+    "offsetY": 0.0,
+    "offsetZ": 0.0,
+    "rotY": 0.0
   }
 }

@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0, G1 & G2 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** w/ live **First Crown** reliquary & FREE ComfyUI Tatami PBR stone floor/plinths, 13/13 automated tests, 22 verified screenshots, 0 console/page errors, 9 CLI Astra read-only sign-offs — latest **`9.2/10` First Crown close-up / `8.9/10` overall 🟢 GO for Reliquaries #2 & #3**).  
+**Status:** **Sprints A–E3, F1, G0, G1, G2 & G3 COMPLETE** (13 cleared Tier-A exhibits + **COMPLETE 3-reliquary Museum in the Gap triptych** + *The Breath Between* + FREE ComfyUI Tatami PBR, 13/13 automated tests, 24 verified screenshots, 0 console/page errors, 10 CLI Astra read-only sign-offs — latest **`9.3/10` overall · `9.6/10` triptych cohesion · 🟢 GO & LOCK**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -78,10 +78,17 @@
 - **FREE Local RTX 5080 ComfyUI Tatami Sanctuary PBR (`0 cr`):** `tools/assembly/run_tatami_pbr.py` generated seamless `1024×1024` honed rose-plum marble maps (`basecolor`, `normal`, `roughness`, `ao`) wired into the sanctuary floor & 3 pedestals + procedural PMREM gallery reflections.
 - **Total Pilot Spend:** **`48 / 3,000 cr`** (winning recipe is just **`20 cr`/reliquary** going forward!).
 
-### 🔜 Sprint G3 — Complete the Museum in the Gap Triptych (`~40 cr`)
-- Repeat the proven winning recipe (built-in Nano Banana concept → `meshy-t3-preview` quad → aperture QA → `meshy-7` 2K PBR) for:
-  - **#2 The Hand That Remembers** (`hand-oracle.glb`, cradling `HANDSM.FIG` July 1992, `~20 cr`)
-  - **#3 The Eye of the First Internet** (`orbital-eye.glb`, cradling `temple.wrl` `OrbAll` 1997, `~20 cr`)
+### ✅ Sprint G3 — Complete Museum in the Gap Triptych & *The Breath Between* (Astra #10: **`9.3/10` OVERALL · `9.6/10` COHESION · 🟢 GO**)
+- **Concepts (`0 cr` built-in Nano Banana):** `hand_1A_builtin_porcelain.png` (**96/100**) & `eye_1A_builtin_porcelain.png` (**95/100**), both cleared by [astra_triptych_gate.md](commissions/museum-in-the-gap/concepts/astra_triptych_gate.md).
+- **Geometry (`20 cr`):** `meshy-t3-preview` quad clay meshes verified 100% open aperture (`hand_oracle_t3_clay.glb`: `14,722`t / `815 KB`; `orbital_eye_t3_clay.glb`: `13,794`t / `769 KB`).
+- **2K PBR Texturing (`20 cr`):** `meshy-7` 2K PBR → `hand-oracle.glb` (`8.58 MB`, `mount: 1.15 / +0.26`) & `orbital-eye.glb` (`8.56 MB`, `mount: 1.46 / 0.0`).
+- **Zero-AI Sanctuary Craft (`0 cr`):** ***The Breath Between*** (`RingGeometry` traveling-wave pulse, `1.5s` gaze dwell / click, `6s` sequential reply in cyan/magenta/gold at `78/48/30%` peaks, `8s` cooldown), floating dust motes, and 5 viewpoints (`Sanctuary Vista`, `Hand Oracle`, `First Crown`, `Orbital Eye`, `Look Up`).
+- **Total Spend:** **`88 / 3,000 cr`** (`2.9%` of budget!).
+
+### 🔜 Sprint 11 — *The Descent into the Gap* (`0` Meshy credits — from Astra #10!)
+- Optional cinematic 100 mm transition from `ROOM5.WLD` into the sanctuary (with instant comfortable VR fallback).
+- Curatorial fade reveal for the housing toggle (fade enclosures out to leave the 3 recovered artifacts suspended in darkness, then *The Breath Between* brings them back).
+- Clean close-up framing (clear cropped overhead banner edge + optional HUD-free photography mode + `-15–20%` peripheral floor highlights + Orbital Eye breathing room).
 
 ---
 

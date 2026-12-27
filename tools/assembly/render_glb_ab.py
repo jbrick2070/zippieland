@@ -16,10 +16,21 @@ QA_DIR = REPO_ROOT / "commissions" / "museum-in-the-gap" / "qa"
 PORT = 4181
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
-MODELS = [
-    ("A", "A · Meshy 7.5 (20 cr, tri)", "/commissions/museum-in-the-gap/masters/crown_A_meshy75_clay.glb"),
-    ("B", "B · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/crown_B_t3preview_clay.glb"),
-]
+PRESET = sys.argv[1] if len(sys.argv) > 1 else "crown"
+if PRESET == "hand_eye":
+    MODELS = [
+        ("HAND", "HAND ORACLE · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/hand_oracle_t3_clay.glb"),
+        ("EYE", "ORBITAL EYE · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/orbital_eye_t3_clay.glb"),
+    ]
+    SHEET_NAME = "hand_eye_clay_sheet.png"
+    METRICS_NAME = "hand_eye_clay_metrics.json"
+else:
+    MODELS = [
+        ("A", "A · Meshy 7.5 (20 cr, tri)", "/commissions/museum-in-the-gap/masters/crown_A_meshy75_clay.glb"),
+        ("B", "B · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/crown_B_t3preview_clay.glb"),
+    ]
+    SHEET_NAME = "crown_geo_ab_sheet.png"
+    METRICS_NAME = "crown_geo_ab_metrics.json"
 VIEWS = [
     ("front_0", 0, 0),
     ("right_90", 90, 0),
@@ -146,9 +157,9 @@ def main() -> int:
     finally:
         kill_proc_tree(proc)
 
-    sheet_path = QA_DIR / "crown_geo_ab_sheet.png"
+    sheet_path = QA_DIR / SHEET_NAME
     sheet.save(sheet_path)
-    metrics_path = QA_DIR / "crown_geo_ab_metrics.json"
+    metrics_path = QA_DIR / METRICS_NAME
     metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {sheet_path} and {metrics_path}")
     print(json.dumps(metrics, indent=2))

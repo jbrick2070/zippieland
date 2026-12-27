@@ -1,0 +1,36 @@
+{
+  "HAND": {
+    "label": "HAND ORACLE \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/hand_oracle_t3_clay.glb",
+    "verts": 30252,
+    "tris": 14722,
+    "sizeMeters": [
+      0.9019,
+      0.9995,
+      0.2017
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 815320
+  },
+  "EYE": {
+    "label": "ORBITAL EYE \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/orbital_eye_t3_clay.glb",
+    "verts": 28568,
+    "tris": 13794,
+    "sizeMeters": [
+      0.9995,
+      0.6626,
+      0.1929
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 769336
+  }
+}

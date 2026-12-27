@@ -512,11 +512,7 @@ function setCRT(enabled) {
 }
 
 function setEdition(mode, splitActive = false) {
-  if (state.mode === 'gap' && state.gapChamber && phase === 'click') {
-    const hits = rc.intersectObject(state.gapChamber.returnPortal, false);
-    if (hits.length > 0) enterExhibit('room', { edition: 'enhanced', viewpoint: 0 });
-    return;
-  }
+  if (state.mode === 'gap') return;
 
   if (state.mode !== 'exhibit' || !state.bound) return;
   const t0 = performance.now();
@@ -1555,7 +1551,16 @@ function handleRayInteraction(rc, phase = 'click') {
 
   if (state.mode === 'gap' && state.gapChamber && phase === 'click') {
     const hits = rc.intersectObject(state.gapChamber.returnPortal, false);
-    if (hits.length > 0) enterExhibit('room', { edition: 'enhanced', viewpoint: 0 });
+    if (hits.length > 0) {
+      enterExhibit('room', { edition: 'enhanced', viewpoint: 0 });
+      return;
+    }
+    for (const [k, slot] of state.gapChamber.slots.entries()) {
+      if (rc.intersectObject(slot.sGroup, true).length > 0) {
+        state.gapChamber.triggerBreath(k);
+        return;
+      }
+    }
     return;
   }
 
@@ -1791,7 +1796,7 @@ renderer.setAnimationLoop(() => {
   if (state.mode === 'hub' && state.hub) {
     state.hub.update(dt, state.simTime);
   } else if (state.mode === 'gap' && state.gapChamber) {
-    state.gapChamber.update(dt, state.simTime);
+    state.gapChamber.update(dt, state.simTime, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
   } else if (state.mode === 'exhibit' && state.bound) {
     const headPos = new THREE.Vector3();
     camera.getWorldPosition(headPos);
@@ -2215,6 +2220,8 @@ window.__ZIPPIELAND__ = {
     hand: Boolean(state.gapChamber?.slots.get('hand')?.loadedCommission),
     eye: Boolean(state.gapChamber?.slots.get('eye')?.loadedCommission),
   }),
+  triggerGapBreath: (key = 'crown') => state.gapChamber?.triggerBreath(key) ?? false,
+  getGapBreathState: () => state.gapChamber?.getBreathState() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

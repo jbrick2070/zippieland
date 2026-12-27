@@ -1,0 +1,46 @@
+{
+  "asset_id": "hand-oracle",
+  "title": "The Hand That Remembers · Contemporary Reliquary",
+  "slot": "hand",
+  "archival_label": "CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS",
+  "source_relic": {
+    "exhibit": "hand",
+    "file": "HANDSM.FIG (Dave Stampe)",
+    "era": "July 1992",
+    "geometry": "11 articulated segments (366v / 122t, preserved untouched, zero AI modification)"
+  },
+  "concept_lab": {
+    "winner": "hand_1A",
+    "file": "commissions/museum-in-the-gap/concepts/hand_1A_builtin_porcelain.png",
+    "generator": "Built-in Nano Banana (image-generator)",
+    "credits": 0,
+    "astra_score": "96/100",
+    "verdict_file": "commissions/museum-in-the-gap/concepts/astra_triptych_gate.md"
+  },
+  "geometry": {
+    "task_id": "01a2b97d-0b0a-70c1-9e73-16f587df5ed9",
+    "ai_model": "meshy-t3-preview",
+    "topology": "quad",
+    "verts": 30252,
+    "tris": 14722,
+    "clay_file": "commissions/museum-in-the-gap/masters/hand_oracle_t3_clay.glb",
+    "credits": 10
+  },
+  "texturing": {
+    "task_id": "01a2b97d-e439-7275-a227-a88428d92cc8",
+    "ai_model": "meshy-7",
+    "resolution": "2k",
+    "enable_pbr": true,
+    "credits": 10
+  },
+  "runtime_glb": {
+    "path": "commissions/museum-in-the-gap/runtime/hand-oracle.glb",
+    "size_bytes": 8577372,
+    "sha256": "82D05D309BC046087A79F9F650372211862A19F72E01E9A58301DB1FD601F8CB"
+  },
+  "credits_summary": {
+    "asset_total_meshy_credits": 20,
+    "project_total_meshy_credits": 88,
+    "authorized_budget_ceiling": 3000
+  }
+}

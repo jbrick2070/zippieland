@@ -1,0 +1,46 @@
+{
+  "asset_id": "orbital-eye",
+  "title": "The Eye of the First Internet · Contemporary Reliquary",
+  "slot": "eye",
+  "archival_label": "CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS",
+  "source_relic": {
+    "exhibit": "temple",
+    "file": "temple.wrl / DEF OrbAll (David R. Nadeau)",
+    "era": "1997",
+    "geometry": "Sphere + orthogonal orbital rings (625v / 912t, preserved untouched, zero AI modification)"
+  },
+  "concept_lab": {
+    "winner": "eye_1A",
+    "file": "commissions/museum-in-the-gap/concepts/eye_1A_builtin_porcelain.png",
+    "generator": "Built-in Nano Banana (image-generator)",
+    "credits": 0,
+    "astra_score": "95/100",
+    "verdict_file": "commissions/museum-in-the-gap/concepts/astra_triptych_gate.md"
+  },
+  "geometry": {
+    "task_id": "01a2b97d-0ef1-70c9-872f-d014c0f4d223",
+    "ai_model": "meshy-t3-preview",
+    "topology": "quad",
+    "verts": 28568,
+    "tris": 13794,
+    "clay_file": "commissions/museum-in-the-gap/masters/orbital_eye_t3_clay.glb",
+    "credits": 10
+  },
+  "texturing": {
+    "task_id": "01a2b97d-e74b-7711-9f02-08d92fb963ea",
+    "ai_model": "meshy-7",
+    "resolution": "2k",
+    "enable_pbr": true,
+    "credits": 10
+  },
+  "runtime_glb": {
+    "path": "commissions/museum-in-the-gap/runtime/orbital-eye.glb",
+    "size_bytes": 8562368,
+    "sha256": "B7389C9BFBA3AF320CE821C81F6D6BA677CC70D10C121EBC94B9CFC9569C7C92"
+  },
+  "credits_summary": {
+    "asset_total_meshy_credits": 20,
+    "project_total_meshy_credits": 88,
+    "authorized_budget_ceiling": 3000
+  }
+}

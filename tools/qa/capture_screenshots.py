@@ -405,23 +405,48 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "19_castle_aurora_night.png"))
             print("Captured 19_castle_aurora_night.png")
 
-            # 20. THE MUSEUM IN THE GAP — Impossible Sanctuary inside 100mm of ROOM5.WLD!
+            # 20. THE MUSEUM IN THE GAP — Complete Triptych + "The Breath Between"!
             page.evaluate("() => window.__ZIPPIELAND__.enterGapChamber()")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().mode === 'gap'")
-            page.wait_for_timeout(1200)
+            page.wait_for_timeout(1400)
             wait_frames(page, 12)
             gap_status = page.evaluate("() => window.__ZIPPIELAND__.getGapCommissionStatus()")
             assertions["gap_chamber_active"] = True
             assertions["gap_commission_status"] = gap_status
             assertions["gap_crown_commissioned"] = bool(gap_status and gap_status.get("crown") is True)
+            assertions["gap_triptych_commissioned"] = bool(
+                gap_status and gap_status.get("crown") and gap_status.get("hand") and gap_status.get("eye")
+            )
+            br1 = page.evaluate("() => window.__ZIPPIELAND__.triggerGapBreath('crown')")
+            br2 = page.evaluate("() => window.__ZIPPIELAND__.triggerGapBreath('hand')")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.5)")
+            wait_frames(page, 8)
+            breath_state = page.evaluate("() => window.__ZIPPIELAND__.getGapBreathState()")
+            assertions["gap_breath_pair"] = [br1, br2]
+            assertions["gap_breath_state"] = breath_state
+            assertions["gap_breath_enforced"] = bool(
+                br1 is True and br2 is False and breath_state and breath_state.get("active") is True and breath_state["intensities"]["crown"] > 0.1
+            )
             page.screenshot(path=str(OUT_DIR / "20_museum_in_the_gap.png"))
             print("Captured 20_museum_in_the_gap.png")
 
-            # 20b. THE FIRST CROWN — Close-up of commissioned T3/Meshy-7 reliquary + untouched METHEAD.PLG
-            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(1)")
+            # 20b. THE FIRST CROWN — Close-up (viewpoint 2 after Hand moved to 1)
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(2)")
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "20b_first_crown_closeup.png"))
             print("Captured 20b_first_crown_closeup.png")
+
+            # 20c. HAND ORACLE — Close-up (viewpoint 1)
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(1)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20c_hand_oracle_closeup.png"))
+            print("Captured 20c_hand_oracle_closeup.png")
+
+            # 20d. ORBITAL EYE — Close-up (viewpoint 3)
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(3)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20d_orbital_eye_closeup.png"))
+            print("Captured 20d_orbital_eye_closeup.png")
 
             # Verify localStorage Discovery Passport & Stamps restore across reload + re-capture live Hub!
             page.goto(URL, wait_until="networkidle", timeout=30000)
@@ -524,6 +549,12 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_crown_commissioned"):
         print(f"FAIL: First Crown commissioned GLB did not load: {assertions.get('gap_commission_status')}")
+        failed = True
+    if not assertions.get("gap_triptych_commissioned"):
+        print(f"FAIL: Full Gap triptych did not load: {assertions.get('gap_commission_status')}")
+        failed = True
+    if not assertions.get("gap_breath_enforced"):
+        print(f"FAIL: Breath Between trigger/cooldown failed: pair={assertions.get('gap_breath_pair')} state={assertions.get('gap_breath_state')}")
         failed = True
     if not assertions.get("passport_restored_ok"):
         print(f"FAIL: Passport/stamps localStorage restore failed: count={assertions.get('passport_restored_count')} stamps={assertions.get('restored_stamps')}")
