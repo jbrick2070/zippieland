@@ -338,6 +338,11 @@ export class SquisherSim {
     const dt = Math.max(0, Math.min(0.25, deltaSeconds));
     this.time += dt;
     this.phase = (this.time % this.cycleInterval) / this.cycleInterval;
+    const curCycle = Math.floor(this.time / this.cycleInterval);
+    if (curCycle > this.lastScoredCycle && this.phase < 0.15 && this.lastJudgement !== null) {
+      this.lastJudgement = null;
+      this.lastHitType = null;
+    }
     // Triangle wave 0 -> 1 -> 0 peaking at phase = 0.5 (exact VRML key [0.0, 0.5, 1.0])
     const peak = this.phase <= 0.5 ? this.phase * 2 : (1.0 - this.phase) * 2;
     this.swing1Z = -0.5 + peak * 0.3;

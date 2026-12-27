@@ -790,6 +790,11 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       makeShadow(0, -148, 28);
       makeShadow(50, -200, 24);
       makeShadow(-35, -165, 24);
+      // Warm amber entrance glow illuminating existing VRML doorway at night/aurora (zero new geometry!)
+      const doorGlow = new THREE.PointLight('#ffaa44', 0.0, 62, 1.35);
+      doorGlow.position.set(0, 4.5, -143.5);
+      enhancedExtrasGroup.add(doorGlow);
+      fxRefs.castleDoorGlow = doorGlow;
     }
   } else if (exhibitId === 'temple') {
     // Restrained soft additive cyan halo behind the levitating Orb & astrolabe rings (Enhanced-Lite only!)
@@ -823,6 +828,11 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       enhancedExtrasGroup.add(haloSprite);
     }
     fxRefs.templeHaloMat = haloMat;
+    // Auxiliary nave resonance light driven by the Temple Orb Resonance Ritual
+    const ritualLight = new THREE.PointLight('#2cf0ff', 0.0, 26, 1.25);
+    ritualLight.position.set(0, 1.8, 3.0);
+    enhancedExtrasGroup.add(ritualLight);
+    fxRefs.templeRitualLight = ritualLight;
   } else if (exhibitId === 'stairway') {
     // Celestial aurora twilight dome for The Stairway 2nd Hub (cascades bright aurora when all 6 seals are lit!)
     const sSkyMat = new THREE.ShaderMaterial({
@@ -865,8 +875,9 @@ export async function loadBoundExhibit(exhibitId, renderer) {
             float shimmer = 0.65 + 0.35 * sin(az * 14.0 - uTime * 1.4);
             vec3 a1 = mix(vec3(0.08, 0.92, 0.72), vec3(0.18, 0.94, 1.0), 0.5 + 0.5 * sin(az * 2.0 + uTime));
             vec3 a2 = mix(vec3(0.85, 0.32, 1.0), vec3(1.0, 0.82, 0.34), 0.5 + 0.5 * cos(az * 3.0 - uTime * 0.7));
-            c += (a1 * r1 + a2 * r2 * 0.85) * shimmer * hMask * uCelebration * 0.95;
+            c += (a1 * r1 + a2 * r2 * 0.85) * shimmer * hMask * uCelebration * 0.62;
           }
+          c = min(c, vec3(0.86));
           gl_FragColor = vec4(c, 1.0);
         }
       `,
@@ -894,6 +905,19 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       else doorBoxes.get(tid).union(b);
     });
 
+    // Shared procedural radial translucent glow texture for Stairway Seal crowns (zero muddy fill!)
+    const shc = document.createElement('canvas');
+    shc.width = shc.height = 128;
+    const shCtx = shc.getContext('2d');
+    const shGrad = shCtx.createRadialGradient(64, 64, 34, 64, 64, 62);
+    shGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
+    shGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.88)');
+    shGrad.addColorStop(0.75, 'rgba(255, 255, 255, 0.72)');
+    shGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    shCtx.fillStyle = shGrad;
+    shCtx.fillRect(0, 0, 128, 128);
+    const sealHaloTex = new THREE.CanvasTexture(shc);
+
     const sealOrder = ['temple', 'ogre_gallery', 'castle', 'monolith', 'slabs', 'figures'];
     const seals = [];
     sealOrder.forEach((tid, idx) => {
@@ -917,15 +941,17 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       sg.add(ringMesh);
 
       const haloMat = new THREE.MeshBasicMaterial({
-        color: '#a855f7',
+        map: sealHaloTex,
+        color: '#38f2ff',
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
         toneMapped: false,
         clippingPlanes: [enhancedClipPlane],
       });
-      const innerMesh = new THREE.Mesh(new THREE.CircleGeometry(0.28, 24), haloMat);
+      const innerMesh = new THREE.Mesh(new THREE.CircleGeometry(0.36, 32), haloMat);
       sg.add(innerMesh);
 
       const light = new THREE.PointLight('#8b5cf6', 2.0, 9.0, 1.4);
@@ -952,7 +978,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       clippingPlanes: [enhancedClipPlane],
     });
     const bMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.68), bMat);
-    bMesh.position.set(1.4, 4.35, -1.2);
+    bMesh.position.set(1.4, 5.25, -1.2);
     bMesh.lookAt(3.8, 2.2, 10.6);
     enhancedExtrasGroup.add(bMesh);
     fxRefs.stairwayBanner = bMesh;
@@ -1204,8 +1230,8 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       bdCtx.fillText(`SCORE ${score}  ·  ${combo}× COMBO`, 256, 36);
 
       bdCtx.fillStyle = inPeak ? '#ffe27a' : '#7dd3fc';
-      bdCtx.font = '600 18px system-ui, sans-serif';
-      bdCtx.fillText(judgement || (inPeak ? 'NOW! HIT BOING!' : 'WAIT FOR PEAK (0.50)'), 256, 68);
+      bdCtx.font = 'bold 22px system-ui, sans-serif';
+      bdCtx.fillText(judgement || (inPeak ? 'NOW! HIT BOING!' : 'WAIT FOR PEAK (0.50)'), 256, 69);
 
       // Peak timing meter bar
       const bx = 56, by = 92, bw = 400, bh = 16;
@@ -1290,6 +1316,26 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     },
     setXRay(enabled) {
       xrayRoot.visible = Boolean(enabled);
+    },
+    setOriginalStencilMode(enabled) {
+      const on = Boolean(enabled);
+      const apply = (root) => {
+        root.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            m.stencilWrite = on;
+            m.stencilRef = 1;
+            m.stencilFunc = on ? THREE.EqualStencilFunc : THREE.AlwaysStencilFunc;
+            m.stencilWriteMask = 0x00;
+            m.stencilZPass = THREE.KeepStencilOp;
+            m.stencilFail = THREE.KeepStencilOp;
+            m.stencilZFail = THREE.KeepStencilOp;
+          }
+        });
+      };
+      apply(originalRoot);
+      apply(originalExtrasGroup);
     },
     setEditionMode(mode, splitActive) {
       if (splitActive) {

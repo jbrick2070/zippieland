@@ -1,0 +1,32 @@
+{
+  "slug": "hand",
+  "sourceExhibitId": "hand",
+  "filter": {},
+  "resolution": [
+    1024,
+    1024
+  ],
+  "backgroundHex": "#D8DCE2",
+  "stats": {
+    "verts": 366,
+    "tris": 122,
+    "sizeMeters": [
+      0.6556,
+      1.112,
+      0.2219
+    ],
+    "centerMeters": [
+      -0.0678,
+      0.91,
+      -0.0362
+    ]
+  },
+  "sha256": {
+    "front_0.png": "d09f644dae2cb1ff803c855158a6cb765df7d13613662c5b290d03fabfcf6d4d",
+    "right_90.png": "ce9834ccb1f0c3b934af0c7eb739cf912637263e26047c72cc4e814b399d64d1",
+    "back_180.png": "f9f73d16382c48b3d4796d55eb6af002da980603ab31b9d253707335d093f82b",
+    "three_quarter.png": "cbcd39b3a4c2dfe7a4442b53088b914059de7c09a348da7711ab7c9b9ebbc1c6",
+    "top_45.png": "775a58b334eb4f7fbe275ce83471e4503b26333250db007d1d235fd1269eefe8",
+    "contact_sheet.png": "e3bb40d1c0e500a9fd6f62876e1edbb4e55cd62c4d983cabc3ca2d8a33f78bb0"
+  }
+}

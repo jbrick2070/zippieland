@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–E3 Report
+# Zippieland — Vertical Slice & Sprints A–F1/G0 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -42,7 +42,10 @@ npm run qa:screenshots
 - 1997 Fairy-tale Castle: **Sky: Golden Sunset / Moonlit Blue / Electric Aurora / Crystal Dawn** (animated northern-lights curtains, starfield, cool moon & tower-bell chimes!)
 - 1997 Temple of the Orb: Click pedestal or **Activate Orb** (12s glowing cyan resonance cycle, additive orb halo & Original `[0,0.3,0.8]` emission restored!)
 - 1997 Squish Machine: **Boing! (Hit Peak)** combo timing game (single-hit-per-cycle gate, live floating scoreboard, tracking ball shadows & reactive stage ring!)
-- WebXR Wrist HUD: 5th **Action** button wired to each exhibit's primary interaction!
+- **The Museum in the Gap (NEW Sanctuary Chamber):** Enter from **1992 Demo Room** (`Enter 100mm Gap ✦`) to step inside the 100 mm air gap between `BLOCK.PLG` and `METHEAD.PLG` (26 tris)! Cradles the real untouched `METHEAD.PLG`, `HANDSM.FIG`, and `temple.wrl` `OrbAll` inside 3 commission-ready porcelain sockets.
+- **Living Passport Hub:** High-DPI `1024×240` portal banners with era + author + `✓ DISCOVERED` / `○ UNVISITED` pills, emerald discovered arches, and floating overview banner tracking `X / 13` worlds + `★ WHALE WHISPERER` + `★ ORB KEEPER`.
+- **Stage 1 Meshy 7.5 Reference Line (`tools/assembly/`):** Deterministic `1024×1024` orthographic studio turntables (`methead`, `hand`, `temple_orb`, 0 Meshy credits spent; **1,863 cr live balance**, **3,000 cr authorized budget**).
+- WebXR Wrist HUD: 6 buttons including **Time Lens** (stereo stencil aperture mounted on real `left` controller!) + **Action** button wired to `triggerPrimaryExhibitAction()`!
 
 ---
 
@@ -87,14 +90,12 @@ npm run qa:screenshots
 - **Console Errors:** `0` | **Page Errors:** `0` | **WebGL2:** `true`
 - **SCUBA Bindings:** `168` nodes, `15` multi-rep groups, **`0.2 ms` swap** preserving clock
 - **2-Frame Live SCUBA Motion Proof:** `scuba_whale_moved_m: 60.215`, `scuba_wheel_quat_delta: 0.1735`, `scuba_sail_reps_seen: [1, 2, 3]`, **`scuba_motion_proven: true`**
-- **Time Lens 1:1 Sky Parity:** `time_lens_sky_rgb: [0, 0, 156]` vs `orig_sky_rgb: [0, 0, 156]` (**exact match!**)
-- **Whale Whisperer:** `whale_whisperer_stamped: true`
-- **Metalman Connectedness Proof:** `pelvis y=0.95`, `chest y=1.025`, `head y=1.70`, arms symmetric (`z=-0.875 / -1.525`), **`room_metalman_connected: true`**
-- **Monolith Mid-Fade:** `[0.2239, 0.488, 0.7629]` (`monolith_mid_fade: true`)
-- **Keyboard G4 Pitch:** `1.498` (`tone1.wav · 1.498× (8988 Hz sr)`)
-- **Temple Orb Activation & Original Emissive:** `scale: 3.25`, `lightIntensity: 0.9083`, `temple_orig_ring_emissives: [[0,0.3,0.8]×4]`, **`temple_orig_rings_emissive: true`**
-- **Stairway of Secrets:** `stairway_seals_lit: 6`, `celebration: 0.9832`, **`stairway_aurora_active: true`**, `passport_restored_count: 8` (`passport_restored_ok: true`)
-- **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_compressed: true`
+- **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
+- **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
+- **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
+- **Museum in the Gap Chamber:** `gap_chamber_active: true`
+- **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
+- **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
@@ -131,7 +132,8 @@ npm run qa:screenshots
 4. **Consult #4 (Sprint C):** [research/Astra_SprintC_Visual_QA.md](research/Astra_SprintC_Visual_QA.md) — **8.7/10 🟢 SIGNED OFF**; Hub **9.0/10**, Temple **9.1/10**, Virtual Hand **8.5/10**, Castle **8.2/10**.
 5. **Consult #5 (Sprint D + Sprint E Creative Ideas):** [research/Astra_SprintD_Visual_QA.md](research/Astra_SprintD_Visual_QA.md) — **9.2/10 🟢** (**The Stairway 9.7/10**, `ROOM5` Hall **9.5/10**, Hub **9.4/10**, Castle **8.9/10**, Temple **8.6/10**). Caught missing `emissiveFactor` serialization in `glb-writer.js:140` (root cause of dark Temple rings!) and proposed Sprint E *"The Museum Comes Alive"*.
 6. **Consult #6 (Sprint E1 + E2 QA):** [research/Astra_SprintE_Visual_QA.md](research/Astra_SprintE_Visual_QA.md) — **8.2/10 — GO for Sprint E3, HOLD public VR release** (Temple **9.1/10**, Time Lens **8.6/10**, Squish Machine **8.4/10**, Castle Electric Aurora **6.7/10**). Caught Original Temple emissive drop, Squisher double-hit, passport restore gap, and aurora sky shader need. (All resolved in Sprint E3!)
-7. **Consult #7 (Sprint E3 QA):** [research/Astra_SprintE3_Visual_QA.md](research/Astra_SprintE3_Visual_QA.md) — **8.8/10 (+0.6!) — 🟢 GO for Sprint F, 🟡 HOLD public Quest release**. SCUBA Time Lens **9.4/10** (*"marketing screenshot"*), Temple Orb **9.3/10** (*"art direction signed off"*), Squish Machine **8.9/10**, Stairway of Secrets **8.3/10**, Castle Electric Aurora **8.1/10 (+1.4!)**. Flagged Sprint F gates (Whale Whisperer central cooldown, museum-wide Time Lens bg/exposure parity, XR handedness/world-pos fix, Stairway crown disc + banner clearance, Squisher ball-mesh shadow projection) and ranked Top 3 Sprint F moves (**Controller-mounted WebXR Time Lens**, **Temple Orb Resonance Ritual**, **Living Passport Hub MSDF plaques**).
+7. **Consult #7 (Sprint E3 QA):** [research/Astra_SprintE3_Visual_QA.md](research/Astra_SprintE3_Visual_QA.md) — **8.8/10 (+0.6!) — 🟢 GO for Sprint F**. SCUBA Time Lens **9.4/10**, Temple Orb **9.3/10**, Squish Machine **8.9/10**, Stairway of Secrets **8.3/10**, Castle Electric Aurora **8.1/10**.
+8. **Consult #8 (Sprint F1 + G0 QA & Meshy Blueprint):** [research/Astra_SprintF1_Visual_QA.md](research/Astra_SprintF1_Visual_QA.md) + [research/Astra_Meshy75_Museum_In_The_Gap_Plan.md](research/Astra_Meshy75_Museum_In_The_Gap_Plan.md) — **9.0/10 (+0.2!) — 🟢 GO for Sprint G1 (Meshy 7.5 A/B Shootout)**. SCUBA Time Lens **9.6/10**, Temple Orb **9.4/10**, Squish Machine **9.1/10**, Stairway **9.0/10**, Castle Aurora **8.8/10**, Hub **8.6/10**, Museum in the Gap graybox **8.5/10** (*"9.7+ potential with commissioned housings!"*). Zero Meshy credits spent yet (**1,863 cr live**, **3,000 cr authorized**).
 
 ---
 

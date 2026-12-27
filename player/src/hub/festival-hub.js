@@ -16,42 +16,72 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createHubKaleidoscopeFloor, createPortalVeilMaterial } from './../visuals/advanced-shaders.js';
 
 const PORTAL_META = {
-  scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', short: 'SCUBA', order: 0 },
-  monolith: { accent: '#ff8a34', label: '1997–98 · VRML 2.0', short: 'MONOLITH', order: 1 },
-  keyboard: { accent: '#ffcf56', label: '1997–98 · VRML 2.0', short: 'KEYBOARD', order: 2 },
-  figures: { accent: '#ff47c2', label: '1995 · REND386 FIG', short: 'FIGURES', order: 3 },
-  car: { accent: '#3ce5a4', label: 'c. 1994 · REND386', short: 'CAR RIDE', order: 4 },
-  room: { accent: '#a78bfa', label: '1992 · REND386', short: '1992 ROOM', order: 5 },
-  ogre_gallery: { accent: '#fb7185', label: '1992–94 · OGRE/PRISM', short: 'OGRE / PRISM', order: 6 },
-  hand: { accent: '#38bdf8', label: '1992 · HANDSM.FIG', short: '1992 HAND', order: 7 },
-  slabs: { accent: '#facc15', label: '1996 · VRML 2.0', short: 'SLAB WORLD', order: 8 },
-  castle: { accent: '#f97316', label: '1997 · VRML 2.0', short: 'CASTLE', order: 9 },
-  temple: { accent: '#38e8ff', label: '1997 · VRML 2.0', short: 'TEMPLE ORB', order: 10 },
-  stairway: { accent: '#c084fc', label: '1997 · 2ND HUB', short: 'STAIRWAY', order: 11 },
-  squisher: { accent: '#ff4d6d', label: '1997 · MINI-GAME', short: 'SQUISH!', order: 12 },
+  scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', short: 'SCUBA', author: 'McKenzie', order: 0 },
+  monolith: { accent: '#ff8a34', label: '1997–98 · VRML 2.0', short: 'MONOLITH', author: 'Nadeau', order: 1 },
+  keyboard: { accent: '#ffcf56', label: '1997–98 · VRML 2.0', short: 'KEYBOARD', author: 'Nadeau', order: 2 },
+  figures: { accent: '#ff47c2', label: '1995 · REND386 FIG', short: 'FIGURES', author: 'McKenzie', order: 3 },
+  car: { accent: '#3ce5a4', label: 'c. 1994 · REND386', short: 'CAR RIDE', author: 'Moon-Dupree', order: 4 },
+  room: { accent: '#a78bfa', label: '1992 · REND386', short: '1992 ROOM', author: 'Roehl', order: 5 },
+  ogre_gallery: { accent: '#fb7185', label: '1992–94 · OGRE/PRISM', short: 'OGRE / PRISM', author: 'Boeren/Hand', order: 6 },
+  hand: { accent: '#38bdf8', label: '1992 · HANDSM.FIG', short: '1992 HAND', author: 'Stampe', order: 7 },
+  slabs: { accent: '#facc15', label: '1996 · VRML 2.0', short: 'SLAB WORLD', author: 'Nadeau', order: 8 },
+  castle: { accent: '#f97316', label: '1997 · VRML 2.0', short: 'CASTLE', author: 'Nadeau', order: 9 },
+  temple: { accent: '#38e8ff', label: '1997 · VRML 2.0', short: 'TEMPLE ORB', author: 'Nadeau', order: 10 },
+  stairway: { accent: '#c084fc', label: '1997 · 2ND HUB', short: 'STAIRWAY', author: 'Nadeau', order: 11 },
+  squisher: { accent: '#ff4d6d', label: '1997 · MINI-GAME', short: 'SQUISH!', author: 'Nadeau', order: 12 },
 };
 
-function makePortalBannerTexture(title, era, accentHex) {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 124;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(7, 11, 24, 0.92)';
-  ctx.fillRect(0, 0, 512, 124);
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(5, 5, 502, 114);
+function drawPortalBannerCanvas(ctx, title, era, authorShort, accentHex, discovered) {
+  ctx.clearRect(0, 0, 1024, 240);
+  ctx.fillStyle = discovered ? 'rgba(8, 18, 32, 0.94)' : 'rgba(7, 11, 24, 0.92)';
+  ctx.fillRect(0, 0, 1024, 240);
+  ctx.strokeStyle = discovered ? '#3ce5a4' : accentHex;
+  ctx.lineWidth = discovered ? 10 : 8;
+  ctx.strokeRect(8, 8, 1008, 224);
+
+  // Subtle top bar tint
   ctx.fillStyle = accentHex;
-  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.globalAlpha = 0.16;
+  ctx.fillRect(14, 14, 996, 74);
+  ctx.globalAlpha = 1.0;
+
+  // Era + author surname (top-left)
+  ctx.fillStyle = accentHex;
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(authorShort ? `${era} · ${authorShort}` : era, 36, 52);
+
+  // Living Passport status pill (top-right)
+  const pillW = discovered ? 276 : 230;
+  const pillX = 988 - pillW;
+  ctx.fillStyle = discovered ? 'rgba(60, 229, 164, 0.22)' : 'rgba(148, 163, 184, 0.16)';
+  ctx.fillRect(pillX, 24, pillW, 56);
+  ctx.strokeStyle = discovered ? '#3ce5a4' : '#64748b';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(pillX, 24, pillW, 56);
+  ctx.fillStyle = discovered ? '#6ef7be' : '#94a3b8';
+  ctx.font = 'bold 28px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(era, 256, 38);
+  ctx.fillText(discovered ? '✓ DISCOVERED' : '○ UNVISITED', pillX + pillW / 2, 53);
+
+  // Bold high-contrast title (bottom)
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 48px system-ui, sans-serif';
-  ctx.fillText(title, 256, 94);
+  ctx.font = 'bold 84px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 512, 164);
+}
+
+function makePortalBannerBundle(title, era, authorShort, accentHex) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 240;
+  const ctx = c.getContext('2d');
+  drawPortalBannerCanvas(ctx, title, era, authorShort, accentHex, false);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  tex.anisotropy = 16;
+  return { canvas: c, ctx, tex };
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
@@ -547,6 +577,7 @@ export async function buildFestivalHub(catalog) {
   const portalTargets = [];
   const animatedPreviews = [];
   const veilMaterials = [];
+  const portalCards = new Map();
   const portalCount = sortedExhibits.length;
   const arcRadius = 16.8;
   const startAngle = -1.44; // radians around -Z
@@ -576,9 +607,10 @@ export async function buildFestivalHub(catalog) {
       pGroup.add(base);
 
       // Glowing portal arch ring
+      const archMat = new THREE.MeshBasicMaterial({ color: accent });
       const arch = new THREE.Mesh(
         new THREE.TorusGeometry(1.48, 0.085, 14, 48),
-        new THREE.MeshBasicMaterial({ color: accent })
+        archMat
       );
       arch.position.y = 2.45;
       pGroup.add(arch);
@@ -609,16 +641,29 @@ export async function buildFestivalHub(catalog) {
       pGroup.add(plaque);
       portalTargets.push(plaque);
 
-      // Bold overhead title banner legible from Hub entry camera! (Astra QA #2 Rank #2 fix)
-      const bannerTex = makePortalBannerTexture(meta.short || manifest.title.toUpperCase(), manifest.era, meta.accent);
+      // High-DPI Living Passport overhead banner legible from Hub entry camera!
+      const titleShort = meta.short || manifest.title.toUpperCase();
+      const authorShort = meta.author || '';
+      const bannerBundle = makePortalBannerBundle(titleShort, manifest.era, authorShort, meta.accent);
       const banner = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.30, 0.58),
-        new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide })
+        new THREE.PlaneGeometry(2.55, 0.62),
+        new THREE.MeshBasicMaterial({ map: bannerBundle.tex, side: THREE.DoubleSide })
       );
-      banner.position.set(0, 4.42, 0.15);
+      banner.position.set(0, 4.46, 0.15);
       banner.userData.portalExhibitId = id;
       pGroup.add(banner);
       portalTargets.push(banner);
+      portalCards.set(id, {
+        id,
+        title: titleShort,
+        era: manifest.era,
+        authorShort,
+        accent: meta.accent,
+        bannerCanvas: bannerBundle.canvas,
+        bannerCtx: bannerBundle.ctx,
+        bannerTex: bannerBundle.tex,
+        archMat,
+      });
 
       // Dedicated subtle portal hero fill light so Room / OGRE / Hand pop clearly!
       const pFill = new THREE.PointLight(accent, 1.65, 6.2, 1.6);
@@ -689,6 +734,47 @@ export async function buildFestivalHub(catalog) {
   credMonument.rotation.y = -Math.PI * 0.25;
   group.add(credMonument);
 
+  // Floating Living Passport Overview Arch Banner hovering cleanly above center of portal arc
+  const lpCanvas = document.createElement('canvas');
+  lpCanvas.width = 1024;
+  lpCanvas.height = 160;
+  const lpCtx = lpCanvas.getContext('2d');
+  const lpTex = new THREE.CanvasTexture(lpCanvas);
+  lpTex.colorSpace = THREE.SRGBColorSpace;
+  lpTex.anisotropy = 16;
+  const lpBanner = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 1.12),
+    new THREE.MeshBasicMaterial({ map: lpTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
+  );
+  lpBanner.position.set(0, 7.1, -13.6);
+  lpBanner.lookAt(0, 5.8, 28.6);
+  group.add(lpBanner);
+
+  function drawLivingPassport(discoveredSet, stampsSet) {
+    const discCount = sortedExhibits.filter((e) => discoveredSet?.has(e.exhibitId)).length;
+    const hasWhale = Boolean(stampsSet?.has('whale_whisperer'));
+    const hasOrb = Boolean(stampsSet?.has('orb_keeper'));
+    lpCtx.clearRect(0, 0, 1024, 160);
+    lpCtx.fillStyle = 'rgba(8, 12, 28, 0.88)';
+    lpCtx.fillRect(6, 10, 1012, 140);
+    lpCtx.strokeStyle = discCount >= portalCount ? '#ffcf56' : '#2cf0ff';
+    lpCtx.lineWidth = 6;
+    lpCtx.strokeRect(10, 14, 1004, 132);
+    lpCtx.textAlign = 'center';
+    lpCtx.textBaseline = 'middle';
+    lpCtx.fillStyle = '#7de8ff';
+    lpCtx.font = 'bold 34px system-ui, sans-serif';
+    lpCtx.fillText(`ZIPPIELAND LIVING PASSPORT  ·  ${discCount} / ${portalCount} WORLDS DISCOVERED`, 512, 58);
+
+    lpCtx.font = 'bold 30px system-ui, sans-serif';
+    lpCtx.fillStyle = hasWhale ? '#ffcf56' : '#64748b';
+    lpCtx.fillText(hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', 320, 112);
+    lpCtx.fillStyle = hasOrb ? '#ffcf56' : '#64748b';
+    lpCtx.fillText(hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', 710, 112);
+    lpTex.needsUpdate = true;
+  }
+  drawLivingPassport(new Set(), new Set());
+
   // Hub ambient & dramatic rim lights
   const hemi = new THREE.HemisphereLight('#78a6ff', '#26143b', 0.95);
   group.add(hemi);
@@ -705,6 +791,15 @@ export async function buildFestivalHub(catalog) {
   return {
     group,
     portalTargets,
+    syncPassport(discoveredSet, stampsSet) {
+      drawLivingPassport(discoveredSet, stampsSet);
+      for (const card of portalCards.values()) {
+        const disc = Boolean(discoveredSet?.has(card.id));
+        drawPortalBannerCanvas(card.bannerCtx, card.title, card.era, card.authorShort, card.accent, disc);
+        card.bannerTex.needsUpdate = true;
+        card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
+      }
+    },
     update(dt, time) {
       skyMat.uniforms.uTime.value = time;
       floorMat.uniforms.uTime.value = time;

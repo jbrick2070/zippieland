@@ -1,7 +1,7 @@
-# Zippieland — Sprint Improvement Plan (Sprints A–F)
+# Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A, B, C, D, E1, E2, and E3 COMPLETE** (13 cleared Tier-A exhibits, 13/13 automated tests, 20 verified screenshots, 0 console/page errors, 7 CLI Astra read-only sign-offs — latest **8.8/10 🟢 GO for Sprint F**).  
+**Status:** **Sprints A–E3, F1, and G0 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** sanctuary, 13/13 automated tests, 21 verified screenshots, 0 console/page errors, 8 CLI Astra read-only sign-offs — latest **9.0/10 🟢 GO for Sprint G1 Meshy 7.5 A/B Shootout**).  
 **Hard Constraints:** Strictly preserve §6 (**Zero AI-generated meshes**); Original mode stays source-faithful; Enhanced-Lite / Gold modes labeled clearly; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -63,15 +63,19 @@
 - **P2 — Squish Machine Polish:** Pulled `Squish Front` back to `z=11.2`, unclipped arcade stage, radial plum-indigo dome, 3 tracking ball shadows, reactive neon stage ring, and floating `SCORE 100 · 1× COMBO` timing board (**8.4 → 8.9/10!**).
 - **Temple Orb Halo & Balance:** Restrained cyan additive halo sprite + ~15% calmer orb light (`28 → 23.5`, **9.1 → 9.3/10!**).
 
-### 🔜 Sprint F — Release Gates + Defining WebXR Signature Features (from Astra Consult #7)
-- **P0 — Whale Whisperer Cooldown Gate:** Enforce 3s cooldown inside `triggerWhaleAnswer()` across gaze, click, dock & wrist inputs so 3 rapid presses only advance `1/3`, plus reload test asserting `whale_whisperer` stamp persists.
-- **P0 — Museum-Wide Time Lens Parity:** Share exact Original background hex & exposure config across all 13 exhibits (`castle`, `temple`, `stairway`, `squisher` no longer fall back to `#141c2c`), pixel-aware bezel width, and dynamic year label from `manifest.era`.
-- **P0 — WebXR Handedness & World-Space Rig Fix:** Bind wrist HUD via actual `inputSource.handedness` (not controller index `1`), use headset world position (`camera.getWorldPosition`) for whale gaze after locomotion, and sync `xrRig` rig position on exhibit entry.
-- **P1 — Stairway & Squisher Visual Polish:** Radial translucent Seal inner discs + higher banner clearing top crown + ~25% calmer sky glow; project Squisher side shadows from `Ball` mesh centers (not rod `Swingee` group boxes), clear stale judgement at new cycle, suppress conflicting duplicate toast right after a hit.
-- **P1 — Castle Aurora Polish:** Feather aurora softly into horizon, sharpen moon disc while keeping halo, restrained cool grazing limestone light, and warm glow inside existing entrance doorway.
-- **Headline #1 — Controller-Mounted WebXR Time Lens:** Floating world-space circular aperture attached to non-dominant VR controller with eye-correct stereo projection & haptics.
-- **Headline #2 — Temple Orb Resonance Ritual:** Dual-controller spread gesture (with desktop/one-hand fallback) building light/audio/haptics before triggering the 12s source animation + `Orb Keeper` stamp.
-- **Headline #3 — The Living Passport (Hub MSDF Plaques):** Crisp distance-readable title/year/author/discovery plaques on all 13 Hub portals + wrist passport view.
+### ✅ Sprint F1 + G0 (Current Commit — 21 screenshots, Astra Consult #8: **9.0/10 🟢 GO for Sprint G1**)
+- **P0 Gates Closed:** Whale Whisperer central 3s cooldown (`[true, false, false]`), museum-wide Time Lens Original bg/exposure parity (`scuba [0,0,156]`, `castle [22,45,94]`, `squisher [0,0,0]`), true WebXR `inputSource.handedness` + world-space headset gaze/probe.
+- **Controller-Mounted WebXR Time Lens:** Left-controller 3D cyan→gold bezel ring + standalone stereo stencil aperture mask scene (`xr-rig.js` + `edition-binder.js`).
+- **Temple Orb Resonance Ritual:** Dual-controller aim+spread / `Hold R` ritual awakening nave illumination & awarding persistent `orb_keeper` stamp (**9.4/10!**).
+- **Living Passport Hub:** High-DPI `1024×240` portal banners w/ era/author/`✓ DISCOVERED` pills, emerald discovered rings & floating overview banner (**8.6/10**).
+- **Visual Polish:** Stairway translucent radial seal crowns + calmer sky (**9.0/10!**), Squisher exact `Sphere` `Ball` shadows + stale judgement clear + larger scoreboard (**9.1/10!**), Castle crisp moon + doorway amber glow + grazing light (**8.8/10!**), SCUBA Time Lens **9.6/10!**.
+- **G0 — The Museum in the Gap Chamber & Reference Line (`0` Meshy credits):** Live sanctuary inside the 100 mm gap of `ROOM5.WLD` cradling untouched `METHEAD.PLG` (26 tris), `HANDSM.FIG` (1992), & `temple.wrl` `OrbAll` (1997) (**8.5/10** graybox) + deterministic `1024×1024` Stage 1 studio reference turntables (`tools/assembly/render_reference.py`) + `tools/assembly/credit-ledger.jsonl`.
+
+### 🔜 Sprint G1 + G2 — Meshy 7.5 A/B Shootout & First Crown Reliquary (3,000 cr Budget Ceiling)
+- **G1 Concept A/B Lab:** Generate *Porcelain Ascension* (Dir A) vs *Digital Archaeology* (Dir B) concepts from `methead` Set A reference using **built-in Nano Banana (0 cr)** AND **Meshy `image_to_image` (`nano-banana-3` @ 4 cr × 2–4)** → CLI Astra picks winning concept (rejecting faces inside aperture or filled openings).
+- **G2 Geometry A/B Shootout:** Feed the single winning concept image into **A: `meshy-7.5` untextured (20 cr)** vs **B: `meshy-t3-preview` quad topology untextured (10 cr)** → render 8-view white-clay comparison → CLI Astra scores against **85/100 + open aperture gate**!
+- **G2 Material A/B + Chamber Mount:** Texture winner with **`meshy-7` 2K PBR (10 cr)** vs 0-cr porcelain PBR, mount live in `/commissions/museum-in-the-gap/runtime/crown-methead.glb`, plus apply Astra #8 `20_museum_in_the_gap` P0 polish (provenance copy `"Artifacts Only · 1992–1997"`, overhead moon clearance, intentional relic opening angles, aperture-centered mount offset).
+- **G3 / H:** Repeat for **Hand That Remembers** (`hand-oracle.glb`) & **Eye of the First Internet** (`orbital-eye.glb`)!
 
 ---
 

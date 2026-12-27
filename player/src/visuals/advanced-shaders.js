@@ -468,12 +468,14 @@ export function createDaylightSkyDome(clipPlane = null, style = 'daylight') {
         vec3 d = normalize(vDir);
         vec3 skyCol = mix(uHorizon, uZenith, pow(max(d.y, 0.0), 0.55));
         vec3 groundCol = mix(uHorizon, uGround, pow(max(-d.y, 0.0), 0.4));
-        vec3 col = mix(groundCol, skyCol, smoothstep(-0.03, 0.05, d.y));
+        vec3 col = mix(groundCol, skyCol, smoothstep(-0.04, 0.10, d.y));
+        col += uHorizon * exp(-abs(d.y) * 18.0) * 0.25 * uAuroraStrength;
 
-        // Mie scattering halo + solar/lunar disc
+        // Mie scattering halo + solar/lunar disc (crisp moon edge at night)
         float mu = max(dot(d, uSunDir), 0.0);
         col += uHaloColor * pow(mu, 10.0) * uHaloIntensity;
-        float discOuter = min(0.9997, uSunSize + 0.0025);
+        float edgeSpan = uStarStrength > 0.5 ? 0.0005 : 0.0025;
+        float discOuter = min(0.9997, uSunSize + edgeSpan);
         col += uSunColor * smoothstep(uSunSize, discOuter, mu) * uSunIntensity;
 
         // Sparse, crisp, stable procedural starfield
@@ -496,9 +498,9 @@ export function createDaylightSkyDome(clipPlane = null, style = 'daylight') {
         }
 
         // Two slowly undulating emerald/cyan/violet aurora curtains across the northern sky
-        if (uAuroraStrength > 0.01 && d.y > 0.04) {
+        if (uAuroraStrength > 0.01 && d.y > 0.01) {
           float az = atan(d.x, -d.z);
-          float horizonFade = smoothstep(0.04, 0.16, d.y) * (1.0 - smoothstep(0.68, 0.95, d.y));
+          float horizonFade = smoothstep(0.01, 0.18, d.y) * (1.0 - smoothstep(0.68, 0.95, d.y));
           float northMask = 0.45 + 0.55 * smoothstep(-0.35, 0.65, -d.z);
 
           // Curtain 1: Emerald -> Electric Cyan -> Violet

@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 477,
+    "scuba_vm_ticks_after": 502,
     "scuba_sail_rep": 1,
     "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 60.215,
-    "scuba_wheel_quat_delta": 0.1735,
+    "scuba_whale_moved_m": 62.245,
+    "scuba_wheel_quat_delta": 0.1798,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2239,
-      0.488,
-      0.7629
+      0.2242,
+      0.4882,
+      0.7631
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -62,6 +62,7 @@
       "ring2Angle": 0.8568
     },
     "temple_orb_active": true,
+    "orb_keeper_stamped": true,
     "temple_orig_ring_emissives": [
       [
         0,
@@ -93,19 +94,26 @@
     },
     "stairway_seals_lit": 6,
     "stairway_aurora_active": true,
+    "squisher_boing_pair": [
+      "perfect",
+      "locked"
+    ],
+    "squisher_single_hit_gate": true,
+    "squisher_orig_emissive_zero": true,
+    "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6802,
-      "swing1Z": -0.3081,
-      "swing2Z": 0.3081,
+      "phase": 0.6664,
+      "swing1Z": -0.2998,
+      "swing2Z": 0.2998,
       "squishScale": [
-        0.6802,
-        1.2558,
-        1.2558
+        0.6664,
+        1.2669,
+        1.2669
       ],
       "squishColor": [
-        0.6396,
-        0.1802,
-        0.3604
+        0.6672,
+        0.1664,
+        0.3328
       ],
       "score": 100,
       "combo": 1,
@@ -113,12 +121,6 @@
       "lastJudgement": "PERFECT SQUISH! +100 (1\u00d7 combo)",
       "lastHitType": "perfect"
     },
-    "squisher_boing_pair": [
-      "perfect",
-      "locked"
-    ],
-    "squisher_single_hit_gate": true,
-    "squisher_orig_emissive_zero": true,
     "squisher_compressed": true,
     "passport_count": 7,
     "time_lens_captured": true,
@@ -133,9 +135,32 @@
       156
     ],
     "time_lens_sky_parity": true,
+    "castle_tl_sky_rgb": [
+      22,
+      45,
+      94
+    ],
+    "castle_tl_sky_parity": true,
+    "squisher_tl_sky_rgb": [
+      0,
+      0,
+      0
+    ],
+    "squisher_tl_sky_parity": true,
+    "whale_rapid_results": [
+      true,
+      false,
+      false
+    ],
+    "whale_cooldown_enforced": true,
     "whale_whisperer_stamped": true,
     "castle_aurora_captured": true,
+    "gap_chamber_active": true,
     "passport_restored_count": 8,
+    "restored_stamps": [
+      "orb_keeper",
+      "whale_whisperer"
+    ],
     "passport_restored_ok": true
   }
 }

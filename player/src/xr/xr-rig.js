@@ -29,28 +29,76 @@ export class XrRig {
     this.raycaster = new THREE.Raycaster();
     this.tempMatrix = new THREE.Matrix4();
 
-    // Controllers (0 = right/primary, 1 = left/wrist HUD)
+    // Controllers — dynamically track real inputSource.handedness!
     this.controllers = [];
     for (let i = 0; i < 2; i++) {
       const ctrl = renderer.xr.getController(i);
-      const rayGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0, 0, -8),
-      ]);
+      ctrl.userData.inputSource = null;
+      ctrl.userData.handedness = null;
       const rayLine = new THREE.Line(
-        rayGeo,
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, 0, -8),
+        ]),
         new THREE.LineBasicMaterial({ color: i === 0 ? '#2cf0ff' : '#ff47c2', transparent: true, opacity: 0.72 })
       );
       ctrl.add(rayLine);
       ctrl.addEventListener('selectstart', () => this._onSelect(ctrl));
+      ctrl.addEventListener('connected', (e) => {
+        ctrl.userData.inputSource = e.data;
+        ctrl.userData.handedness = e.data?.handedness || (i === 0 ? 'right' : 'left');
+        this._rebindHandedness();
+      });
+      ctrl.addEventListener('disconnected', () => {
+        ctrl.userData.inputSource = null;
+        ctrl.userData.handedness = null;
+        this._rebindHandedness();
+      });
       this.rig.add(ctrl);
       this.controllers.push(ctrl);
     }
 
-    // Diegetic 3D wrist HUD (visible inside WebXR session on controller 1)
+    this.leftController = this.controllers[1];
+    this.rightController = this.controllers[0];
+
+    // Diegetic 3D wrist HUD (visible inside WebXR session on actual left controller)
     this.wristPanel = this._buildWristHud();
     this.wristPanel.visible = false;
-    this.controllers[1].add(this.wristPanel);
+    this.leftController.add(this.wristPanel);
+
+    // Controller-Mounted 3D WebXR Time Lens bezel (visible on actual left controller!)
+    this.xrTimeLensGroup = new THREE.Group();
+    this.xrTimeLensGroup.name = 'XrControllerTimeLens';
+    this.xrTimeLensGroup.position.set(0, 0.08, -0.18);
+    this.xrTimeLensGroup.visible = false;
+    this.xrTimeLensGroup.add(new THREE.Mesh(
+      new THREE.TorusGeometry(0.155, 0.009, 12, 48),
+      new THREE.MeshBasicMaterial({ color: '#00f2ff', toneMapped: false })
+    ));
+    this.xrTimeLensGroup.add(new THREE.Mesh(
+      new THREE.TorusGeometry(0.146, 0.004, 10, 48),
+      new THREE.MeshBasicMaterial({ color: '#ffb82e', toneMapped: false })
+    ));
+    this.leftController.add(this.xrTimeLensGroup);
+
+    // Standalone stencil mask scene for eye-correct stereo WebXR Time Lens clipping
+    this.xrLensMaskScene = new THREE.Scene();
+    this.xrLensMaskMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(0.146, 48),
+      new THREE.MeshBasicMaterial({
+        colorWrite: false,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        stencilWrite: true,
+        stencilRef: 1,
+        stencilFunc: THREE.AlwaysStencilFunc,
+        stencilWriteMask: 0xff,
+        stencilZPass: THREE.ReplaceStencilOp,
+      })
+    );
+    this.xrLensMaskMesh.matrixAutoUpdate = false;
+    this.xrLensMaskScene.add(this.xrLensMaskMesh);
 
     // Teleport ring marker
     this.teleportRing = new THREE.Mesh(
@@ -69,9 +117,65 @@ export class XrRig {
     renderer.xr.addEventListener('sessionend', () => {
       this.inVR = false;
       this.wristPanel.visible = false;
+      this.xrTimeLensGroup.visible = false;
       this.teleportRing.visible = false;
       this.callbacks.onSessionChange?.(false);
     });
+  }
+
+  _rebindHandedness() {
+    const left = this.controllers.find((c) => c.userData.handedness === 'left') || this.controllers[1];
+    const right = this.controllers.find((c) => c.userData.handedness === 'right') || this.controllers[0];
+    this.leftController = left;
+    this.rightController = right;
+    if (this.wristPanel && this.wristPanel.parent !== left) left.add(this.wristPanel);
+    if (this.xrTimeLensGroup && this.xrTimeLensGroup.parent !== left) left.add(this.xrTimeLensGroup);
+  }
+
+  setTimeLensVisible(active) {
+    this.xrTimeLensGroup.visible = Boolean(active && this.inVR);
+  }
+
+  renderLensMask(renderer, camera) {
+    if (!this.xrTimeLensGroup.visible) return;
+    this.xrTimeLensGroup.updateMatrixWorld(true);
+    this.xrLensMaskMesh.matrix.copy(this.xrTimeLensGroup.matrixWorld);
+    this.xrLensMaskMesh.matrixWorld.copy(this.xrTimeLensGroup.matrixWorld);
+    renderer.render(this.xrLensMaskScene, camera);
+  }
+
+  pulseHaptic(handedness = 'both', intensity = 0.4, durationMs = 40) {
+    for (const c of this.controllers) {
+      const h = c.userData.handedness;
+      if (handedness !== 'both' && h !== handedness) continue;
+      const act = c.userData.inputSource?.gamepad?.hapticActuators?.[0];
+      if (act?.pulse) {
+        try { act.pulse(Math.max(0, Math.min(1, intensity)), durationMs); } catch {}
+      }
+    }
+  }
+
+  getTwoHandedAimState(targetWorldPos) {
+    if (!this.inVR || this.controllers.length < 2) {
+      return { bothAiming: false, separationMeters: 0 };
+    }
+    const p0 = new THREE.Vector3();
+    const p1 = new THREE.Vector3();
+    const d0 = new THREE.Vector3(0, 0, -1);
+    const d1 = new THREE.Vector3(0, 0, -1);
+    const m = new THREE.Matrix4();
+    this.controllers[0].updateMatrixWorld(true);
+    this.controllers[1].updateMatrixWorld(true);
+    p0.setFromMatrixPosition(this.controllers[0].matrixWorld);
+    p1.setFromMatrixPosition(this.controllers[1].matrixWorld);
+    d0.applyMatrix4(m.identity().extractRotation(this.controllers[0].matrixWorld)).normalize();
+    d1.applyMatrix4(m.identity().extractRotation(this.controllers[1].matrixWorld)).normalize();
+    const t0 = targetWorldPos.clone().sub(p0).normalize();
+    const t1 = targetWorldPos.clone().sub(p1).normalize();
+    return {
+      bothAiming: d0.dot(t0) > 0.72 && d1.dot(t1) > 0.72,
+      separationMeters: p0.distanceTo(p1),
+    };
   }
 
   _buildWristHud() {
@@ -80,6 +184,7 @@ export class XrRig {
     group.rotation.x = -0.65;
 
     const buttons = [
+      { id: 'toggleTimeLens', label: 'Time Lens', y: 0.135, color: '#ffcf56' },
       { id: 'toggleEdition', label: 'Orig / Enh', y: 0.08, color: '#2cf0ff' },
       { id: 'toggleSplit', label: 'Split Lens', y: 0.025, color: '#ffcf56' },
       { id: 'toggleSnap', label: 'Snap 30°', y: -0.03, color: '#b8c8e0' },
@@ -149,7 +254,8 @@ export class XrRig {
       const hits = this.raycaster.intersectObjects(this.wristButtons, false);
       if (hits.length > 0) {
         const act = hits[0].object.userData.wristAction;
-        if (act === 'toggleEdition') this.callbacks.onToggleEdition?.();
+        if (act === 'toggleTimeLens') this.callbacks.onToggleTimeLens?.();
+        else if (act === 'toggleEdition') this.callbacks.onToggleEdition?.();
         else if (act === 'toggleSplit') this.callbacks.onToggleSplit?.();
         else if (act === 'returnHub') this.callbacks.onReturnHub?.();
         else if (act === 'exhibitAction') this.callbacks.onExhibitAction?.();

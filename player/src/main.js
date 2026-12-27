@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Vr386VM } from '@shared/vr386-vm.js';
 import { SpatialAudioEngine } from './audio/spatial-audio.js';
+import { buildGapChamber } from './gap/museum-in-the-gap.js';
 import { buildFestivalHub } from './hub/festival-hub.js';
 import { VirtualHandSim } from './sim/hand-rig.js';
 import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-sim.js';
@@ -109,9 +110,13 @@ const state = {
   squisherSim: null,
   squisheeMatsOrig: [],
   squisheeMatsEnh: [],
+  squisherBallMeshes: null,
   discoveredWorlds: initialPassport.discovered,
   earnedStamps: initialPassport.stamps,
   stairwayCelebration: 0,
+  orbRitual: { charge: 0, holdingDesktop: false, completed: false },
+  gapChamber: null,
+  gapHousingVisible: true,
   whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
   templeOrbLights: [],
   handSim: null,
@@ -167,6 +172,7 @@ const hud = new MuseumHUD({
 });
 
 const xrRig = new XrRig(renderer, scene, camera, {
+  onToggleTimeLens: () => setTimeLens(!state.timeLensActive),
   onToggleEdition: () => setEdition(state.edition === 'original' ? 'enhanced' : 'original', false),
   onToggleSplit: () => setEdition(state.edition, !state.splitActive),
   onReturnHub: () => enterHub(),
@@ -178,6 +184,27 @@ function clearGroup(g) {
   while (g.children.length > 0) g.remove(g.children[0]);
 }
 
+// Single source of truth for Original-mode background & exposure across ALL 13 exhibits!
+function getOriginalExhibitEnv(exhibitId, bound) {
+  switch (exhibitId) {
+    case 'scuba':
+      return { bgHex: bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c', exposure: 1.0 };
+    case 'monolith': return { bgHex: '#030510', exposure: 1.05 };
+    case 'keyboard': return { bgHex: '#141822', exposure: 1.0 };
+    case 'figures': return { bgHex: '#1e3d1e', exposure: 1.0 };
+    case 'car': return { bgHex: '#285e8e', exposure: 1.08 };
+    case 'room': return { bgHex: '#000000', exposure: 1.0 };
+    case 'ogre_gallery': return { bgHex: '#141c2c', exposure: 1.0 };
+    case 'hand': return { bgHex: '#0b1020', exposure: 1.0 };
+    case 'slabs': return { bgHex: '#04050a', exposure: 1.0 };
+    case 'castle': return { bgHex: '#162d5e', exposure: 1.0 };
+    case 'temple': return { bgHex: '#040b18', exposure: 1.05 };
+    case 'stairway': return { bgHex: '#020410', exposure: 1.05 };
+    case 'squisher': return { bgHex: '#000000', exposure: 1.0 };
+    default: return { bgHex: '#060917', exposure: 1.0 };
+  }
+}
+
 function syncLightingAndBg() {
   if (state.mode === 'hub') {
     scene.background = new THREE.Color('#060917');
@@ -187,65 +214,74 @@ function syncLightingAndBg() {
     state.enhLightsGroup.visible = false;
     return;
   }
+  if (state.mode === 'gap') {
+    scene.background = new THREE.Color('#0b0716');
+    scene.fog = new THREE.FogExp2('#120c22', 0.018);
+    renderer.toneMappingExposure = 1.12;
+    state.origLightsGroup.visible = false;
+    state.enhLightsGroup.visible = false;
+    return;
+  }
 
   const id = state.exhibitId;
+  const origEnv = getOriginalExhibitEnv(id, state.bound);
   const showEnhEnv = state.splitActive || state.edition === 'enhanced';
   state.origLightsGroup.visible = !showEnhEnv || state.splitActive;
   state.enhLightsGroup.visible = showEnhEnv;
 
   if (id === 'scuba') {
-    scene.background = showEnhEnv ? new THREE.Color('#06344c') : new THREE.Color(state.bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c');
+    scene.background = new THREE.Color(showEnhEnv ? '#06344c' : origEnv.bgHex);
     scene.fog = null; // Enhanced-Lite uses custom Beer-Lambert RGB transmittance fog shader
-    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : origEnv.exposure;
   } else if (id === 'monolith') {
-    scene.background = new THREE.Color('#030510');
+    scene.background = new THREE.Color(origEnv.bgHex);
     scene.fog = showEnhEnv ? new THREE.FogExp2('#070b18', 0.028) : null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.05;
+    renderer.toneMappingExposure = showEnhEnv ? 1.18 : origEnv.exposure;
   } else if (id === 'keyboard') {
-    scene.background = showEnhEnv ? new THREE.Color('#0e1322') : new THREE.Color('#141822');
+    scene.background = new THREE.Color(showEnhEnv ? '#0e1322' : origEnv.bgHex);
     scene.fog = null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.12 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.12 : origEnv.exposure;
   } else if (id === 'figures') {
-    scene.background = showEnhEnv ? new THREE.Color('#0d1222') : new THREE.Color('#1e3d1e');
+    scene.background = new THREE.Color(showEnhEnv ? '#0d1222' : origEnv.bgHex);
     scene.fog = null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.12 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.12 : origEnv.exposure;
   } else if (id === 'car') {
-    scene.background = showEnhEnv ? new THREE.Color('#6db4f5') : new THREE.Color('#285e8e');
+    scene.background = new THREE.Color(showEnhEnv ? '#6db4f5' : origEnv.bgHex);
     scene.fog = showEnhEnv ? new THREE.FogExp2('#9bc9f2', 0.001) : null;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = origEnv.exposure;
   } else if (id === 'room') {
-    scene.background = showEnhEnv ? new THREE.Color('#1c2434') : new THREE.Color('#000000');
+    scene.background = new THREE.Color(showEnhEnv ? '#1c2434' : origEnv.bgHex);
     scene.fog = null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : origEnv.exposure;
   } else if (id === 'ogre_gallery') {
-    scene.background = showEnhEnv ? new THREE.Color('#222038') : new THREE.Color('#141c2c');
+    scene.background = new THREE.Color(showEnhEnv ? '#222038' : origEnv.bgHex);
     scene.fog = showEnhEnv ? new THREE.FogExp2('#362c44', 0.015) : null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : origEnv.exposure;
   } else if (id === 'hand') {
-    scene.background = showEnhEnv ? new THREE.Color('#090e1f') : new THREE.Color('#0b1020');
+    scene.background = new THREE.Color(showEnhEnv ? '#090e1f' : origEnv.bgHex);
     scene.fog = null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : origEnv.exposure;
   } else if (id === 'slabs') {
-    scene.background = showEnhEnv ? new THREE.Color('#090c14') : new THREE.Color('#04050a');
+    scene.background = new THREE.Color(showEnhEnv ? '#090c14' : origEnv.bgHex);
     scene.fog = null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.18 : origEnv.exposure;
   } else if (id === 'castle') {
     const mood = CASTLE_MOODS[state.castleMoodIdx] || CASTLE_MOODS[0];
-    scene.background = showEnhEnv ? new THREE.Color(mood.fog) : new THREE.Color('#162d5e');
+    scene.background = new THREE.Color(showEnhEnv ? mood.fog : origEnv.bgHex);
     scene.fog = showEnhEnv ? new THREE.FogExp2(mood.fog, mood.fogDensity) : null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.12 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.12 : origEnv.exposure;
   } else if (id === 'temple') {
-    scene.background = new THREE.Color('#040b18');
+    scene.background = new THREE.Color(origEnv.bgHex);
     scene.fog = showEnhEnv ? new THREE.FogExp2('#071224', 0.032) : null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.05;
+    renderer.toneMappingExposure = showEnhEnv ? 1.18 : origEnv.exposure;
   } else if (id === 'stairway') {
-    scene.background = showEnhEnv ? new THREE.Color('#0b0820') : new THREE.Color('#020410');
+    scene.background = new THREE.Color(showEnhEnv ? '#0b0820' : origEnv.bgHex);
     scene.fog = showEnhEnv ? new THREE.FogExp2('#0e0a24', 0.022) : null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.16 : 1.05;
+    renderer.toneMappingExposure = showEnhEnv ? 1.16 : origEnv.exposure;
   } else if (id === 'squisher') {
-    scene.background = showEnhEnv ? new THREE.Color('#140d28') : new THREE.Color('#000000');
+    scene.background = new THREE.Color(showEnhEnv ? '#140d28' : origEnv.bgHex);
     scene.fog = null;
-    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : origEnv.exposure;
   }
 }
 
@@ -394,8 +430,10 @@ function buildExhibitLights(exhibitId, sceneData) {
     sunC.position.set(180, 160, 140);
     const coolC = new THREE.DirectionalLight('#7cc4ff', 0.85);
     coolC.position.set(-140, 110, -160);
-    state.enhLightsGroup.add(hemiC, sunC, coolC);
-    state.castleLights = { hemi: hemiC, sun: sunC, rim: coolC };
+    const grazingC = new THREE.DirectionalLight('#8ad0ff', 0.0);
+    grazingC.position.set(-160, 45, 130);
+    state.enhLightsGroup.add(hemiC, sunC, coolC, grazingC);
+    state.castleLights = { hemi: hemiC, sun: sunC, rim: coolC, grazing: grazingC };
     state.castleMoodIdx = 0;
   } else if (exhibitId === 'temple') {
     state.templeOrbLights = [];
@@ -469,6 +507,12 @@ function setCRT(enabled) {
 }
 
 function setEdition(mode, splitActive = false) {
+  if (state.mode === 'gap' && state.gapChamber && phase === 'click') {
+    const hits = rc.intersectObject(state.gapChamber.returnPortal, false);
+    if (hits.length > 0) enterExhibit('room', { edition: 'enhanced', viewpoint: 0 });
+    return;
+  }
+
   if (state.mode !== 'exhibit' || !state.bound) return;
   const t0 = performance.now();
   // Synchronous single-frame swap — NEVER resets simulation clocks, sail frames, or audio!
@@ -523,6 +567,7 @@ function applyViewpoint(index) {
   camera.position.set(...vp.position);
   controls.target.set(...vp.target);
   controls.update();
+  if (xrRig.inVR) xrRig.setRigPosition(vp.position[0], Math.max(0, vp.position[1] - 1.55), vp.position[2]);
   hud.setActiveViewpointButton(index);
 }
 
@@ -546,12 +591,16 @@ function clearExhibit() {
   state.squisherSim = null;
   state.squisheeMatsOrig = [];
   state.squisheeMatsEnh = [];
+  state.squisherBallMeshes = null;
   state.stairwayCelebration = 0;
+  state.orbRitual = { charge: 0, holdingDesktop: false, completed: false };
+  state.gapChamber = null;
   state.whaleWhisper = { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 };
   state.templeOrbLights = [];
   state.handSim = null;
   state.slabsHeadlightNodes = [];
   state.currentRideActive = false;
+  xrRig.setTimeLensVisible(false);
   spatialAudio.clearEmitters();
   renderer.localClippingEnabled = false;
 }
@@ -562,15 +611,69 @@ function enterHub() {
   state.exhibitId = null;
   state.splitActive = false;
   state.xrayActive = false;
-  if (state.hub) state.hub.group.visible = true;
+  state.timeLensActive = false;
+  if (state.hub) {
+    state.hub.group.visible = true;
+    state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
+  }
   camera.position.set(0, 5.8, 28.6);
   controls.target.set(0, 2.2, -5.5);
   controls.update();
+  if (xrRig.inVR) xrRig.setRigPosition(0, 4.2, 28.6);
   syncLightingAndBg();
   updateAudioRouting();
   hud.setHubMode();
   hud.updateArchaeologyUI(false, state.crtActive, '');
   if (state.inspectorOpen) refreshInspector();
+}
+
+async function enterGapChamber() {
+  clearExhibit();
+  if (state.hub) state.hub.group.visible = false;
+  state.mode = 'gap';
+  state.exhibitId = 'gap';
+  state.edition = 'enhanced';
+  state.splitActive = false;
+  state.timeLensActive = false;
+  state.simTime = 0;
+  state.gapHousingVisible = true;
+  const gc = await buildGapChamber();
+  state.gapChamber = gc;
+  exhibitStage.add(gc.group);
+  camera.position.set(0, 2.5, 8.8);
+  controls.target.set(0, 2.45, -4.5);
+  controls.update();
+  if (xrRig.inVR) xrRig.setRigPosition(0, 0.9, 8.8);
+  syncLightingAndBg();
+  updateAudioRouting();
+  hud.setExhibitMode(
+    {
+      exhibitId: 'gap',
+      title: 'The Museum in the Gap',
+      creator: 'NEW Sanctuary (Meshy 7.5 Commission Ready) · RECOVERED 1992–1997 Relics',
+      era: '1992 ↔ 2026',
+      format: 'hybrid',
+      stats: { relics: 3 },
+    },
+    [],
+    'enhanced',
+    false,
+    0.5,
+    [
+      { label: 'Return to 1992 Room', onClick: () => enterExhibit('room', { edition: 'enhanced', viewpoint: 0 }) },
+      {
+        id: 'btn-gap-housing',
+        label: 'Housings: On',
+        onClick: () => {
+          state.gapHousingVisible = !state.gapHousingVisible;
+          state.gapChamber?.setHousingVisible(state.gapHousingVisible);
+          const b = document.getElementById('btn-gap-housing');
+          if (b) b.textContent = state.gapHousingVisible ? 'Housings: On' : 'Housings: Off (Pure 1992)';
+        },
+      },
+    ]
+  );
+  hud.showToast('Inside the 100 mm gap under METHEAD.PLG — 26 triangles, 34 years!');
 }
 
 async function enterExhibit(exhibitId, opts = {}) {
@@ -639,6 +742,12 @@ async function enterExhibit(exhibitId, opts = {}) {
       actionButtons.push({
         label: 'Start Ignition Key',
         onClick: () => startCarIgnition(),
+      });
+    } else if (exhibitId === 'room') {
+      actionButtons.push({
+        id: 'btn-enter-gap',
+        label: 'Enter 100mm Gap ✦',
+        onClick: () => enterGapChamber(),
       });
     }
   } else if (exhibitId === 'monolith') {
@@ -712,6 +821,13 @@ async function enterExhibit(exhibitId, opts = {}) {
         hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
       },
     });
+    actionButtons.push({
+      id: 'btn-temple-ritual',
+      label: state.earnedStamps.has('orb_keeper') ? 'Orb Keeper ★' : 'Resonance Ritual (Hold R)',
+      onClick: () => {
+        stepOrbRitual(1.5, true);
+      },
+    });
   } else if (exhibitId === 'castle') {
     actionButtons.push({
       id: 'btn-castle-sky',
@@ -754,6 +870,21 @@ async function enterExhibit(exhibitId, opts = {}) {
         if (o.isMesh && o.material?.color) state.squisheeMatsEnh.push(o.material);
       });
     }
+    // Find exact Sphere meshes for ball-accurate floor shadow projection (no rod box skew!)
+    const findBallMesh = (defName) => {
+      let found = null;
+      const root = bound.enhDefs?.get(defName);
+      if (!root) return null;
+      root.traverse((o) => {
+        if (!found && o.isMesh && o.userData?.geomType === 'Sphere') found = o;
+      });
+      return found;
+    };
+    state.squisherBallMeshes = {
+      swing1: findBallMesh('Swingee1'),
+      swing2: findBallMesh('Swingee2'),
+      center: findBallMesh('Squishee'),
+    };
     actionButtons.push({
       id: 'btn-squish-boing',
       label: 'Boing! (Hit Peak)',
@@ -821,7 +952,7 @@ const CASTLE_MOODS = [
     fog: '#c98658', fogDensity: 0.0012,
     sun: '#ffe0b2', sunInt: 2.4,
     hemiSky: '#ffd8aa', hemiGround: '#385432', hemiInt: 1.35,
-    rim: '#7cc4ff', rimInt: 0.85,
+    rim: '#7cc4ff', rimInt: 0.85, grazingInt: 0.0, doorGlow: 0.0,
     aurora: 0.0, stars: 0.0,
     sunColor: '#fff8e6', sunSize: 0.996, sunDiscInt: 1.4, haloInt: 0.42, haloColor: '#ffe0a6',
     bell: 440,
@@ -832,20 +963,20 @@ const CASTLE_MOODS = [
     fog: '#142a52', fogDensity: 0.0022,
     sun: '#a8d0ff', sunInt: 1.45,
     hemiSky: '#4e78bc', hemiGround: '#0e1b2c', hemiInt: 1.0,
-    rim: '#38bdf8', rimInt: 0.95,
+    rim: '#38bdf8', rimInt: 0.95, grazingInt: 0.75, doorGlow: 26.0,
     aurora: 0.0, stars: 0.85,
     sunColor: '#dceeff', sunSize: 0.9982, sunDiscInt: 0.72, haloInt: 0.24, haloColor: '#7eb6ff',
     bell: 523.25,
   },
   {
     name: 'Electric Aurora',
-    zenith: '#050A21', horizon: '#183D52', ground: '#06121c',
-    fog: '#143548', fogDensity: 0.0028,
-    sun: '#b8d4f0', sunInt: 1.35,
+    zenith: '#050A21', horizon: '#133548', ground: '#06121c',
+    fog: '#0f2b3c', fogDensity: 0.0036,
+    sun: '#c8e0f8', sunInt: 1.55,
     hemiSky: '#3b5d85', hemiGround: '#0c1d22', hemiInt: 0.95,
-    rim: '#e058c8', rimInt: 1.15,
+    rim: '#e058c8', rimInt: 1.15, grazingInt: 0.95, doorGlow: 34.0,
     aurora: 1.0, stars: 1.0,
-    sunColor: '#d8ecff', sunSize: 0.9985, sunDiscInt: 0.65, haloInt: 0.22, haloColor: '#6ad8ff',
+    sunColor: '#d8ecff', sunSize: 0.9990, sunDiscInt: 0.85, haloInt: 0.22, haloColor: '#6ad8ff',
     bell: 659.25,
   },
   {
@@ -854,7 +985,7 @@ const CASTLE_MOODS = [
     fog: '#d8a8c0', fogDensity: 0.0014,
     sun: '#fff4e0', sunInt: 2.25,
     hemiSky: '#ffd4ec', hemiGround: '#324a38', hemiInt: 1.3,
-    rim: '#88e0ff', rimInt: 0.9,
+    rim: '#88e0ff', rimInt: 0.9, grazingInt: 0.0, doorGlow: 0.0,
     aurora: 0.0, stars: 0.0,
     sunColor: '#fff6ea', sunSize: 0.9962, sunDiscInt: 1.3, haloInt: 0.40, haloColor: '#ffd4ec',
     bell: 783.99,
@@ -889,6 +1020,12 @@ function applyCastleMood(idx) {
   if (state.castleLights?.rim) {
     state.castleLights.rim.color.set(m.rim);
     state.castleLights.rim.intensity = m.rimInt;
+  }
+  if (state.castleLights?.grazing) {
+    state.castleLights.grazing.intensity = m.grazingInt ?? 0;
+  }
+  if (state.bound?.fxRefs?.castleDoorGlow) {
+    state.bound.fxRefs.castleDoorGlow.intensity = m.doorGlow ?? 0;
   }
   if (scene.fog) {
     scene.fog.color.set(m.fog);
@@ -931,12 +1068,13 @@ function updateStairwaySeals() {
     s.group.rotation.y = state.simTime * (lit ? 0.95 : 0.3) + s.index * 0.6;
     if (allLit) {
       const wave = 0.5 + 0.5 * Math.sin(state.simTime * 3.8 - s.index * 0.75);
-      s.ringMat.color.set('#ffcf56').lerp(new THREE.Color('#2cf0ff'), wave);
-      s.ringMat.opacity = 0.92;
-      s.haloMat.color.set('#48f6ff').lerp(new THREE.Color('#ffcf56'), 1.0 - wave);
-      s.haloMat.opacity = 0.28 + wave * 0.28;
+      // Vibrant electric cyan <-> sunlit gold via HSL (never passes through muddy gray!)
+      s.ringMat.color.setHSL(0.51 - wave * 0.39, 0.98, 0.62);
+      s.ringMat.opacity = 0.95;
+      s.haloMat.color.setHSL(0.53 - wave * 0.40, 1.0, 0.64);
+      s.haloMat.opacity = 0.42 + wave * 0.36;
       s.light.color.copy(s.ringMat.color);
-      s.light.intensity = 15.0 + wave * 9.0;
+      s.light.intensity = 14.0 + wave * 8.0;
     } else if (lit) {
       s.ringMat.color.set('#ffcf56');
       s.ringMat.opacity = 0.9;
@@ -969,6 +1107,15 @@ function getWhaleNode() {
 function triggerWhaleAnswer() {
   if (state.exhibitId !== 'scuba') return null;
   const ww = state.whaleWhisper;
+  if (ww.cooldown > 0) {
+    return {
+      accepted: false,
+      reason: 'cooldown',
+      callsAnswered: ww.callsAnswered,
+      completed: ww.completed,
+      stamped: state.earnedStamps.has('whale_whisperer'),
+    };
+  }
   if (ww.callsAnswered < 3) ww.callsAnswered += 1;
   ww.pulseFlash = 1.0;
   ww.cooldown = 3.0;
@@ -979,6 +1126,7 @@ function triggerWhaleAnswer() {
   if (wNode) wNode.getWorldPosition(wp);
   spatialAudio.playChime(196 + ww.callsAnswered * 65, [wp.x, wp.y, wp.z], 0.5);
   setTimeout(() => spatialAudio.playChime(294 + ww.callsAnswered * 85, [wp.x, wp.y, wp.z], 0.38), 160);
+  xrRig.pulseHaptic('both', 0.45, 70);
 
   if (ww.callsAnswered >= 3 && !ww.completed) {
     ww.completed = true;
@@ -994,10 +1142,41 @@ function triggerWhaleAnswer() {
     btn.classList.toggle('active', ww.completed);
   }
   return {
+    accepted: true,
     callsAnswered: ww.callsAnswered,
     completed: ww.completed,
     stamped: state.earnedStamps.has('whale_whisperer'),
   };
+}
+
+function stepOrbRitual(dt, isCharging) {
+  if (state.exhibitId !== 'temple' || !state.templeOrbSim) return;
+  const r = state.orbRitual;
+  const fx = state.bound?.fxRefs;
+  if (isCharging && !state.templeOrbSim.active) {
+    r.charge = Math.min(1.0, r.charge + dt * 0.75);
+    xrRig.pulseHaptic('both', 0.15 + r.charge * 0.4, 25);
+    if (r.charge >= 1.0) {
+      state.templeOrbSim.trigger();
+      r.charge = 0;
+      r.completed = true;
+      state.earnedStamps.add('orb_keeper');
+      savePassport();
+      spatialAudio.playChime(523.25, [0, 2, 0], 0.45);
+      setTimeout(() => spatialAudio.playChime(659.25, [0, 2.2, 0], 0.4), 120);
+      setTimeout(() => spatialAudio.playChime(783.99, [0, 2.4, 0], 0.35), 240);
+      xrRig.pulseHaptic('both', 0.85, 110);
+      const b = document.getElementById('btn-temple-ritual');
+      if (b) { b.textContent = 'Orb Keeper ★'; b.classList.add('active'); }
+      hud.showToast('★ ORB KEEPER STAMP EARNED — Temple Resonance Ritual awakened! ★', 3800);
+    }
+  } else {
+    r.charge = Math.max(0, r.charge - dt * 0.6);
+  }
+  if (fx?.templeRitualLight) fx.templeRitualLight.intensity = r.charge * 32.0;
+  if (fx?.templeHaloMat && !state.templeOrbSim.active) {
+    fx.templeHaloMat.opacity = Math.max(fx.templeHaloMat.opacity, r.charge * 0.65);
+  }
 }
 
 function triggerSquishBoing() {
@@ -1005,7 +1184,9 @@ function triggerSquishBoing() {
   if (res) {
     const hz = res.hit === 'perfect' ? 880 : res.hit === 'good' ? 660 : res.hit === 'locked' ? 320 : 220;
     spatialAudio.playChime(hz, [0, 0.5, 0], 0.25);
-    hud.showToast(res.message, 2000);
+    // Avoid conflicting "Already scored" toast immediately after a successful hit!
+    const suppressToast = res.hit === 'locked' && state.squisherSim && (state.squisherSim.time - state.squisherSim.lastHitAt) < 0.65;
+    if (!suppressToast) hud.showToast(res.message, 2000);
   }
   return res;
 }
@@ -1035,6 +1216,8 @@ const timeLensMat = new THREE.ShaderMaterial({
   uniforms: {
     uTex: { value: null },
     uOrigBgSrgb: { value: new THREE.Vector3(0, 0, 156 / 255) },
+    uOrigExposure: { value: 1.0 },
+    uResolution: { value: new THREE.Vector2(1440, 900) },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
     uRadius: { value: 0.24 },
     uAspect: { value: 16 / 9 },
@@ -1043,6 +1226,8 @@ const timeLensMat = new THREE.ShaderMaterial({
   fragmentShader: `
     uniform sampler2D uTex;
     uniform vec3 uOrigBgSrgb;
+    uniform float uOrigExposure;
+    uniform vec2 uResolution;
     uniform vec2 uCenter;
     uniform float uRadius;
     uniform float uAspect;
@@ -1065,7 +1250,7 @@ const timeLensMat = new THREE.ShaderMaterial({
         vec3(-0.53108, 1.10813, -0.07276),
         vec3(-0.07367, -0.00605, 1.07602)
       );
-      color *= 1.0 / 0.6;
+      color *= uOrigExposure / 0.6;
       color = ACESInputMat * color;
       color = rrtAndOdtFit(color);
       color = ACESOutputMat * color;
@@ -1083,19 +1268,19 @@ const timeLensMat = new THREE.ShaderMaterial({
       vec2 d = vUv - uCenter;
       d.x *= uAspect;
       float r = length(d);
-      if (r > uRadius + 0.038) discard;
+      if (r > uRadius + 0.045) discard;
 
       vec4 s = texture2D(uTex, vUv);
       vec3 meshSrgb = linearToSrgb(acesFilmic(s.rgb));
       vec3 origSrgb = mix(uOrigBgSrgb, meshSrgb, step(0.5, s.a));
 
-      // Leave center 88% untouched; subtle edge vignette in outer 10%
-      float edgeVig = smoothstep(uRadius - 0.022, uRadius, r) * 0.16;
+      // Pixel-aware bezel widths consistent across desktop resolutions
+      float px = 1.0 / max(uResolution.y, 1.0);
+      float edgeVig = smoothstep(uRadius - px * 20.0, uRadius, r) * 0.16;
       vec3 interior = origSrgb * (1.0 - edgeVig);
 
-      // Crisp 4-6 px solid core bezel + soft 8-12 px outer glow
-      float core = smoothstep(uRadius - 0.0025, uRadius, r) * (1.0 - smoothstep(uRadius + 0.0045, uRadius + 0.007, r));
-      float glow = exp(-pow(max(0.0, r - uRadius - 0.002) / 0.011, 2.0)) * 0.72;
+      float core = smoothstep(uRadius - px * 2.5, uRadius, r) * (1.0 - smoothstep(uRadius + px * 4.0, uRadius + px * 6.0, r));
+      float glow = exp(-pow(max(0.0, r - uRadius - px * 2.0) / (px * 11.0), 2.0)) * 0.72;
       float grad = smoothstep(-0.35, 0.35, d.y / max(uRadius, 0.01));
       vec3 bezelCol = mix(vec3(0.0, 0.95, 1.0), vec3(1.0, 0.72, 0.16), grad);
 
@@ -1119,10 +1304,13 @@ function setTimeLens(active) {
   if (state.timeLensActive) state.splitActive = false;
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
+  xrRig.setTimeLensVisible(state.timeLensActive);
   state.bound?.setEditionMode(state.edition, state.splitActive);
   syncLightingAndBg();
   if (state.timeLensActive) {
-    hud.showToast('1992 Time Lens active — sweep mouse to peel back 30 years!');
+    xrRig.pulseHaptic('left', 0.35, 45);
+    const era = state.bound?.manifest?.era || '1990s';
+    hud.showToast(`Time Lens (${era}) active — sweep to peel back to the original!`);
   }
 }
 
@@ -1149,29 +1337,24 @@ function applySquisherToVisuals() {
     if (m.emissive) m.emissive.setRGB(r * 0.45, g * 0.15, b * 0.25);
   }
   const fx = state.bound.fxRefs;
-  if (fx?.squisherShadows && state.bound.enhDefs) {
+  if (fx?.squisherShadows && state.squisherBallMeshes) {
     const tmp = new THREE.Vector3();
-    const sw1E = state.bound.enhDefs.get('Swingee1');
-    const sw2E = state.bound.enhDefs.get('Swingee2');
-    const sqE = state.bound.enhDefs.get('Squishee');
-    if (sw1E) {
-      sw1E.updateMatrixWorld(true);
-      const b1 = new THREE.Box3().setFromObject(sw1E);
-      if (!b1.isEmpty()) { b1.getCenter(tmp); fx.squisherShadows.swing1.position.set(tmp.x, -1.535, tmp.z); }
+    const { swing1, swing2, center } = state.squisherBallMeshes;
+    if (swing1) {
+      swing1.updateWorldMatrix(true, false);
+      swing1.getWorldPosition(tmp);
+      fx.squisherShadows.swing1.position.set(tmp.x, -1.535, tmp.z);
     }
-    if (sw2E) {
-      sw2E.updateMatrixWorld(true);
-      const b2 = new THREE.Box3().setFromObject(sw2E);
-      if (!b2.isEmpty()) { b2.getCenter(tmp); fx.squisherShadows.swing2.position.set(tmp.x, -1.535, tmp.z); }
+    if (swing2) {
+      swing2.updateWorldMatrix(true, false);
+      swing2.getWorldPosition(tmp);
+      fx.squisherShadows.swing2.position.set(tmp.x, -1.535, tmp.z);
     }
-    if (sqE) {
-      sqE.updateMatrixWorld(true);
-      const bc = new THREE.Box3().setFromObject(sqE);
-      if (!bc.isEmpty()) {
-        bc.getCenter(tmp);
-        fx.squisherShadows.center.position.set(tmp.x, -1.535, tmp.z);
-        fx.squisherShadows.center.scale.set(1.15 * st.squishScale[0], 1.15, 1.0);
-      }
+    if (center) {
+      center.updateWorldMatrix(true, false);
+      center.getWorldPosition(tmp);
+      fx.squisherShadows.center.position.set(tmp.x, -1.535, tmp.z);
+      fx.squisherShadows.center.scale.set(1.15 * st.squishScale[0], 1.15, 1.0);
     }
   }
   if (fx?.squisherRingMat) {
@@ -1365,6 +1548,12 @@ function handleRayInteraction(rc, phase = 'click') {
     return;
   }
 
+  if (state.mode === 'gap' && state.gapChamber && phase === 'click') {
+    const hits = rc.intersectObject(state.gapChamber.returnPortal, false);
+    if (hits.length > 0) enterExhibit('room', { edition: 'enhanced', viewpoint: 0 });
+    return;
+  }
+
   if (state.mode !== 'exhibit' || !state.bound) return;
   const activeRoot = state.edition === 'original' ? state.bound.originalRoot : state.bound.enhancedRoot;
 
@@ -1499,13 +1688,19 @@ window.addEventListener('keydown', (e) => {
     setCRT(!state.crtActive);
   } else if (k === 'm') {
     toggleAudio();
+  } else if (k === 'r' && state.exhibitId === 'temple') {
+    state.orbRitual.holdingDesktop = true;
   } else if (k === 'c' && state.exhibitId === 'scuba') {
     toggleCurrentRide();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
 });
-window.addEventListener('keyup', (e) => pressedKeys.delete(e.key.toLowerCase()));
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  pressedKeys.delete(k);
+  if (k === 'r') state.orbRitual.holdingDesktop = false;
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -1590,9 +1785,13 @@ renderer.setAnimationLoop(() => {
 
   if (state.mode === 'hub' && state.hub) {
     state.hub.update(dt, state.simTime);
+  } else if (state.mode === 'gap' && state.gapChamber) {
+    state.gapChamber.update(dt, state.simTime);
   } else if (state.mode === 'exhibit' && state.bound) {
+    const headPos = new THREE.Vector3();
+    camera.getWorldPosition(headPos);
     if (state.vm) {
-      state.vm.setProbePosMeters(camera.position.x, camera.position.y, camera.position.z);
+      state.vm.setProbePosMeters(headPos.x, headPos.y, headPos.z);
       state.vm.step(dt);
       applyVmToVisuals();
       if (state.vm.poptext) hud.showToast(state.vm.poptext, 1200);
@@ -1613,6 +1812,8 @@ renderer.setAnimationLoop(() => {
     }
     if (state.templeOrbSim) {
       state.templeOrbSim.step(dt);
+      const aim = xrRig.getTwoHandedAimState(new THREE.Vector3(0, 1.8, 0));
+      stepOrbRitual(dt, state.orbRitual.holdingDesktop || (aim.bothAiming && aim.separationMeters > 0.42));
       applyTempleOrbToVisuals();
     }
     if (state.squisherSim) {
@@ -1630,7 +1831,7 @@ renderer.setAnimationLoop(() => {
         const wp = new THREE.Vector3();
         wNode.getWorldPosition(wp);
         if (ww.cooldown <= 0 && !ww.completed) {
-          const toWhale = wp.clone().sub(camera.position);
+          const toWhale = wp.clone().sub(headPos);
           const dist = toWhale.length();
           if (dist < 180) {
             const look = new THREE.Vector3();
@@ -1649,7 +1850,7 @@ renderer.setAnimationLoop(() => {
           if (sonar) {
             sonar.visible = true;
             sonar.position.copy(wp);
-            sonar.lookAt(camera.position);
+            sonar.lookAt(headPos);
             const sc = 1.0 + (1.0 - ww.pulseFlash) * 5.0;
             sonar.scale.setScalar(sc);
             sonar.material.opacity = ww.pulseFlash * 0.85;
@@ -1712,13 +1913,8 @@ renderer.setAnimationLoop(() => {
     const savedBg = scene.background;
     const savedFog = scene.fog;
     const savedExp = renderer.toneMappingExposure;
-    const origBgHex =
-      state.exhibitId === 'scuba' ? (state.bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c') :
-      state.exhibitId === 'monolith' ? '#030510' :
-      state.exhibitId === 'keyboard' ? '#141822' :
-      state.exhibitId === 'figures' ? '#1e3d1e' :
-      state.exhibitId === 'car' ? '#285e8e' :
-      state.exhibitId === 'room' ? '#000000' : '#141c2c';
+    const origEnv = getOriginalExhibitEnv(state.exhibitId, state.bound);
+    const origBgHex = origEnv.bgHex;
 
     if (!renderer.xr.isPresenting) {
       // Hardware WebGL scissor two-pass Split Lens: ZERO bleed of scene.background, fog, lights, or shaders!
@@ -1734,7 +1930,7 @@ renderer.setAnimationLoop(() => {
       renderer.setScissor(0, 0, splitX, sz.y);
       scene.background = new THREE.Color(origBgHex);
       scene.fog = null;
-      renderer.toneMappingExposure = 1.0;
+      renderer.toneMappingExposure = origEnv.exposure;
       state.bound.originalRoot.visible = true;
       state.bound.originalExtrasGroup.visible = true;
       state.bound.enhancedRoot.visible = false;
@@ -1791,9 +1987,53 @@ renderer.setAnimationLoop(() => {
     scene.background = savedBg;
     scene.fog = savedFog;
     renderer.toneMappingExposure = savedExp;
+  } else if (state.mode === 'exhibit' && state.timeLensActive && state.bound && renderer.xr.isPresenting) {
+    // Stereo WebXR Controller-Mounted Time Lens (zero offscreen RT overhead, eye-correct stencil!)
+    const savedBg = scene.background;
+    const savedFog = scene.fog;
+    const savedExp = renderer.toneMappingExposure;
+    const origEnv = getOriginalExhibitEnv(state.exhibitId, state.bound);
+
+    // Pass 1: Enhanced-Lite scene + glowing left-controller bezel ring
+    renderer.autoClear = true;
+    state.bound.setOriginalStencilMode(false);
+    state.bound.originalRoot.visible = false;
+    state.bound.originalExtrasGroup.visible = false;
+    state.bound.enhancedRoot.visible = true;
+    state.bound.enhancedExtrasGroup.visible = true;
+    state.origLightsGroup.visible = false;
+    state.enhLightsGroup.visible = true;
+    renderer.render(scene, camera);
+
+    // Pass 2: Stamp circular 3D aperture into stencil buffer == 1
+    renderer.autoClear = false;
+    renderer.clearStencil();
+    xrRig.renderLensMask(renderer, camera);
+
+    // Pass 3: Render Original scene strictly inside stencil == 1
+    renderer.clearDepth();
+    scene.background = new THREE.Color(origEnv.bgHex);
+    scene.fog = null;
+    renderer.toneMappingExposure = origEnv.exposure;
+    state.bound.originalRoot.visible = true;
+    state.bound.originalExtrasGroup.visible = true;
+    state.bound.enhancedRoot.visible = false;
+    state.bound.enhancedExtrasGroup.visible = false;
+    state.origLightsGroup.visible = true;
+    state.enhLightsGroup.visible = false;
+    state.bound.setOriginalStencilMode(true);
+    renderer.render(scene, camera);
+
+    // Restore cleanly
+    state.bound.setOriginalStencilMode(false);
+    state.bound.setEditionMode(state.edition, state.splitActive);
+    scene.background = savedBg;
+    scene.fog = savedFog;
+    renderer.toneMappingExposure = savedExp;
+    renderer.autoClear = true;
   } else if (state.mode === 'exhibit' && state.timeLensActive && state.bound && !renderer.xr.isPresenting) {
-    // 1992 Handheld Time Lens: render Original meshes into linear offscreen RT with transparent sky,
-    // Enhanced-Lite to screen, then composite exact un-tonemapped sky + ACES meshes + crisp cyan/gold bezel!
+    // Desktop Time Lens: render Original meshes into linear offscreen RT with transparent sky,
+    // Enhanced-Lite to screen, then composite exact un-tonemapped sky + ACES meshes + pixel-aware bezel!
     const sz = new THREE.Vector2();
     renderer.getDrawingBufferSize(sz);
     if (!timeLensRT || timeLensRT.width !== sz.x || timeLensRT.height !== sz.y) {
@@ -1811,26 +2051,22 @@ renderer.setAnimationLoop(() => {
     const savedClearCol = new THREE.Color();
     renderer.getClearColor(savedClearCol);
     const savedClearAlpha = renderer.getClearAlpha();
-    const origBgHex =
-      state.exhibitId === 'scuba' ? (state.bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c') :
-      state.exhibitId === 'monolith' ? '#030510' :
-      state.exhibitId === 'keyboard' ? '#141822' :
-      state.exhibitId === 'figures' ? '#1e3d1e' :
-      state.exhibitId === 'car' ? '#285e8e' :
-      state.exhibitId === 'room' ? '#000000' : '#141c2c';
-    const bgInt = parseInt(origBgHex.replace('#', ''), 16);
+    const origEnv = getOriginalExhibitEnv(state.exhibitId, state.bound);
+    const bgInt = parseInt(origEnv.bgHex.replace('#', ''), 16);
     timeLensMat.uniforms.uOrigBgSrgb.value.set(
       ((bgInt >> 16) & 255) / 255,
       ((bgInt >> 8) & 255) / 255,
       (bgInt & 255) / 255
     );
+    timeLensMat.uniforms.uOrigExposure.value = origEnv.exposure;
+    timeLensMat.uniforms.uResolution.value.set(Math.max(1, sz.x), Math.max(1, sz.y));
 
     // Pass 1: Original meshes into offscreen linear RT (transparent sky alpha = 0.0!)
     renderer.setRenderTarget(timeLensRT);
     scene.background = null;
     scene.fog = null;
     renderer.setClearColor(0x000000, 0.0);
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = origEnv.exposure;
     state.bound.originalRoot.visible = true;
     state.bound.originalExtrasGroup.visible = false;
     state.bound.enhancedRoot.visible = false;
@@ -1854,7 +2090,7 @@ renderer.setAnimationLoop(() => {
     state.enhLightsGroup.visible = true;
     renderer.render(scene, camera);
 
-    // Pass 3: Composite circular 1992 Time Lens portal (exact sky parity + saturated bezel!)
+    // Pass 3: Composite circular Time Lens portal (exact sky parity + pixel-aware bezel!)
     timeLensMat.uniforms.uTex.value = timeLensRT.texture;
     timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
     timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
@@ -1919,6 +2155,7 @@ window.__ZIPPIELAND__ = {
       if (state.handSim) state.handSim.step(d);
       if (state.templeOrbSim) state.templeOrbSim.step(d);
       if (state.squisherSim) state.squisherSim.step(d);
+      if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       state.bound?.updateFx(d, state.simTime);
     }
@@ -1955,6 +2192,18 @@ window.__ZIPPIELAND__ = {
   getSquisherState: () => state.squisherSim?.getState() ?? null,
   attemptSquishBoing: () => triggerSquishBoing(),
   getPassportCount: () => state.discoveredWorlds.size,
+  getEarnedStamps: () => [...state.earnedStamps],
+  chargeTempleRitual: (sec) => {
+    for (let t = 0; t < sec; t += 0.1) stepOrbRitual(0.1, true);
+    applyTempleOrbToVisuals();
+    return {
+      charge: state.orbRitual.charge,
+      orbActive: Boolean(state.templeOrbSim?.active),
+      stamped: state.earnedStamps.has('orb_keeper'),
+    };
+  },
+  getOriginalEnvHex: (id) => getOriginalExhibitEnv(id || state.exhibitId, state.bound).bgHex,
+  enterGapChamber: () => enterGapChamber(),
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
@@ -2045,6 +2294,7 @@ async function boot() {
   const catalog = await fetch('/exhibits/catalog.json').then((r) => r.json());
   state.catalog = catalog;
   state.hub = await buildFestivalHub(catalog);
+  state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
   scene.add(state.hub.group);
 
   const params = new URLSearchParams(window.location.search);

@@ -1,0 +1,34 @@
+{
+  "slug": "temple_orb",
+  "sourceExhibitId": "temple",
+  "filter": {
+    "vrmlDef": "OrbAll"
+  },
+  "resolution": [
+    1024,
+    1024
+  ],
+  "backgroundHex": "#D8DCE2",
+  "stats": {
+    "verts": 625,
+    "tris": 912,
+    "sizeMeters": [
+      0.0028,
+      0.0033,
+      0.003
+    ],
+    "centerMeters": [
+      0.0004,
+      1.6251,
+      0
+    ]
+  },
+  "sha256": {
+    "front_0.png": "ed411b883dc62da85cc0efc8d1cb43938d9e028d21499155761f75c3325a4252",
+    "right_90.png": "155faa1c5f2f0cdab1b441137770a7f75c05dc68c9a3fb872bb05663f16efba9",
+    "back_180.png": "46f0c8a8eba5cdbdb157a50d32de21fbec51d791e6d53db5ed864befb96dd3e8",
+    "three_quarter.png": "2462df50bb93583b939eb19498fe8de3ad3dc6367f135a9d8ddff72c69ca879c",
+    "top_45.png": "93af955602a03e6973bd42258d21662cac550358114102e8e35d56ef12920812",
+    "contact_sheet.png": "99c6323ade4ac5f8b0bb264e2593f85733a816ad22ae2c5b7d69df1807dfcb5d"
+  }
+}

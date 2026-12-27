@@ -1,0 +1,34 @@
+{
+  "slug": "methead",
+  "sourceExhibitId": "room",
+  "filter": {
+    "plgContains": "METHEAD"
+  },
+  "resolution": [
+    1024,
+    1024
+  ],
+  "backgroundHex": "#D8DCE2",
+  "stats": {
+    "verts": 78,
+    "tris": 26,
+    "sizeMeters": [
+      0.52,
+      0.6,
+      0.48
+    ],
+    "centerMeters": [
+      4.7,
+      1.401,
+      -4.1
+    ]
+  },
+  "sha256": {
+    "front_0.png": "543a28e6c7e530df74f50753a7396e53fbfae6526158cabb630f686b92095839",
+    "right_90.png": "86d828d9f6919b940d0f0d731ba4e0a127098709ad4f3b451a74821bc4285959",
+    "back_180.png": "5378baae5932e5372dc501d07f526af2f5722d853e016e5dab9c9472b8bbae62",
+    "three_quarter.png": "addba10a57a75a145d13a5d004e465497b42b587c40d21a5d2701ae3993f577c",
+    "top_45.png": "e1fce930c108ec2720e968165f03af24da994d914c5aa9185f78c95bbfc9b377",
+    "contact_sheet.png": "6d21d47298d821169854e4e7d7891d13ed17c4bfa568b85649e974e4bfa7889b"
+  }
+}
