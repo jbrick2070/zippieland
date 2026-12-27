@@ -164,7 +164,8 @@ function makePlaceholderHousing(kind, radius) {
   return g;
 }
 
-export async function buildGapChamber() {
+export async function buildGapChamber(opts = {}) {
+  const onHighFiveCallback = typeof opts.onHighFive === 'function' ? opts.onHighFive : null;
   const group = new THREE.Group();
   group.name = 'MuseumInTheGapChamber';
   const gltfLoader = new GLTFLoader();
@@ -502,6 +503,83 @@ export async function buildGapChamber() {
 
   let canopyMoon = null;
   let handRelicObj = null;
+  let handEchoObj = null;
+  let handEchoMats = { solid: [], wire: [] };
+
+  // "High Five Across Time" — Cuff warmth light, Tatami floor shockwave & 3.5s luminous monument text
+  const handCuffGlow = new THREE.PointLight('#ff47c2', 0, 5.2, 1.4);
+  handCuffGlow.position.set(-5.1, 1.05, -1.55);
+  group.add(handCuffGlow);
+
+  const shockMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uRadius: { value: 0 },
+      uAlpha: { value: 0 },
+      uColorA: { value: new THREE.Color('#ff47c2') },
+      uColorB: { value: new THREE.Color('#2cf0ff') },
+    },
+    vertexShader: `varying vec2 vPos; void main(){ vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform float uRadius;
+      uniform float uAlpha;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      varying vec2 vPos;
+      void main() {
+        float d = length(vPos);
+        float mainRing = exp(-pow((d - uRadius) / 0.42, 2.0));
+        float trailRing = exp(-pow((d - max(0.0, uRadius - 1.35)) / 0.55, 2.0)) * 0.55;
+        float glow = max(mainRing, trailRing) * uAlpha;
+        if (glow < 0.004) discard;
+        vec3 col = mix(uColorA, uColorB, clamp(d / 14.0, 0.0, 1.0));
+        gl_FragColor = vec4(col * (1.35 + 0.55 * mainRing), clamp(glow, 0.0, 1.0));
+      }
+    `,
+  });
+  const shockPlane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), shockMat);
+  shockPlane.rotation.x = -Math.PI / 2;
+  shockPlane.position.set(-5.1, 0.025, -2.0);
+  shockPlane.visible = false;
+  group.add(shockPlane);
+
+  const hfCanvas = document.createElement('canvas');
+  hfCanvas.width = 1024;
+  hfCanvas.height = 240;
+  const hfCtx = hfCanvas.getContext('2d');
+  hfCtx.clearRect(0, 0, 1024, 240);
+  hfCtx.fillStyle = 'rgba(12, 8, 24, 0.62)';
+  hfCtx.fillRect(28, 24, 968, 192);
+  hfCtx.strokeStyle = 'rgba(255, 71, 194, 0.85)';
+  hfCtx.lineWidth = 4;
+  hfCtx.strokeRect(30, 26, 964, 188);
+  hfCtx.textAlign = 'center';
+  hfCtx.textBaseline = 'middle';
+  hfCtx.fillStyle = '#2cf0ff';
+  hfCtx.font = 'bold 54px system-ui, sans-serif';
+  hfCtx.fillText('1992  ↔  2026', 512, 88);
+  hfCtx.fillStyle = '#f8fafc';
+  hfCtx.font = 'bold 40px system-ui, sans-serif';
+  hfCtx.fillText('34 YEARS APART. ONE TOUCH.', 512, 160);
+  const hfTex = new THREE.CanvasTexture(hfCanvas);
+  hfTex.colorSpace = THREE.SRGBColorSpace;
+  hfTex.anisotropy = 8;
+  const hfBannerMat = new THREE.MeshBasicMaterial({
+    map: hfTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const hfBanner = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.08), hfBannerMat);
+  hfBanner.position.set(-4.4, 4.45, -1.65);
+  hfBanner.lookAt(0, 3.0, 9.5);
+  hfBanner.visible = false;
+  group.add(hfBanner);
 
   // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
   try {
@@ -528,7 +606,7 @@ export async function buildGapChamber() {
       const relicHead = centerAndScale(metWrap.clone(true), 1.05);
       slots.get('crown').relicAnchor.add(relicHead);
       canopyMoon = centerAndScale(metWrap.clone(true), 3.3);
-      canopyMoon.position.set(0, 9.55, -6.5);
+      canopyMoon.position.set(0, 9.95, -6.5);
       group.add(canopyMoon);
     }
 
@@ -545,6 +623,50 @@ export async function buildGapChamber() {
     handRelicObj = centerAndScale(handClone, 1.15);
     handRelicObj.rotation.y = 0.25;
     slots.get('hand').relicAnchor.add(handRelicObj);
+
+    // Translucent polygonal echo of untouched HANDSM.FIG for "High Five Across Time" (never mutates original!)
+    const echoSolid = handGltf.scene.clone(true);
+    const echoSolidMats = [];
+    echoSolid.traverse((o) => {
+      if (o.isMesh) {
+        const em = new THREE.MeshBasicMaterial({
+          color: '#ff5ce1',
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          toneMapped: false,
+        });
+        echoSolidMats.push(em);
+        o.material = em;
+      }
+    });
+    const echoWire = handGltf.scene.clone(true);
+    const echoWireMats = [];
+    echoWire.traverse((o) => {
+      if (o.isMesh) {
+        const wm = new THREE.MeshBasicMaterial({
+          color: '#2cf0ff',
+          transparent: true,
+          opacity: 0,
+          wireframe: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        echoWireMats.push(wm);
+        o.material = wm;
+      }
+    });
+    const echoWrap = new THREE.Group();
+    echoWrap.add(echoSolid);
+    echoWrap.add(echoWire);
+    handEchoObj = centerAndScale(echoWrap, 1.15);
+    handEchoObj.rotation.y = 0.25;
+    handEchoObj.visible = false;
+    handEchoMats = { solid: echoSolidMats, wire: echoWireMats };
+    slots.get('hand').relicAnchor.add(handEchoObj);
 
     // 3. temple.wrl OrbAll (1997, David R. Nadeau) — Right Relic (unobstructed opening tilt!)
     templeGltf.scene.updateMatrixWorld(true);
@@ -618,7 +740,7 @@ export async function buildGapChamber() {
     { id: 'vista', label: 'Sanctuary Vista', position: [0, 2.85, 11.4], target: [0, 3.35, -4.5] },
     { id: 'hand', label: 'Hand Oracle', position: [-4.15, 3.05, 2.65], target: [-5.1, 1.88, -2.0] },
     { id: 'crown', label: 'First Crown', position: [0, 3.15, 0.9], target: [0, 2.02, -4.5] },
-    { id: 'eye', label: 'Orbital Eye', position: [4.25, 3.15, 2.65], target: [5.1, 1.88, -2.0] },
+    { id: 'eye', label: 'Orbital Eye', position: [5.0, 3.15, 2.85], target: [5.1, 1.88, -2.0] },
     { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.9, -6.2] },
   ];
 
@@ -684,12 +806,40 @@ export async function buildGapChamber() {
     return true;
   }
 
+  const highFive = { active: false, elapsed: 0, cooldown: 0 };
+  const hfHandWorld = new THREE.Vector3();
+
+  function triggerHighFive() {
+    if (highFive.cooldown > 0) return false;
+    highFive.active = true;
+    highFive.elapsed = 0;
+    highFive.cooldown = 8.0;
+    if (handEchoObj) handEchoObj.visible = true;
+    shockPlane.visible = true;
+    hfBanner.visible = true;
+    breath.cooldown = 0;
+    triggerBreath('hand');
+    onHighFiveCallback?.();
+    return true;
+  }
+
   return {
     group,
     slots,
     viewpoints,
     returnPortal: retMesh,
     triggerBreath,
+    triggerHighFive,
+    getHighFiveState() {
+      return {
+        active: highFive.active,
+        elapsed: Number(highFive.elapsed.toFixed(3)),
+        cooldown: Number(highFive.cooldown.toFixed(3)),
+        echoOpacity: Number((handEchoMats.solid[0]?.opacity ?? 0).toFixed(4)),
+        shockwaveRadius: Number(shockMat.uniforms.uRadius.value.toFixed(3)),
+        bannerOpacity: Number(hfBannerMat.opacity.toFixed(4)),
+      };
+    },
     getBreathState() {
       const intensities = {};
       for (const [k, s] of slots.entries()) {
@@ -721,7 +871,7 @@ export async function buildGapChamber() {
       };
     },
     loadCommissionGlb,
-    update(dt, time, activeCamera = null) {
+    update(dt, time, activeCamera = null, controllerPositions = []) {
       const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
       // Smooth 0.9 s curatorial fade for contemporary enclosures
       if (Math.abs(housingFade.alpha - housingFade.target) > 0.001) {
@@ -773,6 +923,59 @@ export async function buildGapChamber() {
           breath.gazeHold = 0;
         }
       }
+      // "High Five Across Time" proximity warmth + 3.6s echo/shockwave/monument text
+      if (highFive.cooldown > 0) highFive.cooldown = Math.max(0, highFive.cooldown - safeDt);
+      if (controllerPositions && controllerPositions.length > 0 && slots.has('hand')) {
+        slots.get('hand').sGroup.getWorldPosition(hfHandWorld);
+        let minD = 999;
+        for (const cp of controllerPositions) {
+          const d = cp.distanceTo(hfHandWorld);
+          if (d < minD) minD = d;
+        }
+        if (!highFive.active) {
+          handCuffGlow.intensity = minD < 1.35 ? ((1.35 - minD) / 0.8) * 5.5 : 0;
+          if (minD < 0.55 && highFive.cooldown <= 0) triggerHighFive();
+        }
+      }
+      if (highFive.active) {
+        highFive.elapsed += safeDt;
+        const t = highFive.elapsed;
+        const echoT = Math.min(1, t / 2.2);
+        const echoAlpha = 0.78 * Math.sin(Math.PI * echoT);
+        if (handEchoObj) {
+          handEchoObj.visible = echoAlpha > 0.01;
+          handEchoObj.scale.setScalar(1.0 + echoT * 0.48);
+          handEchoObj.position.z = echoT * 0.65;
+          for (const m of handEchoMats.solid) m.opacity = echoAlpha * 0.52;
+          for (const m of handEchoMats.wire) m.opacity = echoAlpha * 0.92;
+        }
+        const waveFadeIn = Math.min(1, t / 0.25);
+        const waveFadeOut = 1 - Math.min(1, t / 2.8);
+        shockMat.uniforms.uRadius.value = t * 6.8;
+        shockMat.uniforms.uAlpha.value = 0.85 * waveFadeIn * waveFadeOut;
+        shockPlane.visible = t < 2.85;
+
+        let bAlpha = 0;
+        if (t < 0.35) bAlpha = t / 0.35;
+        else if (t < 2.85) bAlpha = 1;
+        else if (t < 3.55) bAlpha = 1 - (t - 2.85) / 0.7;
+        hfBannerMat.opacity = Math.max(0, Math.min(1, bAlpha));
+        hfBanner.position.y = 4.45 + Math.min(1, t / 3.5) * 0.16;
+        hfBanner.visible = bAlpha > 0.01;
+
+        handCuffGlow.intensity = 9.0 * Math.sin(Math.PI * Math.min(1, t / 2.6));
+
+        if (t >= 3.6) {
+          highFive.active = false;
+          if (handEchoObj) { handEchoObj.visible = false; handEchoObj.scale.setScalar(1); handEchoObj.position.z = 0; }
+          shockPlane.visible = false;
+          shockMat.uniforms.uAlpha.value = 0;
+          hfBanner.visible = false;
+          hfBannerMat.opacity = 0;
+          handCuffGlow.intensity = 0;
+        }
+      }
+
       if (breath.active) {
         breath.elapsed += safeDt;
         const gains = [0.78, 0.48, 0.30];

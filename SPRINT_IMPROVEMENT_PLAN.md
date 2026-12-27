@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprint 11 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + *Descent* + *Archival Revelation* + *Photo Mode*, 13/13 automated tests, 25 verified screenshots, 0 console/page errors, 11 CLI Astra read-only sign-offs — latest **`9.5/10` overall · `9.8/10` First Crown · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–12 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + *Descent* + *Archival Revelation* + *High Five Across Time*, 13/13 automated tests, 26 verified screenshots, 0 console/page errors, 12 CLI Astra read-only sign-offs — latest **`20f`: `9.8/10`, `20`: `9.6/10`, `9.3/10` overall, blocker fixed**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -91,8 +91,15 @@
 - **HUD-free Photography Mode** (`P` key + `Photo (P)` dock button).
 - Eliminated cropped banner edges across ALL 3 close-ups, exposed Hand Oracle's full raspberry-magenta cuff (**`9.6/10`**), softened peripheral Tatami floor highlights & lifted plinth stone detail (**`9.4/10`**).
 
-### 🔜 Sprint 12 — *High Five Across Time* (`0` Meshy credits — from Astra #11!)
-- Approach/click/reach toward the July 1992 `HANDSM.FIG` inside Hand Oracle → cuff warms up → contact projects a translucent polygonal echo, fires a magenta shockwave across the Tatami floor awakening Crown & Orbital Eye, and suspends luminous text for `3 s`: **`1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH.`** (with WebXR haptics!).
+### ✅ Sprint 12 — *High Five Across Time* (`0` cr, Astra #12: **`20f`: `9.8/10` · `20`: `9.6/10` · WebXR reward bug FIXED!**)
+- Translucent polygonal magenta/cyan holographic echo of untouched July 1992 `HANDSM.FIG` (never mutates original artifact!).
+- Custom GLSL expanding double-ring shockwave sweeping across the Tatami floor (`shockwaveRadius: 8.195`), awakening First Crown & Orbital Eye sequentially via *The Breath Between*.
+- Suspended `3.5 s` monument inscription: **`1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH.`** (`bannerOpacity: 1`).
+- Unified **`onHighFive` reward callback** ensuring **WebXR controller proximity**, click, `T` hotkey, and dock button all fire chime + haptics + persistent **`time_traveler`** (`★ ONE TOUCH`) stamp on the 3-stamp Living Passport Hub (`01_hub.png`, verified by `gap_high_five_proximity_stamped: true`).
+- Raised `canopyMoon` (`9.95`) for extra banner clearance (**`20`: `9.6/10`**!).
+
+### 🔜 Sprint 13 — *The Hand That Waves Back* (`0` Meshy credits — from Astra #12!)
+- When returning to the sanctuary with the **`★ ONE TOUCH`** (`time_traveler`) stamp, the 1992 hand recognizes the visitor once per visit: a faint magenta echo waves hello, a soft floor ripple expands, and a luminous inscription floats for `3 s`: **`1992 REMEMBERS YOU.`**
 
 ---
 

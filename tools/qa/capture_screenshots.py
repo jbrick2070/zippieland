@@ -464,6 +464,30 @@ def main() -> int:
             print("Captured 20e_gap_archival_revelation.png")
             page.evaluate("() => { window.__ZIPPIELAND__.setPhotoMode(false); window.__ZIPPIELAND__.setGapHousingVisible(true, true); }")
 
+            # 20f. HIGH FIVE ACROSS TIME — proved via simulated WebXR controller proximity!
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(0)")
+            prox = page.evaluate("() => window.__ZIPPIELAND__.simulateGapControllerProximity(-5.1, 2.15, -1.85)")
+            hf2 = page.evaluate("() => window.__ZIPPIELAND__.triggerGapHighFive()")
+            hf1 = {"accepted": bool(prox and prox.get("hf") and prox["hf"].get("active")), "stamped": bool(prox and prox.get("stamped"))}
+            page.evaluate("() => { for (let i = 0; i < 10; i++) window.__ZIPPIELAND__.stepSim(0.095); }")
+            wait_frames(page, 6)
+            hf_state = page.evaluate("() => window.__ZIPPIELAND__.getGapHighFiveState()")
+            assertions["gap_high_five_pair"] = [hf1, hf2]
+            assertions["gap_high_five_proximity_stamped"] = bool(prox and prox.get("stamped") is True)
+            assertions["gap_high_five_state"] = hf_state
+            assertions["gap_high_five_proven"] = bool(
+                hf1 and hf2
+                and hf1.get("accepted") is True
+                and hf2.get("accepted") is False
+                and hf1.get("stamped") is True
+                and hf_state
+                and hf_state.get("active") is True
+                and hf_state.get("bannerOpacity", 0) > 0.7
+                and hf_state.get("shockwaveRadius", 0) > 2.0
+            )
+            page.screenshot(path=str(OUT_DIR / "20f_high_five_across_time.png"))
+            print("Captured 20f_high_five_across_time.png")
+
             # Verify localStorage Discovery Passport & Stamps restore across reload + re-capture live Hub!
             page.goto(URL, wait_until="networkidle", timeout=30000)
             page.wait_for_function("() => Boolean(window.__ZIPPIELAND__)", timeout=20000)
@@ -472,7 +496,9 @@ def main() -> int:
             restored_stamps = page.evaluate("() => window.__ZIPPIELAND__.getEarnedStamps()")
             assertions["passport_restored_count"] = restored_count
             assertions["restored_stamps"] = restored_stamps
-            assertions["passport_restored_ok"] = bool(restored_count >= 8 and "whale_whisperer" in restored_stamps and "orb_keeper" in restored_stamps)
+            assertions["passport_restored_ok"] = bool(
+                restored_count >= 8 and "whale_whisperer" in restored_stamps and "orb_keeper" in restored_stamps and "time_traveler" in restored_stamps
+            )
             page.screenshot(path=str(OUT_DIR / "01_hub.png"))
             print("Re-captured 01_hub.png (live Living Passport lit!)")
 
@@ -574,6 +600,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_archival_fade_proven"):
         print(f"FAIL: Archival fade reveal failed: mid={assertions.get('gap_housing_mid_alpha')} end={assertions.get('gap_housing_end_alpha')}")
+        failed = True
+    if not assertions.get("gap_high_five_proven"):
+        print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
         failed = True
     if not assertions.get("passport_restored_ok"):
         print(f"FAIL: Passport/stamps localStorage restore failed: count={assertions.get('passport_restored_count')} stamps={assertions.get('restored_stamps')}")

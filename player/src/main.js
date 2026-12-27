@@ -642,6 +642,26 @@ function setPhotoMode(active) {
 const elExitPhoto = document.getElementById('btn-exit-photo');
 if (elExitPhoto) elExitPhoto.addEventListener('click', () => setPhotoMode(false));
 
+function handleGapHighFiveRewards() {
+  spatialAudio.playChime(440, [-5.1, 2.15, -2.0], 0.42);
+  setTimeout(() => spatialAudio.playChime(554.37, [-5.1, 2.25, -2.0], 0.36), 110);
+  setTimeout(() => spatialAudio.playChime(659.25, [-5.1, 2.35, -2.0], 0.32), 220);
+  xrRig.pulseHaptic('both', 0.65, 110);
+  state.earnedStamps.add('time_traveler');
+  savePassport();
+  const b = document.getElementById('btn-gap-highfive');
+  if (b) b.textContent = 'High Five ★';
+  hud.showToast('1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH. ★ STAMP EARNED!', 3800);
+}
+
+function triggerGapHighFive() {
+  const ok = state.gapChamber?.triggerHighFive?.() ?? false;
+  return {
+    accepted: ok,
+    stamped: state.earnedStamps.has('time_traveler'),
+  };
+}
+
 function playGapDescentCurtain() {
   const curtain = document.getElementById('gap-descent-curtain');
   if (!curtain || renderer.xr.isPresenting) return;
@@ -671,7 +691,7 @@ async function enterGapChamber(opts = {}) {
   state.timeLensActive = false;
   state.simTime = 0;
   state.gapHousingVisible = true;
-  const gc = await buildGapChamber();
+  const gc = await buildGapChamber({ onHighFive: handleGapHighFiveRewards });
   state.gapChamber = gc;
   exhibitStage.add(gc.group);
   syncLightingAndBg();
@@ -701,6 +721,11 @@ async function enterGapChamber(opts = {}) {
           const b = document.getElementById('btn-gap-housing');
           if (b) b.textContent = state.gapHousingVisible ? 'Housings: On' : 'Artifacts Only · 1992–1997';
         },
+      },
+      {
+        id: 'btn-gap-highfive',
+        label: state.earnedStamps.has('time_traveler') ? 'High Five ★' : 'High Five (T)',
+        onClick: () => triggerGapHighFive(),
       },
       {
         id: 'btn-gap-photo',
@@ -1595,7 +1620,8 @@ function handleRayInteraction(rc, phase = 'click') {
     }
     for (const [k, slot] of state.gapChamber.slots.entries()) {
       if (rc.intersectObject(slot.sGroup, true).length > 0) {
-        state.gapChamber.triggerBreath(k);
+        if (k === 'hand') triggerGapHighFive();
+        else state.gapChamber.triggerBreath(k);
         return;
       }
     }
@@ -1736,6 +1762,8 @@ window.addEventListener('keydown', (e) => {
     setCRT(!state.crtActive);
   } else if (k === 'p') {
     setPhotoMode(!state.photoMode);
+  } else if (k === 't') {
+    if (state.mode === 'gap') triggerGapHighFive();
   } else if (k === 'm') {
     toggleAudio();
   } else if (k === 'r' && state.exhibitId === 'temple') {
@@ -1836,7 +1864,14 @@ renderer.setAnimationLoop(() => {
   if (state.mode === 'hub' && state.hub) {
     state.hub.update(dt, state.simTime);
   } else if (state.mode === 'gap' && state.gapChamber) {
-    state.gapChamber.update(dt, state.simTime, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
+    const ctrlPositions = [];
+    if (xrRig.inVR && xrRig.controllers) {
+      for (const c of xrRig.controllers) {
+        c.updateMatrixWorld(true);
+        ctrlPositions.push(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld));
+      }
+    }
+    state.gapChamber.update(dt, state.simTime, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera, ctrlPositions);
   } else if (state.mode === 'exhibit' && state.bound) {
     const headPos = new THREE.Vector3();
     camera.getWorldPosition(headPos);
@@ -2272,6 +2307,15 @@ window.__ZIPPIELAND__ = {
   }),
   triggerGapBreath: (key = 'crown') => state.gapChamber?.triggerBreath(key) ?? false,
   getGapBreathState: () => state.gapChamber?.getBreathState() ?? null,
+  triggerGapHighFive: () => triggerGapHighFive(),
+  simulateGapControllerProximity: (x, y, z) => {
+    state.gapChamber?.update(0.05, state.simTime, camera, [new THREE.Vector3(x, y, z)]);
+    return {
+      hf: state.gapChamber?.getHighFiveState?.() ?? null,
+      stamped: state.earnedStamps.has('time_traveler'),
+    };
+  },
+  getGapHighFiveState: () => state.gapChamber?.getHighFiveState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–11 Report
+# Zippieland — Vertical Slice & Sprints A–12 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (25 PNGs incl. Archival Revelation!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (26 PNGs incl. High Five Across Time!)
 npm run qa:screenshots
 ```
 
@@ -97,13 +97,13 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych & Sprint 11:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`
+- **Museum in the Gap Triptych & Sprints 11–12:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 25 Verified Screenshots (`1440 × 900`)
+## 4. All 26 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
@@ -130,6 +130,7 @@ npm run qa:screenshots
 23. [20c_hand_oracle_closeup.png](qa_screenshots/20c_hand_oracle_closeup.png) — **Hand Oracle Close-Up** (**`9.6/10`**, full raspberry-magenta enamel cuff + live *Breath Between* halo!)
 24. [20d_orbital_eye_closeup.png](qa_screenshots/20d_orbital_eye_closeup.png) — **Orbital Eye Close-Up** (**`9.4/10`**, petrol-cyan stabilizer fins, untouched 1997 `OrbAll`!)
 25. [20e_gap_archival_revelation.png](qa_screenshots/20e_gap_archival_revelation.png) — **Archival Revelation + Photo Mode (`P`)** (**`9.5/10`**, bare 1992–1997 artifacts suspended in darkness!)
+26. [20f_high_five_across_time.png](qa_screenshots/20f_high_five_across_time.png) — **High Five Across Time** (**`9.8/10`**, polygonal hand echo, Tatami shockwave, `1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH.`)
 
 ---
 
@@ -145,7 +146,8 @@ npm run qa:screenshots
 8. **Consult #8 (Sprint F1 + G0 QA & Meshy Blueprint):** [research/Astra_SprintF1_Visual_QA.md](research/Astra_SprintF1_Visual_QA.md) + [research/Astra_Meshy75_Museum_In_The_Gap_Plan.md](research/Astra_Meshy75_Museum_In_The_Gap_Plan.md) — **9.0/10 (+0.2!) — 🟢 GO for Sprint G1 (Meshy 7.5 A/B Shootout)**. SCUBA Time Lens **9.6/10**, Temple Orb **9.4/10**, Squish Machine **9.1/10**, Stairway **9.0/10**, Castle Aurora **8.8/10**, Hub **8.6/10**, Museum in the Gap graybox **8.5/10** (*"9.7+ potential with commissioned housings!"*).
 9. **Consult #9 (Sprint G1 + G2 First Crown QA):** [research/Astra_SprintG_FirstCrown_QA.md](research/Astra_SprintG_FirstCrown_QA.md) + [commissions/museum-in-the-gap/qa/crown_geo_verdict.md](commissions/museum-in-the-gap/qa/crown_geo_verdict.md) — **8.9/10 overall / `9.2/10` close-up — 🟢 ACCEPT #1 · 🟢 GO for Reliquaries #2 (Hand) & #3 (Eye)**. Confirmed `26` original `METHEAD` triangles, `15,055`-tri textured Crown, `0.161 m` guaranteed radial aperture clearance, validated FREE local ComfyUI Tatami PBR stone, and approved the `20 cr` winning recipe (built-in concept → T3 Preview → Meshy 7 2K PBR).
 10. **Consult #10 (Sprint G3 Complete Triptych QA):** [research/Astra_SprintG3_Triptych_QA.md](research/Astra_SprintG3_Triptych_QA.md) + [commissions/museum-in-the-gap/concepts/astra_triptych_gate.md](commissions/museum-in-the-gap/concepts/astra_triptych_gate.md) — **`9.3/10` OVERALL · `9.6/10` TRIPTYCH COHESION — 🟢 GO & LOCK ALL THREE ASSETS!**
-11. **Consult #11 (Sprint 11 *The Descent into the Gap* QA):** [research/Astra_Sprint11_Descent_QA.md](research/Astra_Sprint11_Descent_QA.md) — **`9.5/10` OVERALL (`20b`: `9.8/10`, `20c`: `9.6/10`, `20e`: `9.5/10`, `20`/`20d`: `9.4/10`) — 🟢 GO!** Verified `0 cr` cyan-seam 100 mm Descent curtain (instant VR skip), `0.9 s` curatorial fade reveal (`gap_archival_fade_proven: true`), HUD-free Photo Mode (`P`), uncropped close-ups, and full Hand Oracle cuff exposure. Next zero-credit sprint queued: **Sprint 12 — *High Five Across Time***!
+11. **Consult #11 (Sprint 11 *The Descent into the Gap* QA):** [research/Astra_Sprint11_Descent_QA.md](research/Astra_Sprint11_Descent_QA.md) — **`9.5/10` OVERALL (`20b`: `9.8/10`, `20c`: `9.6/10`, `20e`: `9.5/10`, `20`/`20d`: `9.4/10`) — 🟢 GO!**
+12. **Consult #12 (Sprint 12 *High Five Across Time* QA):** [research/Astra_Sprint12_HighFive_QA.md](research/Astra_Sprint12_HighFive_QA.md) — **`9.3/10` overall (`20f`: `9.8/10`!, `20`: `9.6/10`!, `20d`: `9.3/10`, `01`: `9.0/10`) — WebXR proximity reward bypass FIXED immediately via unified `onHighFive` callback & verified by Playwright (`gap_high_five_proximity_stamped: true`)!** Next zero-credit sprint queued: **Sprint 13 — *The Hand That Waves Back***!
 
 ---
 

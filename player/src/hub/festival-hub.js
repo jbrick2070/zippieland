@@ -754,6 +754,7 @@ export async function buildFestivalHub(catalog) {
     const discCount = sortedExhibits.filter((e) => discoveredSet?.has(e.exhibitId)).length;
     const hasWhale = Boolean(stampsSet?.has('whale_whisperer'));
     const hasOrb = Boolean(stampsSet?.has('orb_keeper'));
+    const hasTouch = Boolean(stampsSet?.has('time_traveler'));
     lpCtx.clearRect(0, 0, 1024, 160);
     lpCtx.fillStyle = 'rgba(8, 12, 28, 0.88)';
     lpCtx.fillRect(6, 10, 1012, 140);
@@ -766,11 +767,13 @@ export async function buildFestivalHub(catalog) {
     lpCtx.font = 'bold 34px system-ui, sans-serif';
     lpCtx.fillText(`ZIPPIELAND LIVING PASSPORT  ·  ${discCount} / ${portalCount} WORLDS DISCOVERED`, 512, 58);
 
-    lpCtx.font = 'bold 30px system-ui, sans-serif';
+    lpCtx.font = 'bold 26px system-ui, sans-serif';
     lpCtx.fillStyle = hasWhale ? '#ffcf56' : '#64748b';
-    lpCtx.fillText(hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', 320, 112);
+    lpCtx.fillText(hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', 210, 112);
     lpCtx.fillStyle = hasOrb ? '#ffcf56' : '#64748b';
-    lpCtx.fillText(hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', 710, 112);
+    lpCtx.fillText(hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', 530, 112);
+    lpCtx.fillStyle = hasTouch ? '#ff47c2' : '#64748b';
+    lpCtx.fillText(hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', 825, 112);
     lpTex.needsUpdate = true;
   }
   drawLivingPassport(new Set(), new Set());
