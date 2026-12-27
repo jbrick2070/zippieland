@@ -25,7 +25,7 @@
         "polyobjDecks": 2,
         "animationTracks": 43,
         "duplicateAliasesCount": 5,
-        "glbBytes": 446664
+        "glbBytes": 450600
       }
     },
     {
@@ -87,7 +87,7 @@
         "polyobjDecks": 0,
         "animationTracks": 6,
         "duplicateAliasesCount": 0,
-        "glbBytes": 261520
+        "glbBytes": 263464
       }
     },
     {
@@ -113,7 +113,7 @@
         "polyobjDecks": 1,
         "animationTracks": 4,
         "duplicateAliasesCount": 0,
-        "glbBytes": 372948
+        "glbBytes": 374124
       }
     },
     {
@@ -139,7 +139,7 @@
         "polyobjDecks": 10,
         "animationTracks": 2,
         "duplicateAliasesCount": 0,
-        "glbBytes": 235524
+        "glbBytes": 236776
       }
     },
     {
@@ -151,14 +151,47 @@
       "description": "Open-air sculpture courtyard pairing Chris Hand’s Public Domain PRISM fluted portico with 12 iconic generic OGRE 5.0 PLG models on live rotating plinths.",
       "manifestPath": "exhibits/ogre_gallery/manifest.json",
       "stats": {
-        "plgFilesOnDisk": 14,
+        "plgFilesOnDisk": 18,
         "ogreSculptures": 12,
+        "domesticCabinetObjects": 4,
         "prismColumns": 6,
-        "uniquePlgVerts": 1629,
-        "uniquePlgPolys": 1352,
-        "uniquePlgTris": 2732,
-        "animationTracks": 12,
-        "glbBytes": 289000
+        "uniquePlgVerts": 1881,
+        "uniquePlgPolys": 1556,
+        "uniquePlgTris": 3176,
+        "animationTracks": 16,
+        "glbBytes": 331236
+      }
+    },
+    {
+      "exhibitId": "hand",
+      "title": "1992 Virtual Hand",
+      "creator": "Dave Stampe",
+      "era": "July 1992",
+      "format": "rend386",
+      "description": "Dave Stampe’s iconic 11-segment REND386 polygon hand (HANDSM.FIG) restored with exact sub-millimeter pivots and live WebXR hand-tracking pose binding.",
+      "manifestPath": "exhibits/hand/manifest.json",
+      "stats": {
+        "plgFilesOnDisk": 5,
+        "segments": 11,
+        "uniquePlgVerts": 66,
+        "uniquePlgPolys": 30,
+        "uniquePlgTris": 62,
+        "glbBytes": 44832
+      }
+    },
+    {
+      "exhibitId": "slabs",
+      "title": "1996 Slab World",
+      "creator": "David R. Nadeau",
+      "era": "1996",
+      "format": "vrml2",
+      "description": "Seven material-study slabs demonstrating VRML 2.0 diffuse, emissive, and transparency semantics — doubles as Zippieland’s permanent rendering regression exhibit.",
+      "manifestPath": "exhibits/slabs/manifest.json",
+      "stats": {
+        "slabs": 7,
+        "emissiveSlabs": 3,
+        "transparentSlabs": 3,
+        "glbBytes": 6768
       }
     }
   ]

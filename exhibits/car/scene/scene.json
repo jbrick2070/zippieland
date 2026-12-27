@@ -321,6 +321,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [],
       "isMulti": false
     },
@@ -377,6 +382,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#2::mesh",
@@ -440,6 +450,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#3::mesh",
@@ -503,6 +518,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#4::mesh",
@@ -566,6 +586,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#5::mesh",
@@ -629,6 +654,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#6::mesh",
@@ -692,6 +722,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#7::mesh",
@@ -755,6 +790,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#8::mesh",
@@ -818,6 +858,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#9::mesh",
@@ -881,6 +926,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#10::mesh",
@@ -944,6 +994,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#11::mesh",
@@ -1007,6 +1062,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#12::mesh",
@@ -1070,6 +1130,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#13::mesh",
@@ -1133,6 +1198,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#14::mesh",
@@ -1196,6 +1266,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#15::mesh",
@@ -1259,6 +1334,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#16::mesh",
@@ -1322,6 +1402,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#17::mesh",
@@ -1385,6 +1470,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#18::mesh",
@@ -1448,6 +1538,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#19::mesh",
@@ -1511,6 +1606,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#20::mesh",
@@ -1574,6 +1674,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#21::mesh",
@@ -1637,6 +1742,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#22::mesh",
@@ -1700,6 +1810,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#23::mesh",
@@ -1763,6 +1878,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#24::mesh",
@@ -1826,6 +1946,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#25::mesh",
@@ -1889,6 +2014,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#26::mesh",
@@ -1952,6 +2082,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#27::mesh",
@@ -2015,6 +2150,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#28::mesh",
@@ -2078,6 +2218,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#29::mesh",
@@ -2141,6 +2286,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#30::mesh",
@@ -2204,6 +2354,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#31::mesh",
@@ -2267,6 +2422,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#32::mesh",
@@ -2330,6 +2490,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#33::mesh",
@@ -2393,6 +2558,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#34::mesh",
@@ -2456,6 +2626,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#35::mesh",
@@ -2519,6 +2694,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#36::mesh",
@@ -2582,6 +2762,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#37::mesh",
@@ -2645,6 +2830,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#38::mesh",
@@ -2708,6 +2898,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#39::mesh",
@@ -2771,6 +2966,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#40::mesh",
@@ -2834,6 +3034,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#41::mesh",
@@ -2897,6 +3102,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#42::mesh",
@@ -2960,6 +3170,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#43::mesh",
@@ -3023,6 +3238,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#44::mesh",
@@ -3086,6 +3306,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#45::mesh",
@@ -3149,6 +3374,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#46::mesh",
@@ -3212,6 +3442,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#47::mesh",
@@ -3275,6 +3510,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#48::mesh",
@@ -3338,6 +3578,11 @@
           1
         ]
       },
+      "instanceScale": [
+        1,
+        1,
+        1
+      ],
       "representations": [
         {
           "nodeName": "CAR.WLD#49::mesh",

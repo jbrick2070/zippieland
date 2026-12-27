@@ -18,14 +18,15 @@
     "prismModels": 2
   },
   "stats": {
-    "plgFilesOnDisk": 14,
+    "plgFilesOnDisk": 18,
     "ogreSculptures": 12,
+    "domesticCabinetObjects": 4,
     "prismColumns": 6,
-    "uniquePlgVerts": 1629,
-    "uniquePlgPolys": 1352,
-    "uniquePlgTris": 2732,
-    "animationTracks": 12,
-    "glbBytes": 289000
+    "uniquePlgVerts": 1881,
+    "uniquePlgPolys": 1556,
+    "uniquePlgTris": 3176,
+    "animationTracks": 16,
+    "glbBytes": 331236
   },
   "editionBindings": {
     "original": {
@@ -43,7 +44,7 @@
   "provenanceClaims": [
     {
       "tag": "RECOVERED",
-      "claim": "12 generic OGRE 5.0 PLG models (franchise-IP models strictly excluded) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG."
+      "claim": "12 generic OGRE 5.0 PLG models + 4 Domestic VR Cabinet furnishings (CHAIR, TABLE, LAMP1, VASE) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG (PORTICO.FIG reference cataloged)."
     },
     {
       "tag": "NEW",

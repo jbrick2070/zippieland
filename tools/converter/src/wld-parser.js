@@ -335,9 +335,18 @@ export function parseWld(rootDir, entryRelPath, options = {}) {
     return resolveCaseInsensitive(rootDir, norm);
   }
 
-  function mountFigSegment(seg, parentPlacementId, figAlias, figFile, sourceFile, lineNumber, depth = 0) {
-    const dottedAlias = `${figAlias.toLowerCase()}.${seg.name.toLowerCase()}`;
-    const placementId = `${parentPlacementId}.${seg.name}`;
+  function mountFigSegment(seg, parentPlacementId, figAlias, figFile, sourceFile, lineNumber, depth = 0, usedSiblingNames = new Set(), childIdx = 0) {
+    const rawSegName = (seg.name || '').trim();
+    let baseName = rawSegName || `seg${seg.segnum ?? childIdx}`;
+    let normKey = baseName.toLowerCase();
+    if (usedSiblingNames.has(normKey)) {
+      baseName = `${baseName}_${seg.segnum ?? childIdx}`;
+      normKey = baseName.toLowerCase();
+    }
+    usedSiblingNames.add(normKey);
+
+    const dottedAlias = `${figAlias.toLowerCase()}.${normKey}`;
+    const placementId = `${parentPlacementId}.${baseName}`;
 
     let resolvedPlgPath = null;
     let plgRelPath = null;
@@ -362,7 +371,7 @@ export function parseWld(rootDir, entryRelPath, options = {}) {
       recordIndex: ++recordCounter,
       kind: 'fig_segment',
       alias: dottedAlias,
-      segmentName: seg.name,
+      segmentName: baseName,
       figAlias,
       figFile,
       segnum: seg.segnum,
@@ -387,8 +396,9 @@ export function parseWld(rootDir, entryRelPath, options = {}) {
     placementById.set(entry.id, entry);
     registerAlias(dottedAlias, entry);
 
-    for (const child of seg.children) {
-      mountFigSegment(child, placementId, figAlias, figFile, sourceFile, lineNumber, depth + 1);
+    const childNames = new Set();
+    for (let ci = 0; ci < seg.children.length; ci++) {
+      mountFigSegment(seg.children[ci], placementId, figAlias, figFile, sourceFile, lineNumber, depth + 1, childNames, ci);
     }
   }
 

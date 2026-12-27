@@ -29,6 +29,7 @@ import {
   sub3,
   triangulatePolygon,
 } from './geometry-utils.js';
+import { parseFig } from './fig-parser.js';
 import { GlbBuilder } from './glb-writer.js';
 import { parsePlg } from './plg-parser.js';
 import { parseVrml, resolveUse, toArray } from './vrml-parser.js';
@@ -120,13 +121,19 @@ function readNoticeIfExists(repoRoot, relPath) {
  * Emit a REND386 PLG block as a glTF mesh with geometry scale & shift baked in
  * (never inheriting scale onto child segments!).
  */
-function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, worldScale, extras = null, colorDiagnostics = [], surfaceMap = null) {
+function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, worldScale, extras = null, colorDiagnostics = [], surfaceMap = null, { shiftBeforeScale = false } = {}) {
   const [sx, sy, sz] = geometryScale;
   const [ox, oy, oz] = geometryShift;
 
-  // Transform vertices: (raw + shift) * scale -> LH-to-RH * worldScale
+  // REND386 FIGURE.DOC exact order: scale first, THEN shift (v * scale + shift)!
+  // Normalized gallery centering explicitly passes { shiftBeforeScale: true }.
   const rhVerts = block.vertices.map((v) =>
-    lhPosToRh([(v[0] + ox) * sx, (v[1] + oy) * sy, (v[2] + oz) * sz], worldScale)
+    lhPosToRh(
+      shiftBeforeScale
+        ? [(v[0] + ox) * sx, (v[1] + oy) * sy, (v[2] + oz) * sz]
+        : [v[0] * sx + ox, v[1] * sy + oy, v[2] * sz + oz],
+      worldScale
+    )
   );
 
   // Group triangles by surface color word
@@ -384,12 +391,13 @@ export function buildRend386Exhibit(repoRoot, config) {
     const translation = lhPosToRh(p.transform.posRaw, ws);
     const rotation = lhRotToRhQuat(p.transform.rotDegRaw[0], p.transform.rotDegRaw[1], p.transform.rotDegRaw[2]);
 
+    const nodeScale = p.kind === 'figure' ? p.geometryScale : [1, 1, 1];
     const nodeIdx = glb.addNode(
       {
         name: p.id,
         translation,
         rotation,
-        scale: [1, 1, 1],
+        scale: nodeScale,
         extras: {
           placementId: p.id,
           kind: p.kind,
@@ -397,6 +405,7 @@ export function buildRend386Exhibit(repoRoot, config) {
           plgFile: p.plgFile,
           parentId: p.parentId,
           geometryScale: p.geometryScale,
+          instanceScale: nodeScale,
         },
       },
       !p.parentId
@@ -535,8 +544,9 @@ export function buildRend386Exhibit(repoRoot, config) {
       transform: {
         translation,
         rotationQuat: rotation,
-        scale: [1, 1, 1],
+        scale: nodeScale,
       },
+      instanceScale: nodeScale,
       representations: repNodes,
       isMulti: repNodes.length > 1,
     });
@@ -1446,7 +1456,9 @@ export function buildOgreGalleryExhibit(repoRoot) {
       [-colCenter[0], -colCenter[1], -colCenter[2]],
       1.0,
       { placementId: pid, plgFile: 'prism/FLUTE20.PLG' },
-      colorDiagnostics
+      colorDiagnostics,
+      null,
+      { shiftBeforeScale: true }
     );
     if (meshIdx !== null) {
       glb.addChild(nodeIdx, glb.addNode({ name: `${pid}::mesh`, mesh: meshIdx, extras: { placementId: pid, plgFile: 'prism/FLUTE20.PLG' } }));
@@ -1587,7 +1599,9 @@ export function buildOgreGalleryExhibit(repoRoot) {
       shift,
       1.0,
       { placementId: pid, plgFile: `ogre/${sc.file}`, title: sc.title },
-      colorDiagnostics
+      colorDiagnostics,
+      null,
+      { shiftBeforeScale: true }
     );
     if (meshIdx !== null) {
       glb.addChild(nodeIdx, glb.addNode({
@@ -1658,6 +1672,123 @@ export function buildOgreGalleryExhibit(repoRoot) {
     totalTris += block.triangleCount;
   });
 
+  // 3. Domestic VR Cabinet Wing (4 cleared generic OGRE 5.0 furnishings on flanking plinths!)
+  const DOMESTIC_CABINET = [
+    { file: 'CHAIR.PLG', title: 'Gallery Chair', pos: [-10.8, 1.05, -3.0], spin: 9 },
+    { file: 'TABLE.PLG', title: 'Side Table', pos: [-10.8, 1.05, 0.2], spin: -8 },
+    { file: 'LAMP1.PLG', title: 'Table Lamp I', pos: [10.8, 1.05, -3.0], spin: 10 },
+    { file: 'VASE.PLG', title: 'Ceramic Vase', pos: [10.8, 1.05, 0.2], spin: -11 },
+  ];
+
+  DOMESTIC_CABINET.forEach((sc, i) => {
+    const absPath = path.join(ogreDir, sc.file);
+    const plg = parsePlg(fs.readFileSync(absPath, 'utf8'), `ogre/${sc.file}`);
+    const block = plg.blocks[0];
+    const bounds = computeBounds(block.vertices);
+    const size = [
+      Math.max(0.001, bounds.max[0] - bounds.min[0]),
+      Math.max(0.001, bounds.max[1] - bounds.min[1]),
+      Math.max(0.001, bounds.max[2] - bounds.min[2]),
+    ];
+    const longest = Math.max(size[0], size[1], size[2]);
+    const normScale = 1.35 / longest;
+    const shift = [
+      -(bounds.min[0] + bounds.max[0]) * 0.5,
+      -bounds.min[1],
+      -(bounds.min[2] + bounds.max[2]) * 0.5,
+    ];
+    const [sx, sy, sz] = sc.pos;
+
+    glb.addNode({
+      name: `domestic_plinth_${i + 1}`,
+      translation: [sx, 0.525, sz],
+      mesh: pedMeshIdx,
+      extras: { role: 'plinth', wing: 'Domestic VR Cabinet', sculpture: sc.title },
+    }, true);
+
+    const pid = `ogre_${sc.file.replace('.PLG', '').toLowerCase()}`;
+    const nodeIdx = glb.addNode({
+      name: pid,
+      translation: [sx, sy, sz],
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+      extras: { placementId: pid, plgFile: `ogre/${sc.file}`, title: sc.title, wing: 'Domestic VR Cabinet' },
+    }, true);
+    const meshIdx = buildPlgBlockMesh(
+      glb,
+      `${pid}::mesh`,
+      block,
+      [normScale, normScale, normScale],
+      shift,
+      1.0,
+      { placementId: pid, plgFile: `ogre/${sc.file}`, title: sc.title },
+      colorDiagnostics,
+      null,
+      { shiftBeforeScale: true }
+    );
+    if (meshIdx !== null) {
+      glb.addChild(nodeIdx, glb.addNode({ name: `${pid}::mesh`, mesh: meshIdx, extras: { placementId: pid, plgFile: `ogre/${sc.file}`, title: sc.title } }));
+    }
+
+    placements.push({
+      id: pid,
+      recordIndex: 30 + i,
+      kind: 'object',
+      alias: pid,
+      parentId: null,
+      plgFile: `ogre/${sc.file}`,
+      title: sc.title,
+      wing: 'Domestic VR Cabinet',
+      geometryScale: [normScale, normScale, normScale],
+      rawTransform: { pos: [sx, sy, -sz], rotDeg: [0, 0, 0] },
+      transform: { translation: [sx, sy, sz], rotationQuat: [0, 0, 0, 1], scale: [1, 1, 1] },
+      representations: [{ nodeName: `${pid}::mesh`, runtimeOrdinal: 1, fileOrdinal: 1, threshold: 0 }],
+      isMulti: false,
+    });
+    animations.push({
+      id: `${pid}#turntable`,
+      rate: 20,
+      periodTicks: 9,
+      periodSeconds: 0.05,
+      sourceFile: `ogre/${sc.file}`,
+      includeInstancePath: pid,
+      lineNumber: 1,
+      trackIndex: animations.length,
+      initialState: 'turn',
+      states: [
+        {
+          name: 'turn',
+          lineNumber: 1,
+          instructions: [
+            {
+              kind: 'do',
+              verb: 'step',
+              targetAlias: pid,
+              targetPlacementId: pid,
+              args: [null, null, null, null, sc.spin, null],
+              arms: [],
+              lineNumber: 1,
+              sourceFile: `ogre/${sc.file}`,
+              raw: `turntable ${sc.spin} deg/s`,
+            },
+          ],
+        },
+      ],
+    });
+    plgCatalog.push({
+      file: `ogre/${sc.file}`,
+      title: sc.title,
+      wing: 'Domestic VR Cabinet',
+      sha256: sha256File(absPath),
+      bytes: fs.statSync(absPath).size,
+      referenced: true,
+      primaryStats: { vertices: block.vertexCount, polygons: block.polyCount, triangles: block.triangleCount },
+    });
+    totalVerts += block.vertexCount;
+    totalPolys += block.polyCount;
+    totalTris += block.triangleCount;
+  });
+
   // Courtyard stone floor
   const floorGeo = buildBoxGeometry([32, 0.2, 22]);
   const fPos = glb.addFloatAccessor(floorGeo.positions, 'VEC3', 34962, true);
@@ -1697,9 +1828,10 @@ export function buildOgreGalleryExhibit(repoRoot) {
       groundColorDecoded: { hex: '#1f232e', rgb: [31, 35, 46] },
     },
     viewpoints: [
-      { id: 'courtyard', label: 'Sculpture Courtyard', position: [0.0, 3.8, 14.8], target: [0.0, 1.8, -2.5] },
+      { id: 'courtyard', label: 'Sculpture Courtyard', position: [0.0, 4.4, 16.5], target: [0.0, 1.8, -2.0] },
       { id: 'tikiWing', label: 'Island Wing', position: [-6.4, 2.2, 5.4], target: [-4.2, 1.5, -1.6] },
       { id: 'scifiWing', label: 'Sci-Fi Wing', position: [6.4, 2.2, 5.4], target: [4.2, 1.5, -1.6] },
+      { id: 'domesticWing', label: 'Domestic Cabinet', position: [-10.8, 2.4, 5.6], target: [-10.8, 1.4, -1.4] },
       { id: 'colonnade', label: 'PRISM Colonnade', position: [0.0, 2.8, 3.2], target: [0.0, 2.6, -5.8] },
     ],
     placements,
@@ -1746,6 +1878,7 @@ export function buildOgreGalleryExhibit(repoRoot) {
     stats: {
       plgFilesOnDisk: plgCatalog.length,
       ogreSculptures: SCULPTURES.length,
+      domesticCabinetObjects: DOMESTIC_CABINET.length,
       prismColumns: colPositions.length,
       uniquePlgVerts: totalVerts,
       uniquePlgPolys: totalPolys,
@@ -1767,10 +1900,431 @@ export function buildOgreGalleryExhibit(repoRoot) {
       },
     },
     provenanceClaims: [
-      { tag: 'RECOVERED', claim: '12 generic OGRE 5.0 PLG models (franchise-IP models strictly excluded) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG.' },
+      { tag: 'RECOVERED', claim: '12 generic OGRE 5.0 PLG models + 4 Domestic VR Cabinet furnishings (CHAIR, TABLE, LAMP1, VASE) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG (PORTICO.FIG reference cataloged).' },
       { tag: 'NEW', claim: 'Classical courtyard plinth arrangement, turntable rotation tracks, and Enhanced-Lite gallery PBR lighting.' },
     ],
     creditsRef: 'rend386-ogre-src',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
+/**
+ * Exhibit #8: The 1992 Virtual Hand (HANDSM.FIG, Dave Stampe, July 1992).
+ * Recovers the exact 11-segment articulated polygon hand hierarchy using authentic
+ * REND386 `v * scale + shift` pivot math, scaled 4x for museum display.
+ */
+export function buildVirtualHandExhibit(repoRoot) {
+  const exhibitId = 'hand';
+  const roomDir = path.join(repoRoot, 'sources', 'rend386', 'rend386_core', 'demo4', 'ROOM');
+  const figPath = path.join(roomDir, 'HANDSM.FIG');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const figText = fs.readFileSync(figPath, 'utf8');
+  const parsedFig = parseFig(figText, 'HANDSM.FIG');
+  const displayWorldScale = 0.004; // 4× museum display scale (~0.95 m tall)
+
+  const glb = new GlbBuilder();
+  const colorDiagnostics = [];
+  const plgCache = new Map();
+  const plgCatalogMap = new Map();
+  const handSegments = [];
+  const placements = [];
+  let totalVerts = 0;
+  let totalPolys = 0;
+  let totalTris = 0;
+
+  const ROLE_BY_SEGNUM = {
+    0: 'palm',
+    1: 'thumb_proximal',
+    2: 'thumb_distal',
+    3: 'index_proximal',
+    4: 'index_distal',
+    5: 'middle_proximal',
+    6: 'middle_distal',
+    7: 'ring_proximal',
+    8: 'ring_distal',
+    9: 'pinky_proximal',
+    10: 'pinky_distal',
+  };
+
+  function resolveRoomPlg(name) {
+    const entries = fs.readdirSync(roomDir);
+    const hit = entries.find((e) => e.toLowerCase() === name.toLowerCase());
+    return hit ? path.join(roomDir, hit) : null;
+  }
+
+  function addHandSeg(seg, parentNodeIdx, parentId, usedNames) {
+    const segNum = seg.segnum ?? handSegments.length;
+    const role = ROLE_BY_SEGNUM[segNum] || `seg${segNum}`;
+    let baseName = (seg.name || '').trim().replace(/\s+/g, '_') || role;
+    if (usedNames.has(baseName.toLowerCase())) baseName = `${baseName}_${segNum}`;
+    usedNames.add(baseName.toLowerCase());
+
+    const pid = parentId ? `${parentId}.${baseName}` : `handsm.${baseName}`;
+    const trans = lhPosToRh(seg.pos || [0, 0, 0], displayWorldScale);
+    const rot = lhRotToRhQuat(seg.rot?.[0] || 0, seg.rot?.[1] || 0, seg.rot?.[2] || 0);
+
+    const nodeIdx = glb.addNode(
+      {
+        name: pid,
+        translation: trans,
+        rotation: rot,
+        scale: [1, 1, 1],
+        extras: { placementId: pid, segnum: segNum, role, plgFile: seg.plgfile?.file || null },
+      },
+      parentNodeIdx === null
+    );
+    if (parentNodeIdx !== null) glb.addChild(parentNodeIdx, nodeIdx);
+
+    let plgRel = null;
+    if (seg.plgfile?.file) {
+      const absPlg = resolveRoomPlg(seg.plgfile.file);
+      if (absPlg) {
+        plgRel = path.basename(absPlg);
+        if (!plgCache.has(plgRel)) {
+          const parsedPlg = parsePlg(fs.readFileSync(absPlg, 'utf8'), plgRel);
+          plgCache.set(plgRel, parsedPlg);
+          const b0 = parsedPlg.blocks[0];
+          totalVerts += b0.vertexCount;
+          totalPolys += b0.polyCount;
+          totalTris += b0.triangleCount;
+          plgCatalogMap.set(plgRel, {
+            file: plgRel,
+            sha256: sha256File(absPlg),
+            bytes: fs.statSync(absPlg).size,
+            referenced: true,
+            primaryStats: { vertices: b0.vertexCount, polygons: b0.polyCount, triangles: b0.triangleCount },
+          });
+        }
+        const block = plgCache.get(plgRel).blocks[0];
+        const meshIdx = buildPlgBlockMesh(
+          glb,
+          `${pid}::mesh`,
+          block,
+          seg.plgfile.scale,
+          seg.plgfile.shift,
+          displayWorldScale,
+          { placementId: pid, segnum: segNum, role, plgFile: plgRel },
+          colorDiagnostics
+        );
+        if (meshIdx !== null) {
+          glb.addChild(nodeIdx, glb.addNode({
+            name: `${pid}::mesh`,
+            mesh: meshIdx,
+            extras: { placementId: pid, segnum: segNum, role, plgFile: plgRel },
+          }));
+        }
+      }
+    }
+
+    placements.push({
+      id: pid,
+      recordIndex: segNum + 1,
+      kind: 'fig_segment',
+      alias: pid.toLowerCase(),
+      parentId,
+      plgFile: plgRel,
+      segnum: segNum,
+      role,
+      geometryScale: seg.plgfile?.scale || [1, 1, 1],
+      geometryShift: seg.plgfile?.shift || [0, 0, 0],
+      rawTransform: { pos: seg.pos || [0, 0, 0], rotDeg: seg.rot || [0, 0, 0] },
+      transform: { translation: trans, rotationQuat: rot, scale: [1, 1, 1] },
+      representations: plgRel ? [{ nodeName: `${pid}::mesh`, runtimeOrdinal: 1, fileOrdinal: 1, threshold: 0 }] : [],
+      isMulti: false,
+    });
+    handSegments.push({
+      segnum: segNum,
+      role,
+      placementId: pid,
+      plgFile: plgRel,
+      restPosRaw: seg.pos || [0, 0, 0],
+      restRotDeg: seg.rot || [0, 0, 0],
+    });
+
+    const childNames = new Set();
+    for (const c of seg.children || []) {
+      addHandSeg(c, nodeIdx, pid, childNames);
+    }
+  }
+
+  // Mount root palm atop museum pedestal height (y = 0.55 m)
+  const mountIdx = glb.addNode({
+    name: 'handsm_mount',
+    translation: [0, 0.55, 0],
+    rotation: [0, 0, 0, 1],
+    scale: [1, 1, 1],
+    extras: { placementId: 'handsm_mount', role: 'mount' },
+  }, true);
+  const rootNames = new Set();
+  for (const r of parsedFig.roots) {
+    addHandSeg(r, mountIdx, null, rootNames);
+  }
+
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'rend386',
+    coordinateBasis: {
+      source: 'left-handed, Y-up, +Z into screen, degrees, RYXZ',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+      worldScaleMetersPerUnit: displayWorldScale,
+      note: '4× museum display scale (0.004 m/unit vs 0.001 m/unit native) so Dave Stampe’s 1992 VR hand fills a gallery plinth.',
+    },
+    globals: {
+      ambient: 88,
+      skyColorDecoded: { hex: '#081024', rgb: [8, 16, 36] },
+      groundColorDecoded: { hex: '#141a2b', rgb: [20, 26, 43] },
+    },
+    viewpoints: [
+      { id: 'front', label: 'Front Palm', position: [0.05, 1.02, 2.25], target: [0.0, 0.85, 0.0] },
+      { id: 'side', label: 'Profile Curl', position: [1.85, 1.05, 1.1], target: [0.0, 0.85, 0.0] },
+      { id: 'palmClose', label: 'Finger Pivots', position: [-0.45, 1.25, 1.38], target: [0.0, 0.92, 0.0] },
+    ],
+    placements,
+    handSegments: handSegments.sort((a, b) => a.segnum - b.segnum),
+    animations: [],
+    plgCatalog: [...plgCatalogMap.values()].sort((a, b) => a.file.localeCompare(b.file)),
+    diagnostics: colorDiagnostics.map((d) => ({ severity: 'warning', code: 'color_decode', ...d })),
+    uncertaintyLog: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  const creditsData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'rend386-demo4',
+    title: 'The 1992 Virtual Hand (HANDSM.FIG)',
+    creator: 'Dave Stampe',
+    era: 'July 1992',
+    ledgerEntry: ledger.get('rend386-demo4') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/REND386_ATTRIBUTION.txt')].filter(Boolean),
+  };
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), creditsData);
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: '1992 Virtual Hand',
+    creator: 'Dave Stampe',
+    era: 'July 1992',
+    description: 'Dave Stampe’s iconic 11-segment REND386 polygon hand (HANDSM.FIG) restored with exact sub-millimeter pivots and live WebXR hand-tracking pose binding.',
+    format: 'rend386',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    worldScaleMetersPerUnit: displayWorldScale,
+    paths: {
+      scene: 'scene/scene.json',
+      originalGlb: 'original/scene.glb',
+      credits: 'credits/credits.json',
+    },
+    sourceHashes: {
+      entryFile: { path: 'HANDSM.FIG', sha256: sha256File(figPath) },
+      plgFilesHashed: plgCatalogMap.size,
+    },
+    stats: {
+      plgFilesOnDisk: plgCatalogMap.size,
+      segments: handSegments.length,
+      uniquePlgVerts: totalVerts,
+      uniquePlgPolys: totalPolys,
+      uniquePlgTris: totalTris,
+      glbBytes: glbBuffer.byteLength,
+    },
+    editionBindings: {
+      original: {
+        label: 'Original (1992 Source-Faithful)',
+        source: 'original/scene.glb',
+        notes: 'Exact 5 PLGs and 11-segment hierarchy using authentic v * scale + shift pivots.',
+      },
+      enhancedLite: {
+        label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)',
+        source: 'original/scene.glb',
+        aiGeneratedMeshes: false,
+        notes: 'Same 1992 polygon hand with cyber-ceramic PBR finish and pedestal lighting.',
+      },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: 'HANDSM.FIG (July 1992, Dave Stampe) with all 5 PLG meshes (PALM, THUMB, THTIP, FINGER1, FINGER2) and 11 exact pivots.' },
+      { tag: 'RECONSTRUCTED', claim: '4× museum display scale (0.004 m/unit) and disambiguated unnamed distal fingertip IDs (segnum 2, 4, 6, 8, 10).' },
+      { tag: 'NEW', claim: 'Interactive gesture poses (Wave, Pinch, Peace, Fist, Open) and live WebXR XRHand joint-curl mapper.' },
+    ],
+    creditsRef: 'rend386-demo4',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
+/**
+ * Exhibit #9: 1996 Slab World (slabs.wrl, David R. Nadeau, 1996).
+ * Material-study & rendering regression fixture: 7 boxes exercising diffuse, emissive,
+ * and transparency semantics in VRML 2.0 vs Enhanced-Lite linear-HDR glass/emissive craft.
+ */
+export function buildSlabWorldExhibit(repoRoot) {
+  const exhibitId = 'slabs';
+  const wrlPath = path.join(repoRoot, 'sources', 'web3d_vrml2sourcebook', 'Siggraph98Course', 'originals', 'slabs.wrl');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const text = fs.readFileSync(wrlPath, 'utf8');
+  const blockRe = /#\s*([A-Za-z]+)\s+slab\s*\(([^)]*)\)\s*[\r\n]+Transform\s*\{\s*translation\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)[\s\S]*?material\s+Material\s*\{([\s\S]*?)\}/g;
+  const slabs = [];
+  let match;
+  while ((match = blockRe.exec(text)) !== null) {
+    const [, name, note, tx, ty, tz, matBody] = match;
+    const diffM = /diffuseColor\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/.exec(matBody);
+    const emM = /emissiveColor\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/.exec(matBody);
+    const trM = /transparency\s+([-\d.]+)/.exec(matBody);
+    const diffuseColor = diffM ? [Number(diffM[1]), Number(diffM[2]), Number(diffM[3])] : [0.8, 0.8, 0.8];
+    const emissiveColor = emM ? [Number(emM[1]), Number(emM[2]), Number(emM[3])] : [0, 0, 0];
+    const transparency = trM ? Number(trM[1]) : 0.0;
+    slabs.push({
+      id: `slab_${name.toLowerCase()}`,
+      name,
+      note: note.trim(),
+      translation: [Number(tx), Number(ty), Number(tz)],
+      size: [2.0, 4.0, 0.3],
+      diffuseColor,
+      emissiveColor,
+      transparency,
+      opacity: cleanZero(1.0 - transparency),
+    });
+  }
+
+  const glb = new GlbBuilder();
+  const boxGeo = buildBoxGeometry([2.0, 4.0, 0.3]);
+  const posAcc = glb.addFloatAccessor(boxGeo.positions, 'VEC3', 34962, true);
+  const normAcc = glb.addFloatAccessor(boxGeo.normals, 'VEC3', 34962, false);
+  const uvAcc = glb.addFloatAccessor(boxGeo.uvs, 'VEC2', 34962, false);
+  const idxAcc = glb.addIndexAccessor(boxGeo.indices, boxGeo.vertexCount - 1);
+
+  for (const s of slabs) {
+    const matIdx = glb.getOrAddMaterial(`mat_${s.id}`, {
+      name: `mat_${s.id}`,
+      doubleSided: true,
+      baseColorFactor: [s.diffuseColor[0], s.diffuseColor[1], s.diffuseColor[2], s.opacity],
+      emissiveFactor: s.emissiveColor,
+      metallicFactor: 0.0,
+      roughnessFactor: 0.85,
+      alphaMode: s.transparency > 0 ? 'BLEND' : 'OPAQUE',
+      extras: {
+        role: 'study_slab',
+        slabId: s.id,
+        slabName: s.name,
+        diffuseColor: s.diffuseColor,
+        emissiveColor: s.emissiveColor,
+        transparency: s.transparency,
+      },
+    });
+    const meshIdx = glb.addMesh(`mesh_${s.id}`, [{
+      attributes: { POSITION: posAcc, NORMAL: normAcc, TEXCOORD_0: uvAcc },
+      indices: idxAcc,
+      material: matIdx,
+      mode: 4,
+    }], { role: 'study_slab', slabId: s.id, slabName: s.name });
+    glb.addNode({
+      name: s.id,
+      translation: s.translation,
+      mesh: meshIdx,
+      extras: {
+        role: 'study_slab',
+        slabId: s.id,
+        slabName: s.name,
+        title: `${s.name} Slab (${s.note})`,
+        diffuseColor: s.diffuseColor,
+        emissiveColor: s.emissiveColor,
+        transparency: s.transparency,
+      },
+    }, true);
+  }
+
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'vrml2',
+    coordinateBasis: {
+      source: 'right-handed, Y-up, +Z out of screen, meters (VRML 2.0)',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+    },
+    viewpoints: [
+      { id: 'entry', label: '1996 Entry View', position: [0.0, 2.2, 15.0], target: [0.5, 2.0, -0.5] },
+      { id: 'oblique', label: 'Side Oblique', position: [11.5, 3.2, 9.5], target: [0.5, 2.0, -1.0] },
+      { id: 'emissive', label: 'Emissive Core', position: [-6.2, 2.4, 7.5], target: [1.0, 2.0, -2.5] },
+    ],
+    slabs,
+    diagnostics: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  const creditsData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'web3d-vrml2sourcebook',
+    title: 'Slab World (slabs.wrl)',
+    creator: 'David R. Nadeau',
+    era: '1996',
+    ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+  };
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), creditsData);
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: '1996 Slab World',
+    creator: 'David R. Nadeau',
+    era: '1996',
+    description: 'Seven material-study slabs demonstrating VRML 2.0 diffuse, emissive, and transparency semantics — doubles as Zippieland’s permanent rendering regression exhibit.',
+    format: 'vrml2',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    paths: {
+      scene: 'scene/scene.json',
+      originalGlb: 'original/scene.glb',
+      credits: 'credits/credits.json',
+    },
+    sourceHashes: {
+      entryFile: { path: 'slabs.wrl', sha256: sha256File(wrlPath) },
+    },
+    stats: {
+      slabs: slabs.length,
+      emissiveSlabs: slabs.filter((s) => s.emissiveColor.some((v) => v > 0)).length,
+      transparentSlabs: slabs.filter((s) => s.transparency > 0).length,
+      glbBytes: glbBuffer.byteLength,
+    },
+    editionBindings: {
+      original: {
+        label: 'Original (1996 Source-Faithful)',
+        source: 'original/scene.glb',
+        notes: 'Exact VRML 2.0 diffuseColor, emissiveColor, and transparency values.',
+      },
+      enhancedLite: {
+        label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)',
+        source: 'original/scene.glb',
+        aiGeneratedMeshes: false,
+        notes: 'Same 7 boxes with linear-HDR emissive glow, glass clearcoat on transparent slabs, and reflective dark gallery floor.',
+      },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: 'All 7 slabs from David R. Nadeau’s 1996 slabs.wrl with exact diffuse, emissive, and transparency parameters.' },
+      { tag: 'NEW', claim: 'Interactive Headlight On/Off lab recreating Nadeau’s original experiment plus Enhanced-Lite glass/emissive floor preview.' },
+    ],
+    creditsRef: 'web3d-vrml2sourcebook',
   };
   writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
   return manifest;
@@ -1897,8 +2451,14 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
     })
   );
 
-  // Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden
+  // Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden (+ Domestic VR Cabinet)
   manifests.push(buildOgreGalleryExhibit(repoRoot));
+
+  // Exhibit #8: 1992 Virtual Hand (HANDSM.FIG, Dave Stampe)
+  manifests.push(buildVirtualHandExhibit(repoRoot));
+
+  // Exhibit #9: 1996 Slab World (slabs.wrl, David R. Nadeau)
+  manifests.push(buildSlabWorldExhibit(repoRoot));
 
   const catalog = {
     schemaVersion: '1.0.0',

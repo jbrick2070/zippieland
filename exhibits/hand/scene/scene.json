@@ -1,0 +1,963 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "hand",
+  "format": "rend386",
+  "coordinateBasis": {
+    "source": "left-handed, Y-up, +Z into screen, degrees, RYXZ",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters",
+    "worldScaleMetersPerUnit": 0.004,
+    "note": "4× museum display scale (0.004 m/unit vs 0.001 m/unit native) so Dave Stampe’s 1992 VR hand fills a gallery plinth."
+  },
+  "globals": {
+    "ambient": 88,
+    "skyColorDecoded": {
+      "hex": "#081024",
+      "rgb": [
+        8,
+        16,
+        36
+      ]
+    },
+    "groundColorDecoded": {
+      "hex": "#141a2b",
+      "rgb": [
+        20,
+        26,
+        43
+      ]
+    }
+  },
+  "viewpoints": [
+    {
+      "id": "front",
+      "label": "Front Palm",
+      "position": [
+        0.05,
+        1.02,
+        2.25
+      ],
+      "target": [
+        0,
+        0.85,
+        0
+      ]
+    },
+    {
+      "id": "side",
+      "label": "Profile Curl",
+      "position": [
+        1.85,
+        1.05,
+        1.1
+      ],
+      "target": [
+        0,
+        0.85,
+        0
+      ]
+    },
+    {
+      "id": "palmClose",
+      "label": "Finger Pivots",
+      "position": [
+        -0.45,
+        1.25,
+        1.38
+      ],
+      "target": [
+        0,
+        0.92,
+        0
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "id": "handsm.palm",
+      "recordIndex": 1,
+      "kind": "fig_segment",
+      "alias": "handsm.palm",
+      "parentId": null,
+      "plgFile": "PALM.PLG",
+      "segnum": 0,
+      "role": "palm",
+      "geometryScale": [
+        0.25,
+        0.325,
+        0.25
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          -49,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          -0.196,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.thumb",
+      "recordIndex": 2,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.thumb",
+      "parentId": "handsm.palm",
+      "plgFile": "THUMB.PLG",
+      "segnum": 1,
+      "role": "thumb_proximal",
+      "geometryScale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "geometryShift": [
+        0,
+        0,
+        12
+      ],
+      "rawTransform": {
+        "pos": [
+          -64,
+          0,
+          -12
+        ],
+        "rotDeg": [
+          0,
+          30,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.256,
+          0,
+          0.048
+        ],
+        "rotationQuat": [
+          0,
+          -0.2588190451025208,
+          0,
+          0.9659258262890684
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.thumb::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.thumb.thumb_distal",
+      "recordIndex": 3,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.thumb.thumb_distal",
+      "parentId": "handsm.palm.thumb",
+      "plgFile": "THTIP.PLG",
+      "segnum": 2,
+      "role": "thumb_distal",
+      "geometryScale": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "geometryShift": [
+        -25,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -40,
+          64,
+          0
+        ],
+        "rotDeg": [
+          0,
+          90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.16,
+          0.256,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          -0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.thumb.thumb_distal::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.index_finger",
+      "recordIndex": 4,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.index_finger",
+      "parentId": "handsm.palm",
+      "plgFile": "FINGER1.PLG",
+      "segnum": 3,
+      "role": "index_proximal",
+      "geometryScale": [
+        0.25,
+        0.625,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -52,
+          129,
+          -12
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.20800000000000002,
+          0.516,
+          0.048
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.index_finger::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.index_finger.index_distal",
+      "recordIndex": 5,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.index_finger.index_distal",
+      "parentId": "handsm.palm.index_finger",
+      "plgFile": "FINGER2.PLG",
+      "segnum": 4,
+      "role": "index_distal",
+      "geometryScale": [
+        0.25,
+        0.625,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          62,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.248,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.index_finger.index_distal::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.middle_finger",
+      "recordIndex": 6,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.middle_finger",
+      "parentId": "handsm.palm",
+      "plgFile": "FINGER1.PLG",
+      "segnum": 5,
+      "role": "middle_proximal",
+      "geometryScale": [
+        0.25,
+        0.75,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -17,
+          129,
+          -12
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.068,
+          0.516,
+          0.048
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.middle_finger::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.middle_finger.middle_distal",
+      "recordIndex": 7,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.middle_finger.middle_distal",
+      "parentId": "handsm.palm.middle_finger",
+      "plgFile": "FINGER2.PLG",
+      "segnum": 6,
+      "role": "middle_distal",
+      "geometryScale": [
+        0.25,
+        0.75,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          74,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.296,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.middle_finger.middle_distal::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.ring_finger",
+      "recordIndex": 8,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.ring_finger",
+      "parentId": "handsm.palm",
+      "plgFile": "FINGER1.PLG",
+      "segnum": 7,
+      "role": "ring_proximal",
+      "geometryScale": [
+        0.25,
+        0.75,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          17,
+          129,
+          -12
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.068,
+          0.516,
+          0.048
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.ring_finger::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.ring_finger.ring_distal",
+      "recordIndex": 9,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.ring_finger.ring_distal",
+      "parentId": "handsm.palm.ring_finger",
+      "plgFile": "FINGER2.PLG",
+      "segnum": 8,
+      "role": "ring_distal",
+      "geometryScale": [
+        0.25,
+        0.625,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          74,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.296,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.ring_finger.ring_distal::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.pinky",
+      "recordIndex": 10,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.pinky",
+      "parentId": "handsm.palm",
+      "plgFile": "FINGER1.PLG",
+      "segnum": 9,
+      "role": "pinky_proximal",
+      "geometryScale": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          52,
+          129,
+          -12
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.20800000000000002,
+          0.516,
+          0.048
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.pinky::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "handsm.palm.pinky.pinky_distal",
+      "recordIndex": 11,
+      "kind": "fig_segment",
+      "alias": "handsm.palm.pinky.pinky_distal",
+      "parentId": "handsm.palm.pinky",
+      "plgFile": "FINGER2.PLG",
+      "segnum": 10,
+      "role": "pinky_distal",
+      "geometryScale": [
+        0.25,
+        0.5,
+        0.25
+      ],
+      "geometryShift": [
+        -12,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          49,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.196,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "handsm.palm.pinky.pinky_distal::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    }
+  ],
+  "handSegments": [
+    {
+      "segnum": 0,
+      "role": "palm",
+      "placementId": "handsm.palm",
+      "plgFile": "PALM.PLG",
+      "restPosRaw": [
+        0,
+        -49,
+        0
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 1,
+      "role": "thumb_proximal",
+      "placementId": "handsm.palm.thumb",
+      "plgFile": "THUMB.PLG",
+      "restPosRaw": [
+        -64,
+        0,
+        -12
+      ],
+      "restRotDeg": [
+        0,
+        30,
+        0
+      ]
+    },
+    {
+      "segnum": 2,
+      "role": "thumb_distal",
+      "placementId": "handsm.palm.thumb.thumb_distal",
+      "plgFile": "THTIP.PLG",
+      "restPosRaw": [
+        -40,
+        64,
+        0
+      ],
+      "restRotDeg": [
+        0,
+        90,
+        0
+      ]
+    },
+    {
+      "segnum": 3,
+      "role": "index_proximal",
+      "placementId": "handsm.palm.index_finger",
+      "plgFile": "FINGER1.PLG",
+      "restPosRaw": [
+        -52,
+        129,
+        -12
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 4,
+      "role": "index_distal",
+      "placementId": "handsm.palm.index_finger.index_distal",
+      "plgFile": "FINGER2.PLG",
+      "restPosRaw": [
+        0,
+        62,
+        0
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 5,
+      "role": "middle_proximal",
+      "placementId": "handsm.palm.middle_finger",
+      "plgFile": "FINGER1.PLG",
+      "restPosRaw": [
+        -17,
+        129,
+        -12
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 6,
+      "role": "middle_distal",
+      "placementId": "handsm.palm.middle_finger.middle_distal",
+      "plgFile": "FINGER2.PLG",
+      "restPosRaw": [
+        0,
+        74,
+        0
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 7,
+      "role": "ring_proximal",
+      "placementId": "handsm.palm.ring_finger",
+      "plgFile": "FINGER1.PLG",
+      "restPosRaw": [
+        17,
+        129,
+        -12
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 8,
+      "role": "ring_distal",
+      "placementId": "handsm.palm.ring_finger.ring_distal",
+      "plgFile": "FINGER2.PLG",
+      "restPosRaw": [
+        0,
+        74,
+        0
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 9,
+      "role": "pinky_proximal",
+      "placementId": "handsm.palm.pinky",
+      "plgFile": "FINGER1.PLG",
+      "restPosRaw": [
+        52,
+        129,
+        -12
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "segnum": 10,
+      "role": "pinky_distal",
+      "placementId": "handsm.palm.pinky.pinky_distal",
+      "plgFile": "FINGER2.PLG",
+      "restPosRaw": [
+        0,
+        49,
+        0
+      ],
+      "restRotDeg": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "animations": [],
+  "plgCatalog": [
+    {
+      "file": "FINGER1.PLG",
+      "sha256": "47a9f30e7648e586bd9591222374e7fa3e559c205ab1d106deddb09433028cff",
+      "bytes": 206,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 4,
+        "triangles": 8
+      }
+    },
+    {
+      "file": "FINGER2.PLG",
+      "sha256": "fea7233ce8b45033ae1bc83b6b7ef2f45986b3fcffb18303fc5923dd24babbca",
+      "bytes": 306,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 6,
+        "triangles": 12
+      }
+    },
+    {
+      "file": "PALM.PLG",
+      "sha256": "52dcaa72abed5fa61ae202a93c93fdd77d87f15c81f8bcb8c6935b6546abb834",
+      "bytes": 603,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 26,
+        "polygons": 10,
+        "triangles": 22
+      }
+    },
+    {
+      "file": "THTIP.PLG",
+      "sha256": "bb9fc48574a6da1c1193c4d571f17b66e748184d1ab75943fb47d63e2422434a",
+      "bytes": 307,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 6,
+        "triangles": 12
+      }
+    },
+    {
+      "file": "THUMB.PLG",
+      "sha256": "444ab2b193cafd116aa3bfcd0373b03eeab25e4cec9b3ad5082c4e044cd50733",
+      "bytes": 205,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 4,
+        "triangles": 8
+      }
+    }
+  ],
+  "diagnostics": [],
+  "uncertaintyLog": []
+}

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "hand",
+  "title": "1992 Virtual Hand",
+  "creator": "Dave Stampe",
+  "era": "July 1992",
+  "description": "Dave Stampe’s iconic 11-segment REND386 polygon hand (HANDSM.FIG) restored with exact sub-millimeter pivots and live WebXR hand-tracking pose binding.",
+  "format": "rend386",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "worldScaleMetersPerUnit": 0.004,
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "HANDSM.FIG",
+      "sha256": "82c9358ae8be7c033fbeba0241059bc0668bfd3470b7611592b0a8325ea33e22"
+    },
+    "plgFilesHashed": 5
+  },
+  "stats": {
+    "plgFilesOnDisk": 5,
+    "segments": 11,
+    "uniquePlgVerts": 66,
+    "uniquePlgPolys": 30,
+    "uniquePlgTris": 62,
+    "glbBytes": 44832
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1992 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Exact 5 PLGs and 11-segment hierarchy using authentic v * scale + shift pivots."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same 1992 polygon hand with cyber-ceramic PBR finish and pedestal lighting."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "HANDSM.FIG (July 1992, Dave Stampe) with all 5 PLG meshes (PALM, THUMB, THTIP, FINGER1, FINGER2) and 11 exact pivots."
+    },
+    {
+      "tag": "RECONSTRUCTED",
+      "claim": "4× museum display scale (0.004 m/unit) and disambiguated unnamed distal fingertip IDs (segnum 2, 4, 6, 8, 10)."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Interactive gesture poses (Wave, Pinch, Peace, Fist, Open) and live WebXR XRHand joint-curl mapper."
+    }
+  ],
+  "creditsRef": "rend386-demo4"
+}

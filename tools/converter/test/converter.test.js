@@ -346,14 +346,72 @@ test('Monolith, Keyboard, Figures & Car Ride packages + GLB validation', () => {
   assert.ok(Object.keys(roomScene.surfaceDefs || {}).includes('carpet'));
   validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'room', 'original', 'scene.glb')), 'room');
 
-  // Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden
+  // Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden (+ Domestic VR Cabinet)
   const ogreManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'ogre_gallery', 'manifest.json'), 'utf8'));
   const ogreScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'ogre_gallery', 'scene', 'scene.json'), 'utf8'));
   assert.equal(ogreManifest.stats.ogreSculptures, 12);
+  assert.equal(ogreManifest.stats.domesticCabinetObjects, 4);
   assert.equal(ogreManifest.stats.prismColumns, 6);
-  assert.equal(ogreManifest.stats.animationTracks, 12);
+  assert.equal(ogreManifest.stats.animationTracks, 16);
   assert.ok(ogreScene.plgCatalog.every((p) => /^[0-9a-f]{64}$/.test(p.sha256)));
   validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'ogre_gallery', 'original', 'scene.glb')), 'ogre_gallery');
+});
+
+test('Hierarchical .FIG joint registration (Metalman, Robot, 3DMan, Dragon & 1992 Virtual Hand)', () => {
+  // 1. Metalman in ROOM5.WLD: root instance scale [1.3, 1.5, 1.3] preserved + authentic v*scale+shift alignment
+  const roomScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'room', 'scene', 'scene.json'), 'utf8'));
+  const mmRoot = roomScene.placements.find((p) => p.kind === 'figure' && (p.figFile || '').toUpperCase().includes('METALMAN'));
+  assert.ok(mmRoot, 'metalman figure root missing');
+  assert.deepEqual(mmRoot.instanceScale, [1.3, 1.5, 1.3]);
+  const mmGltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'room', 'original', 'scene.glb')), 'room_mm');
+  const mmNode = mmGltf.nodes.find((n) => n.extras?.placementId === mmRoot.id);
+  assert.deepEqual(mmNode.scale, [1.3, 1.5, 1.3]);
+
+  const mmChest = roomScene.placements.find((p) => p.alias === 'metalman.chest');
+  const mmHead = roomScene.placements.find((p) => p.alias === 'metalman.head');
+  const mmLarm = roomScene.placements.find((p) => p.alias === 'metalman.left upper arm');
+  assert.ok(mmChest && mmHead && mmLarm);
+  // Check exact parent-relative attachment (mmChest at y=+50mm, head at +450mm from chest)
+  assert.equal(mmChest.rawTransform.pos[1], 50);
+  assert.equal(mmHead.rawTransform.pos[1], 450);
+  assert.equal(mmLarm.rawTransform.pos[1], 400);
+
+  // Verify Metalman chest GLB mesh spans y = [0.05, 0.45]m (v*scale+shift, NOT [0.2, 0.6]m!)
+  const chestMeshNode = mmGltf.nodes.find((n) => n.name === `${mmChest.id}::mesh`);
+  assert.ok(chestMeshNode, 'chest mesh node missing');
+  const chestPosAcc = mmGltf.accessors[mmGltf.meshes[chestMeshNode.mesh].primitives[0].attributes.POSITION];
+  assert.ok(Math.abs(chestPosAcc.min[1] - 0.05) < 1e-4, `Metalman chest minY=${chestPosAcc.min[1]} expected 0.05`);
+  assert.ok(Math.abs(chestPosAcc.max[1] - 0.45) < 1e-4, `Metalman chest maxY=${chestPosAcc.max[1]} expected 0.45`);
+
+  // 2. 1992 Virtual Hand (HANDSM.FIG): all 11 unique segments (segnum 0..10), no duplicate names
+  const handManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'hand', 'manifest.json'), 'utf8'));
+  const handScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'hand', 'scene', 'scene.json'), 'utf8'));
+  assert.equal(handManifest.stats.segments, 11);
+  assert.equal(handScene.handSegments.length, 11);
+  const segIds = new Set(handScene.handSegments.map((s) => s.placementId));
+  assert.equal(segIds.size, 11, 'HANDSM.FIG segments must have unique placement IDs');
+  const segNums = handScene.handSegments.map((s) => s.segnum);
+  assert.deepEqual(segNums, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'hand', 'original', 'scene.glb')), 'hand');
+});
+
+test('1996 Slab World 7-material regression fixture & 9-exhibit GLB check', () => {
+  const slabsManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'manifest.json'), 'utf8'));
+  const slabsScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'scene', 'scene.json'), 'utf8'));
+  assert.equal(slabsManifest.stats.slabs, 7);
+  assert.equal(slabsManifest.stats.transparentSlabs, 3);
+  assert.equal(slabsManifest.stats.emissiveSlabs, 3);
+  const byName = new Map(slabsScene.slabs.map((s) => [s.name, s]));
+  assert.deepEqual(byName.get('White').diffuseColor, [1, 1, 1]);
+  assert.deepEqual(byName.get('Red').emissiveColor, [1, 0, 0]);
+  assert.equal(byName.get('Green').transparency, 0.5);
+  assert.equal(byName.get('Blue').transparency, 0.25);
+  assert.equal(byName.get('Yellow').transparency, 0.5);
+  assert.deepEqual(byName.get('Magenta').emissiveColor, [0.5, 0, 0.5]);
+  validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'original', 'scene.glb')), 'slabs');
+
+  const catalog = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'catalog.json'), 'utf8'));
+  assert.equal(catalog.exhibits.length, 9);
 });
 
 test('Byte-identical determinism across 2 consecutive converter runs', () => {

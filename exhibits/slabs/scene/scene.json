@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "slabs",
+  "format": "vrml2",
+  "coordinateBasis": {
+    "source": "right-handed, Y-up, +Z out of screen, meters (VRML 2.0)",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters"
+  },
+  "viewpoints": [
+    {
+      "id": "entry",
+      "label": "1996 Entry View",
+      "position": [
+        0,
+        2.2,
+        15
+      ],
+      "target": [
+        0.5,
+        2,
+        -0.5
+      ]
+    },
+    {
+      "id": "oblique",
+      "label": "Side Oblique",
+      "position": [
+        11.5,
+        3.2,
+        9.5
+      ],
+      "target": [
+        0.5,
+        2,
+        -1
+      ]
+    },
+    {
+      "id": "emissive",
+      "label": "Emissive Core",
+      "position": [
+        -6.2,
+        2.4,
+        7.5
+      ],
+      "target": [
+        1,
+        2,
+        -2.5
+      ]
+    }
+  ],
+  "slabs": [
+    {
+      "id": "slab_white",
+      "name": "White",
+      "note": "shaded",
+      "translation": [
+        0,
+        2,
+        4
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "emissiveColor": [
+        0,
+        0,
+        0
+      ],
+      "transparency": 0,
+      "opacity": 1
+    },
+    {
+      "id": "slab_red",
+      "name": "Red",
+      "note": "emissive",
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        0,
+        0,
+        0
+      ],
+      "emissiveColor": [
+        1,
+        0,
+        0
+      ],
+      "transparency": 0,
+      "opacity": 1
+    },
+    {
+      "id": "slab_green",
+      "name": "Green",
+      "note": "shaded + transparent",
+      "translation": [
+        -3,
+        2,
+        2
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        0,
+        1,
+        0
+      ],
+      "emissiveColor": [
+        0,
+        0,
+        0
+      ],
+      "transparency": 0.5,
+      "opacity": 0.5
+    },
+    {
+      "id": "slab_blue",
+      "name": "Blue",
+      "note": "shaded + emissive + transparent",
+      "translation": [
+        4,
+        2,
+        -2
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "emissiveColor": [
+        0,
+        0,
+        0.8
+      ],
+      "transparency": 0.25,
+      "opacity": 0.75
+    },
+    {
+      "id": "slab_yellow",
+      "name": "Yellow",
+      "note": "shaded + transparent",
+      "translation": [
+        4.5,
+        2,
+        3
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        1,
+        1,
+        0
+      ],
+      "emissiveColor": [
+        0,
+        0,
+        0
+      ],
+      "transparency": 0.5,
+      "opacity": 0.5
+    },
+    {
+      "id": "slab_cyan",
+      "name": "Cyan",
+      "note": "shaded",
+      "translation": [
+        -3.5,
+        2,
+        -5
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        0,
+        1,
+        1
+      ],
+      "emissiveColor": [
+        0,
+        0,
+        0
+      ],
+      "transparency": 0,
+      "opacity": 1
+    },
+    {
+      "id": "slab_magenta",
+      "name": "Magenta",
+      "note": "shaded + emissive",
+      "translation": [
+        2,
+        2,
+        -6
+      ],
+      "size": [
+        2,
+        4,
+        0.3
+      ],
+      "diffuseColor": [
+        0.5,
+        0,
+        0
+      ],
+      "emissiveColor": [
+        0.5,
+        0,
+        0.5
+      ],
+      "transparency": 0,
+      "opacity": 1
+    }
+  ],
+  "diagnostics": []
+}

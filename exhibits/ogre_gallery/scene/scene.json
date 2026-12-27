@@ -32,13 +32,13 @@
       "label": "Sculpture Courtyard",
       "position": [
         0,
-        3.8,
-        14.8
+        4.4,
+        16.5
       ],
       "target": [
         0,
         1.8,
-        -2.5
+        -2
       ]
     },
     {
@@ -67,6 +67,20 @@
         4.2,
         1.5,
         -1.6
+      ]
+    },
+    {
+      "id": "domesticWing",
+      "label": "Domestic Cabinet",
+      "position": [
+        -10.8,
+        2.4,
+        5.6
+      ],
+      "target": [
+        -10.8,
+        1.4,
+        -1.4
       ]
     },
     {
@@ -1044,6 +1058,222 @@
         }
       ],
       "isMulti": false
+    },
+    {
+      "id": "ogre_chair",
+      "recordIndex": 30,
+      "kind": "object",
+      "alias": "ogre_chair",
+      "parentId": null,
+      "plgFile": "ogre/CHAIR.PLG",
+      "title": "Gallery Chair",
+      "wing": "Domestic VR Cabinet",
+      "geometryScale": [
+        0.0017307692307692308,
+        0.0017307692307692308,
+        0.0017307692307692308
+      ],
+      "rawTransform": {
+        "pos": [
+          -10.8,
+          1.05,
+          3
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -10.8,
+          1.05,
+          -3
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_chair::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_table",
+      "recordIndex": 31,
+      "kind": "object",
+      "alias": "ogre_table",
+      "parentId": null,
+      "plgFile": "ogre/TABLE.PLG",
+      "title": "Side Table",
+      "wing": "Domestic VR Cabinet",
+      "geometryScale": [
+        0.0016875000000000002,
+        0.0016875000000000002,
+        0.0016875000000000002
+      ],
+      "rawTransform": {
+        "pos": [
+          -10.8,
+          1.05,
+          -0.2
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -10.8,
+          1.05,
+          0.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_table::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_lamp1",
+      "recordIndex": 32,
+      "kind": "object",
+      "alias": "ogre_lamp1",
+      "parentId": null,
+      "plgFile": "ogre/LAMP1.PLG",
+      "title": "Table Lamp I",
+      "wing": "Domestic VR Cabinet",
+      "geometryScale": [
+        0.0026627218934911242,
+        0.0026627218934911242,
+        0.0026627218934911242
+      ],
+      "rawTransform": {
+        "pos": [
+          10.8,
+          1.05,
+          3
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          10.8,
+          1.05,
+          -3
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_lamp1::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_vase",
+      "recordIndex": 33,
+      "kind": "object",
+      "alias": "ogre_vase",
+      "parentId": null,
+      "plgFile": "ogre/VASE.PLG",
+      "title": "Ceramic Vase",
+      "wing": "Domestic VR Cabinet",
+      "geometryScale": [
+        0.0019285714285714288,
+        0.0019285714285714288,
+        0.0019285714285714288
+      ],
+      "rawTransform": {
+        "pos": [
+          10.8,
+          1.05,
+          -0.2
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          10.8,
+          1.05,
+          0.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_vase::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
     }
   ],
   "animations": [
@@ -1490,6 +1720,154 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ogre_chair#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/CHAIR.PLG",
+      "includeInstancePath": "ogre_chair",
+      "lineNumber": 1,
+      "trackIndex": 12,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_chair",
+              "targetPlacementId": "ogre_chair",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                9,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/CHAIR.PLG",
+              "raw": "turntable 9 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_table#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/TABLE.PLG",
+      "includeInstancePath": "ogre_table",
+      "lineNumber": 1,
+      "trackIndex": 13,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_table",
+              "targetPlacementId": "ogre_table",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -8,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/TABLE.PLG",
+              "raw": "turntable -8 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_lamp1#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/LAMP1.PLG",
+      "includeInstancePath": "ogre_lamp1",
+      "lineNumber": 1,
+      "trackIndex": 14,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_lamp1",
+              "targetPlacementId": "ogre_lamp1",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                10,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/LAMP1.PLG",
+              "raw": "turntable 10 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_vase#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/VASE.PLG",
+      "includeInstancePath": "ogre_vase",
+      "lineNumber": 1,
+      "trackIndex": 15,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_vase",
+              "targetPlacementId": "ogre_vase",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -11,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/VASE.PLG",
+              "raw": "turntable -11 deg/s"
+            }
+          ]
+        }
+      ]
     }
   ],
   "plgCatalog": [
@@ -1669,6 +2047,58 @@
         "vertices": 93,
         "polygons": 97,
         "triangles": 166
+      }
+    },
+    {
+      "file": "ogre/CHAIR.PLG",
+      "title": "Gallery Chair",
+      "wing": "Domestic VR Cabinet",
+      "sha256": "8a2b548d4c2d08e7fc8e223500941b94e9ae9757d327bcd51a49aa3ed8df4fa2",
+      "bytes": 1444,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 48,
+        "polygons": 36,
+        "triangles": 72
+      }
+    },
+    {
+      "file": "ogre/TABLE.PLG",
+      "title": "Side Table",
+      "wing": "Domestic VR Cabinet",
+      "sha256": "8242b653eaf49a7d2bfeeefb15375cf463f1698c80be016d6036dfa0fcc6bd23",
+      "bytes": 1204,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 40,
+        "polygons": 30,
+        "triangles": 60
+      }
+    },
+    {
+      "file": "ogre/LAMP1.PLG",
+      "title": "Table Lamp I",
+      "wing": "Domestic VR Cabinet",
+      "sha256": "e7d6b1d430e1896a2902fc837326f15e0c7c1fc15d69247282da3d2c9085bd84",
+      "bytes": 1188,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 44,
+        "polygons": 28,
+        "triangles": 76
+      }
+    },
+    {
+      "file": "ogre/VASE.PLG",
+      "title": "Ceramic Vase",
+      "wing": "Domestic VR Cabinet",
+      "sha256": "218eb3d769b41c487d7ef68c05b3875dc78e52c74f819e0e30701e6297307f8d",
+      "bytes": 3964,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 120,
+        "polygons": 110,
+        "triangles": 236
       }
     }
   ],

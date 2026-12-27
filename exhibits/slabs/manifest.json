@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "slabs",
+  "title": "1996 Slab World",
+  "creator": "David R. Nadeau",
+  "era": "1996",
+  "description": "Seven material-study slabs demonstrating VRML 2.0 diffuse, emissive, and transparency semantics — doubles as Zippieland’s permanent rendering regression exhibit.",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "slabs.wrl",
+      "sha256": "9c20f0895a47d8aa5fa9a2c911e753a8084be6c4920238b4b1d62f0843f48741"
+    }
+  },
+  "stats": {
+    "slabs": 7,
+    "emissiveSlabs": 3,
+    "transparentSlabs": 3,
+    "glbBytes": 6768
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1996 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Exact VRML 2.0 diffuseColor, emissiveColor, and transparency values."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same 7 boxes with linear-HDR emissive glow, glass clearcoat on transparent slabs, and reflective dark gallery floor."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "All 7 slabs from David R. Nadeau’s 1996 slabs.wrl with exact diffuse, emissive, and transparency parameters."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Interactive Headlight On/Off lab recreating Nadeau’s original experiment plus Enhanced-Lite glass/emissive floor preview."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}
