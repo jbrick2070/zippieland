@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "temple",
+  "title": "Temple of the Orb",
+  "creator": "David R. Nadeau",
+  "era": "1997",
+  "description": "Vaulted gothic VRML 2.0 sanctuary resolving vault.wrl & column.wrl with an interactive levitating orb, counter-rotating cyan rings, flickering point light, and willow1.wav audio.",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "temple.wrl",
+      "sha256": "168c298e854fe9025a9f193264da1b74efe9555a21abdecbfe8196e6e4a15796"
+    }
+  },
+  "stats": {
+    "meshes": 108,
+    "texturesEmbedded": 5,
+    "inlineFiles": 2,
+    "glbBytes": 419792
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1997 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Exact gothic vaults (ccw FALSE), marble columns, embedded 1997 JPG textures, and unlit glowing orb."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same sanctuary geometry with normal-mapped stone/marble, electric-cyan emissive rings, and live flickering OrbLight."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "Complete temple.wrl + inline vault.wrl (ccw FALSE) & column.wrl, 5 embedded JPG textures, and untouched willow1.wav."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Interactive Orb activation controls, Enhanced-Lite normal-mapped vaults, and glowing emissive ring shader boost."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}

@@ -193,6 +193,34 @@
         "transparentSlabs": 3,
         "glbBytes": 6768
       }
+    },
+    {
+      "exhibitId": "castle",
+      "title": "Fairy-tale Castle",
+      "creator": "David R. Nadeau",
+      "era": "1997",
+      "format": "vrml2",
+      "description": "Monumental primitive-built VRML 2.0 citadel assembled from Boxes, Cones, and Cylinders — elevated with golden-hour sky & masonry PBR in Enhanced-Lite.",
+      "manifestPath": "exhibits/castle/manifest.json",
+      "stats": {
+        "meshes": 34,
+        "glbBytes": 103732
+      }
+    },
+    {
+      "exhibitId": "temple",
+      "title": "Temple of the Orb",
+      "creator": "David R. Nadeau",
+      "era": "1997",
+      "format": "vrml2",
+      "description": "Vaulted gothic VRML 2.0 sanctuary resolving vault.wrl & column.wrl with an interactive levitating orb, counter-rotating cyan rings, flickering point light, and willow1.wav audio.",
+      "manifestPath": "exhibits/temple/manifest.json",
+      "stats": {
+        "meshes": 108,
+        "texturesEmbedded": 5,
+        "inlineFiles": 2,
+        "glbBytes": 419792
+      }
     }
   ]
 }

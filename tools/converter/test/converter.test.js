@@ -411,7 +411,26 @@ test('1996 Slab World 7-material regression fixture & 9-exhibit GLB check', () =
   validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'original', 'scene.glb')), 'slabs');
 
   const catalog = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'catalog.json'), 'utf8'));
-  assert.equal(catalog.exhibits.length, 9);
+  assert.equal(catalog.exhibits.length, 11);
+});
+
+test('1997 Fairy-tale Castle (castle.wrl) & Temple of the Orb (temple.wrl) VRML scene-graph', () => {
+  const castleManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'castle', 'manifest.json'), 'utf8'));
+  assert.ok(castleManifest.stats.meshes >= 15, `expected >=15 castle meshes, got ${castleManifest.stats.meshes}`);
+  const castleGltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'castle', 'original', 'scene.glb')), 'castle');
+  assert.ok(castleGltf.nodes.length >= 20);
+
+  const templeManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'temple', 'manifest.json'), 'utf8'));
+  assert.ok(templeManifest.stats.meshes >= 20, `expected >=20 temple meshes, got ${templeManifest.stats.meshes}`);
+  assert.equal(templeManifest.stats.texturesEmbedded, 5);
+  assert.equal(fs.existsSync(path.join(repoRoot, 'exhibits', 'temple', 'original', 'media', '.htaccess')), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, 'exhibits', 'temple', 'original', 'media', 'willow1.wav')), true);
+  const templeGltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'temple', 'original', 'scene.glb')), 'temple');
+  assert.ok(templeGltf.extensionsUsed?.includes('KHR_materials_unlit'));
+  const defs = new Set(templeGltf.nodes.map((n) => n.extras?.vrmlDef).filter(Boolean));
+  for (const req of ['OrbAll', 'Orb', 'RingSet1', 'RingSet2']) {
+    assert.ok(defs.has(req), `temple.glb missing vrmlDef "${req}"`);
+  }
 });
 
 test('Byte-identical determinism across 2 consecutive converter runs', () => {

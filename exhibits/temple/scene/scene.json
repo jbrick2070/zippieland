@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "temple",
+  "format": "vrml2",
+  "coordinateBasis": {
+    "source": "right-handed, Y-up, +Z out of screen, meters (VRML 2.0)",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters"
+  },
+  "viewpoints": [
+    {
+      "id": "entry",
+      "label": "Nave & Orb",
+      "position": [
+        0,
+        1.75,
+        7.6
+      ],
+      "target": [
+        0,
+        1.75,
+        0
+      ]
+    },
+    {
+      "id": "orbClose",
+      "label": "Orb & Rings",
+      "position": [
+        2.1,
+        1.82,
+        2.35
+      ],
+      "target": [
+        0,
+        1.625,
+        0
+      ]
+    },
+    {
+      "id": "vaults",
+      "label": "Gothic Vaults",
+      "position": [
+        -4.2,
+        1.1,
+        4.4
+      ],
+      "target": [
+        0,
+        3.1,
+        0
+      ]
+    }
+  ],
+  "orbAnimation": {
+    "orbScaleCycle": 12,
+    "orbSpinCycle": 20,
+    "ring1Cycle": 2,
+    "ring2Cycle": 2.2,
+    "lightKeys": [
+      0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1
+    ],
+    "lightValues": [
+      0,
+      0.5,
+      0.7,
+      1,
+      0.9,
+      0.8,
+      1,
+      0.9,
+      0.9,
+      0.5,
+      0
+    ],
+    "scaleKeys": [
+      0,
+      0.3,
+      0.9,
+      1
+    ],
+    "scaleValues": [
+      0.001,
+      3.25,
+      3.25,
+      0.001
+    ]
+  },
+  "audio": {
+    "file": "original/media/willow1.wav",
+    "bytes": 1268920
+  },
+  "inlineFiles": [
+    "vault.wrl",
+    "column.wrl"
+  ],
+  "diagnostics": []
+}

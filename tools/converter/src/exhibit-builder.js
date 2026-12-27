@@ -774,31 +774,48 @@ function buildBoxGeometry(size, texTransform = null) {
 }
 
 /**
- * Helper: build a VRML IndexedFaceSet (such as floor.wrl) with planar UVs.
+ * Helper: build a VRML IndexedFaceSet (such as floor.wrl, vault.wrl, or temple pedestal)
+ * supporting optional `ccw`, explicit `texCoord` / `texCoordIndex`, and `TextureTransform`.
  */
-function buildIfsGeometry(coordPoints, coordIndex, texTransform = null) {
+function buildIfsGeometry(coordPoints, coordIndex, texTransform = null, { ccw = true, forceUpward = false, texCoordPoints = null, texCoordIndex = null } = {}) {
   const pts = [];
   for (let i = 0; i + 2 < coordPoints.length; i += 3) {
     pts.push([coordPoints[i], coordPoints[i + 1], coordPoints[i + 2]]);
+  }
+  const tPts = [];
+  if (texCoordPoints && texCoordPoints.length >= 2) {
+    for (let i = 0; i + 1 < texCoordPoints.length; i += 2) {
+      tPts.push([texCoordPoints[i], texCoordPoints[i + 1]]);
+    }
   }
   const bounds = computeBounds(pts);
   const dx = bounds.max[0] - bounds.min[0] || 1;
   const dz = bounds.max[2] - bounds.min[2] || 1;
   const sx = texTransform?.scale?.[0] ?? 1;
   const sy = texTransform?.scale?.[1] ?? 1;
+  const tx = texTransform?.translation?.[0] ?? 0;
+  const ty = texTransform?.translation?.[1] ?? 0;
 
-  // Split by -1 polygon separator
+  // Split coordIndex (and optional texCoordIndex) by -1 polygon separator
   const polys = [];
   let cur = [];
-  for (const idx of coordIndex) {
+  let curTex = [];
+  for (let k = 0; k < coordIndex.length; k++) {
+    const idx = coordIndex[k];
     if (idx === -1) {
-      if (cur.length >= 3) polys.push(cur);
+      if (cur.length >= 3) polys.push({ v: cur, t: curTex });
       cur = [];
+      curTex = [];
     } else {
       cur.push(idx);
+      if (texCoordIndex && texCoordIndex[k] !== undefined && texCoordIndex[k] !== -1) {
+        curTex.push(texCoordIndex[k]);
+      } else {
+        curTex.push(idx);
+      }
     }
   }
-  if (cur.length >= 3) polys.push(cur);
+  if (cur.length >= 3) polys.push({ v: cur, t: curTex });
 
   const positions = [];
   const normals = [];
@@ -807,22 +824,33 @@ function buildIfsGeometry(coordPoints, coordIndex, texTransform = null) {
   let vIdx = 0;
 
   for (const poly of polys) {
-    const tris = triangulatePolygon(pts, poly);
+    const vList = ccw ? poly.v : [...poly.v].reverse();
+    const tList = ccw ? poly.t : [...poly.t].reverse();
+    const posToTex = new Map();
+    for (let i = 0; i < vList.length; i++) posToTex.set(vList[i], tList[i]);
+
+    const tris = triangulatePolygon(pts, vList);
     for (const [i0, i1, i2] of tris) {
-      const a = pts[i0];
-      const b = pts[i1];
-      const c = pts[i2];
-      // Ensure upward normal for floor mesh
+      let a = pts[i0];
+      let b = pts[i1];
+      let c = pts[i2];
+      let idxs = [i0, i1, i2];
       let n = normalize3(cross3(sub3(b, a), sub3(c, a)));
-      let tri = [a, b, c];
-      if (n[1] < 0) {
-        tri = [a, c, b];
+      if (forceUpward && n[1] < 0) {
+        const tmp = b; b = c; c = tmp;
+        idxs = [i0, i2, i1];
         n = [0, 1, 0];
       }
-      for (const p of tri) {
+      for (const id of idxs) {
+        const p = pts[id];
         positions.push(p[0], p[1], p[2]);
         normals.push(n[0], n[1], n[2]);
-        uvs.push(((p[0] - bounds.min[0]) / dx) * sx, ((p[2] - bounds.min[2]) / dz) * sy);
+        const tId = posToTex.get(id);
+        if (tPts.length > 0 && tId !== undefined && tPts[tId]) {
+          uvs.push(tPts[tId][0] * sx + tx, tPts[tId][1] * sy + ty);
+        } else {
+          uvs.push(((p[0] - bounds.min[0]) / dx) * sx + tx, ((p[2] - bounds.min[2]) / dz) * sy + ty);
+        }
       }
       indices.push(vIdx, vIdx + 1, vIdx + 2);
       vIdx += 3;
@@ -840,11 +868,342 @@ function buildIfsGeometry(coordPoints, coordIndex, texTransform = null) {
   };
 }
 
+function buildCylinderGeometry(radius = 1, height = 2, { top = true, bottom = true, side = true, radialSegments = 24, texTransform = null } = {}) {
+  const halfH = height * 0.5;
+  const sx = texTransform?.scale?.[0] ?? 1;
+  const sy = texTransform?.scale?.[1] ?? 1;
+  const tx = texTransform?.translation?.[0] ?? 0;
+  const ty = texTransform?.translation?.[1] ?? 0;
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  let base = 0;
+
+  if (side) {
+    for (let i = 0; i <= radialSegments; i++) {
+      const u = i / radialSegments;
+      const theta = u * Math.PI * 2;
+      const cx = Math.sin(theta);
+      const cz = Math.cos(theta);
+      positions.push(cx * radius, -halfH, cz * radius, cx * radius, halfH, cz * radius);
+      normals.push(cx, 0, cz, cx, 0, cz);
+      uvs.push(u * sx + tx, ty, u * sx + tx, sy + ty);
+    }
+    for (let i = 0; i < radialSegments; i++) {
+      const a = base + i * 2;
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    base += (radialSegments + 1) * 2;
+  }
+  if (top) {
+    const center = base++;
+    positions.push(0, halfH, 0);
+    normals.push(0, 1, 0);
+    uvs.push(0.5, 0.5);
+    for (let i = 0; i <= radialSegments; i++) {
+      const th = (i / radialSegments) * Math.PI * 2;
+      const cx = Math.sin(th);
+      const cz = Math.cos(th);
+      positions.push(cx * radius, halfH, cz * radius);
+      normals.push(0, 1, 0);
+      uvs.push(0.5 + cx * 0.5, 0.5 + cz * 0.5);
+    }
+    for (let i = 0; i < radialSegments; i++) {
+      indices.push(center, center + 1 + i, center + 2 + i);
+    }
+    base += radialSegments + 1;
+  }
+  if (bottom) {
+    const center = base++;
+    positions.push(0, -halfH, 0);
+    normals.push(0, -1, 0);
+    uvs.push(0.5, 0.5);
+    for (let i = 0; i <= radialSegments; i++) {
+      const th = (i / radialSegments) * Math.PI * 2;
+      const cx = Math.sin(th);
+      const cz = Math.cos(th);
+      positions.push(cx * radius, -halfH, cz * radius);
+      normals.push(0, -1, 0);
+      uvs.push(0.5 + cx * 0.5, 0.5 - cz * 0.5);
+    }
+    for (let i = 0; i < radialSegments; i++) {
+      indices.push(center, center + 2 + i, center + 1 + i);
+    }
+    base += radialSegments + 1;
+  }
+  return { positions, normals, uvs, indices, vertexCount: base };
+}
+
+function buildConeGeometry(bottomRadius = 1, height = 2, { bottom = true, side = true, radialSegments = 24, texTransform = null } = {}) {
+  const halfH = height * 0.5;
+  const sx = texTransform?.scale?.[0] ?? 1;
+  const sy = texTransform?.scale?.[1] ?? 1;
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  let base = 0;
+  const slope = bottomRadius / Math.max(0.001, height);
+
+  if (side) {
+    for (let i = 0; i <= radialSegments; i++) {
+      const u = i / radialSegments;
+      const th = u * Math.PI * 2;
+      const cx = Math.sin(th);
+      const cz = Math.cos(th);
+      const n = normalize3([cx, slope, cz]);
+      positions.push(cx * bottomRadius, -halfH, cz * bottomRadius, 0, halfH, 0);
+      normals.push(n[0], n[1], n[2], n[0], n[1], n[2]);
+      uvs.push(u * sx, 0, u * sx, sy);
+    }
+    for (let i = 0; i < radialSegments; i++) {
+      const a = base + i * 2;
+      indices.push(a, a + 2, a + 1);
+    }
+    base += (radialSegments + 1) * 2;
+  }
+  if (bottom) {
+    const center = base++;
+    positions.push(0, -halfH, 0);
+    normals.push(0, -1, 0);
+    uvs.push(0.5, 0.5);
+    for (let i = 0; i <= radialSegments; i++) {
+      const th = (i / radialSegments) * Math.PI * 2;
+      const cx = Math.sin(th);
+      const cz = Math.cos(th);
+      positions.push(cx * bottomRadius, -halfH, cz * bottomRadius);
+      normals.push(0, -1, 0);
+      uvs.push(0.5 + cx * 0.5, 0.5 - cz * 0.5);
+    }
+    for (let i = 0; i < radialSegments; i++) {
+      indices.push(center, center + 2 + i, center + 1 + i);
+    }
+    base += radialSegments + 1;
+  }
+  return { positions, normals, uvs, indices, vertexCount: base };
+}
+
+function buildSphereGeometry(radius = 1, { widthSegments = 24, heightSegments = 16, texTransform = null } = {}) {
+  const sx = texTransform?.scale?.[0] ?? 1;
+  const sy = texTransform?.scale?.[1] ?? 1;
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  for (let y = 0; y <= heightSegments; y++) {
+    const v = y / heightSegments;
+    const phi = v * Math.PI;
+    for (let x = 0; x <= widthSegments; x++) {
+      const u = x / widthSegments;
+      const theta = u * Math.PI * 2;
+      const nx = -Math.cos(theta) * Math.sin(phi);
+      const ny = Math.cos(phi);
+      const nz = Math.sin(theta) * Math.sin(phi);
+      positions.push(nx * radius, ny * radius, nz * radius);
+      normals.push(nx, ny, nz);
+      uvs.push(u * sx, (1 - v) * sy);
+    }
+  }
+  const stride = widthSegments + 1;
+  for (let y = 0; y < heightSegments; y++) {
+    for (let x = 0; x < widthSegments; x++) {
+      const a = y * stride + x;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      if (y !== 0) indices.push(a, c, b);
+      if (y !== heightSegments - 1) indices.push(b, c, d);
+    }
+  }
+  return { positions, normals, uvs, indices, vertexCount: (widthSegments + 1) * (heightSegments + 1) };
+}
+
+function buildElevationGridGeometry(xDim, zDim, xSpacing, zSpacing, heights, texTransform = null) {
+  const sx = texTransform?.scale?.[0] ?? 1;
+  const sy = texTransform?.scale?.[1] ?? 1;
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  for (let z = 0; z < zDim; z++) {
+    for (let x = 0; x < xDim; x++) {
+      const h = heights[z * xDim + x] ?? 0;
+      positions.push(x * xSpacing, h, z * zSpacing);
+      normals.push(0, 1, 0);
+      uvs.push((x / Math.max(1, xDim - 1)) * sx, (z / Math.max(1, zDim - 1)) * sy);
+    }
+  }
+  for (let z = 0; z < zDim - 1; z++) {
+    for (let x = 0; x < xDim - 1; x++) {
+      const a = z * xDim + x;
+      const b = a + 1;
+      const c = a + xDim;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  return { positions, normals, uvs, indices, vertexCount: xDim * zDim };
+}
+
 function axisAngleToQuat(rot) {
   if (!rot || rot.length < 4) return [0, 0, 0, 1];
   const [ax, ay, az, angle] = rot;
   const len = Math.hypot(ax, ay, az) || 1;
   return quatFromAxisAngle(ax / len, ay / len, az / len, angle);
+}
+
+/**
+ * Recursive clean-room VRML 2.0 scene-graph emitter into glTF 2.0 GLB.
+ * Supports Transform, Group, Collision, Inline, Shape (Box/Cylinder/Cone/Sphere/IFS/ElevationGrid),
+ * Material, embedded ImageTexture, TextureTransform, and KHR_materials_unlit.
+ */
+function emitVrmlNodeToGlb(rawNode, parentGlbIdx, ctx) {
+  const node = resolveUse(rawNode);
+  if (!node) return;
+  const t = node.nodeType;
+  const defName = rawNode?.defName || node.defName || null;
+
+  if (t === 'Transform') {
+    const tr = toArray(node.fields.translation);
+    const rt = toArray(node.fields.rotation);
+    const sc = toArray(node.fields.scale);
+    const opts = { name: defName || 'vrml_xf' };
+    if (tr.length === 3) opts.translation = tr;
+    if (rt.length === 4) opts.rotation = axisAngleToQuat(rt);
+    if (sc.length === 3) opts.scale = sc;
+    if (defName) opts.extras = { vrmlDef: defName };
+    const nIdx = ctx.glb.addNode(opts, parentGlbIdx === null);
+    if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, nIdx);
+    for (const ch of toArray(node.fields.children)) emitVrmlNodeToGlb(ch, nIdx, ctx);
+    return;
+  }
+
+  if (t === 'Group' || t === 'Collision') {
+    const opts = { name: defName || `vrml_${t.toLowerCase()}` };
+    if (defName) opts.extras = { vrmlDef: defName };
+    const nIdx = ctx.glb.addNode(opts, parentGlbIdx === null);
+    if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, nIdx);
+    for (const ch of toArray(node.fields.children)) emitVrmlNodeToGlb(ch, nIdx, ctx);
+    return;
+  }
+
+  if (t === 'Inline') {
+    const opts = { name: defName || 'vrml_inline' };
+    if (defName) opts.extras = { vrmlDef: defName };
+    const nIdx = ctx.glb.addNode(opts, parentGlbIdx === null);
+    if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, nIdx);
+    for (const ch of node.inlinedNodes || []) emitVrmlNodeToGlb(ch, nIdx, ctx);
+    return;
+  }
+
+  if (t === 'Shape') {
+    const geom = resolveUse(node.fields.geometry);
+    if (!geom) return;
+    const app = resolveUse(node.fields.appearance);
+    const hasMatField = Boolean(app && Object.prototype.hasOwnProperty.call(app.fields, 'material'));
+    const matNode = app && app.fields.material ? resolveUse(app.fields.material) : null;
+    const texNode = app && app.fields.texture ? resolveUse(app.fields.texture) : null;
+    const texXfNode = app && app.fields.textureTransform ? resolveUse(app.fields.textureTransform) : null;
+
+    const texXf = texXfNode
+      ? { scale: toArray(texXfNode.fields.scale), translation: toArray(texXfNode.fields.translation) }
+      : null;
+
+    let geo = null;
+    if (geom.nodeType === 'Box') {
+      const sz = toArray(geom.fields.size);
+      geo = buildBoxGeometry(sz.length === 3 ? sz : [2, 2, 2], texXf);
+    } else if (geom.nodeType === 'Cylinder') {
+      geo = buildCylinderGeometry(
+        geom.fields.radius ?? 1,
+        geom.fields.height ?? 2,
+        { top: geom.fields.top !== false, bottom: geom.fields.bottom !== false, side: geom.fields.side !== false, texTransform: texXf }
+      );
+    } else if (geom.nodeType === 'Cone') {
+      geo = buildConeGeometry(
+        geom.fields.bottomRadius ?? 1,
+        geom.fields.height ?? 2,
+        { bottom: geom.fields.bottom !== false, side: geom.fields.side !== false, texTransform: texXf }
+      );
+    } else if (geom.nodeType === 'Sphere') {
+      geo = buildSphereGeometry(geom.fields.radius ?? 1, { texTransform: texXf });
+    } else if (geom.nodeType === 'ElevationGrid') {
+      geo = buildElevationGridGeometry(
+        geom.fields.xDimension ?? 2,
+        geom.fields.zDimension ?? 2,
+        geom.fields.xSpacing ?? 1,
+        geom.fields.zSpacing ?? 1,
+        toArray(geom.fields.height),
+        texXf
+      );
+    } else if (geom.nodeType === 'IndexedFaceSet') {
+      const coord = resolveUse(geom.fields.coord);
+      const tc = resolveUse(geom.fields.texCoord);
+      if (coord) {
+        geo = buildIfsGeometry(
+          toArray(coord.fields.point),
+          toArray(geom.fields.coordIndex),
+          texXf,
+          {
+            ccw: geom.fields.ccw !== false,
+            texCoordPoints: tc ? toArray(tc.fields.point) : null,
+            texCoordIndex: geom.fields.texCoordIndex ? toArray(geom.fields.texCoordIndex) : null,
+          }
+        );
+      }
+    }
+    if (!geo || geo.indices.length === 0) return;
+
+    const diff = matNode?.fields?.diffuseColor ? toArray(matNode.fields.diffuseColor) : [0.8, 0.8, 0.8];
+    const em = matNode?.fields?.emissiveColor ? toArray(matNode.fields.emissiveColor) : [0, 0, 0];
+    const tr = matNode?.fields?.transparency ?? 0;
+    const texUrl = texNode?.fields?.url ? (Array.isArray(texNode.fields.url) ? texNode.fields.url[0] : texNode.fields.url) : null;
+    const unlit = Boolean(texUrl && (!hasMatField || matNode === null));
+
+    let baseColorTexIdx = null;
+    if (texUrl) baseColorTexIdx = ctx.getTextureIndex(texUrl);
+
+    const matKey = JSON.stringify({ diff, em, tr, texUrl, unlit, role: ctx.shapeRoleTag || '' });
+    const matIdx = ctx.glb.getOrAddMaterial(matKey, {
+      name: `vrml_mat_${ctx.matCount++}`,
+      doubleSided: true,
+      baseColorFactor: texUrl && !matNode ? [1, 1, 1, 1 - tr] : [diff[0] ?? 0.8, diff[1] ?? 0.8, diff[2] ?? 0.8, 1 - tr],
+      emissiveFactor: [em[0] ?? 0, em[1] ?? 0, em[2] ?? 0],
+      baseColorTextureIndex: baseColorTexIdx,
+      metallicFactor: 0.0,
+      roughnessFactor: 0.82,
+      alphaMode: tr > 0 ? 'BLEND' : 'OPAQUE',
+      unlit,
+      extras: {
+        texUrl: texUrl || undefined,
+        unlit: unlit || undefined,
+        diffuseColor: diff,
+        emissiveColor: em,
+        transparency: tr,
+        role: ctx.shapeRoleTag || undefined,
+      },
+    });
+
+    const pAcc = ctx.glb.addFloatAccessor(geo.positions, 'VEC3', 34962, true);
+    const nAcc = ctx.glb.addFloatAccessor(geo.normals, 'VEC3', 34962, false);
+    const uAcc = ctx.glb.addFloatAccessor(geo.uvs, 'VEC2', 34962, false);
+    const iAcc = ctx.glb.addIndexAccessor(geo.indices, geo.vertexCount - 1);
+    const meshIdx = ctx.glb.addMesh(defName || `vrml_mesh_${ctx.meshCount++}`, [{
+      attributes: { POSITION: pAcc, NORMAL: nAcc, TEXCOORD_0: uAcc },
+      indices: iAcc,
+      material: matIdx,
+      mode: 4,
+    }], { geomType: geom.nodeType, vrmlDef: defName || undefined, texUrl: texUrl || undefined });
+
+    ctx.meshTotal++;
+    const sIdx = ctx.glb.addNode({
+      name: defName || `shape_${ctx.meshTotal}`,
+      mesh: meshIdx,
+      extras: { geomType: geom.nodeType, vrmlDef: defName || undefined, texUrl: texUrl || undefined, role: ctx.shapeRoleTag || undefined },
+    }, parentGlbIdx === null);
+    if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, sIdx);
+  }
 }
 
 /**
@@ -2261,7 +2620,7 @@ export function buildSlabWorldExhibit(repoRoot) {
       canonical: 'right-handed, Y-up, +Z out of screen, meters',
     },
     viewpoints: [
-      { id: 'entry', label: '1996 Entry View', position: [0.0, 2.2, 15.0], target: [0.5, 2.0, -0.5] },
+      { id: 'entry', label: '1996 Entry View', position: [2.8, 2.35, 15.2], target: [0.4, 1.9, -1.0] },
       { id: 'oblique', label: 'Side Oblique', position: [11.5, 3.2, 9.5], target: [0.5, 2.0, -1.0] },
       { id: 'emissive', label: 'Emissive Core', position: [-6.2, 2.4, 7.5], target: [1.0, 2.0, -2.5] },
     ],
@@ -2323,6 +2682,195 @@ export function buildSlabWorldExhibit(repoRoot) {
     provenanceClaims: [
       { tag: 'RECOVERED', claim: 'All 7 slabs from David R. Nadeau’s 1996 slabs.wrl with exact diffuse, emissive, and transparency parameters.' },
       { tag: 'NEW', claim: 'Interactive Headlight On/Off lab recreating Nadeau’s original experiment plus Enhanced-Lite glass/emissive floor preview.' },
+    ],
+    creditsRef: 'web3d-vrml2sourcebook',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
+/**
+ * Exhibit #10: Fairy-tale Castle (castle.wrl, David R. Nadeau, 1997).
+ * Classic primitive VRML 2.0 study (Box, Cone, Cylinder) standing ~230m tall at z=-200.
+ */
+export function buildCastleExhibit(repoRoot) {
+  const exhibitId = 'castle';
+  const origDir = path.join(repoRoot, 'sources', 'web3d_vrml2sourcebook', 'Siggraph98Course', 'originals');
+  const wrlPath = path.join(origDir, 'castle.wrl');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const parsed = parseVrml(fs.readFileSync(wrlPath, 'utf8'), origDir, 'castle.wrl');
+  const glb = new GlbBuilder();
+  const ctx = { glb, matCount: 0, meshCount: 0, meshTotal: 0, getTextureIndex: () => null };
+  for (const n of parsed.rootNodes) emitVrmlNodeToGlb(n, null, ctx);
+
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'vrml2',
+    coordinateBasis: {
+      source: 'right-handed, Y-up, +Z out of screen, meters (VRML 2.0)',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+    },
+    viewpoints: [
+      { id: 'entry', label: 'Hero Citadel', position: [0, 52, 65], target: [0, 72, -200] },
+      { id: 'vrml1997', label: '1997 Entry View', position: [0, 4, 10], target: [0, 78, -200] },
+      { id: 'towers', label: 'Spire Overview', position: [140, 130, -65], target: [0, 78, -200] },
+    ],
+    diagnostics: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'web3d-vrml2sourcebook',
+    title: 'Fairy-tale Castle (castle.wrl)',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+  });
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: 'Fairy-tale Castle',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    description: 'Monumental primitive-built VRML 2.0 citadel assembled from Boxes, Cones, and Cylinders — elevated with golden-hour sky & masonry PBR in Enhanced-Lite.',
+    format: 'vrml2',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    paths: { scene: 'scene/scene.json', originalGlb: 'original/scene.glb', credits: 'credits/credits.json' },
+    sourceHashes: { entryFile: { path: 'castle.wrl', sha256: sha256File(wrlPath) } },
+    stats: { meshes: ctx.meshTotal, glbBytes: glbBuffer.byteLength },
+    editionBindings: {
+      original: { label: 'Original (1997 Source-Faithful)', source: 'original/scene.glb', notes: 'Exact VRML 2.0 primitive cylinders, cones, boxes, and flat colors.' },
+      enhancedLite: { label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)', source: 'original/scene.glb', aiGeneratedMeshes: false, notes: 'Same castle geometry with limestone masonry, crimson slate spires, meadow grass, and golden-hour Rayleigh sky.' },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: 'Complete castle.wrl primitive hierarchy (DEF/USE towers, spires, entryway, and hill plane).' },
+      { tag: 'NEW', claim: 'Enhanced-Lite golden-hour atmosphere, limestone/slate PBR maps, and meadow lighting.' },
+    ],
+    creditsRef: 'web3d-vrml2sourcebook',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
+/**
+ * Exhibit #11: Temple of the Orb (temple.wrl, David R. Nadeau, 1997).
+ * Resolves vaulted gothic ceiling (vault.wrl, ccw FALSE) + marble columns (column.wrl),
+ * embeds authentic 1997 textures, and copies allowlisted willow1.wav (never .htaccess!).
+ */
+export function buildTempleExhibit(repoRoot) {
+  const exhibitId = 'temple';
+  const origDir = path.join(repoRoot, 'sources', 'web3d_vrml2sourcebook', 'Siggraph98Course', 'originals');
+  const wrlPath = path.join(origDir, 'temple.wrl');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original', 'media'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const allowMedia = ['stonebrk.jpg', 'marble_g.jpg', 'stone2.jpg', 'granit_g.jpg', 'brtsky.jpg'];
+  const glb = new GlbBuilder();
+  const texIdxMap = new Map();
+  for (const mFile of allowMedia) {
+    const src = path.join(origDir, mFile);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(outDir, 'original', 'media', mFile));
+      texIdxMap.set(mFile.toLowerCase(), glb.addEmbeddedImage(new Uint8Array(fs.readFileSync(src)), 'image/jpeg', mFile));
+    }
+  }
+  const wavSrc = path.join(origDir, 'willow1.wav');
+  const hasWav = fs.existsSync(wavSrc);
+  if (hasWav) fs.copyFileSync(wavSrc, path.join(outDir, 'original', 'media', 'willow1.wav'));
+
+  const parsed = parseVrml(fs.readFileSync(wrlPath, 'utf8'), origDir, 'temple.wrl');
+  const ctx = {
+    glb,
+    matCount: 0,
+    meshCount: 0,
+    meshTotal: 0,
+    shapeRoleTag: null,
+    getTextureIndex: (url) => texIdxMap.get(String(url).toLowerCase()) ?? null,
+  };
+  for (const n of parsed.rootNodes) emitVrmlNodeToGlb(n, null, ctx);
+
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'vrml2',
+    coordinateBasis: {
+      source: 'right-handed, Y-up, +Z out of screen, meters (VRML 2.0)',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+    },
+    viewpoints: [
+      { id: 'entry', label: 'Nave & Orb', position: [0.0, 1.75, 7.6], target: [0.0, 1.75, 0.0] },
+      { id: 'orbClose', label: 'Orb & Rings', position: [2.1, 1.82, 2.35], target: [0.0, 1.625, 0.0] },
+      { id: 'vaults', label: 'Gothic Vaults', position: [-4.2, 1.1, 4.4], target: [0.0, 3.1, 0.0] },
+    ],
+    orbAnimation: {
+      orbScaleCycle: 12.0,
+      orbSpinCycle: 20.0,
+      ring1Cycle: 2.0,
+      ring2Cycle: 2.2,
+      lightKeys: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+      lightValues: [0.0, 0.5, 0.7, 1.0, 0.9, 0.8, 1.0, 0.9, 0.9, 0.5, 0.0],
+      scaleKeys: [0.0, 0.3, 0.9, 1.0],
+      scaleValues: [0.001, 3.25, 3.25, 0.001],
+    },
+    audio: hasWav ? { file: 'original/media/willow1.wav', bytes: fs.statSync(wavSrc).size } : null,
+    inlineFiles: parsed.inlineFiles,
+    diagnostics: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'web3d-vrml2sourcebook',
+    title: 'Temple of the Orb (temple.wrl)',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+  });
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: 'Temple of the Orb',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    description: 'Vaulted gothic VRML 2.0 sanctuary resolving vault.wrl & column.wrl with an interactive levitating orb, counter-rotating cyan rings, flickering point light, and willow1.wav audio.',
+    format: 'vrml2',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    paths: { scene: 'scene/scene.json', originalGlb: 'original/scene.glb', credits: 'credits/credits.json' },
+    sourceHashes: { entryFile: { path: 'temple.wrl', sha256: sha256File(wrlPath) } },
+    stats: { meshes: ctx.meshTotal, texturesEmbedded: texIdxMap.size, inlineFiles: parsed.inlineFiles.length, glbBytes: glbBuffer.byteLength },
+    editionBindings: {
+      original: { label: 'Original (1997 Source-Faithful)', source: 'original/scene.glb', notes: 'Exact gothic vaults (ccw FALSE), marble columns, embedded 1997 JPG textures, and unlit glowing orb.' },
+      enhancedLite: { label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)', source: 'original/scene.glb', aiGeneratedMeshes: false, notes: 'Same sanctuary geometry with normal-mapped stone/marble, electric-cyan emissive rings, and live flickering OrbLight.' },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: 'Complete temple.wrl + inline vault.wrl (ccw FALSE) & column.wrl, 5 embedded JPG textures, and untouched willow1.wav.' },
+      { tag: 'NEW', claim: 'Interactive Orb activation controls, Enhanced-Lite normal-mapped vaults, and glowing emissive ring shader boost.' },
     ],
     creditsRef: 'web3d-vrml2sourcebook',
   };
@@ -2439,7 +2987,7 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
       noticePaths: ['credits/notices/REND386_ATTRIBUTION.txt'],
       viewpoints: [
         { id: 'gallery', label: 'Gallery & Metalman', position: [7.6, 1.55, -2.0], target: [2.8, 1.15, -2.6] },
-        { id: 'hall', label: 'Main Hall & Desk', position: [6.8, 1.65, -7.8], target: [3.2, 1.2, -10.2] },
+        { id: 'hall', label: 'Main Hall & Desk', position: [3.2, 1.55, -6.2], target: [3.4, 0.7, -9.8] },
         { id: 'sunroom', label: 'Sunroom & Sofa', position: [4.2, 1.65, -9.2], target: [6.5, 1.0, -12.0] },
         { id: 'courtyard', label: 'Exterior Road', position: [14.5, 3.6, -4.8], target: [5.5, 1.4, -7.2] },
       ],
@@ -2459,6 +3007,12 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
 
   // Exhibit #9: 1996 Slab World (slabs.wrl, David R. Nadeau)
   manifests.push(buildSlabWorldExhibit(repoRoot));
+
+  // Exhibit #10: 1997 Fairy-tale Castle (castle.wrl, David R. Nadeau)
+  manifests.push(buildCastleExhibit(repoRoot));
+
+  // Exhibit #11: 1997 Temple of the Orb (temple.wrl, David R. Nadeau)
+  manifests.push(buildTempleExhibit(repoRoot));
 
   const catalog = {
     schemaVersion: '1.0.0',

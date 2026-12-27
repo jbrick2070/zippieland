@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "castle",
+  "title": "Fairy-tale Castle",
+  "creator": "David R. Nadeau",
+  "era": "1997",
+  "description": "Monumental primitive-built VRML 2.0 citadel assembled from Boxes, Cones, and Cylinders — elevated with golden-hour sky & masonry PBR in Enhanced-Lite.",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "castle.wrl",
+      "sha256": "4d25d392ef6986d904cec356784bb464fbacf047b050e21a7e0019c383c49e0d"
+    }
+  },
+  "stats": {
+    "meshes": 34,
+    "glbBytes": 103732
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1997 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Exact VRML 2.0 primitive cylinders, cones, boxes, and flat colors."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same castle geometry with limestone masonry, crimson slate spires, meadow grass, and golden-hour Rayleigh sky."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "Complete castle.wrl primitive hierarchy (DEF/USE towers, spires, entryway, and hill plane)."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite golden-hour atmosphere, limestone/slate PBR maps, and meadow lighting."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}
