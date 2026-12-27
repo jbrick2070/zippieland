@@ -126,7 +126,7 @@ export function parsePlg(text, fileName = 'unknown.plg') {
       rawColorWords: [...rawColorWords],
     });
 
-    if (!isMulti) break;
+    if (!isMulti && cursor >= lines.length) break;
   }
 
   // 3. Replicate REND386 head-insertion replist ordering (descending threshold, equal inserted AT HEAD)

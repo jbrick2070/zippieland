@@ -25,7 +25,7 @@
         "polyobjDecks": 2,
         "animationTracks": 43,
         "duplicateAliasesCount": 5,
-        "glbBytes": 446272
+        "glbBytes": 446664
       }
     },
     {
@@ -87,7 +87,7 @@
         "polyobjDecks": 0,
         "animationTracks": 6,
         "duplicateAliasesCount": 0,
-        "glbBytes": 261480
+        "glbBytes": 261520
       }
     },
     {
@@ -113,7 +113,7 @@
         "polyobjDecks": 1,
         "animationTracks": 4,
         "duplicateAliasesCount": 0,
-        "glbBytes": 373004
+        "glbBytes": 372948
       }
     },
     {
@@ -139,7 +139,7 @@
         "polyobjDecks": 10,
         "animationTracks": 2,
         "duplicateAliasesCount": 0,
-        "glbBytes": 216904
+        "glbBytes": 235524
       }
     },
     {
@@ -158,7 +158,7 @@
         "uniquePlgPolys": 1352,
         "uniquePlgTris": 2732,
         "animationTracks": 12,
-        "glbBytes": 288376
+        "glbBytes": 289000
       }
     }
   ]

@@ -19,6 +19,11 @@ export class MuseumHUD {
     this.elEditionControls = document.getElementById('edition-controls');
     this.elViewControls = document.getElementById('viewpoint-controls');
     this.elActionControls = document.getElementById('exhibit-action-controls');
+    this.elArchControls = document.getElementById('archaeology-controls');
+    this.elBtnXray = document.getElementById('btn-xray');
+    this.elBtnCrt = document.getElementById('btn-crt');
+    this.elCrtOverlay = document.getElementById('crt-overlay');
+    this.elXrayPill = document.getElementById('xray-pill');
     this.elBtnHub = document.getElementById('btn-hub');
     this.elBtnOrig = document.getElementById('btn-original');
     this.elBtnEnh = document.getElementById('btn-enhanced');
@@ -44,6 +49,8 @@ export class MuseumHUD {
     this.elSplitSlider.addEventListener('input', (e) => this.cb.onSetSplitRatio(parseFloat(e.target.value)));
     this.elBtnAudio.addEventListener('click', () => this.cb.onToggleAudio());
     this.elBtnVr.addEventListener('click', () => this.cb.onToggleVR());
+    this.elBtnXray.addEventListener('click', () => this.cb.onToggleXRay());
+    this.elBtnCrt.addEventListener('click', () => this.cb.onToggleCRT());
 
     document.getElementById('btn-inspector').addEventListener('click', () => {
       this.elInspector.classList.toggle('hidden');
@@ -63,6 +70,8 @@ export class MuseumHUD {
     this.elEditionControls.classList.add('hidden');
     this.elViewControls.classList.add('hidden');
     this.elActionControls.classList.add('hidden');
+    this.elArchControls.classList.add('hidden');
+    this.elXrayPill.classList.add('hidden');
     this.elSplitBar.classList.add('hidden');
     this.elKbdHud.classList.add('hidden');
   }
@@ -72,6 +81,7 @@ export class MuseumHUD {
     this.elSubtitle.textContent = `${manifest.creator} · ${manifest.era} · ${manifest.format.toUpperCase()}`;
     this.elBtnHub.classList.remove('active');
     this.elEditionControls.classList.remove('hidden');
+    this.elArchControls.classList.remove('hidden');
     this.updateEditionUI(edition, splitActive, splitRatio);
 
     // Viewpoint buttons
@@ -148,6 +158,18 @@ export class MuseumHUD {
     this.elBtnAudio.classList.toggle('active', enabled);
   }
 
+  updateArchaeologyUI(xrayActive, crtActive, telemetryHtml = '') {
+    this.elBtnXray.classList.toggle('active', xrayActive);
+    this.elBtnCrt.classList.toggle('active', crtActive);
+    this.elCrtOverlay.classList.toggle('hidden', !crtActive);
+    if (xrayActive && telemetryHtml) {
+      this.elXrayPill.innerHTML = telemetryHtml;
+      this.elXrayPill.classList.remove('hidden');
+    } else {
+      this.elXrayPill.classList.add('hidden');
+    }
+  }
+
   showToast(text, durationMs = 2600) {
     this.elToast.textContent = text;
     this.elToast.classList.remove('hidden');
@@ -196,7 +218,7 @@ export class MuseumHUD {
 
     if (activeKey) {
       this.elKbdNote.textContent = `Active: ${activeKey.id} · ratio ${activeKey.pitch.toFixed(3)}×`;
-      this.elKbdPitch.textContent = `tone1.wav @ ${Math.round(6000 * activeKey.pitch)} Hz`;
+      this.elKbdPitch.textContent = `tone1.wav · ${activeKey.pitch.toFixed(3)}× (${Math.round(6000 * activeKey.pitch)} Hz sr)`;
     } else {
       this.elKbdNote.textContent = 'Click & release any key, or press A–K';
       this.elKbdPitch.textContent = 'tone1.wav · 6 kHz mono · 9,562 frames';

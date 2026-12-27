@@ -1,0 +1,21 @@
+{
+  "console_errors": [],
+  "page_errors": [],
+  "assertions": {
+    "webgl2_active": true,
+    "scuba_bound_nodes": 168,
+    "scuba_bound_rep_groups": 15,
+    "scuba_toggle_preserves_clock": true,
+    "scuba_vm_ticks_after": 486,
+    "scuba_sail_rep": 1,
+    "scuba_swap_ms": 0.2,
+    "xray_enabled_clean": true,
+    "monolith_mid_fade": true,
+    "monolith_opacities": [
+      0.215,
+      0.48,
+      0.7563
+    ],
+    "keyboard_g4_pitch": 1.498
+  }
+}

@@ -14,6 +14,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
+  createDaylightSkyDome,
+  createKeyboardStageMaterial,
+  createLaserBeamMaterial,
+  createMonolithFireMaterial,
+  createOceanSurfaceMesh,
+  createPlasmaFlameMaterial,
+  patchMonolithBasaltDissolve,
+} from './advanced-shaders.js';
+import {
   buildProceduralEnvMap,
   ensureBoxProjectedUvs,
   getProceduralPbrLibrary,
@@ -23,6 +32,7 @@ import {
   createAmbientMicroBubbles,
   createLightShafts,
   createOceanSkyDome,
+  createOriginalSkyDome,
   createUnderwaterUniforms,
 } from './underwater-fx.js';
 
@@ -53,60 +63,63 @@ function getPatternAlphaTex() {
   return cachedPatternTex;
 }
 
-function classifyPlgMaterial(plgFile = '', nodeName = '') {
+function classifyPlgMaterial(plgFile = '', nodeName = '', exhibitId = '') {
   const f = (plgFile || nodeName).toLowerCase();
   if (f.includes('sail') || f.includes('jolly')) return 'canvas';
+  if (exhibitId === 'room' && (f.includes('shelf') || f.includes('desk') || f.includes('wall1'))) return 'wood';
   if (f.includes('barrel') || f.includes('plank') || f.includes('beam') || f.includes('mast') || f.includes('wheel') || f.includes('whouse') || f.includes('nest') || f.includes('hole') || f.includes('tear')) {
     return 'wood';
   }
-  if (f.includes('shelf') || f.includes('rock') || f.includes('coral') || f.includes('road')) return 'sand';
-  if (f.includes('coin') || f.includes('robot') || f.includes('lzr') || f.includes('tire') || f.includes('rod') || f.includes('ip')) return 'metal';
+  if (f.includes('shelf') || f.includes('rock') || f.includes('coral')) return 'sand';
+  if (f.includes('coin') || f.includes('robot') || f.includes('lzr') || f.includes('tire') || f.includes('rod') || f.includes('ip') || f.includes('methead') || f.includes('metlcube')) return 'metal';
   return 'default';
 }
 
-function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms, clipPlane, envMap) {
+function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms, clipPlane, envMap, fxRefs) {
   const role = origMat?.userData?.role || meshMeta?.role || '';
   const surfType = origMat?.userData?.surfaceType || '';
   const isPatternTrans = Boolean(origMat?.userData?.patternedTransparency) || surfType === 'transparent_pattern';
+  const fLower = (meshMeta?.plgFile || meshMeta?.name || '').toLowerCase();
 
-  // Monolith special PBR treatment (same exact 6 boxes + floor!)
+  // Monolith special PBR & shader treatment (same exact 6 boxes + floor!)
   if (exhibitId === 'monolith') {
     if (role === 'monolith_fire') {
-      const m = new THREE.MeshBasicMaterial({
-        map: origMat.map || null,
-        color: new THREE.Color('#ffcf8a'),
-        clippingPlanes: [clipPlane],
-        side: THREE.FrontSide,
-      });
-      return m;
+      const mId = origMat?.userData?.monolithId || meshMeta?.monolithId || '';
+      const mat = createMonolithFireMaterial(origMat.map || null, clipPlane);
+      if (fxRefs?.monolithFireMats && mId) fxRefs.monolithFireMats.set(mId, mat);
+      return mat;
     }
     if (role === 'monolith_facade') {
+      const mId = origMat?.userData?.monolithId || meshMeta?.monolithId || '';
       const m = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#5a6070'),
+        color: new THREE.Color('#606678'),
         map: pbrLib.basalt.map,
         normalMap: pbrLib.basalt.normalMap,
-        normalScale: new THREE.Vector2(1.1, 1.1),
+        normalScale: new THREE.Vector2(1.25, 1.25),
         roughnessMap: pbrLib.basalt.roughnessMap,
-        roughness: 0.78,
-        metalness: 0.12,
+        roughness: 0.72,
+        metalness: 0.14,
         envMap,
-        envMapIntensity: 0.85,
+        envMapIntensity: 0.9,
         transparent: true,
         opacity: 1.0,
         clippingPlanes: [clipPlane],
       });
+      const dissolveU = { uFadeFraction: { value: 0 }, uTime: { value: 0 } };
+      patchMonolithBasaltDissolve(m, dissolveU);
+      if (fxRefs?.monolithDissolveUniforms && mId) fxRefs.monolithDissolveUniforms.set(mId, dissolveU);
       return m;
     }
     if (role === 'floor') {
       const m = new THREE.MeshStandardMaterial({
         map: origMat.map || null,
         normalMap: pbrLib.basalt.normalMap,
-        normalScale: new THREE.Vector2(0.45, 0.45),
+        normalScale: new THREE.Vector2(0.5, 0.5),
         roughnessMap: pbrLib.basalt.roughnessMap,
-        roughness: 0.62,
-        metalness: 0.08,
+        roughness: 0.58,
+        metalness: 0.1,
         envMap,
-        envMapIntensity: 0.55,
+        envMapIntensity: 0.6,
         clippingPlanes: [clipPlane],
       });
       return m;
@@ -119,47 +132,92 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     return new THREE.MeshStandardMaterial({
       color: isBlack ? new THREE.Color('#23262e') : new THREE.Color('#f7f4ec'),
       normalMap: pbrLib.metal.normalMap,
-      normalScale: new THREE.Vector2(0.08, 0.08),
-      roughness: isBlack ? 0.28 : 0.18,
-      metalness: isBlack ? 0.22 : 0.05,
+      normalScale: new THREE.Vector2(0.06, 0.06),
+      roughness: isBlack ? 0.34 : 0.22,
+      metalness: isBlack ? 0.18 : 0.04,
       envMap,
-      envMapIntensity: 1.15,
+      envMapIntensity: 1.0,
       clippingPlanes: [clipPlane],
     });
   }
 
-  // REND386 exhibits (SCUBA, Figures, Car Ride)
-  const baseColor = origMat?.color ? origMat.color.clone() : new THREE.Color(0.7, 0.7, 0.7);
-  const plgClass = classifyPlgMaterial(meshMeta?.plgFile || '', meshMeta?.name || '');
+  // Figures plasma dragon breath & coherent laser beam shaders
+  if (exhibitId === 'figures') {
+    if (fLower.includes('flame')) {
+      const mat = createPlasmaFlameMaterial(clipPlane);
+      fxRefs?.animatedShaderMats?.push(mat);
+      return mat;
+    }
+    if (fLower.includes('lzrbolt')) {
+      const mat = createLaserBeamMaterial(clipPlane);
+      fxRefs?.animatedShaderMats?.push(mat);
+      return mat;
+    }
+  }
 
-  // Enhance underwater palette richness gently while keeping historical hue recognizable
+  // REND386 exhibits (SCUBA, Figures, Car Ride, Room, OGRE/PRISM Gallery)
+  const baseColor = origMat?.color ? origMat.color.clone() : new THREE.Color(0.7, 0.7, 0.7);
+  const plgClass = classifyPlgMaterial(meshMeta?.plgFile || '', meshMeta?.name || '', exhibitId);
+
+  // Enhance palette richness gently while keeping historical hue recognizable
   if (exhibitId === 'scuba' && plgClass === 'wood') {
-    baseColor.multiply(new THREE.Color(1.22, 1.08, 0.92));
+    baseColor.multiply(new THREE.Color(1.9, 1.5, 1.15));
   } else if (exhibitId === 'scuba' && plgClass === 'canvas') {
-    baseColor.set('#f2ebd6');
+    baseColor.set('#f5eedc');
   } else if (exhibitId === 'scuba' && plgClass === 'sand') {
-    baseColor.multiply(new THREE.Color(0.95, 1.02, 0.94));
+    baseColor.multiply(new THREE.Color(1.08, 1.12, 0.98));
+  } else if (exhibitId === 'ogre_gallery' && fLower.includes('prism')) {
+    baseColor.set('#efe8da'); // classical pale limestone/marble column tone
   } else if (surfType === 'metallic') {
     baseColor.multiplyScalar(1.1);
   }
 
+  const isCarRoad = exhibitId === 'car' && fLower.includes('road');
+  const isCarBody = exhibitId === 'car' && (fLower.includes('frntend') || fLower.includes('rearend') || fLower.includes('door'));
+  const isCarFloor = exhibitId === 'car' && fLower.includes('flrbrd');
+  const isCarGlass = exhibitId === 'car' && fLower.includes('wndshld');
+  const isRoomWall2 = exhibitId === 'room' && fLower.includes('wall2');
+  const isScubaDoublePair = exhibitId === 'scuba' && (fLower.includes('planks') || fLower.includes('shelf') || fLower.includes('bubble') || fLower.includes('seaweed') || fLower.includes('manta'));
+
+  // Avoid self-z-fighting on opposite-wound coplanar PLG pairs (CAR body, ROOM5 WALL2, SCUBA pairs)
+  const useFrontSide = isCarBody || isCarFloor || isRoomWall2 || isScubaDoublePair;
+
   const mat = new THREE.MeshStandardMaterial({
     color: baseColor,
     flatShading: false,
-    side: origMat?.side ?? THREE.DoubleSide,
+    side: useFrontSide ? THREE.FrontSide : (origMat?.side ?? THREE.DoubleSide),
     envMap,
-    envMapIntensity: exhibitId === 'scuba' ? 0.9 : 1.05,
+    envMapIntensity: exhibitId === 'scuba' ? 0.95 : isCarBody ? 1.4 : 1.05,
     clippingPlanes: [clipPlane],
-    roughness: 0.65,
-    metalness: 0.05,
+    roughness: isCarBody ? 0.18 : isCarRoad ? 0.88 : 0.65,
+    metalness: isCarBody ? 0.52 : 0.05,
   });
 
-  if (plgClass === 'wood') {
+  if (isCarRoad || isCarFloor) {
+    mat.polygonOffset = true;
+    mat.polygonOffsetFactor = isCarRoad ? 2 : 1;
+    mat.polygonOffsetUnits = isCarRoad ? 2 : 1;
+  }
+  if (isCarGlass) {
+    mat.transparent = true;
+    mat.opacity = 0.42;
+    mat.roughness = 0.08;
+    mat.metalness = 0.15;
+    mat.color.set('#b8e4ff');
+  }
+
+  if (exhibitId === 'ogre_gallery' && fLower.includes('prism')) {
+    mat.normalMap = pbrLib.basalt.normalMap;
+    mat.normalScale = new THREE.Vector2(0.24, 0.24);
+    mat.roughness = 0.50;
+    mat.metalness = 0.04;
+  } else if (plgClass === 'wood') {
     mat.map = pbrLib.wood.map;
     mat.normalMap = pbrLib.wood.normalMap;
-    mat.normalScale = new THREE.Vector2(exhibitId === 'scuba' ? 0.95 : 0.6, exhibitId === 'scuba' ? 0.95 : 0.6);
+    const woodNS = exhibitId === 'scuba' ? 0.95 : exhibitId === 'room' ? 0.09 : 0.6;
+    mat.normalScale = new THREE.Vector2(woodNS, woodNS);
     mat.roughnessMap = pbrLib.wood.roughnessMap;
-    mat.roughness = exhibitId === 'scuba' ? 0.62 : 0.72; // wet timber sheen
+    mat.roughness = exhibitId === 'scuba' ? 0.62 : exhibitId === 'room' ? 0.82 : 0.72;
   } else if (plgClass === 'canvas') {
     mat.map = pbrLib.canvas.map;
     mat.normalMap = pbrLib.canvas.normalMap;
@@ -176,8 +234,12 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     mat.normalMap = pbrLib.metal.normalMap;
     mat.normalScale = new THREE.Vector2(0.28, 0.28);
     mat.roughnessMap = pbrLib.metal.roughnessMap;
-    mat.metalness = 0.72;
-    mat.roughness = 0.3;
+    mat.metalness = 0.75;
+    mat.roughness = 0.28;
+  } else if (exhibitId === 'room' && (fLower.includes('wall') || fLower.includes('window'))) {
+    mat.normalMap = pbrLib.basalt.normalMap;
+    mat.normalScale = new THREE.Vector2(0.16, 0.16);
+    mat.roughness = 0.78;
   }
 
   if (isPatternTrans) {
@@ -189,8 +251,16 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
   }
 
   if (exhibitId === 'scuba' && uwUniforms) {
+    const isSeaweed = fLower.includes('seaweed');
+    const isSail = fLower.includes('sail');
+    const isMarine = fLower.includes('whale') || fLower.includes('shark') || fLower.includes('manta') || fLower.includes('fish') || fLower.includes('angel') || fLower.includes('coin');
     applyUnderwaterShaderPatch(mat, uwUniforms, {
-      receiveCaustics: !isPatternTrans && plgClass !== 'canvas',
+      receiveCaustics: !isPatternTrans && !isSail,
+      isWood: plgClass === 'wood',
+      isSand: plgClass === 'sand',
+      isMarine,
+      // Preserve identical vertex positions across editions (Spec §6); let normals/caustics carry motion!
+      swayAmp: 0.0,
     });
   }
 
@@ -268,7 +338,7 @@ function disableClipping(root) {
 
 function setGroupClipping(root, plane) {
   root.traverse((obj) => {
-    if (obj.isMesh && obj.material) {
+    if ((obj.isMesh || obj.isPoints || obj.isLine) && obj.material) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         m.clippingPlanes = plane ? [plane] : [];
@@ -288,7 +358,11 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   ]);
 
   const pbrLib = getProceduralPbrLibrary();
-  const envStyle = exhibitId === 'scuba' ? 'underwater' : exhibitId === 'monolith' ? 'monolith' : exhibitId === 'car' ? 'daylight' : 'studio';
+  const envStyle =
+    exhibitId === 'scuba' ? 'underwater' :
+    exhibitId === 'monolith' ? 'monolith' :
+    exhibitId === 'car' ? 'daylight' :
+    exhibitId === 'ogre_gallery' ? 'monolith' : 'studio';
   const envMap = buildProceduralEnvMap(renderer, envStyle);
 
   // Complementary screen-aligned world-space clip planes for Archaeologist's Split Lens
@@ -299,6 +373,17 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   originalRoot.name = `${exhibitId}_OriginalRoot`;
   const enhancedRoot = gltf.scene.clone(true);
   enhancedRoot.name = `${exhibitId}_EnhancedLiteRoot`;
+  const xrayRoot = gltf.scene.clone(true);
+  xrayRoot.name = `${exhibitId}_XRayRoot`;
+  xrayRoot.visible = false;
+
+  const fxRefs = {
+    monolithFireMats: new Map(),
+    monolithDissolveUniforms: new Map(),
+    animatedShaderMats: [],
+    keyboardStageMat: null,
+    oceanSurface: null,
+  };
 
   const uwUniforms = exhibitId === 'scuba' ? createUnderwaterUniforms() : null;
 
@@ -306,12 +391,34 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   originalRoot.traverse((obj) => {
     if (!obj.isMesh) return;
     obj.userData.placementId = obj.parent?.userData?.placementId || obj.userData?.placementId || obj.name;
+    obj.userData.plgFile = obj.userData?.plgFile || obj.parent?.userData?.plgFile || '';
+    obj.userData.title = obj.userData?.title || obj.parent?.userData?.title || '';
     obj.userData.role = obj.userData?.role || obj.parent?.userData?.role;
     obj.userData.monolithId = obj.userData?.monolithId || obj.parent?.userData?.monolithId;
     obj.userData.keyId = obj.userData?.keyId || obj.parent?.userData?.keyId;
     const origMat = obj.material;
     obj.material = createOriginalMaterial(origMat, originalClipPlane);
     obj.material.userData = { ...(origMat.userData || {}) };
+  });
+
+  // Build X-Ray Polygon Archaeology Wireframe Overlay (synced live to VM!)
+  const xrayMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#2cf0ff'),
+    wireframe: true,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false,
+  });
+  let totalSceneTris = 0;
+  let totalSceneVerts = 0;
+  xrayRoot.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.material = xrayMat;
+    const posAttr = obj.geometry.getAttribute('position');
+    const idxAttr = obj.geometry.getIndex();
+    if (posAttr) totalSceneVerts += posAttr.count;
+    if (idxAttr) totalSceneTris += idxAttr.count / 3;
+    else if (posAttr) totalSceneTris += posAttr.count / 3;
   });
 
   // Build Enhanced-Lite materials (exact same geometry!)
@@ -323,38 +430,52 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       const uvScale = exhibitId === 'scuba' ? 0.14 : exhibitId === 'car' ? 0.08 : 0.6;
       ensureBoxProjectedUvs(obj.geometry, uvScale);
     }
+    obj.userData.placementId = obj.parent?.userData?.placementId || obj.userData?.placementId || obj.name;
+    obj.userData.plgFile = obj.userData?.plgFile || obj.parent?.userData?.plgFile || '';
+    obj.userData.title = obj.userData?.title || obj.parent?.userData?.title || '';
     const origMat = obj.material;
     const meta = {
       name: obj.name,
       plgFile: obj.userData?.plgFile || obj.parent?.userData?.plgFile || '',
       role: origMat?.userData?.role || obj.userData?.role || '',
+      monolithId: origMat?.userData?.monolithId || obj.userData?.monolithId || '',
     };
-    obj.material = createEnhancedMaterial(exhibitId, origMat, meta, pbrLib, uwUniforms, enhancedClipPlane, envMap);
+    obj.material = createEnhancedMaterial(exhibitId, origMat, meta, pbrLib, uwUniforms, enhancedClipPlane, envMap, fxRefs);
     obj.material.userData = { ...(origMat.userData || {}) };
-    obj.castShadow = exhibitId !== 'scuba';
+    obj.castShadow = false;
     obj.receiveShadow = true;
   });
 
-  // Index logical nodes + multi-rep children in BOTH editions in parallel
+  // Index logical nodes + multi-rep children via glTF extras (IMMUNE to GLTFLoader name sanitization!)
   const origNodes = new Map();
   const enhNodes = new Map();
+  const xrayNodes = new Map();
   const origReps = new Map(); // placementId -> Map<runtimeOrdinal, Object3D>
   const enhReps = new Map();
+  const xrayReps = new Map();
 
   function indexHierarchy(root, nodeMap, repMap) {
     root.traverse((obj) => {
-      if (obj.name && obj.name.includes('::rep_')) {
-        const [pId, repTag] = obj.name.split('::rep_');
-        const ordinal = parseInt(repTag, 10);
-        if (!repMap.has(pId)) repMap.set(pId, new Map());
-        repMap.get(pId).set(ordinal, obj);
-      } else if (obj.name && !obj.name.includes('::mesh')) {
-        nodeMap.set(obj.name, obj);
+      const u = obj.userData;
+      const id = u?.placementId;
+      if (!id) return;
+
+      if (Number.isInteger(u.runtimeOrdinal)) {
+        // Multi-rep node (avoid duplicating multi-primitive child meshes under the same rep group)
+        if (obj.parent?.userData?.runtimeOrdinal != null) return;
+        if (!repMap.has(id)) repMap.set(id, new Map());
+        repMap.get(id).set(u.runtimeOrdinal, obj);
+        return;
+      }
+
+      if (obj.parent?.userData?.placementId !== id && !nodeMap.has(id)) {
+        nodeMap.set(id, obj);
       }
     });
   }
   indexHierarchy(originalRoot, origNodes, origReps);
   indexHierarchy(enhancedRoot, enhNodes, enhReps);
+  indexHierarchy(xrayRoot, xrayNodes, xrayReps);
 
   // Set initial visibility for ##MULTI representations (runtimeOrdinal = 1 visible)
   function applyRepVisibility(repMap, pId, activeOrd) {
@@ -368,22 +489,55 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   for (const pId of origReps.keys()) {
     applyRepVisibility(origReps, pId, 1);
     applyRepVisibility(enhReps, pId, 1);
+    applyRepVisibility(xrayReps, pId, 1);
   }
 
   // Enhanced-Lite extras (clearly tagged NEW; never mutate source geometry)
   const enhancedExtrasGroup = new THREE.Group();
   enhancedExtrasGroup.name = `${exhibitId}_EnhancedExtras`;
+  const originalExtrasGroup = new THREE.Group();
+  originalExtrasGroup.name = `${exhibitId}_OriginalExtras`;
   let skyDome = null;
+  let origSkyDome = null;
   let lightShafts = null;
   let microBubbles = null;
 
   if (exhibitId === 'scuba') {
     skyDome = createOceanSkyDome(enhancedClipPlane);
     enhancedExtrasGroup.add(skyDome.mesh);
+    origSkyDome = createOriginalSkyDome(sceneData?.globals?.skyColorDecoded?.hex || '#00009c', originalClipPlane);
+    originalExtrasGroup.add(origSkyDome.mesh);
+    fxRefs.oceanSurface = createOceanSurfaceMesh(enhancedClipPlane);
+    enhancedExtrasGroup.add(fxRefs.oceanSurface.mesh);
     lightShafts = createLightShafts(enhancedClipPlane);
     enhancedExtrasGroup.add(lightShafts.group);
-    microBubbles = createAmbientMicroBubbles(260, enhancedClipPlane);
+    microBubbles = createAmbientMicroBubbles(210, enhancedClipPlane);
     enhancedExtrasGroup.add(microBubbles.points);
+  } else if (exhibitId === 'car') {
+    // Rayleigh/Mie sunlit sky dome + meadow terrain (NEW staging)
+    const carSky = createDaylightSkyDome(enhancedClipPlane, 'daylight');
+    enhancedExtrasGroup.add(carSky.mesh);
+    const grass = new THREE.Mesh(
+      new THREE.CircleGeometry(680, 64),
+      new THREE.MeshStandardMaterial({
+        color: '#4e7c44',
+        normalMap: pbrLib.sand.normalMap,
+        normalScale: new THREE.Vector2(0.35, 0.35),
+        roughness: 0.92,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: 4,
+        polygonOffsetUnits: 4,
+        clippingPlanes: [enhancedClipPlane],
+      })
+    );
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.y = -0.35;
+    grass.receiveShadow = true;
+    enhancedExtrasGroup.add(grass);
+  } else if (exhibitId === 'ogre_gallery') {
+    const gardenSky = createDaylightSkyDome(enhancedClipPlane, 'golden');
+    enhancedExtrasGroup.add(gardenSky.mesh);
   } else if (exhibitId === 'figures') {
     // Sleek museum pedestal floor disc (NEW staging)
     const floor = new THREE.Mesh(
@@ -413,20 +567,13 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     ring.position.set(0, 0.01, -1.6);
     enhancedExtrasGroup.add(ring);
   } else if (exhibitId === 'keyboard') {
+    // Note-reactive spectral shockwave synth deck (custom GLSL shader!)
+    fxRefs.keyboardStageMat = createKeyboardStageMaterial(enhancedClipPlane);
     const stage = new THREE.Mesh(
-      new THREE.BoxGeometry(2.45, 0.12, 1.85),
-      new THREE.MeshStandardMaterial({
-        color: '#141925',
-        normalMap: pbrLib.wood.normalMap,
-        normalScale: new THREE.Vector2(0.25, 0.25),
-        roughness: 0.35,
-        metalness: 0.25,
-        envMap,
-        clippingPlanes: [enhancedClipPlane],
-      })
+      new THREE.BoxGeometry(2.65, 0.12, 2.05),
+      fxRefs.keyboardStageMat
     );
     stage.position.set(0.875, -0.11, 0);
-    stage.receiveShadow = true;
     enhancedExtrasGroup.add(stage);
   }
 
@@ -437,12 +584,21 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     credits,
     envMap,
     originalRoot,
+    originalExtrasGroup,
     enhancedRoot,
     enhancedExtrasGroup,
+    xrayRoot,
     origNodes,
     enhNodes,
+    xrayNodes,
     origReps,
     enhReps,
+    xrayReps,
+    fxRefs,
+    totalSceneTris: Math.round(totalSceneTris),
+    totalSceneVerts,
+    boundNodeCount: origNodes.size,
+    boundRepGroupCount: origReps.size,
     originalClipPlane,
     enhancedClipPlane,
     uwUniforms,
@@ -452,24 +608,33 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     applyRepVisibility(pId, activeOrd) {
       applyRepVisibility(origReps, pId, activeOrd);
       applyRepVisibility(enhReps, pId, activeOrd);
+      applyRepVisibility(xrayReps, pId, activeOrd);
+    },
+    setXRay(enabled) {
+      xrayRoot.visible = Boolean(enabled);
     },
     setEditionMode(mode, splitActive) {
       if (splitActive) {
         originalRoot.visible = true;
+        originalExtrasGroup.visible = true;
         enhancedRoot.visible = true;
         enhancedExtrasGroup.visible = true;
         renderer.localClippingEnabled = true;
         setGroupClipping(originalRoot, originalClipPlane);
+        setGroupClipping(originalExtrasGroup, originalClipPlane);
         setGroupClipping(enhancedRoot, enhancedClipPlane);
         setGroupClipping(enhancedExtrasGroup, enhancedClipPlane);
       } else if (mode === 'original') {
         originalRoot.visible = true;
+        originalExtrasGroup.visible = true;
         enhancedRoot.visible = false;
         enhancedExtrasGroup.visible = false;
         renderer.localClippingEnabled = false;
         setGroupClipping(originalRoot, null);
+        setGroupClipping(originalExtrasGroup, null);
       } else {
         originalRoot.visible = false;
+        originalExtrasGroup.visible = false;
         enhancedRoot.visible = true;
         enhancedExtrasGroup.visible = true;
         renderer.localClippingEnabled = false;
@@ -490,6 +655,11 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     updateFx(dt, time) {
       if (uwUniforms) uwUniforms.uTime.value = time;
       if (skyDome) skyDome.material.uniforms.uTime.value = time;
+      if (fxRefs.oceanSurface) fxRefs.oceanSurface.material.uniforms.uTime.value = time;
+      if (fxRefs.keyboardStageMat) fxRefs.keyboardStageMat.uniforms.uTime.value = time;
+      for (const m of fxRefs.monolithFireMats.values()) m.uniforms.uTime.value = time;
+      for (const u of fxRefs.monolithDissolveUniforms.values()) u.uTime.value = time;
+      for (const m of fxRefs.animatedShaderMats) m.uniforms.uTime.value = time;
       if (lightShafts) {
         for (const m of lightShafts.materials) m.uniforms.uTime.value = time;
       }

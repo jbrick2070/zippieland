@@ -13,12 +13,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { createHubKaleidoscopeFloor, createPortalVeilMaterial } from './../visuals/advanced-shaders.js';
+
 const PORTAL_META = {
   scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', order: 0 },
   monolith: { accent: '#ff8a34', label: '1997–98 · VRML 2.0', order: 1 },
   keyboard: { accent: '#ffcf56', label: '1997–98 · VRML 2.0', order: 2 },
   figures: { accent: '#ff47c2', label: '1995 · REND386 FIG', order: 3 },
-  car: { accent: '#3ce5a4', label: 'c. 1994 · BONUS', order: 4 },
+  car: { accent: '#3ce5a4', label: 'c. 1994 · REND386', order: 4 },
+  room: { accent: '#a78bfa', label: '1992 · REND386', order: 5 },
+  ogre_gallery: { accent: '#fb7185', label: '1992–94 · OGRE/PRISM', order: 6 },
 };
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
@@ -97,6 +101,10 @@ function makePlaqueTexture(manifest, credits, accentHex) {
     statLine = `${s.plgFilesOnDisk} PLGs · ${s.figFilesReferenced} FIGs · ${s.aniFilesReferenced} ANIs`;
   } else if (manifest.exhibitId === 'car') {
     statLine = `${s.plgFilesOnDisk} PLGs · ${s.objectPlacements} obj · ${s.animationTracks} tracks`;
+  } else if (manifest.exhibitId === 'room') {
+    statLine = `${s.plgFilesOnDisk} PLGs · ${s.objectPlacements} obj · ${s.polyobjDecks} slabs · ${s.animationTracks} tasks`;
+  } else if (manifest.exhibitId === 'ogre_gallery') {
+    statLine = `${s.ogreSculptures} OGRE PLGs · ${s.prismColumns} PRISM cols · ${s.animationTracks} turns`;
   }
   ctx.fillStyle = accentHex;
   ctx.font = 'bold 17px ui-monospace, monospace';
@@ -203,7 +211,7 @@ function makeHubFloorTexture() {
   ctx.fillText('ZIPPIELAND', cx, cy - 8);
   ctx.fillStyle = 'rgba(255, 71, 194, 0.85)';
   ctx.font = 'bold 18px system-ui, sans-serif';
-  ctx.fillText('1994 – 1998  ·  VR ARCHIVE HUB', cx, cy + 24);
+  ctx.fillText('1992 – 1998  ·  VR ARCHIVE HUB', cx, cy + 24);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -211,7 +219,116 @@ function makeHubFloorTexture() {
   return tex;
 }
 
+function makeSoftMoteTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+  g.addColorStop(0.32, 'rgba(255,255,255,0.65)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+function findAncestorProp(obj, prop) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData && cur.userData[prop] !== undefined) return cur.userData[prop];
+    cur = cur.parent;
+  }
+  return undefined;
+}
+
+function findPlgFileOnAncestors(obj) {
+  const val = findAncestorProp(obj, 'plgFile');
+  return val ? String(val).toLowerCase() : '';
+}
+
+function extractHeroPreview(gltfScene, exhibitId) {
+  const wrapper = new THREE.Group();
+  const candidates = [];
+
+  if (exhibitId === 'scuba') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh) {
+        const f = findPlgFileOnAncestors(o);
+        if (f.includes('barrel') || f.includes('plank') || f.includes('beam') || f.includes('mast') || f.includes('wheel') || f.includes('whouse') || f.includes('sail') || f.includes('nest')) {
+          const ord = findAncestorProp(o, 'runtimeOrdinal');
+          if (ord === undefined || ord === 1) candidates.push(o);
+        }
+      }
+    });
+  } else if (exhibitId === 'monolith') {
+    gltfScene.updateMatrixWorld(true);
+    gltfScene.traverse((o) => {
+      if (o.isMesh && (o.userData?.role === 'inner_fire' || o.parent?.userData?.role === 'inner_fire')) {
+        const clone = new THREE.Mesh(
+          o.geometry,
+          new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a28'), side: THREE.DoubleSide })
+        );
+        clone.applyMatrix4(o.matrixWorld);
+        wrapper.add(clone);
+      }
+    });
+    const fitted = fitPreviewObject(wrapper, 1.95);
+    fitted.rotation.y = 0.45;
+    return fitted;
+  } else if (exhibitId === 'figures') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh) {
+        const f = findPlgFileOnAncestors(o);
+        if (f && !f.includes('lzrbolt') && !f.includes('flame')) {
+          candidates.push(o);
+        }
+      }
+    });
+  } else if (exhibitId === 'car') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh) {
+        const f = findPlgFileOnAncestors(o);
+        if (f && !f.includes('road') && !f.includes('fir') && !f.includes('cube')) {
+          candidates.push(o);
+        }
+      }
+    });
+  } else if (exhibitId === 'room') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh) {
+        const f = findPlgFileOnAncestors(o);
+        if (f.includes('methead') || f.includes('metlcube') || f.includes('sofa') || f.includes('desk') || f.includes('block') || f.includes('head') || f.includes('chest')) {
+          candidates.push(o);
+        }
+      }
+    });
+  } else if (exhibitId === 'ogre_gallery') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh) {
+        const f = findPlgFileOnAncestors(o);
+        if (f.includes('tiki_1') || f.includes('spaceshp') || f.includes('flute20') || f.includes('sstation') || f.includes('shark2')) {
+          candidates.push(o);
+        }
+      }
+    });
+  } else {
+    return fitPreviewObject(gltfScene, 1.85);
+  }
+
+  gltfScene.updateMatrixWorld(true);
+  for (const m of candidates) {
+    const mat = m.material.clone ? m.material.clone() : m.material;
+    mat.side = THREE.DoubleSide;
+    const clone = new THREE.Mesh(m.geometry, mat);
+    clone.applyMatrix4(m.matrixWorld);
+    wrapper.add(clone);
+  }
+  if (wrapper.children.length === 0) return fitPreviewObject(gltfScene, 1.9);
+  return fitPreviewObject(wrapper, exhibitId === 'scuba' ? 2.25 : 2.05);
+}
+
 function fitPreviewObject(obj, maxDim = 1.95) {
+  obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj);
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
@@ -219,11 +336,15 @@ function fitPreviewObject(obj, maxDim = 1.95) {
   box.getCenter(center);
   const longest = Math.max(size.x, size.y, size.z, 0.001);
   const scale = maxDim / longest;
-  const pivot = new THREE.Group();
+
+  // Separate centering, scaling, and animation groups (Astra P0 catch: prevents 80–135m drift!)
+  const spin = new THREE.Group();
+  const scaleGroup = new THREE.Group();
   obj.position.sub(center);
-  obj.scale.setScalar(scale);
-  pivot.add(obj);
-  return pivot;
+  scaleGroup.scale.setScalar(scale);
+  scaleGroup.add(obj);
+  spin.add(scaleGroup);
+  return spin;
 }
 
 export async function buildFestivalHub(catalog) {
@@ -231,18 +352,14 @@ export async function buildFestivalHub(catalog) {
   group.name = 'ZippielandFestivalHub';
   const gltfLoader = new GLTFLoader();
 
-  // Floor
+  // Floor (Cyberdelic sacred-geometry kaleidoscope GLSL shader!)
   const floorTex = makeHubFloorTexture();
+  const floorMat = createHubKaleidoscopeFloor(floorTex);
   const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(24, 64),
-    new THREE.MeshStandardMaterial({
-      map: floorTex,
-      roughness: 0.34,
-      metalness: 0.42,
-    })
+    new THREE.CircleGeometry(28, 72),
+    floorMat
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
   group.add(floor);
 
   // Outer cyberdelic pavilion sky shell
@@ -319,10 +436,11 @@ export async function buildFestivalHub(catalog) {
   const motes = new THREE.Points(
     moteGeo,
     new THREE.PointsMaterial({
-      size: 0.14,
+      map: makeSoftMoteTexture(),
+      size: 0.28,
       vertexColors: true,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -336,10 +454,11 @@ export async function buildFestivalHub(catalog) {
 
   const portalTargets = [];
   const animatedPreviews = [];
+  const veilMaterials = [];
   const portalCount = sortedExhibits.length;
-  const arcRadius = 9.4;
-  const startAngle = -1.06; // radians around -Z
-  const endAngle = 1.06;
+  const arcRadius = 11.4;
+  const startAngle = -1.24; // radians around -Z
+  const endAngle = 1.24;
 
   await Promise.all(
     sortedExhibits.map(async (entry, idx) => {
@@ -372,17 +491,10 @@ export async function buildFestivalHub(catalog) {
       arch.position.y = 2.45;
       pGroup.add(arch);
 
-      // Inner portal translucent disc (clickable)
-      const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(1.42, 36),
-        new THREE.MeshBasicMaterial({
-          color: accent,
-          transparent: true,
-          opacity: 0.12,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        })
-      );
+      // Inner swirling plasma event-horizon veil (clickable)
+      const veilMat = createPortalVeilMaterial(accent);
+      veilMaterials.push(veilMat);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(1.42, 36), veilMat);
       disc.position.y = 2.45;
       disc.userData.portalExhibitId = id;
       pGroup.add(disc);
@@ -405,15 +517,11 @@ export async function buildFestivalHub(catalog) {
       pGroup.add(plaque);
       portalTargets.push(plaque);
 
-      // Load real converted GLB miniature preview spinning inside the portal!
+      // Load real converted GLB miniature hero preview spinning inside the portal!
       try {
         const gltf = await gltfLoader.loadAsync(`/exhibits/${id}/original/scene.glb`);
         const mini = gltf.scene;
-        // Hide secondary ##MULTI reps in preview so sails/fish look crisp
-        mini.traverse((o) => {
-          if (o.name?.includes('::rep_') && !o.name.endsWith('::rep_1')) o.visible = false;
-        });
-        const fitted = fitPreviewObject(mini, id === 'keyboard' ? 1.85 : id === 'monolith' ? 1.9 : 2.15);
+        const fitted = extractHeroPreview(mini, id);
         fitted.position.set(0, 2.52, 0.0);
         pGroup.add(fitted);
         animatedPreviews.push({ obj: fitted, speed: 0.42 + idx * 0.08, bobPhase: idx * 1.4 });
@@ -447,11 +555,11 @@ export async function buildFestivalHub(catalog) {
     '#ff47c2'
   );
   const alcove = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 2.6),
+    new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: alcoveTex, side: THREE.DoubleSide })
   );
-  alcove.position.set(-10.5, 2.2, 5.2);
-  alcove.rotation.y = Math.PI * 0.42;
+  alcove.position.set(-10.8, 2.15, 2.8);
+  alcove.rotation.y = Math.PI * 0.25;
   group.add(alcove);
 
   // In-World Credits Monument (right flank)
@@ -459,18 +567,18 @@ export async function buildFestivalHub(catalog) {
     'In-World Credits & Vault Policy',
     'ASSET_LEDGER.CSV  ·  NO AI 3D MESHES (§6)',
     [
-      'Dennis McKenzie: Virtual SCUBA (c. 1995) & Figures (1995) — notices preserved verbatim.',
-      'David R. Nadeau / Web3D Consortium (BSD-3): Monolith World & Synthesizer Keyboard (1997–98).',
-      'James F. Moon-Dupree: Car Ride (c. 1994). Clean-room converter (zero devel5/AVRIL C code copied).',
+      'Dennis McKenzie: Virtual SCUBA (c. 1995) & Figures (1995). Bernie Roehl: ROOM5.WLD (1992).',
+      'David R. Nadeau / Web3D (BSD-3): Monolith & Keyboard (1997–98). James Moon-Dupree: Car Ride.',
+      'David Boeren: OGRE 5.0 (1993–94). Chris Hand: PRISM (PD, 1992). Clean-room converter.',
     ],
     '#3ce5a4'
   );
   const credMonument = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 2.6),
+    new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: creditsTex, side: THREE.DoubleSide })
   );
-  credMonument.position.set(10.5, 2.2, 5.2);
-  credMonument.rotation.y = -Math.PI * 0.42;
+  credMonument.position.set(10.8, 2.15, 2.8);
+  credMonument.rotation.y = -Math.PI * 0.25;
   group.add(credMonument);
 
   // Hub ambient & dramatic rim lights
@@ -491,10 +599,12 @@ export async function buildFestivalHub(catalog) {
     portalTargets,
     update(dt, time) {
       skyMat.uniforms.uTime.value = time;
+      floorMat.uniforms.uTime.value = time;
+      for (const vm of veilMaterials) vm.uniforms.uTime.value = time;
       archGroup.rotation.y = time * 0.05;
       motes.rotation.y = -time * 0.025;
       for (const p of animatedPreviews) {
-        p.obj.rotation.y = time * p.speed;
+        p.obj.rotation.y = 0.42 + time * p.speed;
         p.obj.position.y = 2.52 + Math.sin(time * 1.4 + p.bobPhase) * 0.08;
       }
     },

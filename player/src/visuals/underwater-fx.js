@@ -13,9 +13,9 @@ import * as THREE from 'three';
 export function createUnderwaterUniforms() {
   return {
     uTime: { value: 0 },
-    uFogColor: { value: new THREE.Color('#04293d') },
-    uExtinction: { value: new THREE.Vector3(0.014, 0.0052, 0.0029) }, // Red absorbs ~5x faster than blue!
-    uCausticsStrength: { value: 0.42 },
+    uFogColor: { value: new THREE.Color('#043046') },
+    uExtinction: { value: new THREE.Vector3(0.0085, 0.0038, 0.0022) }, // Red absorbs faster than green/blue!
+    uCausticsStrength: { value: 0.46 },
   };
 }
 
@@ -23,20 +23,33 @@ export function createUnderwaterUniforms() {
  * Patch a MeshStandardMaterial for Enhanced-Lite SCUBA with world-anchored caustics
  * and depth-graded RGB transmittance fog. Fully preserves Three.js local clipping planes!
  */
-export function applyUnderwaterShaderPatch(material, uniforms, { receiveCaustics = true } = {}) {
-  material.customProgramCacheKey = () => `zippie-uw-${receiveCaustics ? 'c1' : 'c0'}`;
+export function applyUnderwaterShaderPatch(material, uniforms, { receiveCaustics = true, isWood = false, isSand = false, isMarine = false, swayAmp = 0.0 } = {}) {
+  material.customProgramCacheKey = () =>
+    `zippie-uw-${receiveCaustics ? 'c1' : 'c0'}-${isWood ? 'w' : isSand ? 's' : isMarine ? 'm' : 'n'}-${swayAmp > 0 ? 'sw' : 'ns'}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uFogColor = uniforms.uFogColor;
     shader.uniforms.uExtinction = uniforms.uExtinction;
     shader.uniforms.uCausticsStrength = uniforms.uCausticsStrength;
+    shader.uniforms.uSwayAmp = { value: swayAmp };
 
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
+         uniform float uTime;
+         uniform float uSwayAmp;
          varying vec3 vUwWorldPos;
          varying vec3 vUwWorldNormal;`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         if (uSwayAmp > 0.0) {
+           float swayH = clamp(abs(transformed.y) * 0.08, 0.0, 1.0);
+           transformed.x += sin(uTime * 1.45 + transformed.y * 0.25 + position.z * 0.1) * uSwayAmp * swayH;
+           transformed.z += cos(uTime * 1.1 + transformed.y * 0.18) * uSwayAmp * 0.65 * swayH;
+         }`
       )
       .replace(
         '#include <worldpos_vertex>',
@@ -66,32 +79,55 @@ export function applyUnderwaterShaderPatch(material, uniforms, { receiveCaustics
          varying vec3 vUwWorldNormal;
 
          float uwCausticLayer(vec2 p, float t) {
-           vec2 a = p * 0.11 + vec2(t * 0.16, t * 0.11);
-           vec2 b = p * 0.17 - vec2(t * 0.12, -t * 0.19);
+           vec2 a = p * 0.105 + vec2(t * 0.16, t * 0.11);
+           vec2 b = p * 0.165 - vec2(t * 0.12, -t * 0.19);
            float w1 = sin(a.x + sin(a.y * 1.4 + t * 0.4));
            float w2 = cos(b.y + sin(b.x * 1.3 - t * 0.5));
            float cell = abs(w1 * w2);
            return pow(1.0 - clamp(cell, 0.0, 1.0), 4.0);
+         }
+
+         // World-space triplanar wood/sand micro-detail (fixes 1000x stretched WLD planks!)
+         float uwTriplanarGrain(vec3 wp, vec3 wn, float freq) {
+           vec3 blend = pow(abs(wn), vec3(4.0));
+           blend /= max(dot(blend, vec3(1.0)), 0.0001);
+           float gx = sin(wp.y * freq + sin(wp.z * freq * 0.25) * 1.8) * 0.5 + 0.5;
+           float gy = sin(wp.z * freq + sin(wp.x * freq * 0.22) * 1.9) * 0.5 + 0.5;
+           float gz = sin(wp.y * freq + sin(wp.x * freq * 0.25) * 1.8) * 0.5 + 0.5;
+           return gx * blend.x + gy * blend.y + gz * blend.z;
          }`
       )
       .replace(
-        '#include <dithering_fragment>',
-        `${receiveCaustics ? `
+        '#include <opaque_fragment>',
+        `${isWood ? `
+         float tGrain = uwTriplanarGrain(vUwWorldPos, vUwWorldNormal, 2.6);
+         outgoingLight *= 0.84 + tGrain * 0.28;
+        ` : isSand ? `
+         float tRipple = uwTriplanarGrain(vUwWorldPos, vUwWorldNormal, 0.28);
+         outgoingLight *= 0.88 + tRipple * 0.22;
+        ` : ''}
+        ${isMarine ? `
+         vec3 uwV = normalize(cameraPosition - vUwWorldPos);
+         float rimF = pow(1.0 - max(dot(uwV, normalize(vUwWorldNormal)), 0.0), 3.0);
+         outgoingLight += vec3(0.18, 0.78, 0.92) * rimF * 0.45;
+        ` : ''}
+        ${receiveCaustics ? `
          float upMask = smoothstep(-0.08, 0.72, vUwWorldNormal.y);
-         float depthMask = smoothstep(-48.0, 32.0, vUwWorldPos.y);
-         float caust = uwCausticLayer(vUwWorldPos.xz + vUwWorldPos.y * 0.12, uTime);
-         caust += 0.6 * uwCausticLayer(vUwWorldPos.xz * 1.45 - vec2(3.1, 7.4), -uTime * 0.85);
-         float caustGlow = caust * upMask * depthMask * uCausticsStrength;
-         gl_FragColor.rgb += vec3(0.18, 0.68, 0.82) * caustGlow;
+         float depthMask = smoothstep(-48.0, 42.0, vUwWorldPos.y);
+         vec2 cp = vUwWorldPos.xz + vUwWorldPos.y * 0.12;
+         // Subtle chromatic caustic dispersion in linear space (before tone mapping!)
+         float cR = uwCausticLayer(cp + vec2(0.18, 0.0), uTime) + 0.55 * uwCausticLayer((cp + vec2(0.18, 0.0)) * 1.45 - vec2(3.1, 7.4), -uTime * 0.85);
+         float cG = uwCausticLayer(cp, uTime) + 0.55 * uwCausticLayer(cp * 1.45 - vec2(3.1, 7.4), -uTime * 0.85);
+         float cB = uwCausticLayer(cp - vec2(0.18, 0.0), uTime) + 0.55 * uwCausticLayer((cp - vec2(0.18, 0.0)) * 1.45 - vec2(3.1, 7.4), -uTime * 0.85);
+         outgoingLight += vec3(cR * 0.14, cG * 0.48, cB * 0.65) * upMask * depthMask * uCausticsStrength;
         ` : ''}
          float uwDist = length(cameraPosition - vUwWorldPos);
-         // Red attenuates faster than green/blue (Beer-Lambert RGB transmittance)
+         // Beer-Lambert RGB transmittance in linear space: red attenuates faster than green/blue!
          vec3 transmittance = exp(-uExtinction * uwDist);
-         // Depth darkening toward abyssal seabed
-         float abyss = smoothstep(55.0, -35.0, vUwWorldPos.y);
-         vec3 targetFog = mix(vec3(0.035, 0.34, 0.46), uFogColor, abyss * 0.82);
-         gl_FragColor.rgb = mix(targetFog, gl_FragColor.rgb, clamp(transmittance, 0.0, 1.0));
-         #include <dithering_fragment>`
+         float abyss = 1.0 - smoothstep(-35.0, 65.0, vUwWorldPos.y);
+         vec3 targetFog = mix(vec3(0.012, 0.14, 0.24), vec3(0.004, 0.032, 0.062), abyss * 0.82);
+         outgoingLight = mix(targetFog, outgoingLight, clamp(transmittance, 0.0, 1.0));
+         #include <opaque_fragment>`
       );
   };
   material.needsUpdate = true;
@@ -110,19 +146,26 @@ export function createOceanSkyDome(clipPlane = null) {
       uAbyss: { value: new THREE.Color('#021826') },
     },
     vertexShader: `
+      #include <common>
+      #include <clipping_planes_pars_vertex>
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <clipping_planes_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <clipping_planes_pars_fragment>
       uniform float uTime;
       uniform vec3 uZenith;
       uniform vec3 uMid;
       uniform vec3 uAbyss;
       varying vec3 vDir;
       void main() {
+        #include <clipping_planes_fragment>
         float h = clamp(vDir.y, -1.0, 1.0);
         vec3 col = h >= 0.0
           ? mix(uMid, uZenith, pow(h, 0.62))
@@ -142,13 +185,27 @@ export function createOceanSkyDome(clipPlane = null) {
   return { mesh, material: mat };
 }
 
+export function createOriginalSkyDome(colorHex = '#00009c', clipPlane = null) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(colorHex),
+    side: THREE.BackSide,
+    depthWrite: false,
+    toneMapped: false,
+    clippingPlanes: clipPlane ? [clipPlane] : [],
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(520, 24, 16), mat);
+  mesh.name = 'OriginalSkyDome';
+  mesh.renderOrder = -11;
+  return { mesh, material: mat };
+}
+
 export function createLightShafts(clipPlane = null) {
   const group = new THREE.Group();
   group.name = 'UnderwaterLightShafts';
   const shaftSpecs = [
-    { pos: [42, 62, -6], topR: 11, botR: 34, h: 195, rotZ: 0.18, rotX: -0.06, opacity: 0.085 },
-    { pos: [82, 68, -14], topR: 14, botR: 40, h: 205, rotZ: 0.14, rotX: 0.05, opacity: 0.095 },
-    { pos: [122, 60, 8], topR: 10, botR: 28, h: 190, rotZ: 0.2, rotX: -0.04, opacity: 0.065 },
+    { pos: [34, 72, -12], topR: 13, botR: 38, h: 215, rotZ: 0.22, rotX: -0.05, opacity: 0.16 },
+    { pos: [78, 78, -16], topR: 16, botR: 46, h: 230, rotZ: 0.18, rotX: 0.04, opacity: 0.18 },
+    { pos: [122, 68, 4], topR: 12, botR: 34, h: 210, rotZ: 0.24, rotX: -0.04, opacity: 0.13 },
   ];
 
   const materials = [];
@@ -159,7 +216,7 @@ export function createLightShafts(clipPlane = null) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
-      clipping: true,
+      clipping: Boolean(clipPlane),
       clippingPlanes: clipPlane ? [clipPlane] : [],
       uniforms: {
         uTime: { value: 0 },
@@ -167,18 +224,23 @@ export function createLightShafts(clipPlane = null) {
         uColor: { value: new THREE.Color('#6fefff') },
       },
       vertexShader: `
+        #include <common>
+        #include <clipping_planes_pars_vertex>
         varying vec2 vUv;
         varying vec3 vNormalView;
         varying vec3 vViewPos;
         void main() {
           vUv = uv;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vViewPos = -mv.xyz;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mvPosition.xyz;
           vNormalView = normalize(normalMatrix * normal);
-          gl_Position = projectionMatrix * mv;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <clipping_planes_vertex>
         }
       `,
       fragmentShader: `
+        #include <common>
+        #include <clipping_planes_pars_fragment>
         uniform float uTime;
         uniform float uOpacity;
         uniform vec3 uColor;
@@ -186,11 +248,12 @@ export function createLightShafts(clipPlane = null) {
         varying vec3 vNormalView;
         varying vec3 vViewPos;
         void main() {
+          #include <clipping_planes_fragment>
           float edge = pow(abs(dot(normalize(vNormalView), normalize(vViewPos))), 1.8);
-          float vert = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+          float vert = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
           float pulse = 0.78 + 0.22 * sin(vUv.x * 18.84 + uTime * 0.55);
           float a = edge * vert * pulse * uOpacity;
-          gl_FragColor = vec4(uColor * a, a);
+          gl_FragColor = vec4(uColor, a);
         }
       `,
     });
@@ -204,7 +267,30 @@ export function createLightShafts(clipPlane = null) {
   return { group, materials };
 }
 
-export function createAmbientMicroBubbles(count = 240, clipPlane = null) {
+function makeSoftBubbleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  g.addColorStop(0.0, 'rgba(180, 245, 255, 0.06)');
+  g.addColorStop(0.68, 'rgba(155, 238, 255, 0.22)');
+  g.addColorStop(0.86, 'rgba(220, 252, 255, 0.85)');
+  g.addColorStop(1.0, 'rgba(160, 240, 255, 0.0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(32, 32, 30, 0, Math.PI * 2);
+  ctx.fill();
+  // Specular glint
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.beginPath();
+  ctx.ellipse(22, 21, 5.5, 3.2, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createAmbientMicroBubbles(count = 220, clipPlane = null) {
   const positions = new Float32Array(count * 3);
   const speeds = new Float32Array(count);
   const phases = new Float32Array(count);
@@ -227,10 +313,11 @@ export function createAmbientMicroBubbles(count = 240, clipPlane = null) {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
   const mat = new THREE.PointsMaterial({
-    color: '#b8f7ff',
-    size: 0.9,
+    map: makeSoftBubbleTexture(),
+    color: '#d8fbff',
+    size: 0.95,
     transparent: true,
-    opacity: 0.58,
+    opacity: 0.72,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     sizeAttenuation: true,

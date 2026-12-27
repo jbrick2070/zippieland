@@ -53,6 +53,9 @@ const state = {
   edition: 'enhanced', // 'original' | 'enhanced'
   splitActive: false,
   splitRatio: 0.5,
+  xrayActive: false,
+  crtActive: false,
+  rippleWriteIdx: 0,
   audioEnabled: false,
   viewpointIndex: 0,
   currentRideActive: false,
@@ -102,6 +105,8 @@ const hud = new MuseumHUD({
   },
   onSelectViewpoint: (idx) => applyViewpoint(idx),
   onToggleAudio: () => toggleAudio(),
+  onToggleXRay: () => setXRay(!state.xrayActive),
+  onToggleCRT: () => setCRT(!state.crtActive),
   onToggleVR: async () => {
     const ok = await xrRig.toggleVR();
     if (!ok) hud.showToast('WebXR headset not detected in this browser — desktop controls active.');
@@ -156,8 +161,16 @@ function syncLightingAndBg() {
     renderer.toneMappingExposure = showEnhEnv ? 1.12 : 1.0;
   } else if (id === 'car') {
     scene.background = showEnhEnv ? new THREE.Color('#6db4f5') : new THREE.Color('#285e8e');
-    scene.fog = showEnhEnv ? new THREE.FogExp2('#9bc9f2', 0.0012) : null;
+    scene.fog = showEnhEnv ? new THREE.FogExp2('#9bc9f2', 0.001) : null;
     renderer.toneMappingExposure = 1.08;
+  } else if (id === 'room') {
+    scene.background = showEnhEnv ? new THREE.Color('#1c2434') : new THREE.Color('#000000');
+    scene.fog = null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+  } else if (id === 'ogre_gallery') {
+    scene.background = showEnhEnv ? new THREE.Color('#222038') : new THREE.Color('#141c2c');
+    scene.fog = showEnhEnv ? new THREE.FogExp2('#362c44', 0.015) : null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
   }
 }
 
@@ -168,19 +181,19 @@ function buildExhibitLights(exhibitId, sceneData) {
   state.monolithPointLightsEnh.clear();
 
   if (exhibitId === 'scuba') {
-    // Original: 1995 ambient + single directional light
-    state.origLightsGroup.add(new THREE.AmbientLight('#d9e2ff', 0.95));
-    const dOrig = new THREE.DirectionalLight('#ffffff', 1.4);
+    // Original: authentic 1995 SCUBA.WLD:22 light position [150, 50, -40]
+    state.origLightsGroup.add(new THREE.AmbientLight('#e2eaff', 1.35));
+    const dOrig = new THREE.DirectionalLight('#ffffff', 1.85);
     dOrig.position.set(150, 50, -40);
     state.origLightsGroup.add(dOrig);
 
-    // Enhanced-Lite: sunlit surface key + ocean bounce hemisphere + subtle rim
-    state.enhLightsGroup.add(new THREE.HemisphereLight('#7deeff', '#0e2838', 1.25));
-    const dEnh = new THREE.DirectionalLight('#d8f6ff', 2.0);
-    dEnh.position.set(60, 140, 45);
+    // Enhanced-Lite: sunlit surface key + warm bounce + ocean hemisphere + rim
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#9af4ff', '#1b3f4f', 1.65));
+    const dEnh = new THREE.DirectionalLight('#fff8eb', 2.45);
+    dEnh.position.set(50, 145, 70);
     state.enhLightsGroup.add(dEnh);
-    const rim = new THREE.DirectionalLight('#ffbe78', 0.55);
-    rim.position.set(-80, 30, -60);
+    const rim = new THREE.DirectionalLight('#ffbe78', 0.85);
+    rim.position.set(-80, 40, -60);
     state.enhLightsGroup.add(rim);
   } else if (exhibitId === 'monolith') {
     // Base dim ambient light matching monolith.wrl PointLight(0.2, 0.2, 0.2)
@@ -239,18 +252,69 @@ function buildExhibitLights(exhibitId, sceneData) {
     const cE = new THREE.DirectionalLight('#2cf0ff', 0.75);
     cE.position.set(8, 4, -8);
     state.enhLightsGroup.add(cE);
+  } else if (exhibitId === 'room') {
+    state.origLightsGroup.add(new THREE.AmbientLight('#e8ecff', 1.15));
+    const dO = new THREE.DirectionalLight('#ffffff', 1.35);
+    dO.position.set(4, 5, -3);
+    state.origLightsGroup.add(dO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#d6e6ff', '#4b3b2c', 1.2));
+    const interior1 = new THREE.PointLight('#fff0d4', 24, 18, 1.1);
+    interior1.position.set(3.2, 2.2, -2.5);
+    state.enhLightsGroup.add(interior1);
+    const interior2 = new THREE.PointLight('#cce8ff', 22, 18, 1.1);
+    interior2.position.set(6.2, 2.2, -9.5);
+    state.enhLightsGroup.add(interior2);
+    const sunExt = new THREE.DirectionalLight('#fff6e0', 1.8);
+    sunExt.position.set(16, 12, -6);
+    state.enhLightsGroup.add(sunExt);
+  } else if (exhibitId === 'ogre_gallery') {
+    state.origLightsGroup.add(new THREE.AmbientLight('#d9e4ff', 1.0));
+    const dO = new THREE.DirectionalLight('#ffffff', 1.5);
+    dO.position.set(8, 10, 12);
+    state.origLightsGroup.add(dO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#ffd8b0', '#23203d', 1.25));
+    const sunG = new THREE.DirectionalLight('#ffe4b8', 2.2);
+    sunG.position.set(12, 14, 10);
+    state.enhLightsGroup.add(sunG);
+    const coolRim = new THREE.DirectionalLight('#64d8ff', 0.9);
+    coolRim.position.set(-10, 8, -10);
+    state.enhLightsGroup.add(coolRim);
   } else {
     // Car Ride
-    state.origLightsGroup.add(new THREE.AmbientLight('#e0e8ff', 0.9));
-    const dO = new THREE.DirectionalLight('#ffffff', 1.4);
+    state.origLightsGroup.add(new THREE.AmbientLight('#e0e8ff', 0.95));
+    const dO = new THREE.DirectionalLight('#ffffff', 1.45);
     dO.position.set(150, 200, 150);
     state.origLightsGroup.add(dO);
 
-    state.enhLightsGroup.add(new THREE.HemisphereLight('#b5dcff', '#3a4a2e', 1.2));
-    const sun = new THREE.DirectionalLight('#fff6dc', 2.2);
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#b5dcff', '#3a4a2e', 1.35));
+    const sun = new THREE.DirectionalLight('#fff6dc', 2.35);
     sun.position.set(180, 280, 160);
     state.enhLightsGroup.add(sun);
   }
+}
+
+function setXRay(enabled) {
+  state.xrayActive = Boolean(enabled);
+  if (state.bound) state.bound.setXRay(state.xrayActive);
+  let pillHtml = '';
+  if (state.xrayActive && state.bound) {
+    const s = state.bound.manifest.stats || {};
+    const extra = state.exhibitId === 'scuba'
+      ? ` · BARREL.PLG: 24v/44t · WHEEL.PLG: 40v/56t · SAIL.PLG: 11v×3 (userep=${state.vm?.nodes.get(state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('SAIL.PLG'))?.id)?.activeRep ?? 1})`
+      : '';
+    pillHtml = `<b>X-RAY POLYGON ARCHAEOLOGY</b><br/>`
+      + `GLB Geometry: ${state.bound.totalSceneVerts.toLocaleString()} verts · ${state.bound.totalSceneTris.toLocaleString()} tris`
+      + (s.plgFilesOnDisk ? ` · ${s.plgFilesOnDisk} PLGs` : '')
+      + extra;
+  }
+  hud.updateArchaeologyUI(state.xrayActive, state.crtActive, pillHtml);
+}
+
+function setCRT(enabled) {
+  state.crtActive = Boolean(enabled);
+  hud.updateArchaeologyUI(state.xrayActive, state.crtActive, hud.elXrayPill.innerHTML);
 }
 
 function setEdition(mode, splitActive = false) {
@@ -328,13 +392,15 @@ function enterHub() {
   state.mode = 'hub';
   state.exhibitId = null;
   state.splitActive = false;
+  state.xrayActive = false;
   if (state.hub) state.hub.group.visible = true;
-  camera.position.set(0, 4.1, 13.8);
+  camera.position.set(0, 5.4, 19.2);
   controls.target.set(0, 2.0, -3.5);
   controls.update();
   syncLightingAndBg();
   updateAudioRouting();
   hud.setHubMode();
+  hud.updateArchaeologyUI(false, state.crtActive, '');
   if (state.inspectorOpen) refreshInspector();
 }
 
@@ -352,8 +418,12 @@ async function enterExhibit(exhibitId, opts = {}) {
   state.bound = bound;
 
   exhibitStage.add(bound.originalRoot);
+  exhibitStage.add(bound.originalExtrasGroup);
   exhibitStage.add(bound.enhancedRoot);
   exhibitStage.add(bound.enhancedExtrasGroup);
+  exhibitStage.add(bound.xrayRoot);
+  state.xrayActive = Boolean(opts.xray);
+  bound.setXRay(state.xrayActive);
 
   buildExhibitLights(exhibitId, bound.sceneData);
 
@@ -437,6 +507,8 @@ async function enterExhibit(exhibitId, opts = {}) {
   bound.setEditionMode(state.edition, state.splitActive);
   syncLightingAndBg();
   hud.setExhibitMode(bound.manifest, bound.sceneData.viewpoints || [], state.edition, state.splitActive, state.splitRatio, actionButtons);
+  if (state.xrayActive) setXRay(true);
+  else hud.updateArchaeologyUI(false, state.crtActive, '');
   applyViewpoint(opts.viewpoint ?? 0);
   updateAudioRouting();
 
@@ -466,10 +538,11 @@ function toggleCurrentRide() {
 }
 
 function startCarIgnition() {
-  if (!state.vm) return;
+  if (!state.vm || !state.bound) return;
   state.vm.vars.set('onboard', 1);
-  state.vm.vars.set('ignit', 1);
-  hud.showToast('Ignition engaged — wheels & loop ride active!');
+  const keyP = state.bound.sceneData.placements.find((p) => p.alias === 'key');
+  if (keyP) state.vm.setSelected(keyP.id, true);
+  hud.showToast('Ignition key selected — starting engine & loop ride!');
 }
 
 function highlightFigureChain(alias) {
@@ -521,6 +594,7 @@ function applyVmToVisuals() {
     if (!xf) continue;
     const oObj = state.bound.origNodes.get(p.id);
     const eObj = state.bound.enhNodes.get(p.id);
+    const xObj = state.bound.xrayNodes.get(p.id);
     if (oObj) {
       oObj.position.set(...xf.position);
       oObj.quaternion.set(...xf.quaternion);
@@ -528,6 +602,10 @@ function applyVmToVisuals() {
     if (eObj) {
       eObj.position.set(...xf.position);
       eObj.quaternion.set(...xf.quaternion);
+    }
+    if (xObj) {
+      xObj.position.set(...xf.position);
+      xObj.quaternion.set(...xf.quaternion);
     }
     if (p.isMulti) {
       state.bound.applyRepVisibility(p.id, xf.activeRep);
@@ -553,24 +631,36 @@ function applyMonolithToVisuals() {
     const intensity = m.lightIntensity * 22.0; // physically scaled Three.js candela pool
     if (lo) lo.intensity = intensity;
     if (le) le.intensity = intensity * 1.15;
+    // Drive Enhanced-Lite ember dissolve & living FBM fire intensity!
+    const dU = state.bound?.fxRefs?.monolithDissolveUniforms?.get(m.id);
+    if (dU) dU.uFadeFraction.value = 1.0 - m.opacity;
+    const fM = state.bound?.fxRefs?.monolithFireMats?.get(m.id);
+    if (fM) fM.uniforms.uIntensity.value = 0.35 + m.lightIntensity * 1.1;
   }
+}
+
+function emitKeyboardRipple(keyObj) {
+  const mat = state.bound?.fxRefs?.keyboardStageMat;
+  if (!mat || !keyObj) return;
+  const arr = mat.uniforms.uRipples.value;
+  const pitchNorm = Math.max(0, Math.min(1, (keyObj.pitch - 1.0) / 1.0));
+  arr[state.rippleWriteIdx % 4].set(
+    keyObj.translation[0],
+    keyObj.translation[2],
+    mat.uniforms.uTime.value,
+    pitchNorm
+  );
+  state.rippleWriteIdx++;
 }
 
 function applyKeyboardToVisuals() {
   if (!state.keyboardSim) return;
   let mostRecent = null;
   for (const k of state.keyboardSim.keys) {
-    const mo = state.keyboardMeshesOrig.get(k.id);
     const me = state.keyboardMeshesEnh.get(k.id);
-    const baseY = state.keyboardBaseY.get(k.id) ?? (k.isBlack ? 0.1 : 0.0);
-    const targetY = baseY - k.pressAnim * 0.036;
-    if (mo) {
-      mo.position.y = targetY;
-      if (mo.material.emissive) mo.material.emissive.set('#2cf0ff').multiplyScalar(k.glow * 0.35);
-    }
-    if (me) {
-      me.position.y = targetY;
-      if (me.material.emissive) me.material.emissive.set(k.isBlack ? '#ff47c2' : '#ffcf56').multiplyScalar(k.glow * 0.55);
+    // Original keeps 1998 kbd.wrl geometry stationary; Enhanced-Lite uses glow feedback only!
+    if (me && me.material?.emissive) {
+      me.material.emissive.set(k.isBlack ? '#ff47c2' : '#ffcf56').multiplyScalar(k.glow * 0.55);
     }
     if (k.glow > 0.15 && (!mostRecent || k.lastTriggeredAt > mostRecent.lastTriggeredAt)) {
       mostRecent = k;
@@ -620,7 +710,8 @@ function handleRayInteraction(rc, phase = 'click') {
       // Exact VRML97 TouchSensor.touchTime: fires on release over the activated key!
       const targetKeyId = found?.value;
       if (targetKeyId && (phase === 'click' || targetKeyId === state.activePointerDownKeyId)) {
-        state.keyboardSim.triggerKey(targetKeyId);
+        const k = state.keyboardSim.triggerKey(targetKeyId);
+        if (k) emitKeyboardRipple(k);
       }
       state.activePointerDownKeyId = null;
     }
@@ -633,6 +724,17 @@ function handleRayInteraction(rc, phase = 'click') {
     if (found) {
       const p = state.bound.sceneData.placements.find((x) => x.id === found.value);
       if (p?.alias) highlightFigureChain(p.alias);
+    }
+    return;
+  }
+
+  if (phase === 'click') {
+    const hits = rc.intersectObject(activeRoot, true);
+    const found = findHitUserData(hits, 'placementId');
+    if (found) {
+      const plg = found.object?.userData?.plgFile || found.object?.parent?.userData?.plgFile || '';
+      const title = found.object?.userData?.title || found.object?.parent?.userData?.title || '';
+      hud.showToast(`Inspected: ${title ? title + ' · ' : ''}${plg || found.value}`);
     }
   }
 }
@@ -659,6 +761,13 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  // When inside Synthesizer Keyboard, let musical hotkeys (A–K, W/E/T/Y/U) play notes without hijacking!
+  if (state.exhibitId === 'keyboard' && state.keyboardSim?.byHotkey.has(k)) {
+    const keyObj = state.keyboardSim.byHotkey.get(k);
+    state.keyboardSim.triggerKey(keyObj.id);
+    emitKeyboardRipple(keyObj);
+    return;
+  }
   pressedKeys.add(k);
   if (k === 'h') enterHub();
   else if (k === 'e' || k === 'tab') {
@@ -668,15 +777,16 @@ window.addEventListener('keydown', (e) => {
     }
   } else if (k === 'l') {
     if (state.mode === 'exhibit') setEdition(state.edition, !state.splitActive);
+  } else if (k === 'x') {
+    if (state.mode === 'exhibit') setXRay(!state.xrayActive);
+  } else if (k === 'v') {
+    setCRT(!state.crtActive);
   } else if (k === 'm') {
     toggleAudio();
   } else if (k === 'c' && state.exhibitId === 'scuba') {
     toggleCurrentRide();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
-  } else if (state.exhibitId === 'keyboard' && state.keyboardSim?.byHotkey.has(k)) {
-    const keyObj = state.keyboardSim.byHotkey.get(k);
-    state.keyboardSim.triggerKey(keyObj.id);
   }
 });
 window.addEventListener('keyup', (e) => pressedKeys.delete(e.key.toLowerCase()));
@@ -803,7 +913,92 @@ renderer.setAnimationLoop(() => {
     refreshInspector();
   }
 
-  renderer.render(scene, camera);
+  if (state.mode === 'exhibit' && state.splitActive && state.bound) {
+    const savedBg = scene.background;
+    const savedFog = scene.fog;
+    const savedExp = renderer.toneMappingExposure;
+    const origBgHex =
+      state.exhibitId === 'scuba' ? (state.bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c') :
+      state.exhibitId === 'monolith' ? '#030510' :
+      state.exhibitId === 'keyboard' ? '#141822' :
+      state.exhibitId === 'figures' ? '#1e3d1e' :
+      state.exhibitId === 'car' ? '#285e8e' :
+      state.exhibitId === 'room' ? '#000000' : '#141c2c';
+
+    if (!renderer.xr.isPresenting) {
+      // Hardware WebGL scissor two-pass Split Lens: ZERO bleed of scene.background, fog, lights, or shaders!
+      const sz = new THREE.Vector2();
+      renderer.getSize(sz);
+      const splitX = Math.max(0, Math.min(sz.x, Math.round(sz.x * state.splitRatio)));
+      const savedClip = renderer.localClippingEnabled;
+      renderer.localClippingEnabled = false;
+      renderer.setScissorTest(true);
+      renderer.autoClear = true;
+
+      // Pass 1: Original (LEFT half)
+      renderer.setScissor(0, 0, splitX, sz.y);
+      scene.background = new THREE.Color(origBgHex);
+      scene.fog = null;
+      renderer.toneMappingExposure = 1.0;
+      state.bound.originalRoot.visible = true;
+      state.bound.originalExtrasGroup.visible = true;
+      state.bound.enhancedRoot.visible = false;
+      state.bound.enhancedExtrasGroup.visible = false;
+      state.origLightsGroup.visible = true;
+      state.enhLightsGroup.visible = false;
+      renderer.render(scene, camera);
+
+      // Pass 2: Enhanced-Lite (RIGHT half)
+      renderer.setScissor(splitX, 0, sz.x - splitX, sz.y);
+      scene.background = savedBg;
+      scene.fog = savedFog;
+      renderer.toneMappingExposure = savedExp;
+      state.bound.originalRoot.visible = false;
+      state.bound.originalExtrasGroup.visible = false;
+      state.bound.enhancedRoot.visible = true;
+      state.bound.enhancedExtrasGroup.visible = true;
+      state.origLightsGroup.visible = false;
+      state.enhLightsGroup.visible = true;
+      renderer.render(scene, camera);
+
+      renderer.setScissorTest(false);
+      renderer.setScissor(0, 0, sz.x, sz.y);
+      renderer.localClippingEnabled = savedClip;
+    } else {
+      // WebXR stereo fallback: use 3D world-space clipping planes without touching XR eye viewports
+      renderer.autoClear = false;
+      renderer.clear();
+      scene.background = null;
+
+      state.bound.originalRoot.visible = true;
+      state.bound.originalExtrasGroup.visible = true;
+      state.bound.enhancedRoot.visible = false;
+      state.bound.enhancedExtrasGroup.visible = false;
+      state.origLightsGroup.visible = true;
+      state.enhLightsGroup.visible = false;
+      scene.fog = null;
+      renderer.toneMappingExposure = 1.0;
+      renderer.render(scene, camera);
+
+      state.bound.originalRoot.visible = false;
+      state.bound.originalExtrasGroup.visible = false;
+      state.bound.enhancedRoot.visible = true;
+      state.bound.enhancedExtrasGroup.visible = true;
+      state.origLightsGroup.visible = false;
+      state.enhLightsGroup.visible = true;
+      scene.fog = savedFog;
+      renderer.toneMappingExposure = savedExp;
+      renderer.render(scene, camera);
+
+      renderer.autoClear = true;
+    }
+
+    scene.background = savedBg;
+    scene.fog = savedFog;
+    renderer.toneMappingExposure = savedExp;
+  } else {
+    renderer.render(scene, camera);
+  }
 });
 
 // Expose deterministic QA / inspection API for automated Playwright verification
@@ -824,6 +1019,8 @@ window.__ZIPPIELAND__ = {
     monoliths: state.monolithSim?.getState() ?? null,
     lastPlayedKey: state.keyboardSim?.lastPlayedKey ?? null,
     lastToggleElapsedMs: state.lastToggleElapsedMs,
+    boundNodeCount: state.bound?.boundNodeCount ?? 0,
+    boundRepGroupCount: state.bound?.boundRepGroupCount ?? 0,
     cameraPos: camera.position.toArray(),
     cameraTarget: controls.target.toArray(),
   }),
@@ -841,21 +1038,27 @@ window.__ZIPPIELAND__ = {
   },
   triggerMonolith: (id) => state.monolithSim?.trigger(id),
   stepSim: (sec) => {
-    if (state.vm) {
-      state.vm.step(sec);
-      applyVmToVisuals();
+    let rem = Math.max(0, sec);
+    while (rem > 1e-6) {
+      const d = Math.min(0.1, rem);
+      rem -= d;
+      state.simTime += d;
+      if (state.vm) state.vm.step(d);
+      if (state.monolithSim) state.monolithSim.step(d);
+      if (state.keyboardSim) state.keyboardSim.step(d);
+      state.bound?.updateFx(d, state.simTime);
     }
-    if (state.monolithSim) {
-      state.monolithSim.step(sec);
-      applyMonolithToVisuals();
-    }
-    if (state.keyboardSim) {
-      state.keyboardSim.step(sec);
-      applyKeyboardToVisuals();
-    }
-    state.bound?.updateFx(sec, state.simTime + sec);
+    if (state.vm) applyVmToVisuals();
+    if (state.monolithSim) applyMonolithToVisuals();
+    if (state.keyboardSim) applyKeyboardToVisuals();
   },
-  triggerKey: (keyId) => state.keyboardSim?.triggerKey(keyId),
+  triggerKey: (keyId) => {
+    const k = state.keyboardSim?.triggerKey(keyId);
+    if (k) emitKeyboardRipple(k);
+    return k;
+  },
+  setXRay: (v) => setXRay(v),
+  setCRT: (v) => setCRT(v),
   highlightFigureChain: (alias) => highlightFigureChain(alias),
   startCarIgnition: () => startCarIgnition(),
 };

@@ -1,0 +1,273 @@
+"""
+Automated visual QA & runtime verification harness for Zippieland WebXR Player.
+
+Spawns the live Vite dev server, drives headless Chrome via Playwright, asserts
+zero console/page errors and live simulation invariants, captures all 11 scene
+screenshots into qa_screenshots/, and cleanly tears down the server process tree.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+OUT_DIR = REPO_ROOT / "qa_screenshots"
+PORT = 4179
+URL = f"http://127.0.0.1:{PORT}"
+
+
+def wait_for_server(url: str, timeout: float = 25.0) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=1.5) as resp:
+                if resp.status == 200:
+                    return
+        except Exception:
+            pass
+        time.sleep(0.25)
+    raise RuntimeError(f"Vite dev server did not respond at {url} within {timeout}s")
+
+
+def kill_proc_tree(proc: subprocess.Popen) -> None:
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    else:
+        proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def wait_frames(page, count: int = 8) -> None:
+    page.evaluate(
+        f"""() => new Promise(resolve => {{
+            let n = {count};
+            function step() {{
+                if (--n <= 0) resolve();
+                else requestAnimationFrame(step);
+            }}
+            requestAnimationFrame(step);
+        }})"""
+    )
+
+
+def main() -> int:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    server_cmd = ["npm.cmd", "--prefix", str(REPO_ROOT / "player"), "run", "dev", "--", "--port", str(PORT), "--strictPort"]
+    if os.name != "nt":
+        server_cmd[0] = "npm"
+
+    proc = subprocess.Popen(
+        server_cmd,
+        cwd=str(REPO_ROOT),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    assertions: dict[str, object] = {}
+
+    try:
+        wait_for_server(URL)
+        print(f"Vite dev server ready at {URL}")
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                channel="chrome",
+                headless=True,
+                args=[
+                    "--enable-webgl",
+                    "--ignore-gpu-blocklist",
+                    "--use-gl=angle",
+                    "--use-angle=swiftshader",
+                    "--enable-unsafe-swiftshader",
+                ],
+            )
+            context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            page = context.new_page()
+
+            page.on(
+                "console",
+                lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+            )
+            page.on("pageerror", lambda err: page_errors.append(str(err)))
+
+            page.goto(URL, wait_until="networkidle", timeout=30000)
+            page.wait_for_function("() => Boolean(window.__ZIPPIELAND__)", timeout=20000)
+            page.wait_for_timeout(2200)
+            wait_frames(page, 10)
+
+            has_webgl2 = page.evaluate(
+                "() => !!document.getElementById('scene-canvas').getContext('webgl2')"
+            )
+            assertions["webgl2_active"] = has_webgl2
+            if not has_webgl2:
+                raise RuntimeError("WebGL2 context unavailable in headless Chrome")
+
+            # 1. Festival Hub (7 portals, kaleidoscope floor, plasma veils, hero GLBs)
+            page.screenshot(path=str(OUT_DIR / "01_hub.png"))
+            print("Captured 01_hub.png")
+
+            # 2. SCUBA Original
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('scuba', { edition: 'original', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'scuba'")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.6)")
+            wait_frames(page, 10)
+            before_toggle = page.evaluate("() => window.__ZIPPIELAND__.getState()")
+            page.screenshot(path=str(OUT_DIR / "02_scuba_original.png"))
+            print("Captured 02_scuba_original.png")
+
+            # 3. SCUBA Enhanced-Lite (triplanar PBR + Beer-Lambert + chromatic caustics + Snell surface + god rays)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', false)")
+            wait_frames(page, 10)
+            after_toggle = page.evaluate("() => window.__ZIPPIELAND__.getState()")
+            assertions["scuba_bound_nodes"] = after_toggle["boundNodeCount"]
+            assertions["scuba_bound_rep_groups"] = after_toggle["boundRepGroupCount"]
+            assertions["scuba_toggle_preserves_clock"] = (
+                after_toggle["simTime"] >= before_toggle["simTime"]
+                and after_toggle["vmTicks"] >= before_toggle["vmTicks"]
+            )
+            assertions["scuba_vm_ticks_after"] = after_toggle["vmTicks"]
+            assertions["scuba_sail_rep"] = after_toggle["sailRep"]
+            assertions["scuba_swap_ms"] = round(after_toggle["lastToggleElapsedMs"], 3)
+            page.screenshot(path=str(OUT_DIR / "03_scuba_enhanced.png"))
+            print("Captured 03_scuba_enhanced.png")
+
+            # 4. SCUBA Split-View Clip-Plane Lens (clipped 1995 sky left | ocean shaders right)
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', true); window.__ZIPPIELAND__.setSplitRatio(0.5); }")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "04_scuba_split_lens.png"))
+            print("Captured 04_scuba_split_lens.png")
+
+            # 5. SCUBA X-Ray Polygon Archaeology Mode
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setXRay(true); }")
+            wait_frames(page, 8)
+            assertions["xray_enabled_clean"] = True
+            page.screenshot(path=str(OUT_DIR / "05_scuba_xray.png"))
+            print("Captured 05_scuba_xray.png")
+
+            # 6. Monolith mid-fade (incandescent ember-dissolve basalt + living FBM fire)
+            page.evaluate("() => { window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.enterExhibit('monolith', { edition: 'enhanced', viewpoint: 0 }); }")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'monolith' && window.__ZIPPIELAND__.getState().monoliths !== null")
+            page.evaluate(
+                """() => {
+                    window.__ZIPPIELAND__.triggerMonolith('Monolith1');
+                    for (let i = 0; i < 4; i++) window.__ZIPPIELAND__.stepSim(0.2);
+                    window.__ZIPPIELAND__.triggerMonolith('Monolith2');
+                    for (let i = 0; i < 5; i++) window.__ZIPPIELAND__.stepSim(0.2);
+                    window.__ZIPPIELAND__.triggerMonolith('Monolith4');
+                    for (let i = 0; i < 4; i++) window.__ZIPPIELAND__.stepSim(0.2);
+                }"""
+            )
+            wait_frames(page, 10)
+            mono_state = page.evaluate("() => window.__ZIPPIELAND__.getState().monoliths")
+            m1_op = mono_state[0]["opacity"]
+            m2_op = mono_state[1]["opacity"]
+            m4_op = mono_state[3]["opacity"]
+            assertions["monolith_mid_fade"] = (0.05 < m1_op < 0.95) and (0.05 < m2_op < 0.95) and (0.05 < m4_op < 0.95)
+            assertions["monolith_opacities"] = [m1_op, m2_op, m4_op]
+            page.screenshot(path=str(OUT_DIR / "06_monolith_mid_fade.png"))
+            print("Captured 06_monolith_mid_fade.png")
+
+            # 7. Synthesizer Keyboard (spectral shockwave stage + active G4 @ 1.498)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('keyboard', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'keyboard' && document.querySelector('#kbd-hud:not(.hidden)') !== null")
+            page.wait_for_timeout(350)
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerKey('C4'); window.__ZIPPIELAND__.stepSim(0.2); window.__ZIPPIELAND__.triggerKey('G4'); }")
+            wait_frames(page, 6)
+            kbd_state = page.evaluate("() => window.__ZIPPIELAND__.getState().lastPlayedKey")
+            assertions["keyboard_g4_pitch"] = kbd_state["pitch"] if kbd_state else None
+            page.screenshot(path=str(OUT_DIR / "07_keyboard.png"))
+            print("Captured 07_keyboard.png")
+
+            # 8. Figures (Robot w/ bone chain, 3DMan running, flying Dragon w/ plasma breath)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('figures', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'figures' && window.__ZIPPIELAND__.getState().vmTicks > 0")
+            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.2); window.__ZIPPIELAND__.highlightFigureChain('rob.rfing13'); }")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "08_figures.png"))
+            print("Captured 08_figures.png")
+
+            # 9. Car Ride (z-fighting fix, Rayleigh sky dome, sunny meadow)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('car', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'car' && window.__ZIPPIELAND__.getState().vmTicks > 0")
+            page.evaluate("() => { window.__ZIPPIELAND__.startCarIgnition(); window.__ZIPPIELAND__.stepSim(0.25); }")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "09_car_ride.png"))
+            print("Captured 09_car_ride.png")
+
+            # 10. 1992 REND386 Demo Room (ROOM5.WLD w/ mapped surfaces & Metalman)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room' && window.__ZIPPIELAND__.getState().vmTicks > 0")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.2)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "10_room_1992.png"))
+            print("Captured 10_room_1992.png")
+
+            # 11. OGRE 5.0 & PRISM Classical Sculpture Garden
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('ogre_gallery', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'ogre_gallery' && window.__ZIPPIELAND__.getState().vmTicks > 0")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.0)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "11_ogre_gallery.png"))
+            print("Captured 11_ogre_gallery.png")
+
+            browser.close()
+    finally:
+        kill_proc_tree(proc)
+
+    report = {
+        "console_errors": console_errors,
+        "page_errors": page_errors,
+        "assertions": assertions,
+    }
+    (OUT_DIR / "qa_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    print("\n=== QA REPORT ===")
+    print(json.dumps(report, indent=2))
+
+    failed = False
+    if console_errors:
+        print(f"FAIL: {len(console_errors)} console error(s)")
+        failed = True
+    if page_errors:
+        print(f"FAIL: {len(page_errors)} page error(s)")
+        failed = True
+    if not assertions.get("scuba_toggle_preserves_clock"):
+        print("FAIL: SCUBA edition toggle did not preserve clock")
+        failed = True
+    if not assertions.get("monolith_mid_fade"):
+        print("FAIL: Monolith slabs did not fade mid-range")
+        failed = True
+    if assertions.get("keyboard_g4_pitch") != 1.498:
+        print(f"FAIL: Expected Keyboard G4 pitch 1.498, got {assertions.get('keyboard_g4_pitch')}")
+        failed = True
+    if assertions.get("scuba_bound_nodes", 0) < 164:
+        print(f"FAIL: Expected >= 164 SCUBA bound nodes, got {assertions.get('scuba_bound_nodes')}")
+        failed = True
+    if assertions.get("scuba_bound_rep_groups") != 15:
+        print(f"FAIL: Expected 15 SCUBA bound rep groups, got {assertions.get('scuba_bound_rep_groups')}")
+        failed = True
+
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

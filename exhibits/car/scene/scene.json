@@ -227,13 +227,13 @@
       "id": "threeQuarter",
       "label": "Roadster Three-Quarter",
       "position": [
-        -65,
-        42,
-        235
+        -30,
+        15,
+        190
       ],
       "target": [
-        50,
-        12,
+        -6,
+        4.5,
         150
       ]
     },
@@ -242,12 +242,12 @@
       "label": "Driver Seat",
       "position": [
         12,
-        32,
-        152
+        6.2,
+        151.5
       ],
       "target": [
         80,
-        22,
+        4.2,
         150
       ]
     },

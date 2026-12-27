@@ -102,14 +102,14 @@
       "id": "gallery",
       "label": "Gallery & Metalman",
       "position": [
-        6.4,
-        1.7,
+        7.6,
+        1.55,
         -2
       ],
       "target": [
-        3.2,
-        1.2,
-        -3.5
+        2.8,
+        1.15,
+        -2.6
       ]
     },
     {
@@ -1823,13 +1823,25 @@
       },
       "representations": [
         {
-          "nodeName": "ROOM5.WLD#33::mesh",
+          "nodeName": "ROOM5.WLD#33::part_1",
           "runtimeOrdinal": 1,
           "fileOrdinal": 1,
           "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#33::part_2",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 2,
+          "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#33::part_3",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 3,
+          "threshold": 0
         }
       ],
-      "isMulti": false
+      "isMulti": true
     },
     {
       "id": "ROOM5.WLD#34",
@@ -1886,13 +1898,25 @@
       },
       "representations": [
         {
-          "nodeName": "ROOM5.WLD#34::mesh",
+          "nodeName": "ROOM5.WLD#34::part_1",
           "runtimeOrdinal": 1,
           "fileOrdinal": 1,
           "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#34::part_2",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 2,
+          "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#34::part_3",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 3,
+          "threshold": 0
         }
       ],
-      "isMulti": false
+      "isMulti": true
     },
     {
       "id": "ROOM5.WLD#35",
@@ -1949,13 +1973,25 @@
       },
       "representations": [
         {
-          "nodeName": "ROOM5.WLD#35::mesh",
+          "nodeName": "ROOM5.WLD#35::part_1",
           "runtimeOrdinal": 1,
           "fileOrdinal": 1,
           "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#35::part_2",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 2,
+          "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#35::part_3",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 3,
+          "threshold": 0
         }
       ],
-      "isMulti": false
+      "isMulti": true
     },
     {
       "id": "ROOM5.WLD#36",
@@ -2516,13 +2552,25 @@
       },
       "representations": [
         {
-          "nodeName": "ROOM5.WLD#44::mesh",
+          "nodeName": "ROOM5.WLD#44::part_1",
           "runtimeOrdinal": 1,
           "fileOrdinal": 1,
           "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#44::part_2",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 2,
+          "threshold": 0
+        },
+        {
+          "nodeName": "ROOM5.WLD#44::part_3",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 3,
+          "threshold": 0
         }
       ],
-      "isMulti": false
+      "isMulti": true
     },
     {
       "id": "ROOM5.WLD#45",
@@ -4509,10 +4557,28 @@
       "bytes": 896,
       "referenced": true,
       "isMulti": false,
-      "blockCount": 1,
+      "blockCount": 3,
       "replist": [
         {
           "runtimeOrdinal": 1,
+          "fileOrdinal": 3,
+          "name": "leg",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 5,
+          "triangleCount": 10
+        },
+        {
+          "runtimeOrdinal": 2,
+          "fileOrdinal": 2,
+          "name": "drawres",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 5,
+          "triangleCount": 10
+        },
+        {
+          "runtimeOrdinal": 3,
           "fileOrdinal": 1,
           "name": "desktop",
           "threshold": 0,
@@ -4784,10 +4850,28 @@
       "bytes": 697,
       "referenced": true,
       "isMulti": false,
-      "blockCount": 1,
+      "blockCount": 3,
       "replist": [
         {
           "runtimeOrdinal": 1,
+          "fileOrdinal": 3,
+          "name": "shelfb2",
+          "threshold": 0,
+          "vertexCount": 6,
+          "polyCount": 3,
+          "triangleCount": 4
+        },
+        {
+          "runtimeOrdinal": 2,
+          "fileOrdinal": 2,
+          "name": "shelfb1",
+          "threshold": 0,
+          "vertexCount": 6,
+          "polyCount": 3,
+          "triangleCount": 4
+        },
+        {
+          "runtimeOrdinal": 3,
           "fileOrdinal": 1,
           "name": "shelft",
           "threshold": 0,

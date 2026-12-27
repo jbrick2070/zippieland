@@ -164,7 +164,9 @@ function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, w
       const b = rhVerts[i1];
       const c = rhVerts[i2];
       if (!a || !b || !c) continue;
-      const n = normalize3(cross3(sub3(b, a), sub3(c, a)));
+      const cr = cross3(sub3(b, a), sub3(c, a));
+      if (Math.hypot(cr[0], cr[1], cr[2]) < 1e-10) continue; // skip zero-area degenerate triangles
+      const n = normalize3(cr);
       positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
       normals.push(n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]);
       indices.push(vIdx, vIdx + 1, vIdx + 2);
@@ -177,7 +179,7 @@ function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, w
     const normAcc = glb.addFloatAccessor(normals, 'VEC3', 34962, false);
     const idxAcc = glb.addIndexAccessor(indices, vIdx - 1);
 
-    const matKey = `r386_${decoded.surfaceType}_${decoded.hex}_${decoded.mapped ? 'm' : decoded.hBitSet ? 'h' : 'n'}`;
+    const matKey = `r386_${decoded.surfaceType}_${decoded.hex}_${decoded.mapped ? 'm' : decoded.hBitSet ? 'h' : 'n'}_ds`;
     const matIdx = glb.getOrAddMaterial(matKey, {
       name: matKey,
       doubleSided: true,
@@ -235,11 +237,19 @@ function buildPolyObjMesh(glb, po, worldScale) {
     const triIdx = [];
     let vIdx = 0;
 
+    // For single-sided horizontal room floors (y~0) & ceilings (y~2.4), orient interior-facing!
+    const allY0 = po.kind === 'polyobj' && rhVerts.every((v) => Math.abs(v[1]) < 0.01);
+    const allCeil = po.kind === 'polyobj' && rhVerts.every((v) => v[1] > 2.0);
+
     for (const [i0, i1, i2] of side.tris) {
-      const a = rhVerts[i0];
-      const b = rhVerts[i1];
-      const c = rhVerts[i2];
-      const n = normalize3(cross3(sub3(b, a), sub3(c, a)));
+      let a = rhVerts[i0];
+      let b = rhVerts[i1];
+      let c = rhVerts[i2];
+      let n = normalize3(cross3(sub3(b, a), sub3(c, a)));
+      if ((allY0 && n[1] < 0) || (allCeil && n[1] > 0)) {
+        const tmp = b; b = c; c = tmp;
+        n = [-n[0], -n[1], -n[2]];
+      }
       positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
       normals.push(n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]);
       triIdx.push(vIdx, vIdx + 1, vIdx + 2);
@@ -251,7 +261,7 @@ function buildPolyObjMesh(glb, po, worldScale) {
     const normAcc = glb.addFloatAccessor(normals, 'VEC3', 34962, false);
     const idxAcc = glb.addIndexAccessor(triIdx, vIdx - 1);
 
-    const matKey = `r386_${decoded.surfaceType}_${decoded.hex}_${decoded.hBitSet ? 'h' : 'n'}`;
+    const matKey = `r386_${decoded.surfaceType}_${decoded.hex}_${decoded.hBitSet ? 'h' : 'n'}_ss`;
     const matIdx = glb.getOrAddMaterial(matKey, {
       name: matKey,
       doubleSided: false,
@@ -440,6 +450,37 @@ export function buildRend386Exhibit(repoRoot, config) {
               fileOrdinal: block.fileOrdinal,
               threshold: block.threshold,
             });
+          }
+        }
+      } else if (plg.blocks.length > 1) {
+        // Non-##MULTI multipart PLG (e.g. ROOM/DESK3.PLG = desktop + drawres + leg):
+        // emit ALL blocks simultaneously as visible child meshes!
+        for (const block of plg.blocks) {
+          const partName = `${p.id}::part_${block.fileOrdinal}`;
+          const meshIdx = buildPlgBlockMesh(
+            glb,
+            partName,
+            block,
+            p.geometryScale,
+            p.geometryShift || [0, 0, 0],
+            ws,
+            { placementId: p.id, plgFile: p.plgFile, partOrdinal: block.fileOrdinal },
+            colorDiagnostics,
+            resolvedSurfaceMap
+          );
+          if (meshIdx !== null) {
+            const partNodeIdx = glb.addNode({
+              name: partName,
+              mesh: meshIdx,
+              extras: {
+                placementId: p.id,
+                plgFile: p.plgFile,
+                partOrdinal: block.fileOrdinal,
+                nodeRole: 'primitive',
+              },
+            });
+            glb.addChild(nodeIdx, partNodeIdx);
+            repNodes.push({ nodeName: partName, runtimeOrdinal: 1, fileOrdinal: block.fileOrdinal, threshold: block.threshold });
           }
         }
       } else if (plg.blocks[0]) {
@@ -1382,10 +1423,14 @@ export function buildOgreGalleryExhibit(repoRoot) {
   ];
 
   const colPositions = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5];
+  const colScaleX = 0.72 / Math.max(0.001, colBounds.max[0] - colBounds.min[0]);
+  const colScaleY = 0.72 / Math.max(0.001, colBounds.max[1] - colBounds.min[1]);
+  const colScaleZ = 4.9 / colHeight;
   colPositions.forEach((cx, i) => {
     const pid = `prism_col_${i + 1}`;
     const trans = [cx, 0, -5.8];
-    const rot = lhRotToRhQuat(90, 0, 0); // stand Z-extruded flute upright along Y
+    // PRISM FLUTE20.PLG runs along LH +Z -> RH -Z; rotating LH -90° around X stands it straight UP along +Y!
+    const rot = lhRotToRhQuat(-90, 0, 0);
     const nodeIdx = glb.addNode({
       name: pid,
       translation: trans,
@@ -1397,7 +1442,7 @@ export function buildOgreGalleryExhibit(repoRoot) {
       glb,
       `${pid}::mesh`,
       colBlock,
-      [colScale, colScale, colScale],
+      [colScaleX, colScaleY, colScaleZ],
       [-colCenter[0], -colCenter[1], -colCenter[2]],
       1.0,
       { placementId: pid, plgFile: 'prism/FLUTE20.PLG' },
@@ -1413,46 +1458,39 @@ export function buildOgreGalleryExhibit(repoRoot) {
       alias: pid,
       parentId: null,
       plgFile: 'prism/FLUTE20.PLG',
-      geometryScale: [colScale, colScale, colScale],
-      rawTransform: { pos: trans, rotDeg: [90, 0, 0] },
+      geometryScale: [colScaleX, colScaleY, colScaleZ],
+      // Store LH raw pos matching canonical RH trans (z negated) so VM keeps column at Z=-5.8!
+      rawTransform: { pos: [trans[0], trans[1], -trans[2]], rotDeg: [-90, 0, 0] },
       transform: { translation: trans, rotationQuat: rot, scale: [1, 1, 1] },
       representations: [{ nodeName: `${pid}::mesh`, runtimeOrdinal: 1, fileOrdinal: 1, threshold: 0 }],
       isMulti: false,
     });
   });
 
-  // Lintel architrave spanning the 6 columns
+  // Architrave beam crowning the 6 upright fluted columns (derived from PRISM portico dimensions)
   const linBlock = lintelPlg.blocks[0];
-  const linBounds = computeBounds(linBlock.vertices);
-  const linCenter = [
-    (linBounds.min[0] + linBounds.max[0]) * 0.5,
-    (linBounds.min[1] + linBounds.max[1]) * 0.5,
-    (linBounds.min[2] + linBounds.max[2]) * 0.5,
-  ];
-  const linSpanX = Math.max(0.001, linBounds.max[0] - linBounds.min[0]);
-  const linSpanY = Math.max(0.001, linBounds.max[1] - linBounds.min[1]);
-  const linSpanZ = Math.max(0.001, linBounds.max[2] - linBounds.min[2]);
-  const linScale = [16.8 / linSpanX, 0.85 / linSpanY, 1.35 / linSpanZ];
   const linNodeIdx = glb.addNode({
     name: 'prism_lintel',
-    translation: [0, 4.95, -5.8],
+    translation: [0, 5.26, -5.8],
     rotation: [0, 0, 0, 1],
     scale: [1, 1, 1],
-    extras: { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG', title: 'Classical Lintel (PRISM)' },
+    extras: { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG', title: 'Classical Architrave (PRISM)' },
   }, true);
-  const linMeshIdx = buildPlgBlockMesh(
-    glb,
-    'prism_lintel::mesh',
-    linBlock,
-    linScale,
-    [-linCenter[0], -linCenter[1], -linCenter[2]],
-    1.0,
-    { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG' },
-    colorDiagnostics
-  );
-  if (linMeshIdx !== null) {
-    glb.addChild(linNodeIdx, glb.addNode({ name: 'prism_lintel::mesh', mesh: linMeshIdx, extras: { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG' } }));
-  }
+  const beamGeo = buildBoxGeometry([17.0, 0.72, 1.25]);
+  const bPos = glb.addFloatAccessor(beamGeo.positions, 'VEC3', 34962, true);
+  const bNorm = glb.addFloatAccessor(beamGeo.normals, 'VEC3', 34962, false);
+  const bUv = glb.addFloatAccessor(beamGeo.uvs, 'VEC2', 34962, false);
+  const bIdx = glb.addIndexAccessor(beamGeo.indices, beamGeo.vertexCount - 1);
+  const beamMatIdx = glb.getOrAddMaterial('prism_architrave_mat', {
+    name: 'prism_architrave_mat',
+    doubleSided: false,
+    baseColorFactor: [0.88, 0.85, 0.78, 1.0],
+    metallicFactor: 0.04,
+    roughnessFactor: 0.62,
+    extras: { role: 'prism_architrave', plgFile: 'prism/LINTEL.PLG' },
+  });
+  const beamMeshIdx = glb.addMesh('prism_lintel::mesh', [{ attributes: { POSITION: bPos, NORMAL: bNorm, TEXCOORD_0: bUv }, indices: bIdx, material: beamMatIdx, mode: 4 }], { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG' });
+  glb.addChild(linNodeIdx, glb.addNode({ name: 'prism_lintel::mesh', mesh: beamMeshIdx, extras: { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG' } }));
 
   plgCatalog.push(
     {
@@ -1525,9 +1563,9 @@ export function buildOgreGalleryExhibit(repoRoot) {
       extras: { role: 'plinth', sculpture: sc.title },
     }, true);
 
-    // Turntable sculpture node driven by VR386 VM
+    // Turntable sculpture node driven by VR386 VM (seated directly on 1.05m plinth top!)
     const pid = `ogre_${sc.file.replace('.PLG', '').toLowerCase()}`;
-    const pos = [cleanZero(sx), 1.18, cleanZero(sz)];
+    const pos = [cleanZero(sx), 1.05, cleanZero(sz)];
     const nodeIdx = glb.addNode({
       name: pid,
       translation: pos,
@@ -1659,7 +1697,7 @@ export function buildOgreGalleryExhibit(repoRoot) {
       groundColorDecoded: { hex: '#1f232e', rgb: [31, 35, 46] },
     },
     viewpoints: [
-      { id: 'courtyard', label: 'Sculpture Courtyard', position: [0.0, 3.6, 12.6], target: [0.0, 1.8, -2.5] },
+      { id: 'courtyard', label: 'Sculpture Courtyard', position: [0.0, 3.8, 14.8], target: [0.0, 1.8, -2.5] },
       { id: 'tikiWing', label: 'Island Wing', position: [-6.4, 2.2, 5.4], target: [-4.2, 1.5, -1.6] },
       { id: 'scifiWing', label: 'Sci-Fi Wing', position: [6.4, 2.2, 5.4], target: [4.2, 1.5, -1.6] },
       { id: 'colonnade', label: 'PRISM Colonnade', position: [0.0, 2.8, 3.2], target: [0.0, 2.6, -5.8] },
@@ -1754,7 +1792,7 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
       sourceZipRel: 'sources/rend386/scuba/scuba.zip',
       noticePaths: ['credits/notices/SCUBA_WLD_NOTICE.txt'],
       viewpoints: [
-        { id: 'hero', label: 'Foredeck Hero', position: [12, 36, 98], target: [76, 22, -4] },
+        { id: 'hero', label: 'Foredeck Hero', position: [5, 40, 110], target: [76, 25, -4] },
         { id: 'entry', label: '1995 Entry Camera', position: [-100, 50, 0], target: [75, 0, 0] },
         { id: 'wheel', label: 'Aft Helm & Wheel', position: [122, 14, 18], target: [140, 4, 0] },
         { id: 'seabed', label: 'Seabed Coins & Bubbles', position: [8, -21, 52], target: [26, -24, 24] },
@@ -1819,8 +1857,8 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
           instrument_panel_a: 'instruement_panel_a',
         },
         viewpoints: [
-          { id: 'threeQuarter', label: 'Roadster Three-Quarter', position: [-65, 42, 235], target: [50, 12, 150] },
-          { id: 'driver', label: 'Driver Seat', position: [12, 32, 152], target: [80, 22, 150] },
+          { id: 'threeQuarter', label: 'Roadster Three-Quarter', position: [-30, 15, 190], target: [-6, 4.5, 150] },
+          { id: 'driver', label: 'Driver Seat', position: [12, 6.2, 151.5], target: [80, 4.2, 150] },
           { id: 'overhead', label: 'Loop Track Overview', position: [100, 320, 240], target: [80, 0, 0] },
         ],
         provenanceClaims: [
@@ -1846,7 +1884,7 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
       sourceZipRel: 'sources/rend386/rend386_core/demo4.zip',
       noticePaths: ['credits/notices/REND386_ATTRIBUTION.txt'],
       viewpoints: [
-        { id: 'gallery', label: 'Gallery & Metalman', position: [6.4, 1.7, -2.0], target: [3.2, 1.2, -3.5] },
+        { id: 'gallery', label: 'Gallery & Metalman', position: [7.6, 1.55, -2.0], target: [2.8, 1.15, -2.6] },
         { id: 'hall', label: 'Main Hall & Desk', position: [6.8, 1.65, -7.8], target: [3.2, 1.2, -10.2] },
         { id: 'sunroom', label: 'Sunroom & Sofa', position: [4.2, 1.65, -9.2], target: [6.5, 1.0, -12.0] },
         { id: 'courtyard', label: 'Exterior Road', position: [14.5, 3.6, -4.8], target: [5.5, 1.4, -7.2] },
