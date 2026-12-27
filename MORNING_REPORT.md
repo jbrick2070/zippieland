@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–G3 Report
+# Zippieland — Vertical Slice & Sprints A–11 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (24 PNGs incl. full Gap triptych!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (25 PNGs incl. Archival Revelation!)
 npm run qa:screenshots
 ```
 
@@ -97,13 +97,13 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`
+- **Museum in the Gap Triptych & Sprint 11:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 24 Verified Screenshots (`1440 × 900`)
+## 4. All 25 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
@@ -125,10 +125,11 @@ npm run qa:screenshots
 18. [17_squisher_1997.png](qa_screenshots/17_squisher_1997.png) — 1997 The Squish Machine (glossy jelly/chrome spheres mid-squish + Boing! timing game!)
 19. [18_time_lens_scuba.png](qa_screenshots/18_time_lens_scuba.png) — **1992 Handheld Time Lens** (linear RT + ACES + sRGB compositing over Enhanced-Lite SCUBA!)
 20. [19_castle_aurora_night.png](qa_screenshots/19_castle_aurora_night.png) — **Castle Sky Conductor** (Electric Aurora mood preview)
-21. [20_museum_in_the_gap.png](qa_screenshots/20_museum_in_the_gap.png) — **The Museum in the Gap** (COMPLETE triptych, FREE ComfyUI Tatami PBR stone floor & plinths, dust motes, *The Breath Between*!)
-22. [20b_first_crown_closeup.png](qa_screenshots/20b_first_crown_closeup.png) — **The First Crown Close-Up** (T3 Preview + Meshy 7 2K PBR cradling untouched 26-tri 1992 `METHEAD.PLG`!)
-23. [20c_hand_oracle_closeup.png](qa_screenshots/20c_hand_oracle_closeup.png) — **Hand Oracle Close-Up** (5 knuckle spires, magenta enamel cuff, untouched July 1992 `HANDSM.FIG`!)
-24. [20d_orbital_eye_closeup.png](qa_screenshots/20d_orbital_eye_closeup.png) — **Orbital Eye Close-Up** (petrol-cyan stabilizer fins, untouched 1997 `temple.wrl` `OrbAll`!)
+21. [20_museum_in_the_gap.png](qa_screenshots/20_museum_in_the_gap.png) — **The Museum in the Gap** (**`9.4/10`**, softened Tatami PBR floor & plinths, dust motes, *The Breath Between*)
+22. [20b_first_crown_closeup.png](qa_screenshots/20b_first_crown_closeup.png) — **The First Crown Close-Up** (**`9.8/10`**, uncropped exhibition-poster framing!)
+23. [20c_hand_oracle_closeup.png](qa_screenshots/20c_hand_oracle_closeup.png) — **Hand Oracle Close-Up** (**`9.6/10`**, full raspberry-magenta enamel cuff + live *Breath Between* halo!)
+24. [20d_orbital_eye_closeup.png](qa_screenshots/20d_orbital_eye_closeup.png) — **Orbital Eye Close-Up** (**`9.4/10`**, petrol-cyan stabilizer fins, untouched 1997 `OrbAll`!)
+25. [20e_gap_archival_revelation.png](qa_screenshots/20e_gap_archival_revelation.png) — **Archival Revelation + Photo Mode (`P`)** (**`9.5/10`**, bare 1992–1997 artifacts suspended in darkness!)
 
 ---
 
@@ -143,7 +144,8 @@ npm run qa:screenshots
 7. **Consult #7 (Sprint E3 QA):** [research/Astra_SprintE3_Visual_QA.md](research/Astra_SprintE3_Visual_QA.md) — **8.8/10 (+0.6!) — 🟢 GO for Sprint F**. SCUBA Time Lens **9.4/10**, Temple Orb **9.3/10**, Squish Machine **8.9/10**, Stairway of Secrets **8.3/10**, Castle Electric Aurora **8.1/10**.
 8. **Consult #8 (Sprint F1 + G0 QA & Meshy Blueprint):** [research/Astra_SprintF1_Visual_QA.md](research/Astra_SprintF1_Visual_QA.md) + [research/Astra_Meshy75_Museum_In_The_Gap_Plan.md](research/Astra_Meshy75_Museum_In_The_Gap_Plan.md) — **9.0/10 (+0.2!) — 🟢 GO for Sprint G1 (Meshy 7.5 A/B Shootout)**. SCUBA Time Lens **9.6/10**, Temple Orb **9.4/10**, Squish Machine **9.1/10**, Stairway **9.0/10**, Castle Aurora **8.8/10**, Hub **8.6/10**, Museum in the Gap graybox **8.5/10** (*"9.7+ potential with commissioned housings!"*).
 9. **Consult #9 (Sprint G1 + G2 First Crown QA):** [research/Astra_SprintG_FirstCrown_QA.md](research/Astra_SprintG_FirstCrown_QA.md) + [commissions/museum-in-the-gap/qa/crown_geo_verdict.md](commissions/museum-in-the-gap/qa/crown_geo_verdict.md) — **8.9/10 overall / `9.2/10` close-up — 🟢 ACCEPT #1 · 🟢 GO for Reliquaries #2 (Hand) & #3 (Eye)**. Confirmed `26` original `METHEAD` triangles, `15,055`-tri textured Crown, `0.161 m` guaranteed radial aperture clearance, validated FREE local ComfyUI Tatami PBR stone, and approved the `20 cr` winning recipe (built-in concept → T3 Preview → Meshy 7 2K PBR).
-10. **Consult #10 (Sprint G3 Complete Triptych QA):** [research/Astra_SprintG3_Triptych_QA.md](research/Astra_SprintG3_Triptych_QA.md) + [commissions/museum-in-the-gap/concepts/astra_triptych_gate.md](commissions/museum-in-the-gap/concepts/astra_triptych_gate.md) — **`9.3/10` OVERALL · `9.6/10` TRIPTYCH COHESION — 🟢 GO & LOCK ALL THREE ASSETS!** Independently verified full animated geometric clearance across all 3 relics (`METHEAD.PLG`, `HANDSM.FIG`, `temple.wrl OrbAll`), `9.5/10` local Tatami floor, `9.3/10` *The Breath Between* wave. **Total triptych spend: `88 / 3,000 cr`.** Recommended next zero-credit sprint: **Sprint 11 — *The Descent into the Gap***!
+10. **Consult #10 (Sprint G3 Complete Triptych QA):** [research/Astra_SprintG3_Triptych_QA.md](research/Astra_SprintG3_Triptych_QA.md) + [commissions/museum-in-the-gap/concepts/astra_triptych_gate.md](commissions/museum-in-the-gap/concepts/astra_triptych_gate.md) — **`9.3/10` OVERALL · `9.6/10` TRIPTYCH COHESION — 🟢 GO & LOCK ALL THREE ASSETS!**
+11. **Consult #11 (Sprint 11 *The Descent into the Gap* QA):** [research/Astra_Sprint11_Descent_QA.md](research/Astra_Sprint11_Descent_QA.md) — **`9.5/10` OVERALL (`20b`: `9.8/10`, `20c`: `9.6/10`, `20e`: `9.5/10`, `20`/`20d`: `9.4/10`) — 🟢 GO!** Verified `0 cr` cyan-seam 100 mm Descent curtain (instant VR skip), `0.9 s` curatorial fade reveal (`gap_archival_fade_proven: true`), HUD-free Photo Mode (`P`), uncropped close-ups, and full Hand Oracle cuff exposure. Next zero-credit sprint queued: **Sprint 12 — *High Five Across Time***!
 
 ---
 

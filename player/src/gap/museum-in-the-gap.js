@@ -231,9 +231,9 @@ export async function buildGapChamber() {
         roughnessMap: tatamiRough,
         aoMap: tatamiAo,
         aoMapIntensity: 0.55,
-        roughness: 0.95,
-        metalness: 0.10,
-        envMapIntensity: 0.72,
+        roughness: 0.98,
+        metalness: 0.08,
+        envMapIntensity: 0.56,
       })
     : new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.42, metalness: 0.22 });
 
@@ -284,18 +284,18 @@ export async function buildGapChamber() {
     const pedRough = tatamiRough ? tatamiRough.clone() : null; if (pedRough) { pedRough.needsUpdate = true; pedRough.repeat.set(3, 1); }
     const pedAo = tatamiAo ? tatamiAo.clone() : null; if (pedAo) { pedAo.needsUpdate = true; pedAo.repeat.set(3, 1); }
     pedTatamiMat = new THREE.MeshStandardMaterial({
-      color: '#a87d9b',
-      emissive: '#22121f',
-      emissiveIntensity: 0.35,
+      color: '#b689a8',
+      emissive: '#261422',
+      emissiveIntensity: 0.42,
       map: pedBase,
       normalMap: pedNorm,
-      normalScale: new THREE.Vector2(0.5, 0.5),
+      normalScale: new THREE.Vector2(0.55, 0.55),
       roughnessMap: pedRough,
       aoMap: pedAo,
       aoMapIntensity: 0.45,
-      roughness: 0.82,
-      metalness: 0.18,
-      envMapIntensity: 0.95,
+      roughness: 0.84,
+      metalness: 0.16,
+      envMapIntensity: 0.82,
     });
   }
 
@@ -352,7 +352,7 @@ export async function buildGapChamber() {
     group.add(trim);
 
     // Subtle colored reflection pool beneath each reliquary housing
-    const pool = new THREE.PointLight(def.accent, 6.0, 6.5, 1.5);
+    const pool = new THREE.PointLight(def.accent, 4.9, 6.2, 1.6);
     pool.position.set(def.pos[0], 0.55, def.pos[2] + 0.35);
     group.add(pool);
 
@@ -408,14 +408,15 @@ export async function buildGapChamber() {
     sGroup.add(relicAnchor);
     relicSpinners.push(relicAnchor);
 
-    // Crisp plaque under each socket
+    // Crisp plaque cleanly below each socket (exposing Hand Oracle's magenta cuff!)
     const cardTex = makeSlotCard(def.label, def.era, def.detail, def.accent);
     const card = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.3, 0.65),
+      new THREE.PlaneGeometry(2.25, 0.62),
       new THREE.MeshBasicMaterial({ map: cardTex, side: THREE.DoubleSide, toneMapped: false })
     );
-    card.position.set(def.pos[0], 0.92, def.pos[2] + def.radius * 0.85);
-    card.lookAt(0, 1.8, 9.0);
+    const cardY = def.key === 'hand' ? 0.58 : (def.key === 'eye' ? 0.68 : 0.78);
+    card.position.set(def.pos[0], cardY, def.pos[2] + def.radius * 0.92);
+    card.lookAt(0, 1.5, 9.5);
     group.add(card);
 
     group.add(sGroup);
@@ -436,7 +437,7 @@ export async function buildGapChamber() {
     new THREE.PlaneGeometry(6.4, 2.1),
     new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
   );
-  banner.position.set(0, 6.05, -5.2);
+  banner.position.set(0, 6.45, -5.2);
   group.add(banner);
 
   // Clickable "Return to 1992 Room" arch behind the visitor
@@ -527,7 +528,7 @@ export async function buildGapChamber() {
       const relicHead = centerAndScale(metWrap.clone(true), 1.05);
       slots.get('crown').relicAnchor.add(relicHead);
       canopyMoon = centerAndScale(metWrap.clone(true), 3.3);
-      canopyMoon.position.set(0, 9.15, -6.5);
+      canopyMoon.position.set(0, 9.55, -6.5);
       group.add(canopyMoon);
     }
 
@@ -614,12 +615,48 @@ export async function buildGapChamber() {
   ]);
 
   const viewpoints = [
-    { id: 'vista', label: 'Sanctuary Vista', position: [0, 2.85, 11.1], target: [0, 3.25, -4.5] },
-    { id: 'hand', label: 'Hand Oracle', position: [-2.65, 2.45, 2.6], target: [-5.1, 2.02, -2.0] },
-    { id: 'crown', label: 'First Crown', position: [0, 2.72, 1.38], target: [0, 2.08, -4.5] },
-    { id: 'eye', label: 'Orbital Eye', position: [2.65, 2.45, 2.6], target: [5.1, 2.02, -2.0] },
-    { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.6, -6.2] },
+    { id: 'vista', label: 'Sanctuary Vista', position: [0, 2.85, 11.4], target: [0, 3.35, -4.5] },
+    { id: 'hand', label: 'Hand Oracle', position: [-4.15, 3.05, 2.65], target: [-5.1, 1.88, -2.0] },
+    { id: 'crown', label: 'First Crown', position: [0, 3.15, 0.9], target: [0, 2.02, -4.5] },
+    { id: 'eye', label: 'Orbital Eye', position: [4.25, 3.15, 2.65], target: [5.1, 1.88, -2.0] },
+    { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.9, -6.2] },
   ];
+
+  // Curatorial Housing Fade Reveal state (0.9 s smooth fade between enclosures & bare 1992-1997 artifacts!)
+  const housingFade = { target: 1, alpha: 1 };
+  const housingMatCache = [];
+  function rebuildHousingMatCache() {
+    housingMatCache.length = 0;
+    for (const h of housingGroups) {
+      h.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (housingMatCache.some((e) => e.mat === m)) continue;
+          housingMatCache.push({
+            mat: m,
+            origTransparent: Boolean(m.transparent),
+            origOpacity: m.opacity ?? 1,
+            origDepthWrite: m.depthWrite ?? true,
+          });
+        }
+      });
+    }
+  }
+  rebuildHousingMatCache();
+
+  function applyHousingAlpha(alpha) {
+    const visible = alpha > 0.015;
+    for (const h of housingGroups) h.visible = visible;
+    for (const entry of housingMatCache) {
+      const m = entry.mat;
+      const fading = alpha < 0.995;
+      m.transparent = fading ? true : entry.origTransparent;
+      m.opacity = entry.origOpacity * alpha;
+      m.depthWrite = fading ? false : entry.origDepthWrite;
+      m.needsUpdate = true;
+    }
+  }
 
   // "The Breath Between" wave state (6s traveling response, 8s cooldown)
   const breath = {
@@ -666,12 +703,35 @@ export async function buildGapChamber() {
         intensities,
       };
     },
-    setHousingVisible(visible) {
-      for (const h of housingGroups) h.visible = Boolean(visible);
+    setHousingVisible(visible, instant = false) {
+      const next = visible ? 1 : 0;
+      const wasHidden = housingFade.target === 0;
+      housingFade.target = next;
+      if (instant) {
+        housingFade.alpha = next;
+        applyHousingAlpha(next);
+      } else if (visible && wasHidden) {
+        triggerBreath('crown');
+      }
+    },
+    getHousingState() {
+      return {
+        targetVisible: housingFade.target > 0.5,
+        alpha: Number(housingFade.alpha.toFixed(4)),
+      };
     },
     loadCommissionGlb,
     update(dt, time, activeCamera = null) {
       const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
+      // Smooth 0.9 s curatorial fade for contemporary enclosures
+      if (Math.abs(housingFade.alpha - housingFade.target) > 0.001) {
+        const step = safeDt / 0.9;
+        housingFade.alpha =
+          housingFade.alpha < housingFade.target
+            ? Math.min(housingFade.target, housingFade.alpha + step)
+            : Math.max(housingFade.target, housingFade.alpha - step);
+        applyHousingAlpha(housingFade.alpha);
+      }
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       relicSpinners.forEach((r, i) => {

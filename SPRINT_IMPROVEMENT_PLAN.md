@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0, G1, G2 & G3 COMPLETE** (13 cleared Tier-A exhibits + **COMPLETE 3-reliquary Museum in the Gap triptych** + *The Breath Between* + FREE ComfyUI Tatami PBR, 13/13 automated tests, 24 verified screenshots, 0 console/page errors, 10 CLI Astra read-only sign-offs — latest **`9.3/10` overall · `9.6/10` triptych cohesion · 🟢 GO & LOCK**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprint 11 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + *Descent* + *Archival Revelation* + *Photo Mode*, 13/13 automated tests, 25 verified screenshots, 0 console/page errors, 11 CLI Astra read-only sign-offs — latest **`9.5/10` overall · `9.8/10` First Crown · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -85,10 +85,14 @@
 - **Zero-AI Sanctuary Craft (`0 cr`):** ***The Breath Between*** (`RingGeometry` traveling-wave pulse, `1.5s` gaze dwell / click, `6s` sequential reply in cyan/magenta/gold at `78/48/30%` peaks, `8s` cooldown), floating dust motes, and 5 viewpoints (`Sanctuary Vista`, `Hand Oracle`, `First Crown`, `Orbital Eye`, `Look Up`).
 - **Total Spend:** **`88 / 3,000 cr`** (`2.9%` of budget!).
 
-### 🔜 Sprint 11 — *The Descent into the Gap* (`0` Meshy credits — from Astra #10!)
-- Optional cinematic 100 mm transition from `ROOM5.WLD` into the sanctuary (with instant comfortable VR fallback).
-- Curatorial fade reveal for the housing toggle (fade enclosures out to leave the 3 recovered artifacts suspended in darkness, then *The Breath Between* brings them back).
-- Clean close-up framing (clear cropped overhead banner edge + optional HUD-free photography mode + `-15–20%` peripheral floor highlights + Orbital Eye breathing room).
+### ✅ Sprint 11 — *The Descent into the Gap* (`0` cr, Astra #11: **`9.5/10` OVERALL · `9.8/10` FIRST CROWN · 🟢 GO**)
+- Optional `100 mm` cyan-seam **Descent transition curtain** from `ROOM5.WLD` (automatically skipped in WebXR for instant comfort).
+- **Smooth `0.9 s` Curatorial Fade Reveal** (`gap_housing_mid_alpha: 0.3333 → 0.0`) leaving bare 1992–1997 artifacts suspended in violet darkness (`20e_gap_archival_revelation.png`, **`9.5/10`**); restoring housings triggers *The Breath Between*.
+- **HUD-free Photography Mode** (`P` key + `Photo (P)` dock button).
+- Eliminated cropped banner edges across ALL 3 close-ups, exposed Hand Oracle's full raspberry-magenta cuff (**`9.6/10`**), softened peripheral Tatami floor highlights & lifted plinth stone detail (**`9.4/10`**).
+
+### 🔜 Sprint 12 — *High Five Across Time* (`0` Meshy credits — from Astra #11!)
+- Approach/click/reach toward the July 1992 `HANDSM.FIG` inside Hand Oracle → cuff warms up → contact projects a translucent polygonal echo, fires a magenta shockwave across the Tatami floor awakening Crown & Orbital Eye, and suspends luminous text for `3 s`: **`1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH.`** (with WebXR haptics!).
 
 ---
 

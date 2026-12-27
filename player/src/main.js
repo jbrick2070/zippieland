@@ -118,6 +118,8 @@ const state = {
   orbRitual: { charge: 0, holdingDesktop: false, completed: false },
   gapChamber: null,
   gapHousingVisible: true,
+  gapDescentTimer: 0,
+  photoMode: false,
   whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
   templeOrbLights: [],
   handSim: null,
@@ -630,7 +632,36 @@ function enterHub() {
   if (state.inspectorOpen) refreshInspector();
 }
 
-async function enterGapChamber() {
+function setPhotoMode(active) {
+  state.photoMode = Boolean(active);
+  document.body.classList.toggle('photo-mode', state.photoMode);
+  const exitBtn = document.getElementById('btn-exit-photo');
+  if (exitBtn) exitBtn.classList.toggle('hidden', !state.photoMode);
+}
+
+const elExitPhoto = document.getElementById('btn-exit-photo');
+if (elExitPhoto) elExitPhoto.addEventListener('click', () => setPhotoMode(false));
+
+function playGapDescentCurtain() {
+  const curtain = document.getElementById('gap-descent-curtain');
+  if (!curtain || renderer.xr.isPresenting) return;
+  curtain.classList.remove('hidden');
+  // Force layout so CSS transitions fire reliably
+  void curtain.offsetWidth;
+  curtain.classList.add('active');
+  state.gapDescentTimer = 1.65;
+  window.setTimeout(() => {
+    curtain.classList.remove('active');
+    window.setTimeout(() => {
+      curtain.classList.add('hidden');
+      state.gapDescentTimer = 0;
+    }, 480);
+  }, 1150);
+}
+
+async function enterGapChamber(opts = {}) {
+  const useDescent = Boolean(opts.descent) && !renderer.xr.isPresenting;
+  if (useDescent) playGapDescentCurtain();
   clearExhibit();
   if (state.hub) state.hub.group.visible = false;
   state.mode = 'gap';
@@ -666,15 +697,22 @@ async function enterGapChamber() {
         label: 'Housings: On',
         onClick: () => {
           state.gapHousingVisible = !state.gapHousingVisible;
-          state.gapChamber?.setHousingVisible(state.gapHousingVisible);
+          state.gapChamber?.setHousingVisible(state.gapHousingVisible, false);
           const b = document.getElementById('btn-gap-housing');
           if (b) b.textContent = state.gapHousingVisible ? 'Housings: On' : 'Artifacts Only · 1992–1997';
         },
       },
+      {
+        id: 'btn-gap-photo',
+        label: 'Photo (P)',
+        onClick: () => setPhotoMode(!state.photoMode),
+      },
     ]
   );
   applyViewpoint(0);
-  hud.showToast('Inside the 100 mm gap under METHEAD.PLG — 26 triangles, 34 years!');
+  if (!useDescent) {
+    hud.showToast('Inside the 100 mm gap under METHEAD.PLG — 26 triangles, 34 years!');
+  }
 }
 
 async function enterExhibit(exhibitId, opts = {}) {
@@ -748,7 +786,7 @@ async function enterExhibit(exhibitId, opts = {}) {
       actionButtons.push({
         id: 'btn-enter-gap',
         label: 'Enter 100mm Gap ✦',
-        onClick: () => enterGapChamber(),
+        onClick: () => enterGapChamber({ descent: true }),
       });
     }
   } else if (exhibitId === 'monolith') {
@@ -1696,6 +1734,8 @@ window.addEventListener('keydown', (e) => {
     if (state.mode === 'exhibit') setTimeLens(!state.timeLensActive);
   } else if (k === 'v') {
     setCRT(!state.crtActive);
+  } else if (k === 'p') {
+    setPhotoMode(!state.photoMode);
   } else if (k === 'm') {
     toggleAudio();
   } else if (k === 'r' && state.exhibitId === 'temple') {
@@ -2167,6 +2207,7 @@ window.__ZIPPIELAND__ = {
       if (state.squisherSim) state.squisherSim.step(d);
       if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
+      if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
@@ -2213,8 +2254,17 @@ window.__ZIPPIELAND__ = {
     };
   },
   getOriginalEnvHex: (id) => getOriginalExhibitEnv(id || state.exhibitId, state.bound).bgHex,
-  enterGapChamber: () => enterGapChamber(),
+  enterGapChamber: (opts = {}) => enterGapChamber(opts),
   setGapViewpoint: (idx) => applyViewpoint(idx),
+  setPhotoMode: (active) => setPhotoMode(active),
+  setGapHousingVisible: (visible, instant = false) => {
+    state.gapHousingVisible = Boolean(visible);
+    state.gapChamber?.setHousingVisible(state.gapHousingVisible, instant);
+    const b = document.getElementById('btn-gap-housing');
+    if (b) b.textContent = state.gapHousingVisible ? 'Housings: On' : 'Artifacts Only · 1992–1997';
+  },
+  getGapHousingState: () => state.gapChamber?.getHousingState() ?? null,
+  getGapDescentActive: () => state.gapDescentTimer > 0,
   getGapCommissionStatus: () => ({
     crown: Boolean(state.gapChamber?.slots.get('crown')?.loadedCommission),
     hand: Boolean(state.gapChamber?.slots.get('hand')?.loadedCommission),

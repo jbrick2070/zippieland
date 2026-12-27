@@ -419,6 +419,102 @@ body,
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
+/* 100 mm Descent into the Gap Transition Curtain */
+#gap-descent-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, rgba(8, 22, 38, 0.94), rgba(5, 3, 12, 0.99));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+#gap-descent-curtain.active {
+  opacity: 1;
+}
+
+#gap-descent-curtain.hidden {
+  display: none;
+}
+
+.gap-seam-line {
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #2cf0ff, #ffffff, #2cf0ff, transparent);
+  box-shadow: 0 0 22px rgba(44, 240, 255, 0.95), 0 0 44px rgba(44, 240, 255, 0.55);
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#gap-descent-curtain.active .gap-seam-line {
+  width: min(760px, 78vw);
+}
+
+.gap-seam-copy {
+  margin-top: 22px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.45s ease 0.15s, transform 0.45s ease 0.15s;
+}
+
+#gap-descent-curtain.active .gap-seam-copy {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gap-seam-kicker {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: #2cf0ff;
+  font-weight: 700;
+}
+
+.gap-seam-title {
+  margin-top: 6px;
+  font-size: 24px;
+  letter-spacing: 0.16em;
+  color: #f8fafc;
+  font-weight: 700;
+}
+
+/* HUD-free Photography Mode (P) */
+body.photo-mode #hud-header,
+body.photo-mode #hud-top-right,
+body.photo-mode #hud-dock,
+body.photo-mode #toast-banner,
+body.photo-mode #inspector-drawer,
+body.photo-mode #kbd-hud,
+body.photo-mode #xray-pill {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s ease;
+}
+
+#btn-exit-photo {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 40;
+  background: rgba(8, 12, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(240, 246, 255, 0.85);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+#btn-exit-photo.hidden {
+  display: none;
+}
+
 .dock-btn:hover {
   background: rgba(44, 240, 255, 0.14);
   border-color: rgba(44, 240, 255, 0.45);

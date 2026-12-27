@@ -448,6 +448,22 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "20d_orbital_eye_closeup.png"))
             print("Captured 20d_orbital_eye_closeup.png")
 
+            # 20e. ARCHIVAL REVELATION + PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
+            page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true); }")
+            page.evaluate("() => { for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mid_fade = page.evaluate("() => window.__ZIPPIELAND__.getGapHousingState()")
+            page.evaluate("() => { for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            end_fade = page.evaluate("() => window.__ZIPPIELAND__.getGapHousingState()")
+            assertions["gap_housing_mid_alpha"] = mid_fade["alpha"] if mid_fade else None
+            assertions["gap_housing_end_alpha"] = end_fade["alpha"] if end_fade else None
+            assertions["gap_archival_fade_proven"] = bool(
+                mid_fade and end_fade and (0.05 < mid_fade["alpha"] < 0.95) and end_fade["alpha"] == 0
+            )
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20e_gap_archival_revelation.png"))
+            print("Captured 20e_gap_archival_revelation.png")
+            page.evaluate("() => { window.__ZIPPIELAND__.setPhotoMode(false); window.__ZIPPIELAND__.setGapHousingVisible(true, true); }")
+
             # Verify localStorage Discovery Passport & Stamps restore across reload + re-capture live Hub!
             page.goto(URL, wait_until="networkidle", timeout=30000)
             page.wait_for_function("() => Boolean(window.__ZIPPIELAND__)", timeout=20000)
@@ -555,6 +571,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_breath_enforced"):
         print(f"FAIL: Breath Between trigger/cooldown failed: pair={assertions.get('gap_breath_pair')} state={assertions.get('gap_breath_state')}")
+        failed = True
+    if not assertions.get("gap_archival_fade_proven"):
+        print(f"FAIL: Archival fade reveal failed: mid={assertions.get('gap_housing_mid_alpha')} end={assertions.get('gap_housing_end_alpha')}")
         failed = True
     if not assertions.get("passport_restored_ok"):
         print(f"FAIL: Passport/stamps localStorage restore failed: count={assertions.get('passport_restored_count')} stamps={assertions.get('restored_stamps')}")
