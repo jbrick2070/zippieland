@@ -31,7 +31,28 @@
 
 ---
 
-## 2. Sprint D — Backlog & Next Cleared High-Impact Work
+### ✅ Sprint D — The Stairway 2nd Hub & Defect Sweep (Astra #5: **9.2/10 🟢**)
+- Added VRML `Transform.center` (`T·C·R·S·C⁻¹`) + `Anchor` propagation
+- Added **#12 `exhibits/stairway`** (`stairwy.wrl`, 4 embedded JPGs, 6 clickable doorway portals) — **9.7/10**
+- Eliminated `ROOM5` `window1`/`window2` crosshatch z-fighting (`FrontSide`) — **9.5/10**
+- Added Castle soft contact shadows & repeating meadow grass texture — **8.9/10**
+- Expanded Hub to **12 portals** — **9.4/10**
+- **12/12 tests PASS** (incl. byte-identical determinism across all 12 exhibits), **17/17 screenshots**, `0` console/page errors
+
+---
+
+## 2. Sprint E — "The Museum Comes Alive" (from Astra Consult #5)
+
+1. **Fix `glb-writer.js:140` `emissiveFactor` serialization:** Restores authentic blazing cyan Temple rings (and VRML emissives in Original mode across `temple` and `slabs`) with zero triangle changes.
+2. **Exhibit #13: `exhibits/squisher` — *The Squish Machine* (`squisher.wrl`, David R. Nadeau 1997, Tier-A BSD-3):** Self-contained carnival physics illusion (two swinging balls crush a third ball red & bulging on a 2s cycle) + timing combo game!
+3. **The Stairway of Secrets (Discovery Passport):** Persistent localStorage discovery flags across worlds; each doorway reacts on hover/approach and lights its marble staircase — complete all 6 to trigger a cascading aurora down the entire stairway!
+4. **The 1992 Handheld Time Lens:** Extend the Split Lens into a movable circular magic lens revealing Original 1990s rendering wherever you aim (signature Zippieland VR interaction!).
+5. **SCUBA Whale Whisperer & Castle Paint the Sunset:** Environmental secrets beneath the whale + interactive spire-connecting sky transitions (Golden Sunset → Moonlit Blue → Electric Aurora → Dawn).
+6. **Two-Handed Temple Orb:** Interactive Quest 3 / mouse drag energy resonance sending cyan light waves down the vaulted nave.
+
+---
+
+## 3. Earlier Priority Backlog (Quest 3 & Phase 2)
 
 ### Priority 1: Real Meta Quest 3 Headset Validation
 - Test live stereo rendering (confirm clip-plane Split Lens eye parity & no eye-swap artifacts)

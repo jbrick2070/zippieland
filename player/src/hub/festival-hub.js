@@ -27,6 +27,7 @@ const PORTAL_META = {
   slabs: { accent: '#facc15', label: '1996 · VRML 2.0', short: 'SLAB WORLD', order: 8 },
   castle: { accent: '#f97316', label: '1997 · VRML 2.0', short: 'CASTLE', order: 9 },
   temple: { accent: '#38e8ff', label: '1997 · VRML 2.0', short: 'TEMPLE ORB', order: 10 },
+  stairway: { accent: '#c084fc', label: '1997 · 2ND HUB', short: 'STAIRWAY', order: 11 },
 };
 
 function makePortalBannerTexture(title, era, accentHex) {
@@ -140,6 +141,8 @@ function makePlaqueTexture(manifest, credits, accentHex) {
     statLine = `${s.meshes} primitive shapes · DEF/USE spires`;
   } else if (manifest.exhibitId === 'temple') {
     statLine = `${s.meshes} shapes · ${s.texturesEmbedded} textures · ${s.inlineFiles} inlines`;
+  } else if (manifest.exhibitId === 'stairway') {
+    statLine = `${s.anchors} Anchor doors · ${s.texturesEmbedded} textures`;
   }
   ctx.fillStyle = accentHex;
   ctx.font = 'bold 17px ui-monospace, monospace';
@@ -387,6 +390,16 @@ function extractHeroPreview(gltfScene, exhibitId) {
         if (s.x < 15) candidates.push(o);
       }
     });
+  } else if (exhibitId === 'stairway') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh && o.geometry) {
+        const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position);
+        const s = new THREE.Vector3();
+        b.getSize(s);
+        // Skip large flat base/shadow slabs so the twisting floating stairs fill portal 12!
+        if (Math.max(s.x, s.z) < 8 && !o.material?.transparent) candidates.push(o);
+      }
+    });
   } else {
     return fitPreviewObject(gltfScene, 2.05);
   }
@@ -532,9 +545,9 @@ export async function buildFestivalHub(catalog) {
   const animatedPreviews = [];
   const veilMaterials = [];
   const portalCount = sortedExhibits.length;
-  const arcRadius = 15.2;
-  const startAngle = -1.38; // radians around -Z
-  const endAngle = 1.38;
+  const arcRadius = 16.0;
+  const startAngle = -1.42; // radians around -Z
+  const endAngle = 1.42;
 
   await Promise.all(
     sortedExhibits.map(async (entry, idx) => {
@@ -584,10 +597,10 @@ export async function buildFestivalHub(catalog) {
 
       const plaqueTex = makePlaqueTexture(manifest, credits, meta.accent);
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.75, 1.54),
+        new THREE.PlaneGeometry(2.42, 1.38),
         new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })
       );
-      plaque.position.set(0, 0.92, 1.42);
+      plaque.position.set(0, 0.90, 1.42);
       plaque.rotation.x = -0.34;
       plaque.userData.portalExhibitId = id;
       pGroup.add(plaque);
@@ -596,7 +609,7 @@ export async function buildFestivalHub(catalog) {
       // Bold overhead title banner legible from Hub entry camera! (Astra QA #2 Rank #2 fix)
       const bannerTex = makePortalBannerTexture(meta.short || manifest.title.toUpperCase(), manifest.era, meta.accent);
       const banner = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.78, 0.68),
+        new THREE.PlaneGeometry(2.46, 0.62),
         new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide })
       );
       banner.position.set(0, 4.42, 0.15);
@@ -650,7 +663,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: alcoveTex, side: THREE.DoubleSide })
   );
-  alcove.position.set(-14.2, 2.15, 5.4);
+  alcove.position.set(-15.2, 2.15, 6.2);
   alcove.rotation.y = Math.PI * 0.25;
   group.add(alcove);
 
@@ -660,7 +673,7 @@ export async function buildFestivalHub(catalog) {
     'ASSET_LEDGER.CSV  ·  NO AI 3D MESHES (§6)',
     [
       'Dennis McKenzie: SCUBA & Figures (1995). Bernie Roehl & Dave Stampe: Room & Hand (1992).',
-      'David R. Nadeau / Web3D (BSD-3): Monolith, Keyboard, Slabs, Castle & Temple (1996–98).',
+      'David R. Nadeau / Web3D (BSD-3): Monolith, Keyboard, Slabs, Castle, Temple & Stairway.',
       'David Boeren: OGRE 5.0 (1993–94). Chris Hand: PRISM (PD, 1992). James Moon-Dupree: Car.',
     ],
     '#3ce5a4'
@@ -669,7 +682,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: creditsTex, side: THREE.DoubleSide })
   );
-  credMonument.position.set(14.2, 2.15, 5.4);
+  credMonument.position.set(15.2, 2.15, 6.2);
   credMonument.rotation.y = -Math.PI * 0.25;
   group.add(credMonument);
 

@@ -195,6 +195,10 @@ function syncLightingAndBg() {
     scene.background = new THREE.Color('#040b18');
     scene.fog = showEnhEnv ? new THREE.FogExp2('#071224', 0.032) : null;
     renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.05;
+  } else if (id === 'stairway') {
+    scene.background = showEnhEnv ? new THREE.Color('#0b0820') : new THREE.Color('#020410');
+    scene.fog = showEnhEnv ? new THREE.FogExp2('#0e0a24', 0.022) : null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.16 : 1.05;
   }
 }
 
@@ -360,6 +364,16 @@ function buildExhibitLights(exhibitId, sceneData) {
     const orbLE = new THREE.PointLight('#48d4ff', 0.0, 24, 1.25); orbLE.position.set(0, 1.9, 0.2);
     state.enhLightsGroup.add(e1, e2, orbLE);
     state.templeOrbLights.push(orbLO, orbLE);
+  } else if (exhibitId === 'stairway') {
+    state.origLightsGroup.add(new THREE.AmbientLight('#88a0cc', 0.85));
+    const dO = new THREE.DirectionalLight('#4a80ff', 1.4); dO.position.set(8, 12, 10);
+    state.origLightsGroup.add(dO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#b0a8ff', '#1b1430', 1.25));
+    const dE = new THREE.DirectionalLight('#7ec8ff', 1.6); dE.position.set(-12, 14, 8);
+    const p1 = new THREE.PointLight('#ffcf56', 18, 16, 1.3); p1.position.set(2.0, 2.2, -3.2);
+    const p2 = new THREE.PointLight('#c084fc', 16, 16, 1.3); p2.position.set(-2.2, 2.6, 1.8);
+    state.enhLightsGroup.add(dE, p1, p2);
   } else {
     // Car Ride
     state.origLightsGroup.add(new THREE.AmbientLight('#e0e8ff', 0.95));
@@ -483,7 +497,7 @@ function enterHub() {
   state.splitActive = false;
   state.xrayActive = false;
   if (state.hub) state.hub.group.visible = true;
-  camera.position.set(0, 5.6, 25.4);
+  camera.position.set(0, 5.8, 27.0);
   controls.target.set(0, 2.2, -5.5);
   controls.update();
   syncLightingAndBg();
@@ -878,6 +892,23 @@ function handleRayInteraction(rc, phase = 'click') {
       const p = state.bound.sceneData.placements.find((x) => x.id === found.value);
       if (p?.alias) highlightFigureChain(p.alias);
     }
+    return;
+  }
+
+  if (state.exhibitId === 'stairway' && phase === 'click') {
+    const hits = rc.intersectObject(activeRoot, true);
+    const found = findHitUserData(hits, 'targetExhibitId');
+    if (found) {
+      const desc = findHitUserData(hits, 'anchorDesc')?.value || found.value;
+      hud.showToast(`Stepping through "${desc}"…`, 1800);
+      enterExhibit(found.value);
+    }
+    return;
+  }
+
+  if (state.exhibitId === 'temple' && phase === 'click') {
+    state.templeOrbSim?.trigger();
+    hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
     return;
   }
 

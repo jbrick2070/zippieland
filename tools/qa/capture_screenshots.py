@@ -280,7 +280,7 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "14_castle_1997.png"))
             print("Captured 14_castle_1997.png")
 
-            # 15. 1997 Temple of the Orb (temple.wrl — gothic vaults + levitating glowing cyan orb!)
+            # 15. 1997 Temple of the Orb (temple.wrl — gothic vaults + blazing cyan astrolabe rings!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'temple'")
             page.evaluate("() => { window.__ZIPPIELAND__.triggerTempleOrb(); window.__ZIPPIELAND__.stepSim(4.2); }")
@@ -290,6 +290,15 @@ def main() -> int:
             assertions["temple_orb_active"] = bool(orb_state and orb_state["scale"] > 2.5 and orb_state["lightIntensity"] > 0.5)
             page.screenshot(path=str(OUT_DIR / "15_temple_orb_1997.png"))
             print("Captured 15_temple_orb_1997.png")
+
+            # 16. 1997 The Stairway (stairwy.wrl — 2nd Festival Hub, Transform.center spirals & 6 Anchor portals!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('stairway', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'stairway'")
+            wait_frames(page, 10)
+            st_anchors = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.length)")
+            assertions["stairway_anchors_count"] = st_anchors
+            page.screenshot(path=str(OUT_DIR / "16_stairway_hub_1997.png"))
+            print("Captured 16_stairway_hub_1997.png")
 
             browser.close()
     finally:
@@ -335,6 +344,9 @@ def main() -> int:
         failed = True
     if not assertions.get("temple_orb_active"):
         print(f"FAIL: Temple Orb activation check failed: {assertions.get('temple_orb_state')}")
+        failed = True
+    if assertions.get("stairway_anchors_count") != 6:
+        print(f"FAIL: Expected 6 Stairway anchors, got {assertions.get('stairway_anchors_count')}")
         failed = True
 
     return 1 if failed else 0

@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–C Report
+# Zippieland — Vertical Slice & Sprints A–D Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -16,16 +16,16 @@
 # Interactive WebXR Museum Player (opens at http://localhost:5173/)
 npm run dev
 
-# Rebuild all 11 deterministic Exhibit Packages from sources/
+# Rebuild all 12 deterministic Exhibit Packages from sources/
 npm run convert
 
-# Run converter, VR386 VM, joint-registration, VRML2 & determinism tests (11/11)
+# Run converter, VR386 VM, joint-registration, VRML2 & determinism tests (12/12)
 npm run test:converter
 
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (16 PNGs)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (17 PNGs)
 npm run qa:screenshots
 ```
 
@@ -55,12 +55,13 @@ npm run qa:screenshots
 | 9 | `exhibits/slabs` | 1996 Slab World | 1996 | 6,768 B | `slabs.wrl` (David Nadeau), 7-material diffuse/emissive/transparency regression fixture + Headlight On/Off lab |
 | 10 | `exhibits/castle` | Fairy-tale Castle | 1997 | 103,732 B | `castle.wrl` (David Nadeau), primitive Box/Cone/Cylinder citadel, golden-hour Rayleigh sky + meadow grass |
 | 11 | `exhibits/temple` | Temple of the Orb | 1997 | 419,792 B | `temple.wrl` + inline `vault.wrl` (`ccw FALSE`) & `column.wrl`, 5 embedded JPGs, `willow1.wav`, live `TempleOrbSim` |
+| 12 | `exhibits/stairway` | The Stairway (2nd Hub) | 1997 | 299,876 B | `stairwy.wrl` (David Nadeau), `Transform.center` spiral marble stairs, 4 embedded JPGs, 6 clickable `Anchor` doorways |
 
 ---
 
 ## 3. Automated Verification & Live Telemetry
 
-### Converter, VM & Determinism Suite (`npm run test:converter` — **11/11 PASS**, 421 ms)
+### Converter, VM & Determinism Suite (`npm run test:converter` — **12/12 PASS**, 376 ms)
 1. `BARREL.PLG` exact geometry (24v / 20p / 44t) & `0x1366` `lit_flat` decode
 2. `WHEEL.PLG` exact geometry (40v / 28p / 56t)
 3. `SAIL.PLG` `##MULTI` detection & reversed head-insertion `userep(1..3)` → blocks `3, 2, 1`
@@ -70,8 +71,9 @@ npm run qa:screenshots
 7. Monolith, Keyboard, Figures & Car Ride packages + GLB validation
 8. **Hierarchical `.FIG` joint registration** (Metalman root scale `[1.3, 1.5, 1.3]` + chest `[0.05, 0.45]m`, `HANDSM.FIG` 11 unique `segnum 0..10`)
 9. **`slabs.wrl` 7-material regression fixture**
-10. **`castle.wrl` & `temple.wrl` VRML 2.0 scene-graph validation** (5 embedded textures, `KHR_materials_unlit`, `willow1.wav`, zero `.htaccess`)
-11. **Byte-identical determinism** across 2 consecutive converter runs of all **11 exhibits**
+10. **`stairwy.wrl` Second Hub** (`Transform.center` `_invCenter` decomposition + 6 mapped `Anchor` doorways + 4 embedded textures)
+11. **`castle.wrl` & `temple.wrl` VRML 2.0 scene-graph validation** (5 embedded textures, `KHR_materials_unlit`, `willow1.wav`, zero `.htaccess`)
+12. **Byte-identical determinism** across 2 consecutive converter runs of all **12 exhibits**
 
 ### Headless Chrome WebGL2 Visual QA (`qa_screenshots/qa_report.json`)
 - **Console Errors:** `0` | **Page Errors:** `0` | **WebGL2:** `true`
@@ -102,6 +104,7 @@ npm run qa:screenshots
 14. [13_slab_world_1996.png](qa_screenshots/13_slab_world_1996.png) — 1996 Slab World (7 slabs + colored floor reflections)
 15. [14_castle_1997.png](qa_screenshots/14_castle_1997.png) — 1997 Fairy-tale Castle (golden hour + meadow grass)
 16. [15_temple_orb_1997.png](qa_screenshots/15_temple_orb_1997.png) — 1997 Temple of the Orb (gothic vaults + levitating orb + cyan/crimson nave)
+17. [16_stairway_hub_1997.png](qa_screenshots/16_stairway_hub_1997.png) — 1997 The Stairway (2nd Hub, **9.7/10** — spiral marble stairs & 6 clickable doorways!)
 
 ---
 
@@ -111,11 +114,10 @@ npm run qa:screenshots
 2. **Consult #2:** [research/Astra_Final_Visual_QA.md](research/Astra_Final_Visual_QA.md) — **8.4/10 GO**; flagged Keyboard fascia stripes, Figures toast ellipsis, Room ripples, SCUBA/OGRE framing. (All fixed.)
 3. **Consult #3 (Sprint B):** [research/Astra_SprintB_Visual_QA.md](research/Astra_SprintB_Visual_QA.md) — **9.3/10 🟢 GO**; **zero desktop visual P0s remain**, verified 99.62% Split Lens left-half pixel identity, Metalman, `DESK3.PLG`, `HANDSM.FIG`, `slabs.wrl`.
 4. **Consult #4 (Sprint C):** [research/Astra_SprintC_Visual_QA.md](research/Astra_SprintC_Visual_QA.md) — **8.7/10 🟢 SIGNED OFF**; Hub **9.0/10**, Temple **9.1/10**, Virtual Hand **8.5/10**, Castle **8.2/10**.
+5. **Consult #5 (Sprint D + Sprint E Creative Ideas):** [research/Astra_SprintD_Visual_QA.md](research/Astra_SprintD_Visual_QA.md) — **9.2/10 🟢** (**The Stairway 9.7/10**, `ROOM5` Hall **9.5/10**, Hub **9.4/10**, Castle **8.9/10**, Temple **8.6/10**). Caught missing `emissiveFactor` serialization in `glb-writer.js:140` (root cause of dark Temple rings!) and proposed Sprint E *"The Museum Comes Alive"* (featuring **`squisher.wrl`**, **Stairway of Secrets**, **1992 Handheld Time Lens**, **Whale Whisperer**, **Castle Paint the Sunset**, **Two-Handed Orb**).
 
 ---
 
-## 6. Next Sprint (Sprint D — See [SPRINT_IMPROVEMENT_PLAN.md](SPRINT_IMPROVEMENT_PLAN.md))
+## 6. Recurring 30-Minute Schedule Active
 
-1. **Real Meta Quest 3 validation** (stereo correctness, `XRHand` tracked hand, HRTF audio listening, sustained 72 Hz / 13.9 ms).
-2. **`stairwy.wrl` Second Festival Hub** (branching 6-doorway sky pavilion relieving overcrowding in the 11-portal primary Hub).
-3. **Enhanced-Lite Polish:** Castle contact shadows & richer meadow detail, Temple brighter emissive orbital rings, `ROOM5` wall crosshatch z-fighting & wood grain polish, MSDF Hub plaques, and optional WebGPU compute caustics.
+A daemon schedule (`*/30 * * * *`) is active to check branch/test health, consult CLI Astra (`gpt-6.3-astra`, read-only) for creative & fun VR gameplay improvements, implement the highest-impact Sprint E upgrade, verify visually, commit cleanly, and report progress.

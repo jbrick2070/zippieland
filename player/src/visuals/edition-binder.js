@@ -187,11 +187,24 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     const isGrass = (origMat?.emissive && origMat.emissive.g > 0.05) || (col.r < 0.05 && col.g < 0.05 && col.b < 0.05);
     const isDoor = col.r > 0.25 && col.g < 0.2 && col.b < 0.1 && !isRoof && !isGrass;
     if (isGrass) {
+      const gMap = pbrLib.sand.map ? pbrLib.sand.map.clone() : null;
+      if (gMap) {
+        gMap.wrapS = gMap.wrapT = THREE.RepeatWrapping;
+        gMap.repeat.set(95, 95);
+        gMap.needsUpdate = true;
+      }
+      const gNorm = pbrLib.sand.normalMap ? pbrLib.sand.normalMap.clone() : null;
+      if (gNorm) {
+        gNorm.wrapS = gNorm.wrapT = THREE.RepeatWrapping;
+        gNorm.repeat.set(95, 95);
+        gNorm.needsUpdate = true;
+      }
       return new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#4a7b3b'),
-        normalMap: pbrLib.sand.normalMap,
-        normalScale: new THREE.Vector2(0.32, 0.32),
-        roughness: 0.92,
+        color: new THREE.Color('#4d823b'),
+        map: gMap,
+        normalMap: gNorm,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 0.94,
         metalness: 0.0,
         envMap,
         side: THREE.DoubleSide,
@@ -204,6 +217,38 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
       normalScale: new THREE.Vector2(isRoof ? 0.22 : 0.38, isRoof ? 0.22 : 0.38),
       roughness: isRoof ? 0.42 : isDoor ? 0.72 : 0.64,
       metalness: isRoof ? 0.15 : 0.04,
+      envMap,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
+  // 1997 The Stairway (2nd Hub): crisp marble stairs, warm paneled portals, polygonOffset floor shadows!
+  if (exhibitId === 'stairway') {
+    const isShadow = origMat?.transparent || (origMat?.opacity !== undefined && origMat.opacity < 0.95);
+    if (isShadow) {
+      return new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#090c18'),
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        side: THREE.DoubleSide,
+        clippingPlanes: [clipPlane],
+      });
+    }
+    const isDoor = origMat?.userData?.role === 'stairway_door';
+    return new THREE.MeshStandardMaterial({
+      map: origMat?.map || null,
+      color: origMat?.color ? origMat.color.clone() : new THREE.Color('#e6e2dc'),
+      emissive: isDoor ? new THREE.Color('#3b1f5e') : new THREE.Color('#000000'),
+      emissiveIntensity: isDoor ? 0.38 : 0.0,
+      normalMap: pbrLib.basalt.normalMap,
+      normalScale: new THREE.Vector2(0.22, 0.22),
+      roughness: isDoor ? 0.48 : 0.35,
+      metalness: isDoor ? 0.18 : 0.08,
       envMap,
       side: THREE.DoubleSide,
       clippingPlanes: [clipPlane],
@@ -224,13 +269,10 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
       });
     }
     if (isRing) {
-      return new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#38e8ff'),
-        emissive: new THREE.Color('#38e8ff'),
-        emissiveIntensity: 2.8,
-        roughness: 0.15,
-        metalness: 0.3,
-        envMap,
+      // Un-tonemapped blazing cyan astrolabe rings (Astra Sprint C Rank #3 fix!)
+      return new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#5ef6ff'),
+        toneMapped: false,
         side: THREE.DoubleSide,
         clippingPlanes: [clipPlane],
       });
@@ -288,11 +330,11 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
   const isCarBody = exhibitId === 'car' && (fLower.includes('frntend') || fLower.includes('rearend') || fLower.includes('door'));
   const isCarFloor = exhibitId === 'car' && fLower.includes('flrbrd');
   const isCarGlass = exhibitId === 'car' && fLower.includes('wndshld');
-  const isRoomWall2 = exhibitId === 'room' && fLower.includes('wall2');
+  const isRoomDoubleWall = exhibitId === 'room' && (fLower.includes('wall2') || fLower.includes('window'));
   const isScubaDoublePair = exhibitId === 'scuba' && (fLower.includes('planks') || fLower.includes('shelf') || fLower.includes('bubble') || fLower.includes('seaweed') || fLower.includes('manta'));
 
-  // Avoid self-z-fighting on opposite-wound coplanar PLG pairs (CAR body, ROOM5 WALL2, SCUBA pairs)
-  const useFrontSide = isCarBody || isCarFloor || isRoomWall2 || isScubaDoublePair;
+  // Avoid self-z-fighting on opposite-wound coplanar PLG pairs (CAR body, ROOM5 WALL2/WINDOWS, SCUBA pairs)
+  const useFrontSide = isCarBody || isCarFloor || isRoomDoubleWall || isScubaDoublePair;
 
   const mat = new THREE.MeshStandardMaterial({
     color: baseColor,
@@ -324,12 +366,14 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     mat.roughness = 0.50;
     mat.metalness = 0.04;
   } else if (plgClass === 'wood') {
-    mat.map = pbrLib.wood.map;
+    if (exhibitId !== 'room') {
+      mat.map = pbrLib.wood.map;
+    }
     mat.normalMap = pbrLib.wood.normalMap;
-    const woodNS = exhibitId === 'scuba' ? (isScubaBarrel || isScubaWheel ? 1.15 : 0.95) : exhibitId === 'room' ? 0.09 : 0.6;
+    const woodNS = exhibitId === 'scuba' ? (isScubaBarrel || isScubaWheel ? 1.15 : 0.95) : exhibitId === 'room' ? 0.06 : 0.6;
     mat.normalScale = new THREE.Vector2(woodNS, woodNS);
     mat.roughnessMap = pbrLib.wood.roughnessMap;
-    mat.roughness = isScubaWheel ? 0.42 : exhibitId === 'scuba' ? 0.60 : exhibitId === 'room' ? 0.82 : 0.72;
+    mat.roughness = isScubaWheel ? 0.42 : exhibitId === 'scuba' ? 0.60 : exhibitId === 'room' ? 0.80 : 0.72;
     if (isScubaWheel) mat.metalness = 0.28; // warm wet-brass sheen on hero helm wheel!
   } else if (plgClass === 'canvas') {
     mat.map = pbrLib.canvas.map;
@@ -674,6 +718,76 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   } else if (exhibitId === 'ogre_gallery' || exhibitId === 'castle') {
     const gardenSky = createDaylightSkyDome(enhancedClipPlane, 'golden');
     enhancedExtrasGroup.add(gardenSky.mesh);
+    if (exhibitId === 'castle') {
+      // Soft radial contact shadow decals grounding the citadel & entryway towers (Astra Sprint C Rank #1 fix!)
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const gctx = c.getContext('2d');
+      const gr = gctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+      gr.addColorStop(0.0, 'rgba(18, 22, 12, 0.62)');
+      gr.addColorStop(0.65, 'rgba(18, 22, 12, 0.30)');
+      gr.addColorStop(1.0, 'rgba(18, 22, 12, 0.0)');
+      gctx.fillStyle = gr;
+      gctx.fillRect(0, 0, 128, 128);
+      const sTex = new THREE.CanvasTexture(c);
+      const makeShadow = (x, z, r) => {
+        const dm = new THREE.Mesh(
+          new THREE.CircleGeometry(r, 48),
+          new THREE.MeshBasicMaterial({
+            map: sTex,
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1,
+            clippingPlanes: [enhancedClipPlane],
+          })
+        );
+        dm.rotation.x = -Math.PI / 2;
+        dm.position.set(x, -1.52, z);
+        enhancedExtrasGroup.add(dm);
+      };
+      makeShadow(0, -200, 74);
+      makeShadow(0, -148, 28);
+      makeShadow(50, -200, 24);
+      makeShadow(-35, -165, 24);
+    }
+  } else if (exhibitId === 'stairway') {
+    // Celestial aurora twilight dome for The Stairway 2nd Hub
+    const sSky = new THREE.Mesh(
+      new THREE.SphereGeometry(120, 32, 20),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        clipping: true,
+        clippingPlanes: [enhancedClipPlane],
+        vertexShader: `
+          #include <common>
+          #include <clipping_planes_pars_vertex>
+          varying vec3 vD;
+          void main() {
+            vD = normalize(position);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <clipping_planes_vertex>
+          }
+        `,
+        fragmentShader: `
+          #include <common>
+          #include <clipping_planes_pars_fragment>
+          varying vec3 vD;
+          void main() {
+            #include <clipping_planes_fragment>
+            float h = clamp(vD.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 c = mix(vec3(0.06, 0.03, 0.14), vec3(0.01, 0.06, 0.18), smoothstep(0.2, 0.85, h));
+            float band = exp(-pow((vD.y - 0.12) * 5.0, 2.0));
+            c += vec3(0.18, 0.06, 0.32) * band * 0.65;
+            gl_FragColor = vec4(c, 1.0);
+          }
+        `,
+      })
+    );
+    enhancedExtrasGroup.add(sSky);
   } else if (exhibitId === 'figures') {
     // Sleek museum pedestal floor disc (NEW staging)
     const floor = new THREE.Mesh(
