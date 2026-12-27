@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "room",
+  "title": "1992 REND386 Demo Room",
+  "creator": "Bernie Roehl",
+  "era": "June 1992",
+  "description": "The iconic earliest REND386 demo suite featuring mapped brick/plaster/glass surfaces, Metalman figure, spinning sculptures, office desk, windows, and forest courtyard.",
+  "format": "rend386",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "worldScaleMetersPerUnit": 0.001,
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "archive": {
+      "path": "sources/rend386/rend386_core/demo4.zip",
+      "sha256": "548cac094e8572893408f62207e01fe27b34b2f5fb7a832aa25ff682965951ad",
+      "bytes": 129462
+    },
+    "entryFile": {
+      "path": "ROOM5.WLD",
+      "sha256": "20656be160bf02f426988ef2ec29012593f2340e8e1f8df0ae6d774e50b0edfd"
+    },
+    "plgFilesHashed": 28
+  },
+  "stats": {
+    "plgFilesOnDisk": 28,
+    "plgFilesReferenced": 23,
+    "multiRepPlgs": 0,
+    "figFilesReferenced": 1,
+    "aniFilesReferenced": 0,
+    "uniquePlgVerts": 364,
+    "uniquePlgPolys": 238,
+    "uniquePlgTris": 448,
+    "objectPlacements": 39,
+    "figurePlacements": 1,
+    "segmentPlacements": 0,
+    "polyobjDecks": 10,
+    "animationTracks": 2,
+    "duplicateAliasesCount": 0,
+    "glbBytes": 216904
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1990s Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Direct conversion using COLORS.DOC / ogre41_COLOR.DOC palette and flat REND386 shading."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Uses the exact same source geometry, pivots, hierarchy, and motions with procedural PBR textures, lighting, and shader effects."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "Complete June 1992 ROOM5.WLD with 28 PLGs, METALMAN.FIG, surfacedef/surfacemap mappings, 10 floor/ceiling polyobjs, and 2 sculspin tasks."
+    },
+    {
+      "tag": "RECONSTRUCTED",
+      "claim": "0.001 m/unit world scale from WORLDSCALE 1.0 and OGRE COLOR.DOC palette profile."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite procedural plaster/brick/wood/metal PBR materials and warm architectural gallery lighting."
+    }
+  ],
+  "uncertaintyLogCount": 0,
+  "creditsRef": "rend386-demo4"
+}

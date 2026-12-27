@@ -120,7 +120,7 @@ function readNoticeIfExists(repoRoot, relPath) {
  * Emit a REND386 PLG block as a glTF mesh with geometry scale & shift baked in
  * (never inheriting scale onto child segments!).
  */
-function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, worldScale, extras = null, colorDiagnostics = []) {
+function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, worldScale, extras = null, colorDiagnostics = [], surfaceMap = null) {
   const [sx, sy, sz] = geometryScale;
   const [ox, oy, oz] = geometryShift;
 
@@ -146,7 +146,7 @@ function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, w
 
   for (const key of sortedKeys) {
     const { colorWord, tris } = byColor.get(key);
-    const decoded = decodeSurfaceWord(colorWord);
+    const decoded = decodeSurfaceWord(colorWord, surfaceMap);
     if (decoded.warnings.length) {
       for (const w of decoded.warnings) {
         colorDiagnostics.push({ meshName, rawWord: `0x${(colorWord >>> 0).toString(16)}`, warning: w });
@@ -177,7 +177,7 @@ function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, w
     const normAcc = glb.addFloatAccessor(normals, 'VEC3', 34962, false);
     const idxAcc = glb.addIndexAccessor(indices, vIdx - 1);
 
-    const matKey = `r386_${decoded.surfaceType}_${decoded.hex}_${decoded.hBitSet ? 'h' : 'n'}`;
+    const matKey = `r386_${decoded.surfaceType}_${decoded.hex}_${decoded.mapped ? 'm' : decoded.hBitSet ? 'h' : 'n'}`;
     const matIdx = glb.getOrAddMaterial(matKey, {
       name: matKey,
       doubleSided: true,
@@ -193,6 +193,7 @@ function buildPlgBlockMesh(glb, meshName, block, geometryScale, geometryShift, w
         hue: decoded.hue,
         brightness: decoded.brightness,
         patternedTransparency: decoded.patternedTransparency,
+        mapped: decoded.mapped,
         srgb: decoded.rgb,
       },
     });
@@ -393,6 +394,10 @@ export function buildRend386Exhibit(repoRoot, config) {
     glbNodeByPlacementId.set(p.id, nodeIdx);
 
     const repNodes = [];
+    const resolvedSurfaceMap =
+      p.mappings && p.mappings !== '.' && parsed.surfaceMaps
+        ? parsed.surfaceMaps.get(p.mappings.toLowerCase()) || null
+        : null;
     if (p.plgFile && plgCache.has(p.plgFile)) {
       const plg = plgCache.get(p.plgFile);
       if (plg.isMulti && plg.blockCount > 1) {
@@ -413,7 +418,8 @@ export function buildRend386Exhibit(repoRoot, config) {
               runtimeOrdinal: block.runtimeOrdinal,
               threshold: block.threshold,
             },
-            colorDiagnostics
+            colorDiagnostics,
+            resolvedSurfaceMap
           );
           if (meshIdx !== null) {
             const repNodeIdx = glb.addNode({
@@ -447,7 +453,8 @@ export function buildRend386Exhibit(repoRoot, config) {
           p.geometryShift || [0, 0, 0],
           ws,
           { placementId: p.id, plgFile: p.plgFile },
-          colorDiagnostics
+          colorDiagnostics,
+          resolvedSurfaceMap
         );
         if (meshIdx !== null) {
           const meshNodeIdx = glb.addNode({
@@ -568,6 +575,7 @@ export function buildRend386Exhibit(repoRoot, config) {
     figures: parsed.figures,
     animations: parsed.animations,
     duplicateAliases: parsed.duplicateAliases,
+    surfaceDefs: parsed.surfaceDefs || {},
     plgCatalog,
     sourceFiles: parsed.sourceFiles.map((sf) => {
       const full = path.join(sourceUnpackedDir, sf.relPath);
@@ -1318,6 +1326,418 @@ export function buildKeyboardExhibit(repoRoot) {
   return manifest;
 }
 
+/**
+ * Build Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden.
+ * Assembles 12 cleared generic OGRE 5.0 PLGs (David Boeren, freeware) atop classical
+ * plinths framed by a Public Domain PRISM v1.1 fluted colonnade (Chris Hand, 1992).
+ */
+export function buildOgreGalleryExhibit(repoRoot) {
+  const exhibitId = 'ogre_gallery';
+  const ogreDir = path.join(repoRoot, 'sources', 'rend386', 'ogre', 'generic_objects');
+  const prismDir = path.join(repoRoot, 'sources', 'rend386', 'rend386_core', 'prism');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const SCULPTURES = [
+    { file: 'TIKI_1.PLG', title: 'Tiki Totem I', wing: 'Island & Aquatic', spin: 10 },
+    { file: 'TIKI_2.PLG', title: 'Tiki Totem II', wing: 'Island & Aquatic', spin: -8 },
+    { file: 'BUOY.PLG', title: 'Harbor Buoy', wing: 'Island & Aquatic', spin: 12 },
+    { file: 'SHARK2.PLG', title: 'Reef Shark II', wing: 'Island & Aquatic', spin: 16 },
+    { file: 'KINGFISH.PLG', title: 'Kingfish', wing: 'Island & Aquatic', spin: -14 },
+    { file: 'GENIE.PLG', title: 'Genie Lamp Vessel', wing: 'Curios', spin: 11 },
+    { file: 'SPACESHP.PLG', title: 'Starship', wing: 'Sci-Fi & Mechanical', spin: 15 },
+    { file: 'SSTATION.PLG', title: 'Space Station', wing: 'Sci-Fi & Mechanical', spin: -9 },
+    { file: 'COG.PLG', title: 'Precision Gear', wing: 'Sci-Fi & Mechanical', spin: 18 },
+    { file: 'SPIDER.PLG', title: 'Arachnid Study', wing: 'Curios', spin: -12 },
+    { file: 'THE_EYE.PLG', title: 'The Eye', wing: 'Curios', spin: 14 },
+    { file: 'SWORD.PLG', title: 'Broadsword', wing: 'Curios', spin: 13 },
+  ];
+
+  const glb = new GlbBuilder();
+  const placements = [];
+  const animations = [];
+  const plgCatalog = [];
+  const colorDiagnostics = [];
+  let totalVerts = 0;
+  let totalPolys = 0;
+  let totalTris = 0;
+
+  // 1. Place 6 Public Domain PRISM fluted classical columns + lintel behind the courtyard
+  const colPath = path.join(prismDir, 'FLUTE20.PLG');
+  const lintelPath = path.join(prismDir, 'LINTEL.PLG');
+  const colPlg = parsePlg(fs.readFileSync(colPath, 'utf8'), 'prism/FLUTE20.PLG');
+  const lintelPlg = parsePlg(fs.readFileSync(lintelPath, 'utf8'), 'prism/LINTEL.PLG');
+
+  const colBlock = colPlg.blocks[0];
+  const colBounds = computeBounds(colBlock.vertices);
+  const colHeight = Math.max(0.001, colBounds.max[2] - colBounds.min[2]); // columns are Z-extruded in PRISM
+  const colScale = 4.6 / colHeight; // scale to 4.6 m tall classical columns
+  const colCenter = [
+    (colBounds.min[0] + colBounds.max[0]) * 0.5,
+    (colBounds.min[1] + colBounds.max[1]) * 0.5,
+    colBounds.min[2],
+  ];
+
+  const colPositions = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5];
+  colPositions.forEach((cx, i) => {
+    const pid = `prism_col_${i + 1}`;
+    const trans = [cx, 0, -5.8];
+    const rot = lhRotToRhQuat(90, 0, 0); // stand Z-extruded flute upright along Y
+    const nodeIdx = glb.addNode({
+      name: pid,
+      translation: trans,
+      rotation: rot,
+      scale: [1, 1, 1],
+      extras: { placementId: pid, plgFile: 'prism/FLUTE20.PLG', title: `Fluted Column ${i + 1} (PRISM)` },
+    }, true);
+    const meshIdx = buildPlgBlockMesh(
+      glb,
+      `${pid}::mesh`,
+      colBlock,
+      [colScale, colScale, colScale],
+      [-colCenter[0], -colCenter[1], -colCenter[2]],
+      1.0,
+      { placementId: pid, plgFile: 'prism/FLUTE20.PLG' },
+      colorDiagnostics
+    );
+    if (meshIdx !== null) {
+      glb.addChild(nodeIdx, glb.addNode({ name: `${pid}::mesh`, mesh: meshIdx, extras: { placementId: pid, plgFile: 'prism/FLUTE20.PLG' } }));
+    }
+    placements.push({
+      id: pid,
+      recordIndex: i + 1,
+      kind: 'object',
+      alias: pid,
+      parentId: null,
+      plgFile: 'prism/FLUTE20.PLG',
+      geometryScale: [colScale, colScale, colScale],
+      rawTransform: { pos: trans, rotDeg: [90, 0, 0] },
+      transform: { translation: trans, rotationQuat: rot, scale: [1, 1, 1] },
+      representations: [{ nodeName: `${pid}::mesh`, runtimeOrdinal: 1, fileOrdinal: 1, threshold: 0 }],
+      isMulti: false,
+    });
+  });
+
+  // Lintel architrave spanning the 6 columns
+  const linBlock = lintelPlg.blocks[0];
+  const linBounds = computeBounds(linBlock.vertices);
+  const linCenter = [
+    (linBounds.min[0] + linBounds.max[0]) * 0.5,
+    (linBounds.min[1] + linBounds.max[1]) * 0.5,
+    (linBounds.min[2] + linBounds.max[2]) * 0.5,
+  ];
+  const linSpanX = Math.max(0.001, linBounds.max[0] - linBounds.min[0]);
+  const linSpanY = Math.max(0.001, linBounds.max[1] - linBounds.min[1]);
+  const linSpanZ = Math.max(0.001, linBounds.max[2] - linBounds.min[2]);
+  const linScale = [16.8 / linSpanX, 0.85 / linSpanY, 1.35 / linSpanZ];
+  const linNodeIdx = glb.addNode({
+    name: 'prism_lintel',
+    translation: [0, 4.95, -5.8],
+    rotation: [0, 0, 0, 1],
+    scale: [1, 1, 1],
+    extras: { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG', title: 'Classical Lintel (PRISM)' },
+  }, true);
+  const linMeshIdx = buildPlgBlockMesh(
+    glb,
+    'prism_lintel::mesh',
+    linBlock,
+    linScale,
+    [-linCenter[0], -linCenter[1], -linCenter[2]],
+    1.0,
+    { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG' },
+    colorDiagnostics
+  );
+  if (linMeshIdx !== null) {
+    glb.addChild(linNodeIdx, glb.addNode({ name: 'prism_lintel::mesh', mesh: linMeshIdx, extras: { placementId: 'prism_lintel', plgFile: 'prism/LINTEL.PLG' } }));
+  }
+
+  plgCatalog.push(
+    {
+      file: 'prism/FLUTE20.PLG',
+      sha256: sha256File(colPath),
+      bytes: fs.statSync(colPath).size,
+      referenced: true,
+      primaryStats: { vertices: colBlock.vertexCount, polygons: colBlock.polyCount, triangles: colBlock.triangleCount },
+    },
+    {
+      file: 'prism/LINTEL.PLG',
+      sha256: sha256File(lintelPath),
+      bytes: fs.statSync(lintelPath).size,
+      referenced: true,
+      primaryStats: { vertices: linBlock.vertexCount, polygons: linBlock.polyCount, triangles: linBlock.triangleCount },
+    }
+  );
+  totalVerts += colBlock.vertexCount + linBlock.vertexCount;
+  totalPolys += colBlock.polyCount + linBlock.polyCount;
+  totalTris += colBlock.triangleCount + linBlock.triangleCount;
+
+  // 2. Place 12 generic OGRE 5.0 sculptures on plinths in a generous 2-row amphitheater!
+  const pedestalMatIdx = glb.getOrAddMaterial('ogre_plinth_mat', {
+    name: 'ogre_plinth_mat',
+    doubleSided: false,
+    baseColorFactor: [0.18, 0.21, 0.28, 1.0],
+    metallicFactor: 0.12,
+    roughnessFactor: 0.68,
+    extras: { role: 'plinth' },
+  });
+
+  const pedGeo = buildBoxGeometry([1.45, 1.05, 1.45]);
+  const pedPos = glb.addFloatAccessor(pedGeo.positions, 'VEC3', 34962, true);
+  const pedNorm = glb.addFloatAccessor(pedGeo.normals, 'VEC3', 34962, false);
+  const pedUv = glb.addFloatAccessor(pedGeo.uvs, 'VEC2', 34962, false);
+  const pedIdx = glb.addIndexAccessor(pedGeo.indices, pedGeo.vertexCount - 1);
+  const pedMeshIdx = glb.addMesh('PlinthMesh', [{ attributes: { POSITION: pedPos, NORMAL: pedNorm, TEXCOORD_0: pedUv }, indices: pedIdx, material: pedestalMatIdx, mode: 4 }]);
+
+  SCULPTURES.forEach((sc, i) => {
+    const absPath = path.join(ogreDir, sc.file);
+    const plg = parsePlg(fs.readFileSync(absPath, 'utf8'), `ogre/${sc.file}`);
+    const block = plg.blocks[0];
+    const bounds = computeBounds(block.vertices);
+    const size = [
+      Math.max(0.001, bounds.max[0] - bounds.min[0]),
+      Math.max(0.001, bounds.max[1] - bounds.min[1]),
+      Math.max(0.001, bounds.max[2] - bounds.min[2]),
+    ];
+    const longest = Math.max(size[0], size[1], size[2]);
+    const normScale = 1.45 / longest;
+    const shift = [
+      -(bounds.min[0] + bounds.max[0]) * 0.5,
+      -bounds.min[1],
+      -(bounds.min[2] + bounds.max[2]) * 0.5,
+    ];
+
+    // Two gentle curved rows of 6 sculptures each
+    const row = Math.floor(i / 6);
+    const col = i % 6;
+    const ang = -0.95 + (col / 5) * 1.9;
+    const radius = row === 0 ? 7.6 : 11.4;
+    const sx = Math.sin(ang) * radius;
+    const sz = row === 0 ? -Math.cos(ang) * radius * 0.42 - 0.8 : -Math.cos(ang) * radius * 0.32 + 3.2;
+
+    // Static plinth
+    glb.addNode({
+      name: `plinth_${i + 1}`,
+      translation: [cleanZero(sx), 0.525, cleanZero(sz)],
+      mesh: pedMeshIdx,
+      extras: { role: 'plinth', sculpture: sc.title },
+    }, true);
+
+    // Turntable sculpture node driven by VR386 VM
+    const pid = `ogre_${sc.file.replace('.PLG', '').toLowerCase()}`;
+    const pos = [cleanZero(sx), 1.18, cleanZero(sz)];
+    const nodeIdx = glb.addNode({
+      name: pid,
+      translation: pos,
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+      extras: {
+        placementId: pid,
+        plgFile: `ogre/${sc.file}`,
+        title: sc.title,
+        wing: sc.wing,
+      },
+    }, true);
+
+    const meshIdx = buildPlgBlockMesh(
+      glb,
+      `${pid}::mesh`,
+      block,
+      [normScale, normScale, normScale],
+      shift,
+      1.0,
+      { placementId: pid, plgFile: `ogre/${sc.file}`, title: sc.title },
+      colorDiagnostics
+    );
+    if (meshIdx !== null) {
+      glb.addChild(nodeIdx, glb.addNode({
+        name: `${pid}::mesh`,
+        mesh: meshIdx,
+        extras: { placementId: pid, plgFile: `ogre/${sc.file}`, title: sc.title },
+      }));
+    }
+
+    placements.push({
+      id: pid,
+      recordIndex: 10 + i,
+      kind: 'object',
+      alias: pid,
+      parentId: null,
+      plgFile: `ogre/${sc.file}`,
+      title: sc.title,
+      wing: sc.wing,
+      geometryScale: [normScale, normScale, normScale],
+      rawTransform: { pos: [pos[0], pos[1], -pos[2]], rotDeg: [0, 0, 0] },
+      transform: { translation: pos, rotationQuat: [0, 0, 0, 1], scale: [1, 1, 1] },
+      representations: [{ nodeName: `${pid}::mesh`, runtimeOrdinal: 1, fileOrdinal: 1, threshold: 0 }],
+      isMulti: false,
+    });
+
+    animations.push({
+      id: `${pid}#turntable`,
+      rate: 20,
+      periodTicks: 9,
+      periodSeconds: 0.05,
+      sourceFile: `ogre/${sc.file}`,
+      includeInstancePath: pid,
+      lineNumber: 1,
+      trackIndex: animations.length,
+      initialState: 'turn',
+      states: [
+        {
+          name: 'turn',
+          lineNumber: 1,
+          instructions: [
+            {
+              kind: 'do',
+              verb: 'step',
+              targetAlias: pid,
+              targetPlacementId: pid,
+              args: [null, null, null, null, sc.spin, null],
+              arms: [],
+              lineNumber: 1,
+              sourceFile: `ogre/${sc.file}`,
+              raw: `turntable ${sc.spin} deg/s`,
+            },
+          ],
+        },
+      ],
+    });
+
+    plgCatalog.push({
+      file: `ogre/${sc.file}`,
+      title: sc.title,
+      wing: sc.wing,
+      sha256: sha256File(absPath),
+      bytes: fs.statSync(absPath).size,
+      referenced: true,
+      primaryStats: { vertices: block.vertexCount, polygons: block.polyCount, triangles: block.triangleCount },
+    });
+    totalVerts += block.vertexCount;
+    totalPolys += block.polyCount;
+    totalTris += block.triangleCount;
+  });
+
+  // Courtyard stone floor
+  const floorGeo = buildBoxGeometry([32, 0.2, 22]);
+  const fPos = glb.addFloatAccessor(floorGeo.positions, 'VEC3', 34962, true);
+  const fNorm = glb.addFloatAccessor(floorGeo.normals, 'VEC3', 34962, false);
+  const fUv = glb.addFloatAccessor(floorGeo.uvs, 'VEC2', 34962, false);
+  const fIdx = glb.addIndexAccessor(floorGeo.indices, floorGeo.vertexCount - 1);
+  const fMatIdx = glb.getOrAddMaterial('ogre_floor_mat', {
+    name: 'ogre_floor_mat',
+    doubleSided: false,
+    baseColorFactor: [0.13, 0.14, 0.19, 1.0],
+    metallicFactor: 0.08,
+    roughnessFactor: 0.78,
+    extras: { role: 'courtyard_floor' },
+  });
+  glb.addNode({
+    name: 'CourtyardFloor',
+    translation: [0, -0.1, -0.8],
+    mesh: glb.addMesh('CourtyardFloorMesh', [{ attributes: { POSITION: fPos, NORMAL: fNorm, TEXCOORD_0: fUv }, indices: fIdx, material: fMatIdx, mode: 4 }]),
+    extras: { role: 'courtyard_floor' },
+  }, true);
+
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'rend386',
+    coordinateBasis: {
+      source: 'left-handed, Y-up, +Z into screen, degrees',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+      worldScaleMetersPerUnit: 1.0,
+    },
+    globals: {
+      ambient: 85,
+      skyColorDecoded: { hex: '#141c2c', rgb: [20, 28, 44] },
+      groundColorDecoded: { hex: '#1f232e', rgb: [31, 35, 46] },
+    },
+    viewpoints: [
+      { id: 'courtyard', label: 'Sculpture Courtyard', position: [0.0, 3.6, 12.6], target: [0.0, 1.8, -2.5] },
+      { id: 'tikiWing', label: 'Island Wing', position: [-6.4, 2.2, 5.4], target: [-4.2, 1.5, -1.6] },
+      { id: 'scifiWing', label: 'Sci-Fi Wing', position: [6.4, 2.2, 5.4], target: [4.2, 1.5, -1.6] },
+      { id: 'colonnade', label: 'PRISM Colonnade', position: [0.0, 2.8, 3.2], target: [0.0, 2.6, -5.8] },
+    ],
+    placements,
+    animations,
+    plgCatalog,
+    diagnostics: colorDiagnostics.map((d) => ({ severity: 'warning', code: 'color_decode', ...d })),
+    uncertaintyLog: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  const creditsData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'rend386-ogre-src',
+    title: 'OGRE 5.0 & PRISM Sculpture Garden',
+    creator: 'David Boeren & Chris Hand',
+    era: '1992–1994',
+    ledgerEntry: ledger.get('rend386-ogre-src') || null,
+    secondaryLedgerEntry: ledger.get('rend386-prism') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/PRISM_PUBLIC_DOMAIN.txt')].filter(Boolean),
+  };
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), creditsData);
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: 'OGRE & PRISM Sculpture Garden',
+    creator: 'David Boeren & Chris Hand',
+    era: '1992–1994',
+    description: 'Open-air sculpture courtyard pairing Chris Hand’s Public Domain PRISM fluted portico with 12 iconic generic OGRE 5.0 PLG models on live rotating plinths.',
+    format: 'rend386',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    paths: {
+      scene: 'scene/scene.json',
+      originalGlb: 'original/scene.glb',
+      credits: 'credits/credits.json',
+    },
+    sourceHashes: {
+      ogreModels: SCULPTURES.length,
+      prismModels: 2,
+    },
+    stats: {
+      plgFilesOnDisk: plgCatalog.length,
+      ogreSculptures: SCULPTURES.length,
+      prismColumns: colPositions.length,
+      uniquePlgVerts: totalVerts,
+      uniquePlgPolys: totalPolys,
+      uniquePlgTris: totalTris,
+      animationTracks: animations.length,
+      glbBytes: glbBuffer.byteLength,
+    },
+    editionBindings: {
+      original: {
+        label: 'Original (1992–94 Source-Faithful)',
+        source: 'original/scene.glb',
+        notes: 'Flat-shaded OGRE 5.0 and PRISM geometry with ogre41_COLOR.DOC palette.',
+      },
+      enhancedLite: {
+        label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)',
+        source: 'original/scene.glb',
+        aiGeneratedMeshes: false,
+        notes: 'Same recovered PLG sculptures with brushed metal/marble procedural PBR maps and warm gallery spotlighting.',
+      },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: '12 generic OGRE 5.0 PLG models (franchise-IP models strictly excluded) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG.' },
+      { tag: 'NEW', claim: 'Classical courtyard plinth arrangement, turntable rotation tracks, and Enhanced-Lite gallery PBR lighting.' },
+    ],
+    creditsRef: 'rend386-ogre-src',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
 export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
   const manifests = [];
 
@@ -1334,7 +1754,7 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
       sourceZipRel: 'sources/rend386/scuba/scuba.zip',
       noticePaths: ['credits/notices/SCUBA_WLD_NOTICE.txt'],
       viewpoints: [
-        { id: 'hero', label: 'Foredeck Hero', position: [13, 30, 56], target: [76, 12, -4] },
+        { id: 'hero', label: 'Foredeck Hero', position: [12, 36, 98], target: [76, 22, -4] },
         { id: 'entry', label: '1995 Entry Camera', position: [-100, 50, 0], target: [75, 0, 0] },
         { id: 'wheel', label: 'Aft Helm & Wheel', position: [122, 14, 18], target: [140, 4, 0] },
         { id: 'seabed', label: 'Seabed Coins & Bubbles', position: [8, -21, 52], target: [26, -24, 24] },
@@ -1368,7 +1788,7 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
       sourceZipRel: 'sources/rend386/figures/figures.zip',
       noticePaths: ['credits/notices/FIGURES_NOTICES.txt'],
       viewpoints: [
-        { id: 'gallery', label: 'Wide Gallery', position: [0.2, 2.5, 8.8], target: [0.0, 1.8, -1.8] },
+        { id: 'gallery', label: 'Wide Gallery', position: [1.6, 3.2, 11.4], target: [0.0, 2.35, -1.8] },
         { id: 'robot', label: 'Robot Close-Up', position: [-1.1, 1.8, 3.0], target: [-1.0, 1.3, 0.0] },
         { id: 'runner', label: '3DMan Close-Up', position: [1.1, 1.7, 3.0], target: [1.0, 1.1, 0.0] },
         { id: 'dragon', label: 'Dragon Close-Up', position: [5.5, 7.2, 4.5], target: [0.0, 5.2, -5.0] },
@@ -1406,11 +1826,41 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
         provenanceClaims: [
           { tag: 'RECOVERED', claim: 'CAR.WLD roadster, road, fir trees, 3 .FIG files, 21 PLGs, and conditional ignition/driving animation tracks.' },
           { tag: 'RECONSTRUCTED', claim: 'Spelling alias bridge for CAR.WLD:59 (instruement_panel_a -> instrument_panel_a) logged in scene.json.' },
-          { tag: 'NEW', claim: 'Enhanced-Lite procedural metallic paint/asphalt/foliage PBR finish and daylight sky dome (same source geometry).' },
+          { tag: 'NEW', claim: 'Enhanced-Lite procedural metallic paint/asphalt/foliage PBR finish, Rayleigh daylight sky dome, and meadow terrain (same source geometry).' },
         ],
       })
     );
   }
+
+  // Exhibit #6: 1992 REND386 Demo Room (Bernie Roehl, ROOM5.WLD)
+  manifests.push(
+    buildRend386Exhibit(repoRoot, {
+      exhibitId: 'room',
+      title: '1992 REND386 Demo Room',
+      creator: 'Bernie Roehl',
+      era: 'June 1992',
+      description: 'The iconic earliest REND386 demo suite featuring mapped brick/plaster/glass surfaces, Metalman figure, spinning sculptures, office desk, windows, and forest courtyard.',
+      ledgerId: 'rend386-demo4',
+      sourceUnpackedDir: path.join(repoRoot, 'sources', 'rend386', 'rend386_core', 'demo4', 'ROOM'),
+      entryWld: 'ROOM5.WLD',
+      sourceZipRel: 'sources/rend386/rend386_core/demo4.zip',
+      noticePaths: ['credits/notices/REND386_ATTRIBUTION.txt'],
+      viewpoints: [
+        { id: 'gallery', label: 'Gallery & Metalman', position: [6.4, 1.7, -2.0], target: [3.2, 1.2, -3.5] },
+        { id: 'hall', label: 'Main Hall & Desk', position: [6.8, 1.65, -7.8], target: [3.2, 1.2, -10.2] },
+        { id: 'sunroom', label: 'Sunroom & Sofa', position: [4.2, 1.65, -9.2], target: [6.5, 1.0, -12.0] },
+        { id: 'courtyard', label: 'Exterior Road', position: [14.5, 3.6, -4.8], target: [5.5, 1.4, -7.2] },
+      ],
+      provenanceClaims: [
+        { tag: 'RECOVERED', claim: 'Complete June 1992 ROOM5.WLD with 28 PLGs, METALMAN.FIG, surfacedef/surfacemap mappings, 10 floor/ceiling polyobjs, and 2 sculspin tasks.' },
+        { tag: 'RECONSTRUCTED', claim: '0.001 m/unit world scale from WORLDSCALE 1.0 and OGRE COLOR.DOC palette profile.' },
+        { tag: 'NEW', claim: 'Enhanced-Lite procedural plaster/brick/wood/metal PBR materials and warm architectural gallery lighting.' },
+      ],
+    })
+  );
+
+  // Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden
+  manifests.push(buildOgreGalleryExhibit(repoRoot));
 
   const catalog = {
     schemaVersion: '1.0.0',

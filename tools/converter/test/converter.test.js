@@ -336,6 +336,24 @@ test('Monolith, Keyboard, Figures & Car Ride packages + GLB validation', () => {
   if (fs.existsSync(path.join(repoRoot, 'exhibits', 'car', 'manifest.json'))) {
     validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'car', 'original', 'scene.glb')), 'car');
   }
+
+  // Exhibit #6: 1992 REND386 Demo Room (ROOM5.WLD)
+  const roomManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'room', 'manifest.json'), 'utf8'));
+  const roomScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'room', 'scene', 'scene.json'), 'utf8'));
+  assert.ok(roomManifest.stats.objectPlacements >= 38);
+  assert.equal(roomManifest.stats.animationTracks, 2, 'ROOM5.WLD sculspin tasks should create 2 tracks');
+  assert.ok(Object.keys(roomScene.surfaceDefs || {}).includes('brick'));
+  assert.ok(Object.keys(roomScene.surfaceDefs || {}).includes('carpet'));
+  validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'room', 'original', 'scene.glb')), 'room');
+
+  // Exhibit #7: OGRE 5.0 & PRISM Classical Sculpture Garden
+  const ogreManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'ogre_gallery', 'manifest.json'), 'utf8'));
+  const ogreScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'ogre_gallery', 'scene', 'scene.json'), 'utf8'));
+  assert.equal(ogreManifest.stats.ogreSculptures, 12);
+  assert.equal(ogreManifest.stats.prismColumns, 6);
+  assert.equal(ogreManifest.stats.animationTracks, 12);
+  assert.ok(ogreScene.plgCatalog.every((p) => /^[0-9a-f]{64}$/.test(p.sha256)));
+  validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'ogre_gallery', 'original', 'scene.glb')), 'ogre_gallery');
 });
 
 test('Byte-identical determinism across 2 consecutive converter runs', () => {

@@ -1,0 +1,5066 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "room",
+  "format": "rend386",
+  "coordinateBasis": {
+    "source": "left-handed, Y-up, +Z into screen, degrees, RYXZ",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters, glTF quaternion",
+    "worldScaleMetersPerUnit": 0.001,
+    "conjugation": "S = diag(1, 1, -1); LH(rx,ry,rz) -> RH R_y(-ry)*R_x(-rx)*R_z(+rz)",
+    "windingNote": "Original PLG vertex winding is outward CCW under (x, y, -z); do not blindly reverse indices."
+  },
+  "globals": {
+    "version": null,
+    "hither": 10,
+    "hitherRaw": "hither            10",
+    "yon": 20000000,
+    "ambient": 76,
+    "stepsize": null,
+    "anglestep": null,
+    "groundcolor": null,
+    "skycolor": null,
+    "options": [],
+    "skyColorDecoded": {
+      "raw": null,
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "hex": "#000000"
+    },
+    "groundColorDecoded": {
+      "raw": null,
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "hex": "#000000"
+    },
+    "titles": []
+  },
+  "lights": [],
+  "cameras": [
+    {
+      "id": 1,
+      "posRaw": [
+        0,
+        1600,
+        0
+      ],
+      "rotDegRaw": [
+        0,
+        0,
+        0
+      ],
+      "position": [
+        0,
+        1.6,
+        0
+      ],
+      "rotationQuat": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "zoom": 2,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 13
+    },
+    {
+      "id": 2,
+      "posRaw": [
+        7800,
+        1600,
+        1300
+      ],
+      "rotDegRaw": [
+        -77,
+        0,
+        0
+      ],
+      "position": [
+        7.8,
+        1.6,
+        -1.3
+      ],
+      "rotationQuat": [
+        0.6225146366376195,
+        0,
+        0,
+        0.7826081568524139
+      ],
+      "zoom": 2,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 14
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "gallery",
+      "label": "Gallery & Metalman",
+      "position": [
+        6.4,
+        1.7,
+        -2
+      ],
+      "target": [
+        3.2,
+        1.2,
+        -3.5
+      ]
+    },
+    {
+      "id": "hall",
+      "label": "Main Hall & Desk",
+      "position": [
+        6.8,
+        1.65,
+        -7.8
+      ],
+      "target": [
+        3.2,
+        1.2,
+        -10.2
+      ]
+    },
+    {
+      "id": "sunroom",
+      "label": "Sunroom & Sofa",
+      "position": [
+        4.2,
+        1.65,
+        -9.2
+      ],
+      "target": [
+        6.5,
+        1,
+        -12
+      ]
+    },
+    {
+      "id": "courtyard",
+      "label": "Exterior Road",
+      "position": [
+        14.5,
+        3.6,
+        -4.8
+      ],
+      "target": [
+        5.5,
+        1.4,
+        -7.2
+      ]
+    }
+  ],
+  "splits": [
+    {
+      "pointRaw": [
+        0,
+        0,
+        0
+      ],
+      "normalRaw": [
+        0,
+        1,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 127
+    },
+    {
+      "pointRaw": [
+        0,
+        2400,
+        0
+      ],
+      "normalRaw": [
+        0,
+        1,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 134
+    },
+    {
+      "pointRaw": [
+        8800,
+        1,
+        0
+      ],
+      "normalRaw": [
+        1,
+        0,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 142
+    },
+    {
+      "pointRaw": [
+        0,
+        1,
+        0
+      ],
+      "normalRaw": [
+        0,
+        0,
+        1
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 146
+    },
+    {
+      "pointRaw": [
+        0,
+        1,
+        10400
+      ],
+      "normalRaw": [
+        0,
+        0,
+        1
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 149
+    },
+    {
+      "pointRaw": [
+        2401,
+        10,
+        11000
+      ],
+      "normalRaw": [
+        1,
+        0,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 152
+    },
+    {
+      "pointRaw": [
+        2500,
+        1,
+        12800
+      ],
+      "normalRaw": [
+        0,
+        0,
+        1
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 155
+    },
+    {
+      "pointRaw": [
+        0,
+        1,
+        4000
+      ],
+      "normalRaw": [
+        1,
+        0,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 158
+    },
+    {
+      "pointRaw": [
+        100,
+        1,
+        4800
+      ],
+      "normalRaw": [
+        0,
+        0,
+        1
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 161
+    },
+    {
+      "pointRaw": [
+        4000,
+        1,
+        2000
+      ],
+      "normalRaw": [
+        1,
+        0,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 164
+    },
+    {
+      "pointRaw": [
+        800,
+        1,
+        2800
+      ],
+      "normalRaw": [
+        0,
+        0,
+        1
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 167
+    },
+    {
+      "pointRaw": [
+        5600,
+        1,
+        5000
+      ],
+      "normalRaw": [
+        1,
+        0,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 170
+    },
+    {
+      "pointRaw": [
+        800,
+        1,
+        0
+      ],
+      "normalRaw": [
+        1,
+        0,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 175
+    },
+    {
+      "pointRaw": [
+        3000,
+        1430,
+        11000
+      ],
+      "normalRaw": [
+        0,
+        1,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 178
+    },
+    {
+      "pointRaw": [
+        6000,
+        1430,
+        6000
+      ],
+      "normalRaw": [
+        0,
+        1,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 180
+    },
+    {
+      "pointRaw": [
+        3000,
+        1430,
+        6000
+      ],
+      "normalRaw": [
+        0,
+        1,
+        0
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 183
+    }
+  ],
+  "placements": [
+    {
+      "id": "ROOM5.WLD#11",
+      "recordIndex": 1,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "BIGWIN.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 143,
+      "geometryScale": [
+        1,
+        1,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          8800,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          8.8,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#11::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#12",
+      "recordIndex": 2,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL1.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 144,
+      "geometryScale": [
+        80,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          8800,
+          0,
+          12800
+        ],
+        "rotDeg": [
+          0,
+          90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          8.8,
+          0,
+          -12.8
+        ],
+        "rotationQuat": [
+          0,
+          -0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#12::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#13",
+      "recordIndex": 3,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL1.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 147,
+      "geometryScale": [
+        80,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          8800,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          8.8,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#13::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#14",
+      "recordIndex": 4,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 150,
+      "geometryScale": [
+        56,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          10400
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -10.4
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#14::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#15",
+      "recordIndex": 5,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "BIGWIN.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 153,
+      "geometryScale": [
+        1,
+        1,
+        0.5
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          2400,
+          0,
+          12800
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          2.4,
+          0,
+          -12.8
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#15::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#16",
+      "recordIndex": 6,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL1.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 156,
+      "geometryScale": [
+        64,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          2400,
+          0,
+          12800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          2.4,
+          0,
+          -12.8
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#16::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#17",
+      "recordIndex": 7,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL1.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 159,
+      "geometryScale": [
+        56,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          4800
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -4.8
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#17::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#18",
+      "recordIndex": 8,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 162,
+      "geometryScale": [
+        56,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          4800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -4.8
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#18::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#19",
+      "recordIndex": 9,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 165,
+      "geometryScale": [
+        20,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          4000,
+          0,
+          2800
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4,
+          0,
+          -2.8000000000000003
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#19::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#20",
+      "recordIndex": 10,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WINDOW1.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 168,
+      "geometryScale": [
+        32,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          800,
+          0,
+          2800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.8,
+          0,
+          -2.8000000000000003
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#20::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#21",
+      "recordIndex": 11,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 171,
+      "geometryScale": [
+        8,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          5600,
+          0,
+          4800
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          5.6000000000000005,
+          0,
+          -4.8
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#21::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#22",
+      "recordIndex": 12,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 172,
+      "geometryScale": [
+        16,
+        12,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          5600,
+          1800,
+          5600
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          5.6000000000000005,
+          1.8,
+          -5.6000000000000005
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#22::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#23",
+      "recordIndex": 13,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WINDOW2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 173,
+      "geometryScale": [
+        32,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          5600,
+          0,
+          10400
+        ],
+        "rotDeg": [
+          0,
+          90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          5.6000000000000005,
+          0,
+          -10.4
+        ],
+        "rotationQuat": [
+          0,
+          -0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#23::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#24",
+      "recordIndex": 14,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "WALL1.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 176,
+      "geometryScale": [
+        28,
+        48,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          800,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.8,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#24::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#25",
+      "recordIndex": 15,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "FLOOR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 212,
+      "geometryScale": [
+        40,
+        1,
+        20
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          8800,
+          0,
+          6000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          8.8,
+          0,
+          -6
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#25::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#26",
+      "recordIndex": 16,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "FLOOR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 213,
+      "geometryScale": [
+        40,
+        1,
+        20
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          12800,
+          0,
+          6000
+        ],
+        "rotDeg": [
+          0,
+          -45,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          12.8,
+          0,
+          -6
+        ],
+        "rotationQuat": [
+          0,
+          0.3826834323650898,
+          0,
+          0.9238795325112867
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#26::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#27",
+      "recordIndex": 17,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "FLOOR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 214,
+      "geometryScale": [
+        40,
+        1,
+        20
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          15628,
+          0,
+          8828
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          15.628,
+          0,
+          -8.828
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#27::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#28",
+      "recordIndex": 18,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "FLOOR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 215,
+      "geometryScale": [
+        400,
+        1,
+        20
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          13628,
+          0,
+          12828
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          13.628,
+          0,
+          -12.828
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#28::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#29",
+      "recordIndex": 19,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "RUG.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 219,
+      "geometryScale": [
+        10,
+        1,
+        10
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          7500,
+          1,
+          7500
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          7.5,
+          0.001,
+          -7.5
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#29::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#30",
+      "recordIndex": 20,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "ART.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 220,
+      "geometryScale": [
+        20,
+        20,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          6500,
+          1200,
+          5
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          6.5,
+          1.2,
+          -0.005
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#30::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#31",
+      "recordIndex": 21,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "PICTURE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 221,
+      "geometryScale": [
+        20,
+        20,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          4000,
+          1200,
+          4805
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4,
+          1.2,
+          -4.805
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#31::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#32",
+      "recordIndex": 22,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "VWLOGO.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 222,
+      "geometryScale": [
+        6,
+        6,
+        6
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          4500,
+          1800,
+          10406
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4.5,
+          1.8,
+          -10.406
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#32::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#33",
+      "recordIndex": 23,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "SHELF.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 226,
+      "geometryScale": [
+        4,
+        2,
+        2
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          1400,
+          5800
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          1.4000000000000001,
+          -5.8
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#33::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#34",
+      "recordIndex": 24,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "SHELF.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 227,
+      "geometryScale": [
+        3,
+        2,
+        2
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          3500,
+          1400,
+          12800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          3.5,
+          1.4000000000000001,
+          -12.8
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#34::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#35",
+      "recordIndex": 25,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "SHELF.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 228,
+      "geometryScale": [
+        4,
+        2,
+        2
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          8800,
+          1400,
+          8000
+        ],
+        "rotDeg": [
+          0,
+          90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          8.8,
+          1.4000000000000001,
+          -8
+        ],
+        "rotationQuat": [
+          0,
+          -0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#35::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#36",
+      "recordIndex": 26,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "TREE2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 233,
+      "geometryScale": [
+        12,
+        12,
+        12
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          800,
+          1,
+          12000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.8,
+          0.001,
+          -12
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#36::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#37",
+      "recordIndex": 27,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "TREE2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 234,
+      "geometryScale": [
+        8,
+        8,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -800,
+          1,
+          14000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.8,
+          0.001,
+          -14
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#37::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#38",
+      "recordIndex": 28,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "TREE2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 235,
+      "geometryScale": [
+        14,
+        16,
+        14
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -1200,
+          1,
+          19000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -1.2,
+          0.001,
+          -19
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#38::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#39",
+      "recordIndex": 29,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "FIR2.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 238,
+      "geometryScale": [
+        1,
+        1,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          12000,
+          0,
+          3800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          12,
+          0,
+          -3.8000000000000003
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#39::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#40",
+      "recordIndex": 30,
+      "kind": "object",
+      "alias": "c6",
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "CCONE6.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 241,
+      "geometryScale": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          7500,
+          50,
+          1400
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          7.5,
+          0.05,
+          -1.4000000000000001
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#40::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#41",
+      "recordIndex": 31,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "SOFA.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 244,
+      "geometryScale": [
+        1,
+        1,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          6500,
+          1,
+          12000
+        ],
+        "rotDeg": [
+          0,
+          45,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          6.5,
+          0.001,
+          -12
+        ],
+        "rotationQuat": [
+          0,
+          -0.3826834323650898,
+          0,
+          0.9238795325112867
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#41::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#42",
+      "recordIndex": 32,
+      "kind": "object",
+      "alias": "sculpbase",
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "BLOCK.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 245,
+      "geometryScale": [
+        6,
+        10,
+        6
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          4400,
+          1,
+          3800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4.4,
+          0.001,
+          -3.8000000000000003
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#42::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#43",
+      "recordIndex": 33,
+      "kind": "object",
+      "alias": "mh",
+      "parentId": "ROOM5.WLD#42",
+      "parentAlias": "sculpbase",
+      "plgFile": "METHEAD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 246,
+      "geometryScale": [
+        4,
+        4,
+        4
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          300,
+          1100,
+          300
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.3,
+          1.1,
+          -0.3
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#43::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#44",
+      "recordIndex": 34,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "DESK3.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 247,
+      "geometryScale": [
+        1.5,
+        1.3,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          3400,
+          0,
+          9680
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          3.4,
+          0,
+          -9.68
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#44::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#45",
+      "recordIndex": 35,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "LAMP.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 248,
+      "geometryScale": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          700,
+          0,
+          9500
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.7000000000000001,
+          0,
+          -9.5
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#45::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#46",
+      "recordIndex": 36,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "CONE6.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 252,
+      "geometryScale": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          4250,
+          1440,
+          12500
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4.25,
+          1.44,
+          -12.5
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#46::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#47",
+      "recordIndex": 37,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "METLCUBE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 253,
+      "geometryScale": [
+        2,
+        5,
+        3
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          8500,
+          1440,
+          7000
+        ],
+        "rotDeg": [
+          0,
+          -30,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          8.5,
+          1.44,
+          -7
+        ],
+        "rotationQuat": [
+          0,
+          0.2588190451025208,
+          0,
+          0.9659258262890684
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#47::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#48",
+      "recordIndex": 38,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "WEDGE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 254,
+      "geometryScale": [
+        3,
+        2,
+        3
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          700,
+          1440,
+          6000
+        ],
+        "rotDeg": [
+          0,
+          -30,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.7000000000000001,
+          1.44,
+          -6
+        ],
+        "rotationQuat": [
+          0,
+          0.2588190451025208,
+          0,
+          0.9659258262890684
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#48::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#49",
+      "recordIndex": 39,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "BALL6.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 255,
+      "geometryScale": [
+        6,
+        6,
+        6
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          4200,
+          1000,
+          10000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4.2,
+          1,
+          -10
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#49::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50",
+      "recordIndex": 40,
+      "kind": "figure",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": null,
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1.3,
+        1.5,
+        1.3
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1400,
+          800,
+          1200
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.4000000000000001,
+          0.8,
+          -1.2
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis",
+      "recordIndex": 41,
+      "kind": "fig_segment",
+      "alias": "metalman.pelvis",
+      "parentId": "ROOM5.WLD#50",
+      "parentAlias": "ROOM5.WLD#50",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        3,
+        1,
+        1
+      ],
+      "geometryShift": [
+        -150,
+        -50,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          100,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.1,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.chest",
+      "recordIndex": 42,
+      "kind": "fig_segment",
+      "alias": "metalman.chest",
+      "parentId": "ROOM5.WLD#50.pelvis",
+      "parentAlias": "ROOM5.WLD#50.pelvis",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        3,
+        4,
+        1
+      ],
+      "geometryShift": [
+        -150,
+        50,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          50,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.05,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.chest::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.chest.head",
+      "recordIndex": 43,
+      "kind": "fig_segment",
+      "alias": "metalman.head",
+      "parentId": "ROOM5.WLD#50.pelvis.chest",
+      "parentAlias": "ROOM5.WLD#50.pelvis.chest",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        1,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        50,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          450,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0.45,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.chest.head::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.chest.left upper arm",
+      "recordIndex": 44,
+      "kind": "fig_segment",
+      "alias": "metalman.left upper arm",
+      "parentId": "ROOM5.WLD#50.pelvis.chest",
+      "parentAlias": "ROOM5.WLD#50.pelvis.chest",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        3,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          -250,
+          400,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.25,
+          0.4,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.chest.left upper arm::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.chest.left upper arm.left forearm",
+      "recordIndex": 45,
+      "kind": "fig_segment",
+      "alias": "metalman.left forearm",
+      "parentId": "ROOM5.WLD#50.pelvis.chest.left upper arm",
+      "parentAlias": "ROOM5.WLD#50.pelvis.chest.left upper arm",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        2,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          -250,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.chest.left upper arm.left forearm::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.chest.right upper arm",
+      "recordIndex": 46,
+      "kind": "fig_segment",
+      "alias": "metalman.right upper arm",
+      "parentId": "ROOM5.WLD#50.pelvis.chest",
+      "parentAlias": "ROOM5.WLD#50.pelvis.chest",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        3,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          250,
+          400,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.25,
+          0.4,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.chest.right upper arm::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.chest.right upper arm.right forearm",
+      "recordIndex": 47,
+      "kind": "fig_segment",
+      "alias": "metalman.right forearm",
+      "parentId": "ROOM5.WLD#50.pelvis.chest.right upper arm",
+      "parentAlias": "ROOM5.WLD#50.pelvis.chest.right upper arm",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        2,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          -250,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.chest.right upper arm.right forearm::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.left thigh",
+      "recordIndex": 48,
+      "kind": "fig_segment",
+      "alias": "metalman.left thigh",
+      "parentId": "ROOM5.WLD#50.pelvis",
+      "parentAlias": "ROOM5.WLD#50.pelvis",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        2,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          -100,
+          -50,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.1,
+          -0.05,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.left thigh::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.left thigh.left calf",
+      "recordIndex": 49,
+      "kind": "fig_segment",
+      "alias": "metalman.left calf",
+      "parentId": "ROOM5.WLD#50.pelvis.left thigh",
+      "parentAlias": "ROOM5.WLD#50.pelvis.left thigh",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        2,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          -250,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.left thigh.left calf::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.right thigh",
+      "recordIndex": 50,
+      "kind": "fig_segment",
+      "alias": "metalman.right thigh",
+      "parentId": "ROOM5.WLD#50.pelvis",
+      "parentAlias": "ROOM5.WLD#50.pelvis",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        2,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          100,
+          -50,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.1,
+          -0.05,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.right thigh::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ROOM5.WLD#50.pelvis.right thigh.right calf",
+      "recordIndex": 51,
+      "kind": "fig_segment",
+      "alias": "metalman.right calf",
+      "parentId": "ROOM5.WLD#50.pelvis.right thigh",
+      "parentAlias": "ROOM5.WLD#50.pelvis.right thigh",
+      "plgFile": "METLCUBE.PLG",
+      "figFile": "METALMAN.FIG",
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "geometryScale": [
+        1,
+        2,
+        1
+      ],
+      "geometryShift": [
+        -50,
+        -250,
+        -50
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          -250,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          -0.25,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ROOM5.WLD#50.pelvis.right thigh.right calf::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    }
+  ],
+  "polyobjs": [
+    {
+      "id": "ROOM5.WLD#1",
+      "kind": "polyobj",
+      "npts": 4,
+      "surfaces": [
+        "0x4a"
+      ],
+      "verticesRaw": [
+        [
+          800,
+          0,
+          0
+        ],
+        [
+          800,
+          0,
+          2800
+        ],
+        [
+          4000,
+          0,
+          2800
+        ],
+        [
+          4000,
+          0,
+          0
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 128,
+      "vertices": [
+        [
+          0.8,
+          0,
+          0
+        ],
+        [
+          0.8,
+          0,
+          -2.8000000000000003
+        ],
+        [
+          4,
+          0,
+          -2.8000000000000003
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#2",
+      "kind": "polyobj",
+      "npts": 6,
+      "surfaces": [
+        "0x4a"
+      ],
+      "verticesRaw": [
+        [
+          4000,
+          0,
+          2800
+        ],
+        [
+          4000,
+          0,
+          4800
+        ],
+        [
+          5600,
+          0,
+          4800
+        ],
+        [
+          8800,
+          0,
+          4800
+        ],
+        [
+          8800,
+          0,
+          0
+        ],
+        [
+          4000,
+          0,
+          0
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 129,
+      "vertices": [
+        [
+          4,
+          0,
+          -2.8000000000000003
+        ],
+        [
+          4,
+          0,
+          -4.8
+        ],
+        [
+          5.6000000000000005,
+          0,
+          -4.8
+        ],
+        [
+          8.8,
+          0,
+          -4.8
+        ],
+        [
+          8.8,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#3",
+      "kind": "polyobj",
+      "npts": 6,
+      "surfaces": [
+        "0x4a"
+      ],
+      "verticesRaw": [
+        [
+          0,
+          0,
+          4800
+        ],
+        [
+          0,
+          0,
+          10400
+        ],
+        [
+          2400,
+          0,
+          10400
+        ],
+        [
+          5600,
+          0,
+          10400
+        ],
+        [
+          5600,
+          0,
+          4800
+        ],
+        [
+          4000,
+          0,
+          4800
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 130,
+      "vertices": [
+        [
+          0,
+          0,
+          -4.8
+        ],
+        [
+          0,
+          0,
+          -10.4
+        ],
+        [
+          2.4,
+          0,
+          -10.4
+        ],
+        [
+          5.6000000000000005,
+          0,
+          -10.4
+        ],
+        [
+          5.6000000000000005,
+          0,
+          -4.8
+        ],
+        [
+          4,
+          0,
+          -4.8
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#4",
+      "kind": "polyobj",
+      "npts": 4,
+      "surfaces": [
+        "0x4a"
+      ],
+      "verticesRaw": [
+        [
+          5600,
+          0,
+          10400
+        ],
+        [
+          8800,
+          0,
+          10400
+        ],
+        [
+          8800,
+          0,
+          4800
+        ],
+        [
+          5600,
+          0,
+          4800
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 131,
+      "vertices": [
+        [
+          5.6000000000000005,
+          0,
+          -10.4
+        ],
+        [
+          8.8,
+          0,
+          -10.4
+        ],
+        [
+          8.8,
+          0,
+          -4.8
+        ],
+        [
+          5.6000000000000005,
+          0,
+          -4.8
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#5",
+      "kind": "polyobj",
+      "npts": 5,
+      "surfaces": [
+        "0x4a"
+      ],
+      "verticesRaw": [
+        [
+          2400,
+          0,
+          12800
+        ],
+        [
+          8800,
+          0,
+          12800
+        ],
+        [
+          8800,
+          0,
+          10400
+        ],
+        [
+          5600,
+          0,
+          10400
+        ],
+        [
+          2400,
+          0,
+          10400
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 132,
+      "vertices": [
+        [
+          2.4,
+          0,
+          -12.8
+        ],
+        [
+          8.8,
+          0,
+          -12.8
+        ],
+        [
+          8.8,
+          0,
+          -10.4
+        ],
+        [
+          5.6000000000000005,
+          0,
+          -10.4
+        ],
+        [
+          2.4,
+          0,
+          -10.4
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#6",
+      "kind": "polyobj",
+      "npts": 4,
+      "surfaces": [
+        "0xef"
+      ],
+      "verticesRaw": [
+        [
+          4000,
+          2400,
+          0
+        ],
+        [
+          4000,
+          2400,
+          2800
+        ],
+        [
+          800,
+          2400,
+          2800
+        ],
+        [
+          800,
+          2400,
+          0
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 135,
+      "vertices": [
+        [
+          4,
+          2.4,
+          0
+        ],
+        [
+          4,
+          2.4,
+          -2.8000000000000003
+        ],
+        [
+          0.8,
+          2.4,
+          -2.8000000000000003
+        ],
+        [
+          0.8,
+          2.4,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#7",
+      "kind": "polyobj",
+      "npts": 6,
+      "surfaces": [
+        "0xef"
+      ],
+      "verticesRaw": [
+        [
+          4000,
+          2400,
+          0
+        ],
+        [
+          8800,
+          2400,
+          0
+        ],
+        [
+          8800,
+          2400,
+          4800
+        ],
+        [
+          5600,
+          2400,
+          4800
+        ],
+        [
+          4000,
+          2400,
+          4800
+        ],
+        [
+          4000,
+          2400,
+          2800
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 136,
+      "vertices": [
+        [
+          4,
+          2.4,
+          0
+        ],
+        [
+          8.8,
+          2.4,
+          0
+        ],
+        [
+          8.8,
+          2.4,
+          -4.8
+        ],
+        [
+          5.6000000000000005,
+          2.4,
+          -4.8
+        ],
+        [
+          4,
+          2.4,
+          -4.8
+        ],
+        [
+          4,
+          2.4,
+          -2.8000000000000003
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#8",
+      "kind": "polyobj",
+      "npts": 6,
+      "surfaces": [
+        "0xef"
+      ],
+      "verticesRaw": [
+        [
+          4000,
+          2400,
+          4800
+        ],
+        [
+          5600,
+          2400,
+          4800
+        ],
+        [
+          5600,
+          2400,
+          10400
+        ],
+        [
+          2400,
+          2400,
+          10400
+        ],
+        [
+          0,
+          2400,
+          10400
+        ],
+        [
+          0,
+          2400,
+          4800
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 137,
+      "vertices": [
+        [
+          4,
+          2.4,
+          -4.8
+        ],
+        [
+          5.6000000000000005,
+          2.4,
+          -4.8
+        ],
+        [
+          5.6000000000000005,
+          2.4,
+          -10.4
+        ],
+        [
+          2.4,
+          2.4,
+          -10.4
+        ],
+        [
+          0,
+          2.4,
+          -10.4
+        ],
+        [
+          0,
+          2.4,
+          -4.8
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#9",
+      "kind": "polyobj",
+      "npts": 4,
+      "surfaces": [
+        "0xef"
+      ],
+      "verticesRaw": [
+        [
+          5600,
+          2400,
+          4800
+        ],
+        [
+          8800,
+          2400,
+          4800
+        ],
+        [
+          8800,
+          2400,
+          10400
+        ],
+        [
+          5600,
+          2400,
+          10400
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 138,
+      "vertices": [
+        [
+          5.6000000000000005,
+          2.4,
+          -4.8
+        ],
+        [
+          8.8,
+          2.4,
+          -4.8
+        ],
+        [
+          8.8,
+          2.4,
+          -10.4
+        ],
+        [
+          5.6000000000000005,
+          2.4,
+          -10.4
+        ]
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#10",
+      "kind": "polyobj",
+      "npts": 5,
+      "surfaces": [
+        "0xef"
+      ],
+      "verticesRaw": [
+        [
+          2400,
+          2400,
+          10400
+        ],
+        [
+          5600,
+          2400,
+          10400
+        ],
+        [
+          8800,
+          2400,
+          10400
+        ],
+        [
+          8800,
+          2400,
+          12800
+        ],
+        [
+          2400,
+          2400,
+          12800
+        ]
+      ],
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 139,
+      "vertices": [
+        [
+          2.4,
+          2.4,
+          -10.4
+        ],
+        [
+          5.6000000000000005,
+          2.4,
+          -10.4
+        ],
+        [
+          8.8,
+          2.4,
+          -10.4
+        ],
+        [
+          8.8,
+          2.4,
+          -12.8
+        ],
+        [
+          2.4,
+          2.4,
+          -12.8
+        ]
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "ROOM5.WLD#50",
+      "alias": null,
+      "figFile": "METALMAN.FIG",
+      "sourceFile": "ROOM5.WLD",
+      "lineNumber": 259,
+      "noticePreserved": false
+    }
+  ],
+  "animations": [
+    {
+      "id": "ROOM5.WLD#task_51",
+      "rate": 25,
+      "periodTicks": 7,
+      "periodSeconds": 0.03888888888888889,
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 264,
+      "trackIndex": 0,
+      "initialState": "spin",
+      "states": [
+        {
+          "name": "spin",
+          "lineNumber": 264,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "c6",
+              "targetPlacementId": "ROOM5.WLD#40",
+              "args": [
+                null,
+                null,
+                null,
+                0,
+                -60,
+                0
+              ],
+              "arms": [],
+              "lineNumber": 264,
+              "sourceFile": "ROOM5.WLD",
+              "raw": "task sculspin 25 c6;0,-15,0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ROOM5.WLD#task_52",
+      "rate": 25,
+      "periodTicks": 7,
+      "periodSeconds": 0.03888888888888889,
+      "sourceFile": "ROOM5.WLD",
+      "includeInstancePath": "ROOM5.WLD",
+      "lineNumber": 266,
+      "trackIndex": 1,
+      "initialState": "spin",
+      "states": [
+        {
+          "name": "spin",
+          "lineNumber": 266,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "mh",
+              "targetPlacementId": "ROOM5.WLD#43",
+              "args": [
+                null,
+                null,
+                null,
+                0,
+                32,
+                0
+              ],
+              "arms": [],
+              "lineNumber": 266,
+              "sourceFile": "ROOM5.WLD",
+              "raw": "task sculspin 25 mh;0,8,0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "duplicateAliases": {},
+  "surfaceDefs": {
+    "plaster": "0x1fd8",
+    "brick": "0x11ff",
+    "wood": "0x12df",
+    "painted": "0x13f8",
+    "glass1": "0x3e00",
+    "glass2": "0x3a00",
+    "tin": "0xc",
+    "carpet": "0x4a",
+    "greypaint": "0xef",
+    "bright": "0xff",
+    "grain": "0x14e8",
+    "artwork": "0x4",
+    "beige": "0xfd",
+    "blue": "0x8",
+    "red": "0x9",
+    "orange": "0xa",
+    "cobble": "0xef",
+    "marble": "0x1df8",
+    "steel1": "0x28ef",
+    "steel2": "0x25ef",
+    "teak": "0x12ff",
+    "mirror": "0x2a00",
+    "uglypaint": "0xc"
+  },
+  "plgCatalog": [
+    {
+      "file": "ART.PLG",
+      "sha256": "7fc8ebc526c274c603ff92b7a86199a89d03df4ad1185bcbf069f003781b22d9",
+      "bytes": 225,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "art",
+          "threshold": 0,
+          "vertexCount": 9,
+          "polyCount": 5,
+          "triangleCount": 6
+        }
+      ],
+      "primaryStats": {
+        "vertices": 9,
+        "polygons": 5,
+        "triangles": 6,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "BALL6.PLG",
+      "sha256": "292222a51b3fc0cf65ab5506c81d5387336ba0ff7089f169d41863003d206064",
+      "bytes": 704,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "ball",
+          "threshold": 0,
+          "vertexCount": 14,
+          "polyCount": 18,
+          "triangleCount": 24
+        }
+      ],
+      "primaryStats": {
+        "vertices": 14,
+        "polygons": 18,
+        "triangles": 24,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "BIGWIN.PLG",
+      "sha256": "dd1e856323f185f60827a7c039097d0c83bcd5a9bd3c2a7471b852914ac92970",
+      "bytes": 425,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "bigwin",
+          "threshold": 0,
+          "vertexCount": 12,
+          "polyCount": 5,
+          "triangleCount": 14
+        }
+      ],
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 5,
+        "triangles": 14,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "BLOCK.PLG",
+      "sha256": "569b743e40cc6f04547d78add24e89e6260fa9ed71b15c08067cc891e5795698",
+      "bytes": 234,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "cube",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CCONE6.PLG",
+      "sha256": "dc9fcb4d8458fd72ca1b6ea4fdb7633579a7e76a43fb74a8d5cfdb445b8429dd",
+      "bytes": 238,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "IRIT",
+          "threshold": 0,
+          "vertexCount": 7,
+          "polyCount": 7,
+          "triangleCount": 10
+        }
+      ],
+      "primaryStats": {
+        "vertices": 7,
+        "polygons": 7,
+        "triangles": 10,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CONE6.PLG",
+      "sha256": "d4fc0b3fab084ec90eca492d915f1719f44a050e2f8dc9b7b37e6261b9677275",
+      "bytes": 236,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "IRIT",
+          "threshold": 0,
+          "vertexCount": 7,
+          "polyCount": 7,
+          "triangleCount": 10
+        }
+      ],
+      "primaryStats": {
+        "vertices": 7,
+        "polygons": 7,
+        "triangles": 10,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "DESK3.PLG",
+      "sha256": "365cfeb58cc849c1a79dc6337d769ed7d897fd3b1fb302f20087e86c47b1f2db",
+      "bytes": 896,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "desktop",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "FINGER1.PLG",
+      "sha256": "47a9f30e7648e586bd9591222374e7fa3e559c205ab1d106deddb09433028cff",
+      "bytes": 206,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "fingerbody",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 4,
+          "triangleCount": 8
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 4,
+        "triangles": 8,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "FINGER2.PLG",
+      "sha256": "fea7233ce8b45033ae1bc83b6b7ef2f45986b3fcffb18303fc5923dd24babbca",
+      "bytes": 306,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "fingertip",
+          "threshold": 0,
+          "vertexCount": 12,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "FIR2.PLG",
+      "sha256": "04477596c986cab7bf555d8946860b0718be617f00dc36badb1cbc4191b84d89",
+      "bytes": 753,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "fir",
+          "threshold": 0,
+          "vertexCount": 19,
+          "polyCount": 14,
+          "triangleCount": 26
+        }
+      ],
+      "primaryStats": {
+        "vertices": 19,
+        "polygons": 14,
+        "triangles": 26,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "FLOOR.PLG",
+      "sha256": "4872576dc92dc05a7a54792043104b1eaedcfebe903498159493459a1578dbc8",
+      "bytes": 65,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "floor",
+          "threshold": 0,
+          "vertexCount": 4,
+          "polyCount": 1,
+          "triangleCount": 2
+        }
+      ],
+      "primaryStats": {
+        "vertices": 4,
+        "polygons": 1,
+        "triangles": 2,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "LAMP.PLG",
+      "sha256": "95ca8962001060fac67f4a0a69a6810cfd78a59c18eae218d1a48641c562d9fa",
+      "bytes": 1086,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "merged",
+          "threshold": 0,
+          "vertexCount": 36,
+          "polyCount": 24,
+          "triangleCount": 60
+        }
+      ],
+      "primaryStats": {
+        "vertices": 36,
+        "polygons": 24,
+        "triangles": 60,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "METHEAD.PLG",
+      "sha256": "3a4eabccfeec34896c97e23da9ba0d347592d0c1ecf992b539fd31bc36a6588f",
+      "bytes": 814,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "methead",
+          "threshold": 0,
+          "vertexCount": 20,
+          "polyCount": 20,
+          "triangleCount": 26
+        }
+      ],
+      "primaryStats": {
+        "vertices": 20,
+        "polygons": 20,
+        "triangles": 26,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "METLCUBE.PLG",
+      "sha256": "f22c3c7091dc21c296e6bae220b8ee75836f8a45294bfeddbad43b1968b5fe56",
+      "bytes": 234,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "cube",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "PALM.PLG",
+      "sha256": "52dcaa72abed5fa61ae202a93c93fdd77d87f15c81f8bcb8c6935b6546abb834",
+      "bytes": 603,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "palm",
+          "threshold": 0,
+          "vertexCount": 26,
+          "polyCount": 10,
+          "triangleCount": 22
+        }
+      ],
+      "primaryStats": {
+        "vertices": 26,
+        "polygons": 10,
+        "triangles": 22,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "PICTURE.PLG",
+      "sha256": "8b0890bcc4563fc677ca618d1b2f0102add453b11f36bf79d760aed75a15e376",
+      "bytes": 163,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "picture",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 2,
+          "triangleCount": 4
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 2,
+        "triangles": 4,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "RUG.PLG",
+      "sha256": "e9f2eca78bd4044f79e6c95d39cc492f78194016d3dc87b1b00ee7acae8334d5",
+      "bytes": 213,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "rug",
+          "threshold": 0,
+          "vertexCount": 14,
+          "polyCount": 4,
+          "triangleCount": 6
+        }
+      ],
+      "primaryStats": {
+        "vertices": 14,
+        "polygons": 4,
+        "triangles": 6,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "SHELF.PLG",
+      "sha256": "50374d99594d4c25b022a2f9b88dec670550974c43ed9216937b14177d17de4e",
+      "bytes": 697,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "shelft",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "SOFA.PLG",
+      "sha256": "7ad3fe47a0ed2d2bd7d9f1518cbc3121f495fd2662f684db9c224c05d9da523f",
+      "bytes": 907,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "IRIT",
+          "threshold": 0,
+          "vertexCount": 32,
+          "polyCount": 22,
+          "triangleCount": 52
+        }
+      ],
+      "primaryStats": {
+        "vertices": 32,
+        "polygons": 22,
+        "triangles": 52,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "THTIP.PLG",
+      "sha256": "bb9fc48574a6da1c1193c4d571f17b66e748184d1ab75943fb47d63e2422434a",
+      "bytes": 307,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "thumbtip",
+          "threshold": 0,
+          "vertexCount": 12,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "THUMB.PLG",
+      "sha256": "444ab2b193cafd116aa3bfcd0373b03eeab25e4cec9b3ad5082c4e044cd50733",
+      "bytes": 205,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "thumb",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 4,
+          "triangleCount": 8
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 4,
+        "triangles": 8,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "TREE2.PLG",
+      "sha256": "51ab3985444cc15f5c4d2d3ed0046c731d3178623103d798467d6b5157a054a1",
+      "bytes": 1090,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "tree",
+          "threshold": 0,
+          "vertexCount": 26,
+          "polyCount": 25,
+          "triangleCount": 40
+        }
+      ],
+      "primaryStats": {
+        "vertices": 26,
+        "polygons": 25,
+        "triangles": 40,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "VWLOGO.PLG",
+      "sha256": "60a8f2076a90b536e12efece5cef30174b0f1c937c0ba5f0dc0f7a6bca0b0aa6",
+      "bytes": 522,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "VWlogo",
+          "threshold": 0,
+          "vertexCount": 20,
+          "polyCount": 7,
+          "triangleCount": 14
+        }
+      ],
+      "primaryStats": {
+        "vertices": 20,
+        "polygons": 7,
+        "triangles": 14,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "WALL1.PLG",
+      "sha256": "e4fe999e8444c0085f597ec6618969918167e417396a6058ea7e36c894e6b201",
+      "bytes": 62,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "wall",
+          "threshold": 0,
+          "vertexCount": 4,
+          "polyCount": 1,
+          "triangleCount": 2
+        }
+      ],
+      "primaryStats": {
+        "vertices": 4,
+        "polygons": 1,
+        "triangles": 2,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "WALL2.PLG",
+      "sha256": "dd07702d38c4b8326921ee559de75c7eb63a79fd622aff62cf4aeccea09ea56c",
+      "bytes": 80,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "wall",
+          "threshold": 0,
+          "vertexCount": 4,
+          "polyCount": 2,
+          "triangleCount": 4
+        }
+      ],
+      "primaryStats": {
+        "vertices": 4,
+        "polygons": 2,
+        "triangles": 4,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "WEDGE.PLG",
+      "sha256": "5d682776f42fe336aabe1b34e8c40d8de41b56bf8c59f043b2a204efbec797bb",
+      "bytes": 163,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "wedge",
+          "threshold": 0,
+          "vertexCount": 6,
+          "polyCount": 5,
+          "triangleCount": 8
+        }
+      ],
+      "primaryStats": {
+        "vertices": 6,
+        "polygons": 5,
+        "triangles": 8,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "WINDOW1.PLG",
+      "sha256": "98e9fc262dc620cab041cbe018217a5772d559eeee91d3260fd72385b8b52a49",
+      "bytes": 211,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "window",
+          "threshold": 0,
+          "vertexCount": 12,
+          "polyCount": 5,
+          "triangleCount": 10
+        }
+      ],
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 5,
+        "triangles": 10,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "WINDOW2.PLG",
+      "sha256": "29287f917ae8fa67ad79d21a28a3bcd63cafad505274b67ea9cb14dc0cdb3ba3",
+      "bytes": 306,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "window",
+          "threshold": 0,
+          "vertexCount": 12,
+          "polyCount": 10,
+          "triangleCount": 20
+        }
+      ],
+      "primaryStats": {
+        "vertices": 12,
+        "polygons": 10,
+        "triangles": 20,
+        "nonTriPrimitives": 0
+      }
+    }
+  ],
+  "sourceFiles": [
+    {
+      "relPath": "ROOM5.WLD",
+      "instancePath": "ROOM5.WLD",
+      "sha256": "20656be160bf02f426988ef2ec29012593f2340e8e1f8df0ae6d774e50b0edfd"
+    }
+  ],
+  "diagnostics": [],
+  "uncertaintyLog": []
+}

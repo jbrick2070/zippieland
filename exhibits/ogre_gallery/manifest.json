@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "ogre_gallery",
+  "title": "OGRE & PRISM Sculpture Garden",
+  "creator": "David Boeren & Chris Hand",
+  "era": "1992–1994",
+  "description": "Open-air sculpture courtyard pairing Chris Hand’s Public Domain PRISM fluted portico with 12 iconic generic OGRE 5.0 PLG models on live rotating plinths.",
+  "format": "rend386",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "ogreModels": 12,
+    "prismModels": 2
+  },
+  "stats": {
+    "plgFilesOnDisk": 14,
+    "ogreSculptures": 12,
+    "prismColumns": 6,
+    "uniquePlgVerts": 1629,
+    "uniquePlgPolys": 1352,
+    "uniquePlgTris": 2732,
+    "animationTracks": 12,
+    "glbBytes": 288376
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1992–94 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Flat-shaded OGRE 5.0 and PRISM geometry with ogre41_COLOR.DOC palette."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same recovered PLG sculptures with brushed metal/marble procedural PBR maps and warm gallery spotlighting."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "12 generic OGRE 5.0 PLG models (franchise-IP models strictly excluded) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Classical courtyard plinth arrangement, turntable rotation tracks, and Enhanced-Lite gallery PBR lighting."
+    }
+  ],
+  "creditsRef": "rend386-ogre-src"
+}

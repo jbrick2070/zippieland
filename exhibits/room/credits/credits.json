@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "room",
+  "ledgerId": "rend386-demo4",
+  "title": "1992 REND386 Demo Room",
+  "creator": "Bernie Roehl",
+  "era": "June 1992",
+  "ledgerEntry": {
+    "id": "rend386-demo4",
+    "title": "REND386 v4.10 Demo + Format Docs + ROOM5.WLD",
+    "creator": "Dave Stampe & Bernie Roehl",
+    "era": "1992-1999",
+    "category": "tool_and_assets",
+    "clearance_tier": "Tier A (stored)",
+    "license_summary": "Freeware w/ attribution (Dave Stampe & Bernie Roehl)",
+    "modification_allowed": "Yes (sample rooms)",
+    "commercial_allowed": "Check REND386.C/commercial",
+    "attribution_required": "Yes",
+    "sha256": "548cac094e8572893408f62207e01fe27b34b2f5fb7a832aa25ff682965951ad",
+    "bytes": "129462",
+    "source_url": "https://www.ibiblio.org/pub/academic/computer-science/virtual-reality/rend386/demo4.zip",
+    "local_path": "sources/rend386/rend386_core/demo4.zip",
+    "notes": "Contains authoritative PLG.DOC, WORLD.DOC, FIGURE.DOC, COLORS.DOC, COORDS.DOC, SPLITS.DOC, SEGA.TXT, ROOM/."
+  },
+  "notices": [
+    {
+      "path": "credits/notices/REND386_ATTRIBUTION.txt",
+      "sha256": "43a6341694222402d9e4ea70c3bb497bad47638b2272ea71b10429160895623f",
+      "text": "/* Written by Bernie Roehl, February 1992 */\r\n/* Latest version (re)written Nov. 7 1992 */\r\n/* by Dave Stampe for book release        */\r\n/* Latest version (re)written Feb. 9 1993 */\r\n/* by Bernie Roehl to add additional features */\r\n\r\n/* Contact: broehl@sunee.waterloo.edu */\r\n/* Dave Stampe : dstampe@sunee.uwaterloo.edu */\r\n/*\r\n   (c) 1992 by Dave Stampe and Bernie Roehl\r\n   ATTRIBUTION:  If you use any part of this source code or the libraries\r\n   in your projects, you must give attribution to REND386, Dave Stampe,\r\n   and Bernie Roehl in your documentation, source code, and at startup\r\n   of your program.  Let's keep the freeware ball rolling!\r\n*/\r\n\r\n#include <stdio.h>\r\n"
+    }
+  ]
+}

@@ -41,7 +41,7 @@
     "polyobjDecks": 1,
     "animationTracks": 4,
     "duplicateAliasesCount": 0,
-    "glbBytes": 372524
+    "glbBytes": 373004
   },
   "editionBindings": {
     "original": {
@@ -67,7 +67,7 @@
     },
     {
       "tag": "NEW",
-      "claim": "Enhanced-Lite procedural metallic paint/asphalt/foliage PBR finish and daylight sky dome (same source geometry)."
+      "claim": "Enhanced-Lite procedural metallic paint/asphalt/foliage PBR finish, Rayleigh daylight sky dome, and meadow terrain (same source geometry)."
     }
   ],
   "uncertaintyLogCount": 2,

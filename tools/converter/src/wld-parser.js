@@ -286,6 +286,9 @@ export function parseWld(rootDir, entryRelPath, options = {}) {
   const figNotices = [];
   const aliasCollisions = new Map(); // alias -> list of placement IDs in declaration order
   const aliasStack = []; // prepended (latest preceding wins)
+  const surfaceDefs = new Map(); // nameLower -> numeric color word
+  const surfaceMaps = new Map(); // mapNameLower -> Map<index, colorWord>
+  let currentSurfaceMapName = null;
 
   const includeCounters = new Map();
   let recordCounter = 0;
@@ -746,11 +749,101 @@ export function parseWld(rootDir, entryRelPath, options = {}) {
         for (const figRoot of parsedFig.roots) {
           mountFigSegment(figRoot, placementId, alias || rawFigName, figRelPath, relPath, lineNumber, 1);
         }
+      } else if (kw === 'surfacedef') {
+        const toks = rest.split(/\s+/).filter(Boolean);
+        if (toks.length >= 2) {
+          const defName = toks[0].toLowerCase();
+          const valRaw = toks[1];
+          const val = /^0x/i.test(valRaw) ? parseInt(valRaw, 16) : parseInt(valRaw, 10);
+          if (Number.isFinite(val)) surfaceDefs.set(defName, val);
+        }
+      } else if (kw === 'surfacemap') {
+        const name = rest.split(/\s+/)[0]?.toLowerCase();
+        if (name) {
+          currentSurfaceMapName = name;
+          if (!surfaceMaps.has(name)) surfaceMaps.set(name, new Map());
+        }
+      } else if (kw === 'surface' && currentSurfaceMapName) {
+        const toks = rest.split(/\s+/).filter(Boolean);
+        if (toks.length >= 2) {
+          const idx = parseInt(toks[0], 10);
+          const defOrVal = toks[1].toLowerCase();
+          let colorWord = surfaceDefs.get(defOrVal);
+          if (colorWord === undefined) {
+            colorWord = /^0x/i.test(defOrVal) ? parseInt(defOrVal, 16) : parseInt(defOrVal, 10);
+          }
+          if (Number.isFinite(idx) && Number.isFinite(colorWord)) {
+            surfaceMaps.get(currentSurfaceMapName).set(idx, colorWord);
+          }
+        }
+      } else if (kw === 'start') {
+        const toks = tokenizeWldArgs(rest);
+        const p = consumeVec(toks, 0, 3, 0);
+        const r = consumeVec(toks, p.next, 3, 0);
+        const zoom = Number(toks[r.next]) || 1;
+        cameras.push({ id: cameras.length + 1, posRaw: p.values, rotDegRaw: r.values, zoom, sourceFile: relPath, lineNumber });
+      } else if (kw === 'task') {
+        // E.g. `task sculspin 25 c6;0,-15,0` -> continuous step animation track
+        const toks = rest.split(/\s+/).filter(Boolean);
+        const taskType = toks[0]?.toLowerCase();
+        const rate = parseFloat(toks[1]) || 10;
+        const spec = toks[2] || '';
+        if (taskType === 'sculspin' && spec.includes(';')) {
+          const [tAlias, rotStr] = spec.split(';');
+          const rotVals = rotStr.split(',').map((n) => parseFloat(n) || 0);
+          const resolved = lookupAlias(tAlias.toLowerCase());
+          if (resolved) {
+            const periodTicks = Math.max(1, Math.round(180 / rate));
+            animations.push({
+              id: `${instancePath}#task_${++localRecord}`,
+              rate,
+              periodTicks,
+              periodSeconds: periodTicks / 180,
+              sourceFile: relPath,
+              includeInstancePath: instancePath,
+              lineNumber,
+              trackIndex: animations.length,
+              initialState: 'spin',
+              states: [
+                {
+                  name: 'spin',
+                  lineNumber,
+                  instructions: [
+                    {
+                      kind: 'do',
+                      verb: 'step',
+                      targetAlias: tAlias.toLowerCase(),
+                      targetPlacementId: resolved.id,
+                      args: [null, null, null, (rotVals[0] || 0) * 4, (rotVals[1] || 0) * 4, (rotVals[2] || 0) * 4],
+                      arms: [],
+                      lineNumber,
+                      sourceFile: relPath,
+                      raw: clean,
+                    },
+                  ],
+                },
+              ],
+            });
+          } else {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'unresolved_task_target',
+              message: `Unresolved task target "${tAlias}"`,
+              sourceFile: relPath,
+              lineNumber,
+            });
+          }
+        }
       } else if (kw === 'polyobj' || kw === 'polyobj2') {
         const toks = tokenizeWldArgs(rest);
         const npts = parseInt(toks[0], 10);
         const surfTok = toks[1] || '0x1fff';
-        const surfParts = surfTok.split(',');
+        const resolveSurf = (s) => {
+          const key = s.toLowerCase();
+          if (surfaceDefs.has(key)) return `0x${surfaceDefs.get(key).toString(16)}`;
+          return s;
+        };
+        const surfParts = surfTok.split(',').map(resolveSurf);
         const surf1 = surfParts[0];
         const surf2 = kw === 'polyobj2' ? (surfParts[1] || surfParts[0]) : null;
         const coords = [];
@@ -809,6 +902,8 @@ export function parseWld(rootDir, entryRelPath, options = {}) {
     referencedAnis: [...referencedAnis].sort(),
     figNotices,
     duplicateAliases,
+    surfaceDefs: Object.fromEntries([...surfaceDefs.entries()].map(([k, v]) => [k, `0x${v.toString(16)}`])),
+    surfaceMaps,
     sourceFiles,
     diagnostics,
     uncertaintyLog,

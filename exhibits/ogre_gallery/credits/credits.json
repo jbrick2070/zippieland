@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "ogre_gallery",
+  "ledgerId": "rend386-ogre-src",
+  "title": "OGRE 5.0 & PRISM Sculpture Garden",
+  "creator": "David Boeren & Chris Hand",
+  "era": "1992–1994",
+  "ledgerEntry": {
+    "id": "rend386-ogre-src",
+    "title": "OGRE 5.0 C++ Source & Docs + COLOR.DOC",
+    "creator": "David Boeren",
+    "era": "1992-1999",
+    "category": "tool_and_assets",
+    "clearance_tier": "Tier A (stored)",
+    "license_summary": "Freeware (\"OGRE is free, and will stay free forever\", David Boeren)",
+    "modification_allowed": "Yes",
+    "commercial_allowed": "Yes",
+    "attribution_required": "Yes",
+    "sha256": "077cc34c9f52f93adddfac726472a6b7d1a0effec1be27ea1e10cf8b084a2dc1",
+    "bytes": "39554",
+    "source_url": "https://www.ibiblio.org/pub/academic/computer-science/virtual-reality/rend386/ogre/ogr50src.zip",
+    "local_path": "sources/rend386/ogre/ogr50src.zip",
+    "notes": "COLOR.DOC gives exact REND386 palette RGB values; generic_objects/ excludes 22 franchise-IP files (10 prefixes)."
+  },
+  "secondaryLedgerEntry": {
+    "id": "rend386-prism",
+    "title": "PRISM v1.1 Generator + Portico FIG/PLGs",
+    "creator": "Chris Hand",
+    "era": "1992-1999",
+    "category": "tool_and_assets",
+    "clearance_tier": "Tier A (stored)",
+    "license_summary": "Public Domain (PRISM.C header, Chris Hand 1992)",
+    "modification_allowed": "Yes",
+    "commercial_allowed": "Yes",
+    "attribution_required": "Good practice",
+    "sha256": "db098d4be32a10955c4565a72a54e73cf4cd048868ff39da5fc5c0b07f2c2e8e",
+    "bytes": "30517",
+    "source_url": "https://www.ibiblio.org/pub/academic/computer-science/virtual-reality/rend386/utils/prism.zip",
+    "local_path": "sources/rend386/rend386_core/prism.zip",
+    "notes": "PRISM.C explicitly states \"This code is Public Domain.\""
+  },
+  "notices": [
+    {
+      "path": "credits/notices/PRISM_PUBLIC_DOMAIN.txt",
+      "sha256": "983bca8268446e4a79eea230844384601c4fce25db7f359130ae935c4fcff36e",
+      "text": "/*\r\n *  PRISM -- create a prism in .PLG format \r\n *\r\n *  Copyright (c) Chris Hand 1992\r\n *\r\n *  This program is intended for use with the marvellous REND386 3-D\r\n *  rendering software for the IBM PC, written by Bernie Roehl\r\n *  <broehl@sunee.uwaterloo.ca> and Dave Stampe <dstampe@sunee.uwaterloo.ca>.  \r\n *\r\n *  This code is Public Domain.\r\n *\r\n *  History\r\n *  -------\r\n *\t\tv1.0\t09-Aug-92\tOriginal version.\r\n *\t\tv1.1\t12-Aug-92\tAdded \"fluted\" prism capability.\r\n */\r\n"
+    }
+  ]
+}

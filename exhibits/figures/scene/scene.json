@@ -96,13 +96,13 @@
       "id": "gallery",
       "label": "Wide Gallery",
       "position": [
-        0.2,
-        2.5,
-        8.8
+        1.6,
+        3.2,
+        11.4
       ],
       "target": [
         0,
-        1.8,
+        2.35,
         -1.8
       ]
     },
@@ -11566,6 +11566,7 @@
     }
   ],
   "duplicateAliases": {},
+  "surfaceDefs": {},
   "plgCatalog": [
     {
       "file": "FIGURES/3DMAN/HEAD.PLG",

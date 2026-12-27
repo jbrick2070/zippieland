@@ -1,0 +1,1677 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "ogre_gallery",
+  "format": "rend386",
+  "coordinateBasis": {
+    "source": "left-handed, Y-up, +Z into screen, degrees",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters",
+    "worldScaleMetersPerUnit": 1
+  },
+  "globals": {
+    "ambient": 85,
+    "skyColorDecoded": {
+      "hex": "#141c2c",
+      "rgb": [
+        20,
+        28,
+        44
+      ]
+    },
+    "groundColorDecoded": {
+      "hex": "#1f232e",
+      "rgb": [
+        31,
+        35,
+        46
+      ]
+    }
+  },
+  "viewpoints": [
+    {
+      "id": "courtyard",
+      "label": "Sculpture Courtyard",
+      "position": [
+        0,
+        3.6,
+        12.6
+      ],
+      "target": [
+        0,
+        1.8,
+        -2.5
+      ]
+    },
+    {
+      "id": "tikiWing",
+      "label": "Island Wing",
+      "position": [
+        -6.4,
+        2.2,
+        5.4
+      ],
+      "target": [
+        -4.2,
+        1.5,
+        -1.6
+      ]
+    },
+    {
+      "id": "scifiWing",
+      "label": "Sci-Fi Wing",
+      "position": [
+        6.4,
+        2.2,
+        5.4
+      ],
+      "target": [
+        4.2,
+        1.5,
+        -1.6
+      ]
+    },
+    {
+      "id": "colonnade",
+      "label": "PRISM Colonnade",
+      "position": [
+        0,
+        2.8,
+        3.2
+      ],
+      "target": [
+        0,
+        2.6,
+        -5.8
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "id": "prism_col_1",
+      "recordIndex": 1,
+      "kind": "object",
+      "alias": "prism_col_1",
+      "parentId": null,
+      "plgFile": "prism/FLUTE20.PLG",
+      "geometryScale": [
+        0.0092,
+        0.0092,
+        0.0092
+      ],
+      "rawTransform": {
+        "pos": [
+          -7.5,
+          0,
+          -5.8
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -7.5,
+          0,
+          -5.8
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "prism_col_1::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "prism_col_2",
+      "recordIndex": 2,
+      "kind": "object",
+      "alias": "prism_col_2",
+      "parentId": null,
+      "plgFile": "prism/FLUTE20.PLG",
+      "geometryScale": [
+        0.0092,
+        0.0092,
+        0.0092
+      ],
+      "rawTransform": {
+        "pos": [
+          -4.5,
+          0,
+          -5.8
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -4.5,
+          0,
+          -5.8
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "prism_col_2::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "prism_col_3",
+      "recordIndex": 3,
+      "kind": "object",
+      "alias": "prism_col_3",
+      "parentId": null,
+      "plgFile": "prism/FLUTE20.PLG",
+      "geometryScale": [
+        0.0092,
+        0.0092,
+        0.0092
+      ],
+      "rawTransform": {
+        "pos": [
+          -1.5,
+          0,
+          -5.8
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -1.5,
+          0,
+          -5.8
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "prism_col_3::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "prism_col_4",
+      "recordIndex": 4,
+      "kind": "object",
+      "alias": "prism_col_4",
+      "parentId": null,
+      "plgFile": "prism/FLUTE20.PLG",
+      "geometryScale": [
+        0.0092,
+        0.0092,
+        0.0092
+      ],
+      "rawTransform": {
+        "pos": [
+          1.5,
+          0,
+          -5.8
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.5,
+          0,
+          -5.8
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "prism_col_4::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "prism_col_5",
+      "recordIndex": 5,
+      "kind": "object",
+      "alias": "prism_col_5",
+      "parentId": null,
+      "plgFile": "prism/FLUTE20.PLG",
+      "geometryScale": [
+        0.0092,
+        0.0092,
+        0.0092
+      ],
+      "rawTransform": {
+        "pos": [
+          4.5,
+          0,
+          -5.8
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4.5,
+          0,
+          -5.8
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "prism_col_5::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "prism_col_6",
+      "recordIndex": 6,
+      "kind": "object",
+      "alias": "prism_col_6",
+      "parentId": null,
+      "plgFile": "prism/FLUTE20.PLG",
+      "geometryScale": [
+        0.0092,
+        0.0092,
+        0.0092
+      ],
+      "rawTransform": {
+        "pos": [
+          7.5,
+          0,
+          -5.8
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          7.5,
+          0,
+          -5.8
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "prism_col_6::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_tiki_1",
+      "recordIndex": 10,
+      "kind": "object",
+      "alias": "ogre_tiki_1",
+      "parentId": null,
+      "plgFile": "ogre/TIKI_1.PLG",
+      "title": "Tiki Totem I",
+      "wing": "Island & Aquatic",
+      "geometryScale": [
+        0.001288888888888889,
+        0.001288888888888889,
+        0.001288888888888889
+      ],
+      "rawTransform": {
+        "pos": [
+          -6.18195783639924,
+          1.18,
+          2.656732421568716
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -6.18195783639924,
+          1.18,
+          -2.656732421568716
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_tiki_1::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_tiki_2",
+      "recordIndex": 11,
+      "kind": "object",
+      "alias": "ogre_tiki_2",
+      "parentId": null,
+      "plgFile": "ogre/TIKI_2.PLG",
+      "title": "Tiki Totem II",
+      "wing": "Island & Aquatic",
+      "geometryScale": [
+        0.001277533039647577,
+        0.001277533039647577,
+        0.001277533039647577
+      ],
+      "rawTransform": {
+        "pos": [
+          -4.101203570378166,
+          1.18,
+          3.4873479127179623
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -4.101203570378166,
+          1.18,
+          -3.4873479127179623
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_tiki_2::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_buoy",
+      "recordIndex": 12,
+      "kind": "object",
+      "alias": "ogre_buoy",
+      "parentId": null,
+      "plgFile": "ogre/BUOY.PLG",
+      "title": "Harbor Buoy",
+      "wing": "Island & Aquatic",
+      "geometryScale": [
+        0.0024786324786324784,
+        0.0024786324786324784,
+        0.0024786324786324784
+      ],
+      "rawTransform": {
+        "pos": [
+          -1.4353276018214038,
+          1.18,
+          3.9345575184943264
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -1.4353276018214038,
+          1.18,
+          -3.9345575184943264
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_buoy::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_shark2",
+      "recordIndex": 13,
+      "kind": "object",
+      "alias": "ogre_shark2",
+      "parentId": null,
+      "plgFile": "ogre/SHARK2.PLG",
+      "title": "Reef Shark II",
+      "wing": "Island & Aquatic",
+      "geometryScale": [
+        0.002589285714285714,
+        0.002589285714285714,
+        0.002589285714285714
+      ],
+      "rawTransform": {
+        "pos": [
+          1.4353276018214038,
+          1.18,
+          3.9345575184943264
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.4353276018214038,
+          1.18,
+          -3.9345575184943264
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_shark2::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_kingfish",
+      "recordIndex": 14,
+      "kind": "object",
+      "alias": "ogre_kingfish",
+      "parentId": null,
+      "plgFile": "ogre/KINGFISH.PLG",
+      "title": "Kingfish",
+      "wing": "Island & Aquatic",
+      "geometryScale": [
+        0.0012083333333333334,
+        0.0012083333333333334,
+        0.0012083333333333334
+      ],
+      "rawTransform": {
+        "pos": [
+          4.101203570378167,
+          1.18,
+          3.4873479127179614
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          4.101203570378167,
+          1.18,
+          -3.4873479127179614
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_kingfish::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_genie",
+      "recordIndex": 15,
+      "kind": "object",
+      "alias": "ogre_genie",
+      "parentId": null,
+      "plgFile": "ogre/GENIE.PLG",
+      "title": "Genie Lamp Vessel",
+      "wing": "Curios",
+      "geometryScale": [
+        0.0020714285714285713,
+        0.0020714285714285713,
+        0.0020714285714285713
+      ],
+      "rawTransform": {
+        "pos": [
+          6.18195783639924,
+          1.18,
+          2.656732421568716
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          6.18195783639924,
+          1.18,
+          -2.656732421568716
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_genie::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_spaceshp",
+      "recordIndex": 16,
+      "kind": "object",
+      "alias": "ogre_spaceshp",
+      "parentId": null,
+      "plgFile": "ogre/SPACESHP.PLG",
+      "title": "Starship",
+      "wing": "Sci-Fi & Mechanical",
+      "geometryScale": [
+        0.0017261904761904762,
+        0.0017261904761904762,
+        0.0017261904761904762
+      ],
+      "rawTransform": {
+        "pos": [
+          -9.272936754598861,
+          1.18,
+          -1.078020089635753
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -9.272936754598861,
+          1.18,
+          1.078020089635753
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_spaceshp::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_sstation",
+      "recordIndex": 17,
+      "kind": "object",
+      "alias": "ogre_sstation",
+      "parentId": null,
+      "plgFile": "ogre/SSTATION.PLG",
+      "title": "Space Station",
+      "wing": "Sci-Fi & Mechanical",
+      "geometryScale": [
+        0.0012350936967632027,
+        0.0012350936967632027,
+        0.0012350936967632027
+      ],
+      "rawTransform": {
+        "pos": [
+          -6.151805355567249,
+          1.18,
+          -0.12874524260804332
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -6.151805355567249,
+          1.18,
+          0.12874524260804332
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_sstation::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_cog",
+      "recordIndex": 18,
+      "kind": "object",
+      "alias": "ogre_cog",
+      "parentId": null,
+      "plgFile": "ogre/COG.PLG",
+      "title": "Precision Gear",
+      "wing": "Sci-Fi & Mechanical",
+      "geometryScale": [
+        0.002441077441077441,
+        0.002441077441077441,
+        0.002441077441077441
+      ],
+      "rawTransform": {
+        "pos": [
+          -2.152991402732106,
+          1.18,
+          0.382351449707802
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -2.152991402732106,
+          1.18,
+          -0.382351449707802
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_cog::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_spider",
+      "recordIndex": 19,
+      "kind": "object",
+      "alias": "ogre_spider",
+      "parentId": null,
+      "plgFile": "ogre/SPIDER.PLG",
+      "title": "Arachnid Study",
+      "wing": "Curios",
+      "geometryScale": [
+        0.0013653483992467042,
+        0.0013653483992467042,
+        0.0013653483992467042
+      ],
+      "rawTransform": {
+        "pos": [
+          2.152991402732106,
+          1.18,
+          0.382351449707802
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          2.152991402732106,
+          1.18,
+          -0.382351449707802
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_spider::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_the_eye",
+      "recordIndex": 20,
+      "kind": "object",
+      "alias": "ogre_the_eye",
+      "parentId": null,
+      "plgFile": "ogre/THE_EYE.PLG",
+      "title": "The Eye",
+      "wing": "Curios",
+      "geometryScale": [
+        0.0017099056603773585,
+        0.0017099056603773585,
+        0.0017099056603773585
+      ],
+      "rawTransform": {
+        "pos": [
+          6.15180535556725,
+          1.18,
+          -0.12874524260804376
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          6.15180535556725,
+          1.18,
+          0.12874524260804376
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_the_eye::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "ogre_sword",
+      "recordIndex": 21,
+      "kind": "object",
+      "alias": "ogre_sword",
+      "parentId": null,
+      "plgFile": "ogre/SWORD.PLG",
+      "title": "Broadsword",
+      "wing": "Curios",
+      "geometryScale": [
+        0.003493975903614458,
+        0.003493975903614458,
+        0.003493975903614458
+      ],
+      "rawTransform": {
+        "pos": [
+          9.272936754598861,
+          1.18,
+          -1.078020089635753
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          9.272936754598861,
+          1.18,
+          1.078020089635753
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "ogre_sword::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    }
+  ],
+  "animations": [
+    {
+      "id": "ogre_tiki_1#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/TIKI_1.PLG",
+      "includeInstancePath": "ogre_tiki_1",
+      "lineNumber": 1,
+      "trackIndex": 0,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_tiki_1",
+              "targetPlacementId": "ogre_tiki_1",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                10,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/TIKI_1.PLG",
+              "raw": "turntable 10 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_tiki_2#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/TIKI_2.PLG",
+      "includeInstancePath": "ogre_tiki_2",
+      "lineNumber": 1,
+      "trackIndex": 1,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_tiki_2",
+              "targetPlacementId": "ogre_tiki_2",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -8,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/TIKI_2.PLG",
+              "raw": "turntable -8 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_buoy#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/BUOY.PLG",
+      "includeInstancePath": "ogre_buoy",
+      "lineNumber": 1,
+      "trackIndex": 2,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_buoy",
+              "targetPlacementId": "ogre_buoy",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                12,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/BUOY.PLG",
+              "raw": "turntable 12 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_shark2#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/SHARK2.PLG",
+      "includeInstancePath": "ogre_shark2",
+      "lineNumber": 1,
+      "trackIndex": 3,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_shark2",
+              "targetPlacementId": "ogre_shark2",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                16,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/SHARK2.PLG",
+              "raw": "turntable 16 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_kingfish#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/KINGFISH.PLG",
+      "includeInstancePath": "ogre_kingfish",
+      "lineNumber": 1,
+      "trackIndex": 4,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_kingfish",
+              "targetPlacementId": "ogre_kingfish",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -14,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/KINGFISH.PLG",
+              "raw": "turntable -14 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_genie#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/GENIE.PLG",
+      "includeInstancePath": "ogre_genie",
+      "lineNumber": 1,
+      "trackIndex": 5,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_genie",
+              "targetPlacementId": "ogre_genie",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                11,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/GENIE.PLG",
+              "raw": "turntable 11 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_spaceshp#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/SPACESHP.PLG",
+      "includeInstancePath": "ogre_spaceshp",
+      "lineNumber": 1,
+      "trackIndex": 6,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_spaceshp",
+              "targetPlacementId": "ogre_spaceshp",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                15,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/SPACESHP.PLG",
+              "raw": "turntable 15 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_sstation#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/SSTATION.PLG",
+      "includeInstancePath": "ogre_sstation",
+      "lineNumber": 1,
+      "trackIndex": 7,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_sstation",
+              "targetPlacementId": "ogre_sstation",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -9,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/SSTATION.PLG",
+              "raw": "turntable -9 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_cog#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/COG.PLG",
+      "includeInstancePath": "ogre_cog",
+      "lineNumber": 1,
+      "trackIndex": 8,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_cog",
+              "targetPlacementId": "ogre_cog",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                18,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/COG.PLG",
+              "raw": "turntable 18 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_spider#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/SPIDER.PLG",
+      "includeInstancePath": "ogre_spider",
+      "lineNumber": 1,
+      "trackIndex": 9,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_spider",
+              "targetPlacementId": "ogre_spider",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -12,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/SPIDER.PLG",
+              "raw": "turntable -12 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_the_eye#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/THE_EYE.PLG",
+      "includeInstancePath": "ogre_the_eye",
+      "lineNumber": 1,
+      "trackIndex": 10,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_the_eye",
+              "targetPlacementId": "ogre_the_eye",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                14,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/THE_EYE.PLG",
+              "raw": "turntable 14 deg/s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogre_sword#turntable",
+      "rate": 20,
+      "periodTicks": 9,
+      "periodSeconds": 0.05,
+      "sourceFile": "ogre/SWORD.PLG",
+      "includeInstancePath": "ogre_sword",
+      "lineNumber": 1,
+      "trackIndex": 11,
+      "initialState": "turn",
+      "states": [
+        {
+          "name": "turn",
+          "lineNumber": 1,
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "ogre_sword",
+              "targetPlacementId": "ogre_sword",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                13,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 1,
+              "sourceFile": "ogre/SWORD.PLG",
+              "raw": "turntable 13 deg/s"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plgCatalog": [
+    {
+      "file": "prism/FLUTE20.PLG",
+      "sha256": "0a1b7e646239da707b7967e08fc9121c1c9b0e55c2213752bc5923919bc271d8",
+      "bytes": 1721,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 40,
+        "polygons": 42,
+        "triangles": 76
+      }
+    },
+    {
+      "file": "prism/LINTEL.PLG",
+      "sha256": "f3d84ba3c586807cb58af12bf4cb8605340fd55fc6e3008b8bdbf84a2d50fff6",
+      "bytes": 221,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 6,
+        "polygons": 5,
+        "triangles": 8
+      }
+    },
+    {
+      "file": "ogre/TIKI_1.PLG",
+      "title": "Tiki Totem I",
+      "wing": "Island & Aquatic",
+      "sha256": "5d68a88ad8a4111f962ef096115e54102dba098434b1df25c1425aeafc738015",
+      "bytes": 2371,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 83,
+        "polygons": 66,
+        "triangles": 86
+      }
+    },
+    {
+      "file": "ogre/TIKI_2.PLG",
+      "title": "Tiki Totem II",
+      "wing": "Island & Aquatic",
+      "sha256": "5539ba1d6ff0d2440bf5c3446266b0caa654582b4879578d8d15339db2a6330e",
+      "bytes": 2523,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 87,
+        "polygons": 68,
+        "triangles": 102
+      }
+    },
+    {
+      "file": "ogre/BUOY.PLG",
+      "title": "Harbor Buoy",
+      "wing": "Island & Aquatic",
+      "sha256": "36ab59adc2f921888d4c655568c0b1cce06c7487652cbaec43fcbcfb9251ed39",
+      "bytes": 3317,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 116,
+        "polygons": 76,
+        "triangles": 220
+      }
+    },
+    {
+      "file": "ogre/SHARK2.PLG",
+      "title": "Reef Shark II",
+      "wing": "Island & Aquatic",
+      "sha256": "9e12242a0309640c611cd25311fde9ce83acc35b33086089f21d776b8984461c",
+      "bytes": 1946,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 68,
+        "polygons": 52,
+        "triangles": 104
+      }
+    },
+    {
+      "file": "ogre/KINGFISH.PLG",
+      "title": "Kingfish",
+      "wing": "Island & Aquatic",
+      "sha256": "31e237c5961dc6e92ee8eadff9e78832e2231427f03ed2729886760ffd18464f",
+      "bytes": 2916,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 102,
+        "polygons": 74,
+        "triangles": 134
+      }
+    },
+    {
+      "file": "ogre/GENIE.PLG",
+      "title": "Genie Lamp Vessel",
+      "wing": "Curios",
+      "sha256": "cc6c8fac1ef4d332f9f66e3832f57654b00484a9d04b3419c8ef7f424eb5fc3f",
+      "bytes": 4916,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 144,
+        "polygons": 134,
+        "triangles": 284
+      }
+    },
+    {
+      "file": "ogre/SPACESHP.PLG",
+      "title": "Starship",
+      "wing": "Sci-Fi & Mechanical",
+      "sha256": "a5dfd566584daeee37e794c966ef02586598161fa635a35be2d10dad6d781ff7",
+      "bytes": 5184,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 156,
+        "polygons": 142,
+        "triangles": 280
+      }
+    },
+    {
+      "file": "ogre/SSTATION.PLG",
+      "title": "Space Station",
+      "wing": "Sci-Fi & Mechanical",
+      "sha256": "2f4330dd65fa8c8b693cdd258a4d03a2cfa6f4958fcfa07a848b731c07210d34",
+      "bytes": 10144,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 312,
+        "polygons": 242,
+        "triangles": 596
+      }
+    },
+    {
+      "file": "ogre/COG.PLG",
+      "title": "Precision Gear",
+      "wing": "Sci-Fi & Mechanical",
+      "sha256": "3cba88a0f4ba2d795b5cc3afb2d19ad570f5440ca88ec89516afe9f9f985fa5c",
+      "bytes": 1672,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 48,
+        "polygons": 50,
+        "triangles": 92
+      }
+    },
+    {
+      "file": "ogre/SPIDER.PLG",
+      "title": "Arachnid Study",
+      "wing": "Curios",
+      "sha256": "cb3ae2525ff26db36b392ae9a3a4d56ba60dfda03c19ebd23b76b705daaecfb7",
+      "bytes": 11403,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 348,
+        "polygons": 286,
+        "triangles": 556
+      }
+    },
+    {
+      "file": "ogre/THE_EYE.PLG",
+      "title": "The Eye",
+      "wing": "Curios",
+      "sha256": "ee5bd2a992ca1bde52025505cd612cc896eb20400c272331dfa0ab1f08876164",
+      "bytes": 669,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 26,
+        "polygons": 18,
+        "triangles": 28
+      }
+    },
+    {
+      "file": "ogre/SWORD.PLG",
+      "title": "Broadsword",
+      "wing": "Curios",
+      "sha256": "54002abcbe3d4cbccc09a3eea3759cb755e0d4ab14c6261cf7a802741007709a",
+      "bytes": 3033,
+      "referenced": true,
+      "primaryStats": {
+        "vertices": 93,
+        "polygons": 97,
+        "triangles": 166
+      }
+    }
+  ],
+  "diagnostics": [],
+  "uncertaintyLog": []
+}

@@ -100,13 +100,13 @@
       "id": "hero",
       "label": "Foredeck Hero",
       "position": [
-        13,
-        30,
-        56
+        12,
+        36,
+        98
       ],
       "target": [
         76,
-        12,
+        22,
         -4
       ]
     },
@@ -15828,6 +15828,7 @@
       }
     ]
   },
+  "surfaceDefs": {},
   "plgCatalog": [
     {
       "file": "SCUBA/ANGEL1.PLG",
