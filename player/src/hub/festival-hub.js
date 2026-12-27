@@ -16,14 +16,39 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createHubKaleidoscopeFloor, createPortalVeilMaterial } from './../visuals/advanced-shaders.js';
 
 const PORTAL_META = {
-  scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', order: 0 },
-  monolith: { accent: '#ff8a34', label: '1997–98 · VRML 2.0', order: 1 },
-  keyboard: { accent: '#ffcf56', label: '1997–98 · VRML 2.0', order: 2 },
-  figures: { accent: '#ff47c2', label: '1995 · REND386 FIG', order: 3 },
-  car: { accent: '#3ce5a4', label: 'c. 1994 · REND386', order: 4 },
-  room: { accent: '#a78bfa', label: '1992 · REND386', order: 5 },
-  ogre_gallery: { accent: '#fb7185', label: '1992–94 · OGRE/PRISM', order: 6 },
+  scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', short: 'SCUBA', order: 0 },
+  monolith: { accent: '#ff8a34', label: '1997–98 · VRML 2.0', short: 'MONOLITH', order: 1 },
+  keyboard: { accent: '#ffcf56', label: '1997–98 · VRML 2.0', short: 'KEYBOARD', order: 2 },
+  figures: { accent: '#ff47c2', label: '1995 · REND386 FIG', short: 'FIGURES', order: 3 },
+  car: { accent: '#3ce5a4', label: 'c. 1994 · REND386', short: 'CAR RIDE', order: 4 },
+  room: { accent: '#a78bfa', label: '1992 · REND386', short: '1992 ROOM', order: 5 },
+  ogre_gallery: { accent: '#fb7185', label: '1992–94 · OGRE/PRISM', short: 'OGRE / PRISM', order: 6 },
+  hand: { accent: '#38bdf8', label: '1992 · HANDSM.FIG', short: '1992 HAND', order: 7 },
+  slabs: { accent: '#facc15', label: '1996 · VRML 2.0', short: 'SLAB WORLD', order: 8 },
 };
+
+function makePortalBannerTexture(title, era, accentHex) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 124;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(7, 11, 24, 0.92)';
+  ctx.fillRect(0, 0, 512, 124);
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(5, 5, 502, 114);
+  ctx.fillStyle = accentHex;
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(era, 256, 38);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 48px system-ui, sans-serif';
+  ctx.fillText(title, 256, 94);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
   const words = String(text || '').split(/\s+/);
@@ -104,7 +129,11 @@ function makePlaqueTexture(manifest, credits, accentHex) {
   } else if (manifest.exhibitId === 'room') {
     statLine = `${s.plgFilesOnDisk} PLGs · ${s.objectPlacements} obj · ${s.polyobjDecks} slabs · ${s.animationTracks} tasks`;
   } else if (manifest.exhibitId === 'ogre_gallery') {
-    statLine = `${s.ogreSculptures} OGRE PLGs · ${s.prismColumns} PRISM cols · ${s.animationTracks} turns`;
+    statLine = `${s.ogreSculptures} OGRE + ${s.domesticCabinetObjects || 0} Cabinet · ${s.prismColumns} cols`;
+  } else if (manifest.exhibitId === 'hand') {
+    statLine = `${s.segments} FIG pivots · ${s.plgFilesOnDisk} PLGs · XRHand ready`;
+  } else if (manifest.exhibitId === 'slabs') {
+    statLine = `${s.slabs} boxes · ${s.emissiveSlabs} emissive · ${s.transparentSlabs} transparent`;
   }
   ctx.fillStyle = accentHex;
   ctx.font = 'bold 17px ui-monospace, monospace';
@@ -297,7 +326,8 @@ function extractHeroPreview(gltfScene, exhibitId) {
     gltfScene.traverse((o) => {
       if (o.isMesh) {
         const f = findPlgFileOnAncestors(o);
-        if (f.includes('methead') || f.includes('metlcube') || f.includes('sofa') || f.includes('desk') || f.includes('block') || f.includes('head') || f.includes('chest')) {
+        // Strong hero silhouette: assembled Metalman + spinning methead!
+        if (f.includes('metlcube') || f.includes('methead')) {
           candidates.push(o);
         }
       }
@@ -306,13 +336,18 @@ function extractHeroPreview(gltfScene, exhibitId) {
     gltfScene.traverse((o) => {
       if (o.isMesh) {
         const f = findPlgFileOnAncestors(o);
-        if (f.includes('tiki_1') || f.includes('spaceshp') || f.includes('flute20') || f.includes('sstation') || f.includes('shark2')) {
+        // Bold hero trio silhouette instead of wide scattered courtyard!
+        if (f.includes('tiki_1') || f.includes('spider') || f.includes('flute20')) {
           candidates.push(o);
         }
       }
     });
+  } else if (exhibitId === 'hand') {
+    return fitPreviewObject(gltfScene, 2.35);
+  } else if (exhibitId === 'slabs') {
+    return fitPreviewObject(gltfScene, 2.3);
   } else {
-    return fitPreviewObject(gltfScene, 1.85);
+    return fitPreviewObject(gltfScene, 2.05);
   }
 
   gltfScene.updateMatrixWorld(true);
@@ -323,8 +358,8 @@ function extractHeroPreview(gltfScene, exhibitId) {
     clone.applyMatrix4(m.matrixWorld);
     wrapper.add(clone);
   }
-  if (wrapper.children.length === 0) return fitPreviewObject(gltfScene, 1.9);
-  return fitPreviewObject(wrapper, exhibitId === 'scuba' ? 2.25 : 2.05);
+  if (wrapper.children.length === 0) return fitPreviewObject(gltfScene, 2.15);
+  return fitPreviewObject(wrapper, exhibitId === 'scuba' ? 2.4 : 2.32);
 }
 
 function fitPreviewObject(obj, maxDim = 1.95) {
@@ -456,9 +491,9 @@ export async function buildFestivalHub(catalog) {
   const animatedPreviews = [];
   const veilMaterials = [];
   const portalCount = sortedExhibits.length;
-  const arcRadius = 11.4;
-  const startAngle = -1.24; // radians around -Z
-  const endAngle = 1.24;
+  const arcRadius = 13.0;
+  const startAngle = -1.34; // radians around -Z
+  const endAngle = 1.34;
 
   await Promise.all(
     sortedExhibits.map(async (entry, idx) => {
@@ -508,14 +543,30 @@ export async function buildFestivalHub(catalog) {
 
       const plaqueTex = makePlaqueTexture(manifest, credits, meta.accent);
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.1, 1.74),
+        new THREE.PlaneGeometry(2.75, 1.54),
         new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })
       );
-      plaque.position.set(0, 0.96, 1.38);
+      plaque.position.set(0, 0.92, 1.42);
       plaque.rotation.x = -0.34;
       plaque.userData.portalExhibitId = id;
       pGroup.add(plaque);
       portalTargets.push(plaque);
+
+      // Bold overhead title banner legible from Hub entry camera! (Astra QA #2 Rank #2 fix)
+      const bannerTex = makePortalBannerTexture(meta.short || manifest.title.toUpperCase(), manifest.era, meta.accent);
+      const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.78, 0.68),
+        new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide })
+      );
+      banner.position.set(0, 4.42, 0.15);
+      banner.userData.portalExhibitId = id;
+      pGroup.add(banner);
+      portalTargets.push(banner);
+
+      // Dedicated subtle portal hero fill light so Room / OGRE / Hand pop clearly!
+      const pFill = new THREE.PointLight(accent, 1.65, 6.2, 1.6);
+      pFill.position.set(0, 2.9, 1.8);
+      pGroup.add(pFill);
 
       // Load real converted GLB miniature hero preview spinning inside the portal!
       try {
@@ -558,7 +609,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: alcoveTex, side: THREE.DoubleSide })
   );
-  alcove.position.set(-10.8, 2.15, 2.8);
+  alcove.position.set(-12.2, 2.15, 4.2);
   alcove.rotation.y = Math.PI * 0.25;
   group.add(alcove);
 
@@ -567,8 +618,8 @@ export async function buildFestivalHub(catalog) {
     'In-World Credits & Vault Policy',
     'ASSET_LEDGER.CSV  ·  NO AI 3D MESHES (§6)',
     [
-      'Dennis McKenzie: Virtual SCUBA (c. 1995) & Figures (1995). Bernie Roehl: ROOM5.WLD (1992).',
-      'David R. Nadeau / Web3D (BSD-3): Monolith & Keyboard (1997–98). James Moon-Dupree: Car Ride.',
+      'Dennis McKenzie: SCUBA & Figures (1995). Bernie Roehl & Dave Stampe: Room & Hand (1992).',
+      'David R. Nadeau / Web3D (BSD-3): Monolith, Keyboard & Slabs (1996–98). Moon-Dupree: Car.',
       'David Boeren: OGRE 5.0 (1993–94). Chris Hand: PRISM (PD, 1992). Clean-room converter.',
     ],
     '#3ce5a4'
@@ -577,7 +628,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: creditsTex, side: THREE.DoubleSide })
   );
-  credMonument.position.set(10.8, 2.15, 2.8);
+  credMonument.position.set(12.2, 2.15, 4.2);
   credMonument.rotation.y = -Math.PI * 0.25;
   group.add(credMonument);
 

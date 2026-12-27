@@ -11,7 +11,9 @@ import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Vr386VM } from '@shared/vr386-vm.js';
+import { SpatialAudioEngine } from './audio/spatial-audio.js';
 import { buildFestivalHub } from './hub/festival-hub.js';
+import { VirtualHandSim } from './sim/hand-rig.js';
 import { KeyboardSim, MonolithSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
@@ -46,6 +48,7 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const pressedKeys = new Set();
 const uwAmbience = new UnderwaterAmbience();
+const spatialAudio = new SpatialAudioEngine();
 
 const state = {
   mode: 'hub', // 'hub' | 'exhibit'
@@ -68,6 +71,9 @@ const state = {
   vm: null, // Vr386VM
   monolithSim: null,
   keyboardSim: null,
+  handSim: null,
+  slabsHeadlightOn: true,
+  slabsHeadlightNodes: [],
   exhibitLightsGroup: new THREE.Group(),
   origLightsGroup: new THREE.Group(),
   enhLightsGroup: new THREE.Group(),
@@ -171,6 +177,14 @@ function syncLightingAndBg() {
     scene.background = showEnhEnv ? new THREE.Color('#222038') : new THREE.Color('#141c2c');
     scene.fog = showEnhEnv ? new THREE.FogExp2('#362c44', 0.015) : null;
     renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+  } else if (id === 'hand') {
+    scene.background = showEnhEnv ? new THREE.Color('#090e1f') : new THREE.Color('#0b1020');
+    scene.fog = null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
+  } else if (id === 'slabs') {
+    scene.background = showEnhEnv ? new THREE.Color('#090c14') : new THREE.Color('#04050a');
+    scene.fog = null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.0;
   }
 }
 
@@ -281,6 +295,33 @@ function buildExhibitLights(exhibitId, sceneData) {
     const coolRim = new THREE.DirectionalLight('#64d8ff', 0.9);
     coolRim.position.set(-10, 8, -10);
     state.enhLightsGroup.add(coolRim);
+  } else if (exhibitId === 'hand') {
+    state.origLightsGroup.add(new THREE.AmbientLight('#d4e4ff', 1.1));
+    const dO = new THREE.DirectionalLight('#ffffff', 1.6);
+    dO.position.set(1.5, 2.5, 3.0);
+    state.origLightsGroup.add(dO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#bfe9ff', '#161b33', 1.25));
+    const keyH = new THREE.DirectionalLight('#fff4e2', 2.1);
+    keyH.position.set(2.0, 2.8, 2.6);
+    state.enhLightsGroup.add(keyH);
+    const rimH = new THREE.DirectionalLight('#38bdf8', 1.45);
+    rimH.position.set(-2.2, 1.8, -1.6);
+    state.enhLightsGroup.add(rimH);
+  } else if (exhibitId === 'slabs') {
+    state.slabsHeadlightNodes = [];
+    const ambO = new THREE.AmbientLight('#dce4f2', 0.55);
+    const hlO = new THREE.DirectionalLight('#ffffff', 1.45);
+    hlO.position.set(0, 4, 14);
+    state.origLightsGroup.add(ambO, hlO);
+    const ambE = new THREE.AmbientLight('#b8c8e8', 0.42);
+    const hlE = new THREE.DirectionalLight('#fff8ec', 1.75);
+    hlE.position.set(2, 5, 14);
+    const rimS = new THREE.DirectionalLight('#54d2ff', 0.55);
+    rimS.position.set(-8, 4, -8);
+    state.enhLightsGroup.add(ambE, hlE, rimS);
+    state.slabsHeadlightNodes.push(hlO, hlE, ambO, ambE);
+    state.slabsHeadlightOn = true;
   } else {
     // Car Ride
     state.origLightsGroup.add(new THREE.AmbientLight('#e0e8ff', 0.95));
@@ -352,6 +393,8 @@ function updateAudioRouting() {
   }
   const wantUw = state.audioEnabled && state.mode === 'exhibit' && state.exhibitId === 'scuba' && (state.edition === 'enhanced' || state.splitActive);
   uwAmbience.setEnabled(wantUw);
+  spatialAudio.setExhibit(state.mode === 'exhibit' ? state.exhibitId : null);
+  spatialAudio.setEnabled(state.audioEnabled && state.mode === 'exhibit');
 }
 
 function applyViewpoint(index) {
@@ -383,7 +426,10 @@ function clearExhibit() {
   state.vm = null;
   state.monolithSim = null;
   state.keyboardSim = null;
+  state.handSim = null;
+  state.slabsHeadlightNodes = [];
   state.currentRideActive = false;
+  spatialAudio.clearEmitters();
   renderer.localClippingEnabled = false;
 }
 
@@ -394,8 +440,8 @@ function enterHub() {
   state.splitActive = false;
   state.xrayActive = false;
   if (state.hub) state.hub.group.visible = true;
-  camera.position.set(0, 5.4, 19.2);
-  controls.target.set(0, 2.0, -3.5);
+  camera.position.set(0, 5.2, 20.6);
+  controls.target.set(0, 2.2, -5.0);
   controls.update();
   syncLightingAndBg();
   updateAudioRouting();
@@ -502,6 +548,24 @@ async function enterExhibit(exhibitId, opts = {}) {
         state.keyboardSim?.startDemoScale();
       },
     });
+  } else if (exhibitId === 'hand') {
+    state.handSim = new VirtualHandSim(bound.sceneData);
+    for (const poseName of state.handSim.getPoseNames()) {
+      actionButtons.push({
+        label: poseName[0].toUpperCase() + poseName.slice(1),
+        onClick: () => {
+          state.handSim?.setPose(poseName);
+          spatialAudio.playChime(poseName === 'pinch' ? 660 : 523.25, [0, 0.9, 0], 0.22);
+          hud.showToast(`1992 Virtual Hand pose: ${poseName}`);
+        },
+      });
+    }
+  } else if (exhibitId === 'slabs') {
+    actionButtons.push({
+      id: 'btn-slabs-headlight',
+      label: 'Headlight: On',
+      onClick: () => setSlabsHeadlight(!state.slabsHeadlightOn),
+    });
   }
 
   bound.setEditionMode(state.edition, state.splitActive);
@@ -542,7 +606,19 @@ function startCarIgnition() {
   state.vm.vars.set('onboard', 1);
   const keyP = state.bound.sceneData.placements.find((p) => p.alias === 'key');
   if (keyP) state.vm.setSelected(keyP.id, true);
+  spatialAudio.setCarRev(true);
   hud.showToast('Ignition key selected — starting engine & loop ride!');
+}
+
+function setSlabsHeadlight(on) {
+  state.slabsHeadlightOn = Boolean(on);
+  for (const n of state.slabsHeadlightNodes) n.visible = state.slabsHeadlightOn;
+  const btn = document.getElementById('btn-slabs-headlight');
+  if (btn) {
+    btn.textContent = state.slabsHeadlightOn ? 'Headlight: On' : 'Headlight: Off (Emissive Only)';
+    btn.classList.toggle('active', !state.slabsHeadlightOn);
+  }
+  spatialAudio.playChime(state.slabsHeadlightOn ? 587.33 : 293.66, [0, 2.0, 0], 0.28);
 }
 
 function highlightFigureChain(alias) {
@@ -889,6 +965,33 @@ renderer.setAnimationLoop(() => {
       state.keyboardSim.step(dt);
       applyKeyboardToVisuals();
     }
+    if (state.handSim) {
+      state.handSim.step(dt);
+      state.handSim.applyToNodeMap(state.bound.origNodes);
+      state.handSim.applyToNodeMap(state.bound.enhNodes);
+      state.handSim.applyToNodeMap(state.bound.xrayNodes);
+    }
+    // Update 3D spatial HRTF listener + moving emitter positions
+    if (state.audioEnabled) {
+      spatialAudio.updateListener(camera);
+      if (state.exhibitId === 'scuba' && state.bound) {
+        const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));
+        const wNode = whaleP ? state.bound.enhNodes.get(whaleP.id) : null;
+        if (wNode) {
+          const wp = new THREE.Vector3();
+          wNode.getWorldPosition(wp);
+          spatialAudio.setEmitterPosition('whale', wp.x, wp.y, wp.z);
+        }
+      } else if (state.exhibitId === 'car' && state.bound) {
+        const frameP = state.bound.sceneData.placements.find((p) => p.alias === 'frame');
+        const fNode = frameP ? state.bound.enhNodes.get(frameP.id) : null;
+        if (fNode) {
+          const fp = new THREE.Vector3();
+          fNode.getWorldPosition(fp);
+          spatialAudio.setEmitterPosition('car', fp.x, fp.y, fp.z);
+        }
+      }
+    }
     if (state.exhibitId === 'figures' && state.selectedBoneChain.length > 0) {
       updateBoneChainVisuals();
     }
@@ -1046,11 +1149,17 @@ window.__ZIPPIELAND__ = {
       if (state.vm) state.vm.step(d);
       if (state.monolithSim) state.monolithSim.step(d);
       if (state.keyboardSim) state.keyboardSim.step(d);
+      if (state.handSim) state.handSim.step(d);
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
     if (state.monolithSim) applyMonolithToVisuals();
     if (state.keyboardSim) applyKeyboardToVisuals();
+    if (state.handSim && state.bound) {
+      state.handSim.applyToNodeMap(state.bound.origNodes);
+      state.handSim.applyToNodeMap(state.bound.enhNodes);
+      state.handSim.applyToNodeMap(state.bound.xrayNodes);
+    }
   },
   triggerKey: (keyId) => {
     const k = state.keyboardSim?.triggerKey(keyId);
@@ -1059,6 +1168,40 @@ window.__ZIPPIELAND__ = {
   },
   setXRay: (v) => setXRay(v),
   setCRT: (v) => setCRT(v),
+  setHandPose: (pose) => state.handSim?.setPose(pose) ?? false,
+  setSlabsHeadlight: (on) => setSlabsHeadlight(on),
+  getScubaMotionSample: () => {
+    if (!state.bound || state.exhibitId !== 'scuba') return null;
+    const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));
+    const wheelP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHEEL'));
+    const sailP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('SAIL.PLG'));
+    const wObj = whaleP ? state.bound.enhNodes.get(whaleP.id) : null;
+    const whObj = wheelP ? state.bound.enhNodes.get(wheelP.id) : null;
+    const wp = new THREE.Vector3();
+    const wq = new THREE.Quaternion();
+    if (wObj) wObj.getWorldPosition(wp);
+    if (whObj) whObj.getWorldQuaternion(wq);
+    return {
+      whalePos: wp.toArray(),
+      wheelQuat: wq.toArray(),
+      sailRep: sailP ? state.vm?.nodes.get(sailP.id)?.activeRep ?? null : null,
+      vmTicks: state.vm?.ticks ?? 0,
+    };
+  },
+  getMetalmanCheck: () => {
+    if (!state.bound || state.exhibitId !== 'room') return null;
+    const out = {};
+    for (const alias of ['metalman.pelvis', 'metalman.chest', 'metalman.head', 'metalman.left upper arm', 'metalman.right upper arm']) {
+      const p = state.bound.sceneData.placements.find((x) => x.alias === alias);
+      const obj = p ? state.bound.enhNodes.get(p.id) : null;
+      if (obj) {
+        const v = new THREE.Vector3();
+        obj.getWorldPosition(v);
+        out[alias] = v.toArray();
+      }
+    }
+    return out;
+  },
   highlightFigureChain: (alias) => highlightFigureChain(alias),
   startCarIgnition: () => startCarIgnition(),
 };

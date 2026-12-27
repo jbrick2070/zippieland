@@ -155,13 +155,57 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     }
   }
 
+  // 1996 Slab World: linear-HDR emissive glow + glass clearcoat on transparent slabs (same 7 boxes!)
+  if (exhibitId === 'slabs' && (role === 'study_slab' || origMat?.userData?.role === 'study_slab')) {
+    const tr = origMat?.userData?.transparency ?? 0;
+    const emArr = origMat?.userData?.emissiveColor || [0, 0, 0];
+    const emCol = new THREE.Color(emArr[0], emArr[1], emArr[2]);
+    const hasEm = emCol.r > 0 || emCol.g > 0 || emCol.b > 0;
+    const opacity = Math.max(0.15, 1.0 - tr);
+    return new THREE.MeshPhysicalMaterial({
+      color: origMat?.color ? origMat.color.clone() : new THREE.Color('#ffffff'),
+      emissive: emCol,
+      emissiveIntensity: hasEm ? 1.55 : 0.0,
+      transparent: tr > 0,
+      opacity,
+      depthWrite: tr === 0,
+      roughness: tr > 0 ? 0.14 : 0.32,
+      metalness: hasEm ? 0.08 : 0.05,
+      clearcoat: tr > 0 ? 0.85 : 0.35,
+      clearcoatRoughness: 0.12,
+      envMap,
+      envMapIntensity: 1.15,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
+  // 1992 Virtual Hand: cyber-ceramic metallic finish preserving authentic skin/hue tint!
+  if (exhibitId === 'hand') {
+    const col = origMat?.color ? origMat.color.clone().multiplyScalar(1.12) : new THREE.Color('#e0b89c');
+    return new THREE.MeshStandardMaterial({
+      color: col,
+      normalMap: pbrLib.metal.normalMap,
+      normalScale: new THREE.Vector2(0.18, 0.18),
+      roughness: 0.34,
+      metalness: 0.28,
+      envMap,
+      envMapIntensity: 1.25,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
   // REND386 exhibits (SCUBA, Figures, Car Ride, Room, OGRE/PRISM Gallery)
   const baseColor = origMat?.color ? origMat.color.clone() : new THREE.Color(0.7, 0.7, 0.7);
   const plgClass = classifyPlgMaterial(meshMeta?.plgFile || '', meshMeta?.name || '', exhibitId);
 
   // Enhance palette richness gently while keeping historical hue recognizable
+  const isScubaWheel = exhibitId === 'scuba' && fLower.includes('wheel');
+  const isScubaSail = exhibitId === 'scuba' && fLower.includes('sail');
+  const isScubaBarrel = exhibitId === 'scuba' && fLower.includes('barrel');
   if (exhibitId === 'scuba' && plgClass === 'wood') {
-    baseColor.multiply(new THREE.Color(1.9, 1.5, 1.15));
+    baseColor.multiply(isScubaWheel ? new THREE.Color(2.05, 1.55, 0.95) : isScubaBarrel ? new THREE.Color(1.95, 1.42, 1.05) : new THREE.Color(1.9, 1.5, 1.15));
   } else if (exhibitId === 'scuba' && plgClass === 'canvas') {
     baseColor.set('#f5eedc');
   } else if (exhibitId === 'scuba' && plgClass === 'sand') {
@@ -214,16 +258,21 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
   } else if (plgClass === 'wood') {
     mat.map = pbrLib.wood.map;
     mat.normalMap = pbrLib.wood.normalMap;
-    const woodNS = exhibitId === 'scuba' ? 0.95 : exhibitId === 'room' ? 0.09 : 0.6;
+    const woodNS = exhibitId === 'scuba' ? (isScubaBarrel || isScubaWheel ? 1.15 : 0.95) : exhibitId === 'room' ? 0.09 : 0.6;
     mat.normalScale = new THREE.Vector2(woodNS, woodNS);
     mat.roughnessMap = pbrLib.wood.roughnessMap;
-    mat.roughness = exhibitId === 'scuba' ? 0.62 : exhibitId === 'room' ? 0.82 : 0.72;
+    mat.roughness = isScubaWheel ? 0.42 : exhibitId === 'scuba' ? 0.60 : exhibitId === 'room' ? 0.82 : 0.72;
+    if (isScubaWheel) mat.metalness = 0.28; // warm wet-brass sheen on hero helm wheel!
   } else if (plgClass === 'canvas') {
     mat.map = pbrLib.canvas.map;
     mat.normalMap = pbrLib.canvas.normalMap;
-    mat.normalScale = new THREE.Vector2(0.75, 0.75);
+    mat.normalScale = new THREE.Vector2(isScubaSail ? 0.88 : 0.75, isScubaSail ? 0.88 : 0.75);
     mat.roughnessMap = pbrLib.canvas.roughnessMap;
-    mat.roughness = 0.88;
+    mat.roughness = isScubaSail ? 0.78 : 0.88;
+    if (isScubaSail) {
+      mat.emissive = new THREE.Color('#2e5868');
+      mat.emissiveIntensity = 0.22; // subtle sunlit underwater translucency sheen
+    }
   } else if (plgClass === 'sand') {
     mat.map = pbrLib.sand.map;
     mat.normalMap = pbrLib.sand.normalMap;
@@ -313,6 +362,20 @@ function createOriginalMaterial(origMat, clipPlane) {
       transparent: true,
       opacity: 0.72,
       alphaTest: 0.2,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
+  if (role === 'study_slab' || origMat?.userData?.role === 'study_slab') {
+    const tr = origMat?.userData?.transparency ?? 0;
+    const emArr = origMat?.userData?.emissiveColor || [0, 0, 0];
+    return new THREE.MeshLambertMaterial({
+      color: origMat.color ? origMat.color.clone() : new THREE.Color('#cccccc'),
+      emissive: new THREE.Color(emArr[0], emArr[1], emArr[2]),
+      transparent: tr > 0,
+      opacity: Math.max(0.0, 1.0 - tr),
+      depthWrite: tr === 0,
       side: THREE.DoubleSide,
       clippingPlanes: [clipPlane],
     });
@@ -575,6 +638,68 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     );
     stage.position.set(0.875, -0.11, 0);
     enhancedExtrasGroup.add(stage);
+  } else if (exhibitId === 'hand') {
+    // Cyber-calibration pedestal for Dave Stampe's 1992 Virtual Hand (NEW staging)
+    const plinth = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.56, 0.34, 48),
+      new THREE.MeshStandardMaterial({
+        color: '#11182c',
+        normalMap: pbrLib.metal.normalMap,
+        normalScale: new THREE.Vector2(0.18, 0.18),
+        roughness: 0.38,
+        metalness: 0.65,
+        envMap,
+        clippingPlanes: [enhancedClipPlane],
+      })
+    );
+    plinth.position.set(0, 0.17, 0);
+    enhancedExtrasGroup.add(plinth);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.49, 0.54, 64),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, clippingPlanes: [enhancedClipPlane] })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.345, 0);
+    enhancedExtrasGroup.add(ring);
+    const gridFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(4.5, 48),
+      new THREE.MeshStandardMaterial({
+        color: '#0c1222',
+        roughness: 0.55,
+        metalness: 0.25,
+        clippingPlanes: [enhancedClipPlane],
+      })
+    );
+    gridFloor.rotation.x = -Math.PI / 2;
+    gridFloor.position.y = -0.01;
+    enhancedExtrasGroup.add(gridFloor);
+  } else if (exhibitId === 'slabs') {
+    // Sleek dark gallery floor catching colored emissive spill from Nadeau's 7 study slabs!
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshStandardMaterial({
+        color: '#10141f',
+        normalMap: pbrLib.basalt.normalMap,
+        normalScale: new THREE.Vector2(0.14, 0.14),
+        roughness: 0.22,
+        metalness: 0.45,
+        envMap,
+        clippingPlanes: [enhancedClipPlane],
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0.5, 0, -1.0);
+    enhancedExtrasGroup.add(floor);
+    // Colored bounce lights matching the 3 emissive slabs (Red, Blue, Magenta)
+    const redGlow = new THREE.PointLight('#ff2a2a', 14, 14, 1.4);
+    redGlow.position.set(0.0, 2.0, 0.8);
+    enhancedExtrasGroup.add(redGlow);
+    const blueGlow = new THREE.PointLight('#2b6bff', 12, 14, 1.4);
+    blueGlow.position.set(4.0, 2.0, -1.2);
+    enhancedExtrasGroup.add(blueGlow);
+    const magGlow = new THREE.PointLight('#e030ff', 12, 14, 1.4);
+    magGlow.position.set(2.0, 2.0, -5.0);
+    enhancedExtrasGroup.add(magGlow);
   }
 
   return {

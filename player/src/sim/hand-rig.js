@@ -1,0 +1,212 @@
+/**
+ * Interactive Pose & WebXR XRHand Mapper for Dave Stampe's 1992 Virtual Hand (HANDSM.FIG).
+ * Drives segnum 0..10 using exact REND386 rest rotations and right-handed Euler curls.
+ */
+
+import * as THREE from 'three';
+
+const POSES = {
+  open: {
+    palm: [0, 0, 0],
+    thumb_proximal: [0, 28, -10],
+    thumb_distal: [0, 12, 0],
+    index_proximal: [4, 0, 0],
+    index_distal: [4, 0, 0],
+    middle_proximal: [2, 0, 0],
+    middle_distal: [2, 0, 0],
+    ring_proximal: [4, 0, 0],
+    ring_distal: [4, 0, 0],
+    pinky_proximal: [6, 0, 0],
+    pinky_distal: [6, 0, 0],
+  },
+  wave: {
+    palm: [0, 0, 0],
+    thumb_proximal: [-8, 30, -14],
+    thumb_distal: [-6, 18, 0],
+    index_proximal: [-14, 0, 0],
+    index_distal: [-18, 0, 0],
+    middle_proximal: [-18, 0, 0],
+    middle_distal: [-22, 0, 0],
+    ring_proximal: [-24, 0, 0],
+    ring_distal: [-28, 0, 0],
+    pinky_proximal: [-30, 0, 0],
+    pinky_distal: [-32, 0, 0],
+  },
+  pinch: {
+    palm: [8, 12, 0],
+    thumb_proximal: [-36, 48, 22],
+    thumb_distal: [-42, 24, 0],
+    index_proximal: [-54, 0, -6],
+    index_distal: [-66, 0, 0],
+    middle_proximal: [-12, 0, 0],
+    middle_distal: [-10, 0, 0],
+    ring_proximal: [-16, 0, 0],
+    ring_distal: [-14, 0, 0],
+    pinky_proximal: [-20, 0, 0],
+    pinky_distal: [-18, 0, 0],
+  },
+  peace: {
+    palm: [0, -8, 0],
+    thumb_proximal: [-35, 65, 25],
+    thumb_distal: [-45, 35, 0],
+    index_proximal: [-4, 0, -10],
+    index_distal: [0, 0, 0],
+    middle_proximal: [-4, 0, 10],
+    middle_distal: [0, 0, 0],
+    ring_proximal: [-82, 0, 0],
+    ring_distal: [-86, 0, 0],
+    pinky_proximal: [-84, 0, 0],
+    pinky_distal: [-88, 0, 0],
+  },
+  fist: {
+    palm: [-6, 0, 0],
+    thumb_proximal: [-38, 72, 24],
+    thumb_distal: [-52, 28, 0],
+    index_proximal: [-82, 0, 0],
+    index_distal: [-88, 0, 0],
+    middle_proximal: [-84, 0, 0],
+    middle_distal: [-90, 0, 0],
+    ring_proximal: [-85, 0, 0],
+    ring_distal: [-90, 0, 0],
+    pinky_proximal: [-86, 0, 0],
+    pinky_distal: [-90, 0, 0],
+  },
+};
+
+function degToQuat(rx, ry, rz) {
+  const e = new THREE.Euler(
+    THREE.MathUtils.degToRad(rx),
+    THREE.MathUtils.degToRad(ry),
+    THREE.MathUtils.degToRad(rz),
+    'YXZ'
+  );
+  return new THREE.Quaternion().setFromEuler(e);
+}
+
+export class VirtualHandSim {
+  constructor(sceneData) {
+    this.segments = (sceneData?.handSegments || []).map((s) => ({
+      ...s,
+      curDeg: [...(s.restRotDeg || [0, 0, 0])],
+      targetDeg: [...(s.restRotDeg || [0, 0, 0])],
+    }));
+    this.poseName = 'wave';
+    this.time = 0;
+    this.xrActive = false;
+    this._setTargetsFromPose('wave');
+  }
+
+  getPoseNames() {
+    return Object.keys(POSES);
+  }
+
+  setPose(name) {
+    if (!POSES[name]) return false;
+    this.poseName = name;
+    this.xrActive = false;
+    this._setTargetsFromPose(name);
+    return true;
+  }
+
+  _setTargetsFromPose(name) {
+    const table = POSES[name] || POSES.open;
+    for (const seg of this.segments) {
+      const target = table[seg.role] || seg.restRotDeg || [0, 0, 0];
+      seg.targetDeg = [...target];
+    }
+  }
+
+  step(dt) {
+    this.time += dt;
+    const lerp = 1 - Math.exp(-dt * 8.5);
+    for (const seg of this.segments) {
+      let tx = seg.targetDeg[0];
+      let ty = seg.targetDeg[1];
+      let tz = seg.targetDeg[2];
+
+      if (!this.xrActive && this.poseName === 'wave') {
+        const phase = this.time * 2.1 + seg.segnum * 0.42;
+        if (seg.role === 'palm') {
+          tz += Math.sin(this.time * 1.45) * 14;
+          ty += Math.cos(this.time * 0.85) * 10;
+        } else if (seg.role.endsWith('proximal') || seg.role.endsWith('distal')) {
+          tx += Math.sin(phase) * 16;
+        }
+      }
+      seg.curDeg[0] += (tx - seg.curDeg[0]) * lerp;
+      seg.curDeg[1] += (ty - seg.curDeg[1]) * lerp;
+      seg.curDeg[2] += (tz - seg.curDeg[2]) * lerp;
+    }
+  }
+
+  /**
+   * Optional live WebXR XRHand joint-curl mapper (Meta Quest 3 hand tracking).
+   * Projects tracked wrist -> knuckle -> tip curl ratios onto Dave Stampe's 11 pivots.
+   */
+  applyXrHand(xrFrame, referenceSpace, inputSources) {
+    if (!xrFrame || !referenceSpace || !inputSources) return false;
+    const handSource = [...inputSources].find((s) => s.hand && s.handedness === 'right')
+      || [...inputSources].find((s) => s.hand);
+    if (!handSource) return false;
+
+    const hand = handSource.hand;
+    const getPos = (jointName) => {
+      const joint = hand.get(jointName);
+      if (!joint) return null;
+      const pose = xrFrame.getJointPose(joint, referenceSpace);
+      if (!pose) return null;
+      const p = pose.transform.position;
+      return new THREE.Vector3(p.x, p.y, p.z);
+    };
+
+    const curlAngle = (a, b, c) => {
+      const pA = getPos(a);
+      const pB = getPos(b);
+      const pC = getPos(c);
+      if (!pA || !pB || !pC) return null;
+      const v1 = pA.sub(pB).normalize();
+      const v2 = pC.sub(pB).normalize();
+      const ang = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(v1.dot(v2), -1, 1)));
+      return -Math.max(0, 180 - ang);
+    };
+
+    const map = {
+      index_proximal: curlAngle('wrist', 'index-finger-metacarpal', 'index-finger-phalanx-intermediate'),
+      index_distal: curlAngle('index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-tip'),
+      middle_proximal: curlAngle('wrist', 'middle-finger-metacarpal', 'middle-finger-phalanx-intermediate'),
+      middle_distal: curlAngle('middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-tip'),
+      ring_proximal: curlAngle('wrist', 'ring-finger-metacarpal', 'ring-finger-phalanx-intermediate'),
+      ring_distal: curlAngle('ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-tip'),
+      pinky_proximal: curlAngle('wrist', 'pinky-finger-metacarpal', 'pinky-finger-phalanx-intermediate'),
+      pinky_distal: curlAngle('pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-tip'),
+      thumb_proximal: curlAngle('wrist', 'thumb-metacarpal', 'thumb-phalanx-distal'),
+      thumb_distal: curlAngle('thumb-metacarpal', 'thumb-phalanx-distal', 'thumb-tip'),
+    };
+
+    this.xrActive = true;
+    for (const seg of this.segments) {
+      if (map[seg.role] !== null && map[seg.role] !== undefined) {
+        seg.targetDeg[0] = map[seg.role];
+      }
+    }
+    return true;
+  }
+
+  applyToNodeMap(nodeMap) {
+    if (!nodeMap) return;
+    for (const seg of this.segments) {
+      const obj = nodeMap.get(seg.placementId);
+      if (!obj) continue;
+      // Preserve REND386 LH->RH rotation conjugation sign convention: (-rx, -ry, +rz)
+      obj.quaternion.copy(degToQuat(-seg.curDeg[0], -seg.curDeg[1], seg.curDeg[2]));
+    }
+  }
+
+  getState() {
+    return {
+      poseName: this.poseName,
+      xrActive: this.xrActive,
+      segmentCount: this.segments.length,
+    };
+  }
+}
