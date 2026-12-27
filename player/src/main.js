@@ -691,7 +691,14 @@ async function enterGapChamber(opts = {}) {
   state.timeLensActive = false;
   state.simTime = 0;
   state.gapHousingVisible = true;
-  const gc = await buildGapChamber({ onHighFive: handleGapHighFiveRewards });
+  const gc = await buildGapChamber({
+    knowsVisitor: state.earnedStamps.has('time_traveler'),
+    onHighFive: handleGapHighFiveRewards,
+    onWaveBack: () => {
+      spatialAudio.playChime(659.25, [-5.1, 2.15, -2.0], 0.24);
+      hud.showToast('1992 REMEMBERS YOU. · The hand waves back.', 3400);
+    },
+  });
   state.gapChamber = gc;
   exhibitStage.add(gc.group);
   syncLightingAndBg();
@@ -2316,6 +2323,7 @@ window.__ZIPPIELAND__ = {
     };
   },
   getGapHighFiveState: () => state.gapChamber?.getHighFiveState?.() ?? null,
+  getGapWaveBackState: () => state.gapChamber?.getWaveBackState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–12 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + *Descent* + *Archival Revelation* + *High Five Across Time*, 13/13 automated tests, 26 verified screenshots, 0 console/page errors, 12 CLI Astra read-only sign-offs — latest **`20f`: `9.8/10`, `20`: `9.6/10`, `9.3/10` overall, blocker fixed**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–13 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + *Descent* + *Archival Revelation* + *High Five Across Time* + *The Hand That Waves Back*, 13/13 automated tests, 27 verified screenshots, 0 console/page errors, 13 CLI Astra read-only sign-offs — latest **`9.8/10` emotional arc · `9.7/10` `20g` · `9.3/10` overall · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -98,8 +98,12 @@
 - Unified **`onHighFive` reward callback** ensuring **WebXR controller proximity**, click, `T` hotkey, and dock button all fire chime + haptics + persistent **`time_traveler`** (`★ ONE TOUCH`) stamp on the 3-stamp Living Passport Hub (`01_hub.png`, verified by `gap_high_five_proximity_stamped: true`).
 - Raised `canopyMoon` (`9.95`) for extra banner clearance (**`20`: `9.6/10`**!).
 
-### 🔜 Sprint 13 — *The Hand That Waves Back* (`0` Meshy credits — from Astra #12!)
-- When returning to the sanctuary with the **`★ ONE TOUCH`** (`time_traveler`) stamp, the 1992 hand recognizes the visitor once per visit: a faint magenta echo waves hello, a soft floor ripple expands, and a luminous inscription floats for `3 s`: **`1992 REMEMBERS YOU.`**
+### ✅ Sprint 13 — *The Hand That Waves Back* (`0` cr, Astra #13: **`9.8/10` emotional arc · `9.7/10` `20g` · `9.3/10` overall · 🟢 GO**)
+- Return-visit recognition for visitors holding **`★ ONE TOUCH`** (`time_traveler`) — once per return visit, untouched July 1992 `HANDSM.FIG` sends a faint waving magenta/cyan echo (`waveAngle: 0.2328`), soft single Tatami floor ripple, quiet E5 chime, and **`1992 REMEMBERS YOU. / WELCOME BACK TO THE GAP`** (`3.2 s`).
+- Enlarged Living Passport Hub banner (`10.6 × 1.66` at `z = -9.8`) celebrating all 3 stamps (`★ WHALE WHISPERER · ★ ORB KEEPER · ★ ONE TOUCH`).
+
+### 🔜 Sprint 14 — *The Whale That Knows You* (`0` Meshy credits — from Astra #13!)
+- Returning **`★ WHALE WHISPERER`** holders in SCUBA receive a once-per-visit reciprocal encounter: distant whale call, rising luminous cyan bubble trail, subtle whale greeting note **`THE OCEAN REMEMBERS YOU.`** (zero forced camera movement, untouched original whale geometry!).
 
 ---
 

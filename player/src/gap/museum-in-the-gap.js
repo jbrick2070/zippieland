@@ -166,6 +166,8 @@ function makePlaceholderHousing(kind, radius) {
 
 export async function buildGapChamber(opts = {}) {
   const onHighFiveCallback = typeof opts.onHighFive === 'function' ? opts.onHighFive : null;
+  const onWaveBackCallback = typeof opts.onWaveBack === 'function' ? opts.onWaveBack : null;
+  const knowsVisitor = Boolean(opts.knowsVisitor);
   const group = new THREE.Group();
   group.name = 'MuseumInTheGapChamber';
   const gltfLoader = new GLTFLoader();
@@ -581,6 +583,42 @@ export async function buildGapChamber(opts = {}) {
   hfBanner.visible = false;
   group.add(hfBanner);
 
+  // "The Hand That Waves Back" — gentle recognition banner for returning ★ ONE TOUCH visitors!
+  const wbCanvas = document.createElement('canvas');
+  wbCanvas.width = 1024;
+  wbCanvas.height = 220;
+  const wbCtx = wbCanvas.getContext('2d');
+  wbCtx.clearRect(0, 0, 1024, 220);
+  wbCtx.fillStyle = 'rgba(14, 8, 26, 0.56)';
+  wbCtx.fillRect(42, 24, 940, 172);
+  wbCtx.strokeStyle = 'rgba(255, 110, 210, 0.72)';
+  wbCtx.lineWidth = 3;
+  wbCtx.strokeRect(44, 26, 936, 168);
+  wbCtx.textAlign = 'center';
+  wbCtx.textBaseline = 'middle';
+  wbCtx.fillStyle = '#ff9ae6';
+  wbCtx.font = 'bold 52px system-ui, sans-serif';
+  wbCtx.fillText('1992 REMEMBERS YOU.', 512, 86);
+  wbCtx.fillStyle = '#d4e8ff';
+  wbCtx.font = 'bold 28px system-ui, sans-serif';
+  wbCtx.fillText('WELCOME BACK TO THE GAP', 512, 148);
+  const wbTex = new THREE.CanvasTexture(wbCanvas);
+  wbTex.colorSpace = THREE.SRGBColorSpace;
+  wbTex.anisotropy = 8;
+  const wbBannerMat = new THREE.MeshBasicMaterial({
+    map: wbTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const wbBanner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.90), wbBannerMat);
+  wbBanner.position.set(-4.5, 4.35, -1.65);
+  wbBanner.lookAt(0, 3.0, 9.5);
+  wbBanner.visible = false;
+  group.add(wbBanner);
+
   // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
   try {
     const [roomGltf, handGltf, templeGltf] = await Promise.all([
@@ -807,10 +845,26 @@ export async function buildGapChamber(opts = {}) {
   }
 
   const highFive = { active: false, elapsed: 0, cooldown: 0 };
+  const waveBack = { active: false, elapsed: 0, fired: false };
   const hfHandWorld = new THREE.Vector3();
+
+  function triggerWaveBack() {
+    if (waveBack.fired || highFive.active) return false;
+    waveBack.fired = true;
+    waveBack.active = true;
+    waveBack.elapsed = 0;
+    if (handEchoObj) handEchoObj.visible = true;
+    shockPlane.visible = true;
+    wbBanner.visible = true;
+    onWaveBackCallback?.();
+    return true;
+  }
 
   function triggerHighFive() {
     if (highFive.cooldown > 0) return false;
+    waveBack.active = false;
+    wbBanner.visible = false;
+    wbBannerMat.opacity = 0;
     highFive.active = true;
     highFive.elapsed = 0;
     highFive.cooldown = 8.0;
@@ -830,6 +884,17 @@ export async function buildGapChamber(opts = {}) {
     returnPortal: retMesh,
     triggerBreath,
     triggerHighFive,
+    triggerWaveBack,
+    getWaveBackState() {
+      return {
+        knowsVisitor,
+        fired: waveBack.fired,
+        active: waveBack.active,
+        elapsed: Number(waveBack.elapsed.toFixed(3)),
+        bannerOpacity: Number(wbBannerMat.opacity.toFixed(4)),
+        waveAngle: Number((handEchoObj?.rotation.z ?? 0).toFixed(4)),
+      };
+    },
     getHighFiveState() {
       return {
         active: highFive.active,
@@ -937,6 +1002,49 @@ export async function buildGapChamber(opts = {}) {
           if (minD < 0.55 && highFive.cooldown <= 0) triggerHighFive();
         }
       }
+      // "The Hand That Waves Back" — auto-triggers ONCE per return visit for ★ ONE TOUCH holders!
+      if (knowsVisitor && !waveBack.fired && !highFive.active && time >= 0.45) {
+        triggerWaveBack();
+      }
+      if (waveBack.active && !highFive.active) {
+        waveBack.elapsed += safeDt;
+        const t = waveBack.elapsed;
+        const wEnv = Math.sin(Math.PI * Math.min(1, t / 3.2));
+        if (handEchoObj) {
+          handEchoObj.visible = wEnv > 0.01;
+          handEchoObj.scale.setScalar(1.0 + Math.min(1, t / 3.2) * 0.22);
+          handEchoObj.position.z = Math.sin(Math.PI * Math.min(1, t / 3.2)) * 0.32;
+          handEchoObj.rotation.z = Math.sin(t * 5.8) * 0.24;
+          for (const m of handEchoMats.solid) m.opacity = wEnv * 0.34;
+          for (const m of handEchoMats.wire) m.opacity = wEnv * 0.62;
+        }
+        shockMat.uniforms.uRadius.value = t * 4.4;
+        shockMat.uniforms.uAlpha.value = 0.48 * Math.min(1, t / 0.3) * (1 - Math.min(1, t / 2.6));
+        shockPlane.visible = t < 2.65;
+        let wbAlpha = 0;
+        if (t < 0.4) wbAlpha = t / 0.4;
+        else if (t < 2.6) wbAlpha = 1;
+        else if (t < 3.2) wbAlpha = 1 - (t - 2.6) / 0.6;
+        wbBannerMat.opacity = Math.max(0, Math.min(1, wbAlpha));
+        wbBanner.position.y = 4.35 + Math.min(1, t / 3.2) * 0.14;
+        wbBanner.visible = wbAlpha > 0.01;
+        handCuffGlow.intensity = 4.8 * wEnv;
+        if (t >= 3.25) {
+          waveBack.active = false;
+          if (handEchoObj) {
+            handEchoObj.visible = false;
+            handEchoObj.scale.setScalar(1);
+            handEchoObj.position.z = 0;
+            handEchoObj.rotation.z = 0;
+          }
+          shockPlane.visible = false;
+          shockMat.uniforms.uAlpha.value = 0;
+          wbBanner.visible = false;
+          wbBannerMat.opacity = 0;
+          handCuffGlow.intensity = 0;
+        }
+      }
+
       if (highFive.active) {
         highFive.elapsed += safeDt;
         const t = highFive.elapsed;

@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–12 Report
+# Zippieland — Vertical Slice & Sprints A–13 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (26 PNGs incl. High Five Across Time!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (27 PNGs incl. The Hand That Waves Back!)
 npm run qa:screenshots
 ```
 
@@ -97,13 +97,13 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych & Sprints 11–12:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
+- **Museum in the Gap Triptych & Sprints 11–13:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true` (`waveAngle: 0.2328`, `bannerOpacity: 1`), `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 26 Verified Screenshots (`1440 × 900`)
+## 4. All 27 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
@@ -131,6 +131,7 @@ npm run qa:screenshots
 24. [20d_orbital_eye_closeup.png](qa_screenshots/20d_orbital_eye_closeup.png) — **Orbital Eye Close-Up** (**`9.4/10`**, petrol-cyan stabilizer fins, untouched 1997 `OrbAll`!)
 25. [20e_gap_archival_revelation.png](qa_screenshots/20e_gap_archival_revelation.png) — **Archival Revelation + Photo Mode (`P`)** (**`9.5/10`**, bare 1992–1997 artifacts suspended in darkness!)
 26. [20f_high_five_across_time.png](qa_screenshots/20f_high_five_across_time.png) — **High Five Across Time** (**`9.8/10`**, polygonal hand echo, Tatami shockwave, `1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH.`)
+27. [20g_hand_waves_back.png](qa_screenshots/20g_hand_waves_back.png) — **The Hand That Waves Back** (**`9.7/10`**, return-visit recognition, waving echo, `1992 REMEMBERS YOU.`)
 
 ---
 
@@ -147,7 +148,8 @@ npm run qa:screenshots
 9. **Consult #9 (Sprint G1 + G2 First Crown QA):** [research/Astra_SprintG_FirstCrown_QA.md](research/Astra_SprintG_FirstCrown_QA.md) + [commissions/museum-in-the-gap/qa/crown_geo_verdict.md](commissions/museum-in-the-gap/qa/crown_geo_verdict.md) — **8.9/10 overall / `9.2/10` close-up — 🟢 ACCEPT #1 · 🟢 GO for Reliquaries #2 (Hand) & #3 (Eye)**. Confirmed `26` original `METHEAD` triangles, `15,055`-tri textured Crown, `0.161 m` guaranteed radial aperture clearance, validated FREE local ComfyUI Tatami PBR stone, and approved the `20 cr` winning recipe (built-in concept → T3 Preview → Meshy 7 2K PBR).
 10. **Consult #10 (Sprint G3 Complete Triptych QA):** [research/Astra_SprintG3_Triptych_QA.md](research/Astra_SprintG3_Triptych_QA.md) + [commissions/museum-in-the-gap/concepts/astra_triptych_gate.md](commissions/museum-in-the-gap/concepts/astra_triptych_gate.md) — **`9.3/10` OVERALL · `9.6/10` TRIPTYCH COHESION — 🟢 GO & LOCK ALL THREE ASSETS!**
 11. **Consult #11 (Sprint 11 *The Descent into the Gap* QA):** [research/Astra_Sprint11_Descent_QA.md](research/Astra_Sprint11_Descent_QA.md) — **`9.5/10` OVERALL (`20b`: `9.8/10`, `20c`: `9.6/10`, `20e`: `9.5/10`, `20`/`20d`: `9.4/10`) — 🟢 GO!**
-12. **Consult #12 (Sprint 12 *High Five Across Time* QA):** [research/Astra_Sprint12_HighFive_QA.md](research/Astra_Sprint12_HighFive_QA.md) — **`9.3/10` overall (`20f`: `9.8/10`!, `20`: `9.6/10`!, `20d`: `9.3/10`, `01`: `9.0/10`) — WebXR proximity reward bypass FIXED immediately via unified `onHighFive` callback & verified by Playwright (`gap_high_five_proximity_stamped: true`)!** Next zero-credit sprint queued: **Sprint 13 — *The Hand That Waves Back***!
+12. **Consult #12 (Sprint 12 *High Five Across Time* QA):** [research/Astra_Sprint12_HighFive_QA.md](research/Astra_Sprint12_HighFive_QA.md) — **`9.3/10` overall (`20f`: `9.8/10`!, `20`: `9.6/10`!, `20d`: `9.3/10`, `01`: `9.0/10`) — WebXR proximity reward bypass FIXED!**
+13. **Consult #13 (Sprint 13 *The Hand That Waves Back* QA):** [research/Astra_Sprint13_WaveBack_QA.md](research/Astra_Sprint13_WaveBack_QA.md) — **`9.3/10` OVERALL · `9.7/10` `20g` · `9.8/10` EMOTIONAL ARC — 🟢 GO!** Verified once-per-return-visit recognition (`gap_wave_back_proven: true`) & enlarged 3-stamp Living Passport Hub (`01_hub.png`). Next zero-credit sprint queued: **Sprint 14 — *The Whale That Knows You***!
 
 ---
 

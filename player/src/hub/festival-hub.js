@@ -743,10 +743,10 @@ export async function buildFestivalHub(catalog) {
   lpTex.colorSpace = THREE.SRGBColorSpace;
   lpTex.anisotropy = 16;
   const lpBanner = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.2, 1.12),
+    new THREE.PlaneGeometry(10.6, 1.66),
     new THREE.MeshBasicMaterial({ map: lpTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
   );
-  lpBanner.position.set(0, 7.1, -13.6);
+  lpBanner.position.set(0, 7.65, -9.8);
   lpBanner.lookAt(0, 5.8, 28.6);
   group.add(lpBanner);
 

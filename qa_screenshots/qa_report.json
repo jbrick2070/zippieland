@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 488,
+    "scuba_vm_ticks_after": 492,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 62.11,
-    "scuba_wheel_quat_delta": 0.1792,
+    "scuba_swap_ms": 0.4,
+    "scuba_whale_moved_m": 61.569,
+    "scuba_wheel_quat_delta": 0.1776,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2135,
-      0.4786,
-      0.7552
+      0.2169,
+      0.4817,
+      0.7578
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -102,18 +102,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6701,
-      "swing1Z": -0.3021,
-      "swing2Z": 0.3021,
+      "phase": 0.6647,
+      "swing1Z": -0.2988,
+      "swing2Z": 0.2988,
       "squishScale": [
-        0.6701,
-        1.2639,
-        1.2639
+        0.6647,
+        1.2682,
+        1.2682
       ],
       "squishColor": [
-        0.6597,
-        0.1701,
-        0.3403
+        0.6705,
+        0.1647,
+        0.3295
       ],
       "score": 100,
       "combo": 1,
@@ -179,7 +179,7 @@
       }
     },
     "gap_breath_enforced": true,
-    "gap_housing_mid_alpha": 0.2222,
+    "gap_housing_mid_alpha": 0.3333,
     "gap_housing_end_alpha": 0,
     "gap_archival_fade_proven": true,
     "gap_high_five_pair": [
@@ -195,13 +195,22 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.253,
-      "cooldown": 6.797,
+      "elapsed": 1.252,
+      "cooldown": 6.798,
       "echoOpacity": 0.396,
-      "shockwaveRadius": 8.52,
+      "shockwaveRadius": 8.516,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
+    "gap_wave_back_state": {
+      "knowsVisitor": true,
+      "fired": true,
+      "active": true,
+      "elapsed": 1.312,
+      "bannerOpacity": 1,
+      "waveAngle": 0.2328
+    },
+    "gap_wave_back_proven": true,
     "passport_restored_count": 8,
     "restored_stamps": [
       "orb_keeper",

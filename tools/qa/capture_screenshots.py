@@ -488,6 +488,23 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "20f_high_five_across_time.png"))
             print("Captured 20f_high_five_across_time.png")
 
+            # 20g. THE HAND THAT WAVES BACK — return visit recognition (already holds ★ ONE TOUCH!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterGapChamber()")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().mode === 'gap' && window.__ZIPPIELAND__.getGapWaveBackState()?.knowsVisitor === true")
+            page.evaluate("() => { for (let i = 0; i < 16; i++) window.__ZIPPIELAND__.stepSim(0.08); }")
+            wait_frames(page, 8)
+            wb_state = page.evaluate("() => window.__ZIPPIELAND__.getGapWaveBackState()")
+            assertions["gap_wave_back_state"] = wb_state
+            assertions["gap_wave_back_proven"] = bool(
+                wb_state
+                and wb_state.get("knowsVisitor") is True
+                and wb_state.get("fired") is True
+                and wb_state.get("active") is True
+                and wb_state.get("bannerOpacity", 0) > 0.7
+            )
+            page.screenshot(path=str(OUT_DIR / "20g_hand_waves_back.png"))
+            print("Captured 20g_hand_waves_back.png")
+
             # Verify localStorage Discovery Passport & Stamps restore across reload + re-capture live Hub!
             page.goto(URL, wait_until="networkidle", timeout=30000)
             page.wait_for_function("() => Boolean(window.__ZIPPIELAND__)", timeout=20000)
@@ -603,6 +620,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
+        failed = True
+    if not assertions.get("gap_wave_back_proven"):
+        print(f"FAIL: The Hand That Waves Back failed: state={assertions.get('gap_wave_back_state')}")
         failed = True
     if not assertions.get("passport_restored_ok"):
         print(f"FAIL: Passport/stamps localStorage restore failed: count={assertions.get('passport_restored_count')} stamps={assertions.get('restored_stamps')}")
