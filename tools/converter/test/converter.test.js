@@ -411,7 +411,20 @@ test('1996 Slab World 7-material regression fixture & 9-exhibit GLB check', () =
   validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'original', 'scene.glb')), 'slabs');
 
   const catalog = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'catalog.json'), 'utf8'));
-  assert.equal(catalog.exhibits.length, 11);
+  assert.equal(catalog.exhibits.length, 12);
+});
+
+test('1997 The Stairway second hub (stairwy.wrl) Transform.center & 6 Anchor doorways', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'stairway', 'manifest.json'), 'utf8'));
+  const scene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'stairway', 'scene', 'scene.json'), 'utf8'));
+  assert.equal(manifest.stats.texturesEmbedded, 4);
+  assert.equal(manifest.stats.anchors, 6);
+  assert.equal(scene.anchors.length, 6);
+  assert.ok(scene.anchors.every((a) => Boolean(a.targetExhibitId)));
+  assert.equal(fs.existsSync(path.join(repoRoot, 'exhibits', 'stairway', 'original', 'media', '.htaccess')), false);
+  const gltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'stairway', 'original', 'scene.glb')), 'stairway');
+  assert.ok(gltf.nodes.some((n) => n.name.includes('_invCenter')), 'Transform.center decomposition node missing');
+  assert.ok(gltf.nodes.some((n) => n.extras?.targetExhibitId === 'temple'));
 });
 
 test('1997 Fairy-tale Castle (castle.wrl) & Temple of the Orb (temple.wrl) VRML scene-graph', () => {

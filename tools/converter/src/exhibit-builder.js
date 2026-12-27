@@ -1068,14 +1068,54 @@ function emitVrmlNodeToGlb(rawNode, parentGlbIdx, ctx) {
     const tr = toArray(node.fields.translation);
     const rt = toArray(node.fields.rotation);
     const sc = toArray(node.fields.scale);
+    const ct = toArray(node.fields.center);
+    const hasCenter = ct.length === 3 && (ct[0] !== 0 || ct[1] !== 0 || ct[2] !== 0);
+
     const opts = { name: defName || 'vrml_xf' };
-    if (tr.length === 3) opts.translation = tr;
+    if (hasCenter) {
+      opts.translation = [(tr[0] || 0) + ct[0], (tr[1] || 0) + ct[1], (tr[2] || 0) + ct[2]];
+    } else if (tr.length === 3) {
+      opts.translation = tr;
+    }
     if (rt.length === 4) opts.rotation = axisAngleToQuat(rt);
     if (sc.length === 3) opts.scale = sc;
     if (defName) opts.extras = { vrmlDef: defName };
     const nIdx = ctx.glb.addNode(opts, parentGlbIdx === null);
     if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, nIdx);
+
+    let childParent = nIdx;
+    if (hasCenter) {
+      const innerIdx = ctx.glb.addNode({ name: `${opts.name}_invCenter`, translation: [-ct[0], -ct[1], -ct[2]] });
+      ctx.glb.addChild(nIdx, innerIdx);
+      childParent = innerIdx;
+    }
+    for (const ch of toArray(node.fields.children)) emitVrmlNodeToGlb(ch, childParent, ctx);
+    return;
+  }
+
+  if (t === 'Anchor') {
+    const url = Array.isArray(node.fields.url) ? node.fields.url[0] : (node.fields.url || '');
+    const description = node.fields.description || url;
+    const targetExhibitId = ctx.anchorMap?.[String(url).toLowerCase()] || null;
+    const anchorInfo = { url, description, targetExhibitId };
+    if (ctx.anchors) ctx.anchors.push(anchorInfo);
+
+    const opts = {
+      name: defName || `anchor_${targetExhibitId || ctx.anchors?.length || 0}`,
+      extras: {
+        role: 'stairway_door',
+        anchorUrl: url,
+        anchorDesc: description,
+        targetExhibitId: targetExhibitId || undefined,
+      },
+    };
+    const nIdx = ctx.glb.addNode(opts, parentGlbIdx === null);
+    if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, nIdx);
+
+    const prevAnchor = ctx.activeAnchor;
+    ctx.activeAnchor = anchorInfo;
     for (const ch of toArray(node.fields.children)) emitVrmlNodeToGlb(ch, nIdx, ctx);
+    ctx.activeAnchor = prevAnchor;
     return;
   }
 
@@ -1164,7 +1204,12 @@ function emitVrmlNodeToGlb(rawNode, parentGlbIdx, ctx) {
     let baseColorTexIdx = null;
     if (texUrl) baseColorTexIdx = ctx.getTextureIndex(texUrl);
 
-    const matKey = JSON.stringify({ diff, em, tr, texUrl, unlit, role: ctx.shapeRoleTag || '' });
+    const anc = ctx.activeAnchor || null;
+    const matKey = JSON.stringify({
+      diff, em, tr, texUrl, unlit,
+      role: anc ? 'stairway_door' : (ctx.shapeRoleTag || ''),
+      target: anc?.targetExhibitId || '',
+    });
     const matIdx = ctx.glb.getOrAddMaterial(matKey, {
       name: `vrml_mat_${ctx.matCount++}`,
       doubleSided: true,
@@ -1181,7 +1226,10 @@ function emitVrmlNodeToGlb(rawNode, parentGlbIdx, ctx) {
         diffuseColor: diff,
         emissiveColor: em,
         transparency: tr,
-        role: ctx.shapeRoleTag || undefined,
+        role: anc ? 'stairway_door' : (ctx.shapeRoleTag || undefined),
+        anchorUrl: anc?.url || undefined,
+        anchorDesc: anc?.description || undefined,
+        targetExhibitId: anc?.targetExhibitId || undefined,
       },
     });
 
@@ -1200,7 +1248,16 @@ function emitVrmlNodeToGlb(rawNode, parentGlbIdx, ctx) {
     const sIdx = ctx.glb.addNode({
       name: defName || `shape_${ctx.meshTotal}`,
       mesh: meshIdx,
-      extras: { geomType: geom.nodeType, vrmlDef: defName || undefined, texUrl: texUrl || undefined, role: ctx.shapeRoleTag || undefined },
+      extras: {
+        geomType: geom.nodeType,
+        vrmlDef: defName || undefined,
+        texUrl: texUrl || undefined,
+        role: anc ? 'stairway_door' : (ctx.shapeRoleTag || undefined),
+        anchorUrl: anc?.url || undefined,
+        anchorDesc: anc?.description || undefined,
+        targetExhibitId: anc?.targetExhibitId || undefined,
+        title: anc ? `${anc.description} Doorway` : undefined,
+      },
     }, parentGlbIdx === null);
     if (parentGlbIdx !== null) ctx.glb.addChild(parentGlbIdx, sIdx);
   }
@@ -2878,6 +2935,114 @@ export function buildTempleExhibit(repoRoot) {
   return manifest;
 }
 
+/**
+ * Exhibit #12: The Stairway — Second Festival Hub (stairwy.wrl, David R. Nadeau, 1997).
+ * Recovers branching curved marble staircases (using Transform.center) and 6 clickable
+ * Anchor doorways wired directly to live Zippieland exhibits!
+ */
+export function buildStairwayExhibit(repoRoot) {
+  const exhibitId = 'stairway';
+  const origDir = path.join(repoRoot, 'sources', 'web3d_vrml2sourcebook', 'Siggraph98Course', 'originals');
+  const wrlPath = path.join(origDir, 'stairwy.wrl');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original', 'media'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const allowMedia = ['marble_g.jpg', 'panel.jpg', 'blur.jpg', 'stone2.jpg'];
+  const glb = new GlbBuilder();
+  const texIdxMap = new Map();
+  for (const mFile of allowMedia) {
+    const src = path.join(origDir, mFile);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(outDir, 'original', 'media', mFile));
+      texIdxMap.set(mFile.toLowerCase(), glb.addEmbeddedImage(new Uint8Array(fs.readFileSync(src)), 'image/jpeg', mFile));
+    }
+  }
+
+  const parsed = parseVrml(fs.readFileSync(wrlPath, 'utf8'), origDir, 'stairwy.wrl');
+  const ctx = {
+    glb,
+    matCount: 0,
+    meshCount: 0,
+    meshTotal: 0,
+    shapeRoleTag: null,
+    activeAnchor: null,
+    anchors: [],
+    anchorMap: {
+      'temple.wrl': 'temple',
+      'monolith.wrl': 'monolith',
+      'doorway.wrl': 'castle',
+      'prim.wrl': 'ogre_gallery',
+      'towers.wrl': 'slabs',
+      'robobill.wrl': 'figures',
+    },
+    getTextureIndex: (url) => texIdxMap.get(String(url).toLowerCase()) ?? null,
+  };
+  for (const n of parsed.rootNodes) emitVrmlNodeToGlb(n, null, ctx);
+
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'vrml2',
+    coordinateBasis: {
+      source: 'right-handed, Y-up, +Z out of screen, meters (VRML 2.0, global scale 0.4)',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+    },
+    viewpoints: [
+      { id: 'entry', label: 'Grand Stair Vista', position: [3.8, 0.9, 10.6], target: [1.4, 0.2, -1.2] },
+      { id: 'templeDoor', label: 'Temple Doorway', position: [2.0, 2.35, -0.4], target: [2.0, 2.0, -4.0] },
+      { id: 'monolithSpire', label: 'Spiral Curves', position: [-3.4, 2.6, 4.8], target: [-1.4, 0.8, 1.2] },
+      { id: 'panorama', label: 'Sky Panorama', position: [8.4, 4.2, 7.6], target: [1.0, 0.0, -0.6] },
+    ],
+    anchors: ctx.anchors,
+    diagnostics: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'web3d-vrml2sourcebook',
+    title: 'The Stairway (stairwy.wrl)',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+  });
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: 'The Stairway (2nd Hub)',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    description: 'Escher-inspired branching marble staircases leading to 6 clickable VRML 2.0 doorway portals wired directly into Zippieland’s live exhibits.',
+    format: 'vrml2',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    paths: { scene: 'scene/scene.json', originalGlb: 'original/scene.glb', credits: 'credits/credits.json' },
+    sourceHashes: { entryFile: { path: 'stairwy.wrl', sha256: sha256File(wrlPath) } },
+    stats: { meshes: ctx.meshTotal, texturesEmbedded: texIdxMap.size, anchors: ctx.anchors.length, glbBytes: glbBuffer.byteLength },
+    editionBindings: {
+      original: { label: 'Original (1997 Source-Faithful)', source: 'original/scene.glb', notes: 'Exact curving marble steps (Transform.center), 4 embedded JPG textures, and 6 clickable Anchors.' },
+      enhancedLite: { label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)', source: 'original/scene.glb', aiGeneratedMeshes: false, notes: 'Same staircase geometry with normal-mapped marble, celestial aurora twilight sky, and warm portal landing lamps.' },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: 'Complete stairwy.wrl with Transform.center spiral math, 4 embedded JPG textures, and all 6 authored Anchor doorways.' },
+      { tag: 'NEW', claim: 'Live doorway navigation into Zippieland exhibits, celestial Enhanced-Lite sky dome, and comfort landing viewpoints.' },
+    ],
+    creditsRef: 'web3d-vrml2sourcebook',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
 export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
   const manifests = [];
 
@@ -3013,6 +3178,9 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
 
   // Exhibit #11: 1997 Temple of the Orb (temple.wrl, David R. Nadeau)
   manifests.push(buildTempleExhibit(repoRoot));
+
+  // Exhibit #12: 1997 The Stairway — Second Festival Hub (stairwy.wrl, David R. Nadeau)
+  manifests.push(buildStairwayExhibit(repoRoot));
 
   const catalog = {
     schemaVersion: '1.0.0',

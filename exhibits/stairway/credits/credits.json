@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "stairway",
+  "ledgerId": "web3d-vrml2sourcebook",
+  "title": "The Stairway (stairwy.wrl)",
+  "creator": "David R. Nadeau",
+  "era": "1997",
+  "ledgerEntry": {
+    "id": "web3d-vrml2sourcebook",
+    "title": "Web3D VRML 2 Sourcebook & SIGGRAPH 98 Course (418 scenes, 213 originals, textures, audio)",
+    "creator": "David R. Nadeau, Andrea L. Ames, John L. Moreland, Michael M. Heck; trans. Don Brutzman",
+    "era": "1996-1998",
+    "category": "vrml_x3d_archive",
+    "clearance_tier": "Tier A (stored; media review noted)",
+    "license_summary": "Web3D Consortium Open-Source License (BSD 3-Clause)",
+    "modification_allowed": "Yes",
+    "commercial_allowed": "Yes (models/code; review bundled media)",
+    "attribution_required": "Yes (retain BSD-3 notice)",
+    "sha256": "source_zip_sha256:2f41d8b64a40b142bafbc88ab7600313d92623bfa84deb8f30e1bc101a8e6ae0",
+    "bytes": "19045352",
+    "source_url": "https://www.web3d.org/x3d/content/examples/X3dExamplesVrml2Sourcebook.zip",
+    "local_path": "sources/web3d_vrml2sourcebook/",
+    "notes": "Includes Monolith.x3d/wrl, Floor.x3d, Keyboard.x3d/wrl, fire.jpg, stone2.jpg, tone1.wav + 415 other scenes. Per brief: review per-file media rights (JPG/WAV) before commercial/club reuse."
+  },
+  "notices": []
+}

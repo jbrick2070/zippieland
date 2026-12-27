@@ -221,6 +221,21 @@
         "inlineFiles": 2,
         "glbBytes": 419792
       }
+    },
+    {
+      "exhibitId": "stairway",
+      "title": "The Stairway (2nd Hub)",
+      "creator": "David R. Nadeau",
+      "era": "1997",
+      "format": "vrml2",
+      "description": "Escher-inspired branching marble staircases leading to 6 clickable VRML 2.0 doorway portals wired directly into Zippieland’s live exhibits.",
+      "manifestPath": "exhibits/stairway/manifest.json",
+      "stats": {
+        "meshes": 94,
+        "texturesEmbedded": 4,
+        "anchors": 6,
+        "glbBytes": 299876
+      }
     }
   ]
 }

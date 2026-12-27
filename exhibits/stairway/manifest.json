@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "stairway",
+  "title": "The Stairway (2nd Hub)",
+  "creator": "David R. Nadeau",
+  "era": "1997",
+  "description": "Escher-inspired branching marble staircases leading to 6 clickable VRML 2.0 doorway portals wired directly into Zippieland’s live exhibits.",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "stairwy.wrl",
+      "sha256": "398b64646a058807334d28e5705c1ac52a7d89e5716dbaa9bce32ea1e2680d5e"
+    }
+  },
+  "stats": {
+    "meshes": 94,
+    "texturesEmbedded": 4,
+    "anchors": 6,
+    "glbBytes": 299876
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1997 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Exact curving marble steps (Transform.center), 4 embedded JPG textures, and 6 clickable Anchors."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same staircase geometry with normal-mapped marble, celestial aurora twilight sky, and warm portal landing lamps."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "Complete stairwy.wrl with Transform.center spiral math, 4 embedded JPG textures, and all 6 authored Anchor doorways."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Live doorway navigation into Zippieland exhibits, celestial Enhanced-Lite sky dome, and comfort landing viewpoints."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}

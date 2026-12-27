@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "stairway",
+  "format": "vrml2",
+  "coordinateBasis": {
+    "source": "right-handed, Y-up, +Z out of screen, meters (VRML 2.0, global scale 0.4)",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters"
+  },
+  "viewpoints": [
+    {
+      "id": "entry",
+      "label": "Grand Stair Vista",
+      "position": [
+        3.8,
+        0.9,
+        10.6
+      ],
+      "target": [
+        1.4,
+        0.2,
+        -1.2
+      ]
+    },
+    {
+      "id": "templeDoor",
+      "label": "Temple Doorway",
+      "position": [
+        2,
+        2.35,
+        -0.4
+      ],
+      "target": [
+        2,
+        2,
+        -4
+      ]
+    },
+    {
+      "id": "monolithSpire",
+      "label": "Spiral Curves",
+      "position": [
+        -3.4,
+        2.6,
+        4.8
+      ],
+      "target": [
+        -1.4,
+        0.8,
+        1.2
+      ]
+    },
+    {
+      "id": "panorama",
+      "label": "Sky Panorama",
+      "position": [
+        8.4,
+        4.2,
+        7.6
+      ],
+      "target": [
+        1,
+        0,
+        -0.6
+      ]
+    }
+  ],
+  "anchors": [
+    {
+      "url": "temple.wrl",
+      "description": "Temple of the Orb",
+      "targetExhibitId": "temple"
+    },
+    {
+      "url": "prim.wrl",
+      "description": "Primitives on Pedestals",
+      "targetExhibitId": "ogre_gallery"
+    },
+    {
+      "url": "doorway.wrl",
+      "description": "The Doorway",
+      "targetExhibitId": "castle"
+    },
+    {
+      "url": "monolith.wrl",
+      "description": "Monolith World",
+      "targetExhibitId": "monolith"
+    },
+    {
+      "url": "towers.wrl",
+      "description": "The Tower",
+      "targetExhibitId": "slabs"
+    },
+    {
+      "url": "robobill.wrl",
+      "description": "Robot Bill",
+      "targetExhibitId": "figures"
+    }
+  ],
+  "diagnostics": []
+}
