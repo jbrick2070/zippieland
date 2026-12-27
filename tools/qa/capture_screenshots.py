@@ -134,7 +134,8 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "02_scuba_original.png"))
             print("Captured 02_scuba_original.png")
 
-            # 3. SCUBA Enhanced-Lite (triplanar PBR + Beer-Lambert + chromatic caustics + Snell surface + god rays)
+            # 3. SCUBA Enhanced-Lite + 2-frame live animation proof (Astra P0 Gate!)
+            motion_t0 = page.evaluate("() => window.__ZIPPIELAND__.getScubaMotionSample()")
             page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', false)")
             wait_frames(page, 10)
             after_toggle = page.evaluate("() => window.__ZIPPIELAND__.getState()")
@@ -149,6 +150,21 @@ def main() -> int:
             assertions["scuba_swap_ms"] = round(after_toggle["lastToggleElapsedMs"], 3)
             page.screenshot(path=str(OUT_DIR / "03_scuba_enhanced.png"))
             print("Captured 03_scuba_enhanced.png")
+
+            # Sample motion across multiple steps so sail rep transition is proven!
+            sail_reps_seen = {motion_t0["sailRep"]}
+            for _ in range(18):
+                page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.1)")
+                sail_reps_seen.add(page.evaluate("() => window.__ZIPPIELAND__.getScubaMotionSample().sailRep"))
+            motion_t1 = page.evaluate("() => window.__ZIPPIELAND__.getScubaMotionSample()")
+            wp0, wp1 = motion_t0["whalePos"], motion_t1["whalePos"]
+            whale_dist = ((wp1[0]-wp0[0])**2 + (wp1[1]-wp0[1])**2 + (wp1[2]-wp0[2])**2) ** 0.5
+            wq0, wq1 = motion_t0["wheelQuat"], motion_t1["wheelQuat"]
+            wheel_q_delta = sum(abs(wq1[i]-wq0[i]) for i in range(4))
+            assertions["scuba_whale_moved_m"] = round(whale_dist, 3)
+            assertions["scuba_wheel_quat_delta"] = round(wheel_q_delta, 4)
+            assertions["scuba_sail_reps_seen"] = sorted([r for r in sail_reps_seen if r is not None])
+            assertions["scuba_motion_proven"] = (whale_dist > 0.5) and (wheel_q_delta > 0.01) and (len(sail_reps_seen) >= 2)
 
             # 4. SCUBA Split-View Clip-Plane Lens (clipped 1995 sky left | ocean shaders right)
             page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', true); window.__ZIPPIELAND__.setSplitRatio(0.5); }")
@@ -213,21 +229,67 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "09_car_ride.png"))
             print("Captured 09_car_ride.png")
 
-            # 10. 1992 REND386 Demo Room (ROOM5.WLD w/ mapped surfaces & Metalman)
+            # 10. 1992 REND386 Demo Room (ROOM5.WLD w/ CONNECTED Metalman!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room' && window.__ZIPPIELAND__.getState().vmTicks > 0")
             page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.2)")
             wait_frames(page, 10)
+            mm_check = page.evaluate("() => window.__ZIPPIELAND__.getMetalmanCheck()")
+            assertions["room_metalman_check"] = mm_check
+            if mm_check and all(k in mm_check for k in ("metalman.pelvis", "metalman.chest", "metalman.head")):
+                py, cy, hy = mm_check["metalman.pelvis"][1], mm_check["metalman.chest"][1], mm_check["metalman.head"][1]
+                assertions["room_metalman_connected"] = (py < cy < hy) and (0.4 < (hy - cy) < 0.85)
+            else:
+                assertions["room_metalman_connected"] = False
             page.screenshot(path=str(OUT_DIR / "10_room_1992.png"))
             print("Captured 10_room_1992.png")
 
-            # 11. OGRE 5.0 & PRISM Classical Sculpture Garden
+            # 10b. 1992 Demo Room Main Hall (proves DESK3.PLG & SHELF.PLG multipart reconstruction!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 1 })")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "10b_room_hall_desk.png"))
+            print("Captured 10b_room_hall_desk.png")
+
+            # 11. OGRE 5.0 & PRISM Classical Sculpture Garden (+ Domestic VR Cabinet!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('ogre_gallery', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'ogre_gallery' && window.__ZIPPIELAND__.getState().vmTicks > 0")
             page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.0)")
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "11_ogre_gallery.png"))
             print("Captured 11_ogre_gallery.png")
+
+            # 12. 1992 Virtual Hand (HANDSM.FIG, Dave Stampe) in live interactive pinch pose!
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('hand', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'hand'")
+            page.evaluate("() => { window.__ZIPPIELAND__.setHandPose('peace'); window.__ZIPPIELAND__.stepSim(1.2); }")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "12_virtual_hand_1992.png"))
+            print("Captured 12_virtual_hand_1992.png")
+
+            # 13. 1996 Slab World (slabs.wrl, David R. Nadeau — diffuse/emissive/transparency regression!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('slabs', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'slabs'")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "13_slab_world_1996.png"))
+            print("Captured 13_slab_world_1996.png")
+
+            # 14. 1997 Fairy-tale Castle (castle.wrl, David R. Nadeau — golden hour!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "14_castle_1997.png"))
+            print("Captured 14_castle_1997.png")
+
+            # 15. 1997 Temple of the Orb (temple.wrl — gothic vaults + levitating glowing cyan orb!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'temple'")
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerTempleOrb(); window.__ZIPPIELAND__.stepSim(4.2); }")
+            wait_frames(page, 10)
+            orb_state = page.evaluate("() => window.__ZIPPIELAND__.getTempleOrbState()")
+            assertions["temple_orb_state"] = orb_state
+            assertions["temple_orb_active"] = bool(orb_state and orb_state["scale"] > 2.5 and orb_state["lightIntensity"] > 0.5)
+            page.screenshot(path=str(OUT_DIR / "15_temple_orb_1997.png"))
+            print("Captured 15_temple_orb_1997.png")
 
             browser.close()
     finally:
@@ -264,6 +326,15 @@ def main() -> int:
         failed = True
     if assertions.get("scuba_bound_rep_groups") != 15:
         print(f"FAIL: Expected 15 SCUBA bound rep groups, got {assertions.get('scuba_bound_rep_groups')}")
+        failed = True
+    if not assertions.get("scuba_motion_proven"):
+        print(f"FAIL: SCUBA 2-frame motion proof failed (whale={assertions.get('scuba_whale_moved_m')}, wheel={assertions.get('scuba_wheel_quat_delta')}, sails={assertions.get('scuba_sail_reps_seen')})")
+        failed = True
+    if not assertions.get("room_metalman_connected"):
+        print(f"FAIL: Metalman connectedness check failed: {assertions.get('room_metalman_check')}")
+        failed = True
+    if not assertions.get("temple_orb_active"):
+        print(f"FAIL: Temple Orb activation check failed: {assertions.get('temple_orb_state')}")
         failed = True
 
     return 1 if failed else 0

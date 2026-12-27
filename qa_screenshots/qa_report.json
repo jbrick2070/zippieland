@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 488,
+    "scuba_vm_ticks_after": 484,
     "scuba_sail_rep": 1,
     "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 62.11,
-    "scuba_wheel_quat_delta": 0.1792,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1751,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2239,
-      0.4879,
-      0.7629
+      0.2146,
+      0.4797,
+      0.7561
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -52,6 +52,15 @@
         -1.525
       ]
     },
-    "room_metalman_connected": true
+    "room_metalman_connected": true,
+    "temple_orb_state": {
+      "active": true,
+      "scale": 3.25,
+      "lightIntensity": 0.9083,
+      "orbAngle": 1.4765,
+      "ring1Angle": -2.1991,
+      "ring2Angle": 0.8568
+    },
+    "temple_orb_active": true
   }
 }

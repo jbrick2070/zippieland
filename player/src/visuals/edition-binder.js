@@ -180,6 +180,74 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     });
   }
 
+  // 1997 Fairy-tale Castle: limestone masonry, crimson slate spires, lush meadow ground (same geometry!)
+  if (exhibitId === 'castle') {
+    const col = origMat?.color ? origMat.color.clone() : new THREE.Color('#cccccc');
+    const isRoof = col.r > 0.65 && col.g < 0.25 && col.b < 0.25;
+    const isGrass = (origMat?.emissive && origMat.emissive.g > 0.05) || (col.r < 0.05 && col.g < 0.05 && col.b < 0.05);
+    const isDoor = col.r > 0.25 && col.g < 0.2 && col.b < 0.1 && !isRoof && !isGrass;
+    if (isGrass) {
+      return new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#4a7b3b'),
+        normalMap: pbrLib.sand.normalMap,
+        normalScale: new THREE.Vector2(0.32, 0.32),
+        roughness: 0.92,
+        metalness: 0.0,
+        envMap,
+        side: THREE.DoubleSide,
+        clippingPlanes: [clipPlane],
+      });
+    }
+    return new THREE.MeshStandardMaterial({
+      color: isRoof ? new THREE.Color('#b83227') : isDoor ? new THREE.Color('#5a321b') : new THREE.Color('#ece5d8'),
+      normalMap: isRoof ? pbrLib.metal.normalMap : pbrLib.basalt.normalMap,
+      normalScale: new THREE.Vector2(isRoof ? 0.22 : 0.38, isRoof ? 0.22 : 0.38),
+      roughness: isRoof ? 0.42 : isDoor ? 0.72 : 0.64,
+      metalness: isRoof ? 0.15 : 0.04,
+      envMap,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
+  // 1997 Temple of the Orb: normal-mapped gothic stone vaults + electric-cyan emissive rings!
+  if (exhibitId === 'temple') {
+    const em = origMat?.emissive;
+    const isRing = em && em.b > 0.2 && em.r < 0.15;
+    const isOrb = Boolean(origMat?.userData?.unlit || (origMat?.isMeshBasicMaterial && origMat?.map));
+    if (isOrb) {
+      return new THREE.MeshBasicMaterial({
+        map: origMat.map || null,
+        color: new THREE.Color('#bceeff'),
+        side: THREE.DoubleSide,
+        clippingPlanes: [clipPlane],
+      });
+    }
+    if (isRing) {
+      return new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#38e8ff'),
+        emissive: new THREE.Color('#38e8ff'),
+        emissiveIntensity: 2.8,
+        roughness: 0.15,
+        metalness: 0.3,
+        envMap,
+        side: THREE.DoubleSide,
+        clippingPlanes: [clipPlane],
+      });
+    }
+    return new THREE.MeshStandardMaterial({
+      map: origMat?.map || null,
+      color: origMat?.color ? origMat.color.clone() : new THREE.Color('#d8d2c6'),
+      normalMap: pbrLib.basalt.normalMap,
+      normalScale: new THREE.Vector2(0.36, 0.36),
+      roughness: 0.66,
+      metalness: 0.06,
+      envMap,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
   // 1992 Virtual Hand: cyber-ceramic metallic finish preserving authentic skin/hue tint!
   if (exhibitId === 'hand') {
     const col = origMat?.color ? origMat.color.clone().multiplyScalar(1.12) : new THREE.Color('#e0b89c');
@@ -517,9 +585,14 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   const enhReps = new Map();
   const xrayReps = new Map();
 
-  function indexHierarchy(root, nodeMap, repMap) {
+  const origDefs = new Map();
+  const enhDefs = new Map();
+  const xrayDefs = new Map();
+
+  function indexHierarchy(root, nodeMap, repMap, defMap = null) {
     root.traverse((obj) => {
       const u = obj.userData;
+      if (u?.vrmlDef && defMap && !defMap.has(u.vrmlDef)) defMap.set(u.vrmlDef, obj);
       const id = u?.placementId;
       if (!id) return;
 
@@ -536,9 +609,9 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       }
     });
   }
-  indexHierarchy(originalRoot, origNodes, origReps);
-  indexHierarchy(enhancedRoot, enhNodes, enhReps);
-  indexHierarchy(xrayRoot, xrayNodes, xrayReps);
+  indexHierarchy(originalRoot, origNodes, origReps, origDefs);
+  indexHierarchy(enhancedRoot, enhNodes, enhReps, enhDefs);
+  indexHierarchy(xrayRoot, xrayNodes, xrayReps, xrayDefs);
 
   // Set initial visibility for ##MULTI representations (runtimeOrdinal = 1 visible)
   function applyRepVisibility(repMap, pId, activeOrd) {
@@ -598,7 +671,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     grass.position.y = -0.35;
     grass.receiveShadow = true;
     enhancedExtrasGroup.add(grass);
-  } else if (exhibitId === 'ogre_gallery') {
+  } else if (exhibitId === 'ogre_gallery' || exhibitId === 'castle') {
     const gardenSky = createDaylightSkyDome(enhancedClipPlane, 'golden');
     enhancedExtrasGroup.add(gardenSky.mesh);
   } else if (exhibitId === 'figures') {
@@ -716,6 +789,9 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     origNodes,
     enhNodes,
     xrayNodes,
+    origDefs,
+    enhDefs,
+    xrayDefs,
     origReps,
     enhReps,
     xrayReps,

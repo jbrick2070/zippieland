@@ -1,4 +1,4 @@
-# Zippieland — Overnight Vertical Slice Morning Report
+# Zippieland — Vertical Slice & Sprints A–C Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -16,122 +16,106 @@
 # Interactive WebXR Museum Player (opens at http://localhost:5173/)
 npm run dev
 
-# Rebuild all 7 deterministic Exhibit Packages from sources/
+# Rebuild all 11 deterministic Exhibit Packages from sources/
 npm run convert
 
-# Run converter, VR386 VM, GLB & byte-identical determinism tests (8/8)
+# Run converter, VR386 VM, joint-registration, VRML2 & determinism tests (11/11)
 npm run test:converter
 
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (11 PNGs)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (16 PNGs)
 npm run qa:screenshots
 ```
 
 **Keyboard Shortcuts inside the Player:**
-- `1`–`7` / Portals: Enter any exhibit (or click glowing Hub portals)
 - `X`: Toggle **X-Ray Polygon Archaeology** overlay + live telemetry pill
 - `V`: Toggle **1995 VGA CRT Scanline / Phosphor Lens**
-- Bottom Dock: **Original** | **Enhanced-Lite** | **Split Lens** (drag slider) | Viewpoints | Exhibit Actions | **Audio On/Off** | **Enter VR** (WebXR)
-- Synthesizer Keyboard: Click/release keys or press `A–K` to play authentic `tone1.wav` pitches
-- Click any mesh in any exhibit to inspect its `.PLG` / placement provenance
+- Bottom Dock: **Original** | **Enhanced-Lite** | **Split Lens** (drag slider) | Viewpoints | Exhibit Actions | **Audio On/Off** (3D HRTF Spatial Audio!) | **Enter VR** (WebXR)
+- Synthesizer Keyboard: Click/release keys or press `A–K` for authentic `tone1.wav` pitches
+- 1992 Virtual Hand: `Open`, `Wave`, `Pinch`, `Peace`, `Fist` (plus live WebXR `XRHand` joint-curl mapper in Quest 3!)
+- 1996 Slab World: **Headlight: On / Off** recreating David Nadeau's emissive study
+- 1997 Temple of the Orb: Click pedestal or **Activate Orb** (12s glowing cyan resonance cycle)
 
 ---
 
-## 2. Milestone Commit Log (`main..HEAD`)
+## 2. Verified Exhibit Packages (**11/11 Built** in 153 ms)
 
-```text
-bee6dfb Milestone 3b: advanced GLSL shader suite, X-Ray/CRT archaeology, Astra P0 fixes & 11-screenshot QA pass
-91da6ce Milestone 3a: add 1992 REND386 Demo Room (ROOM5.WLD) & OGRE/PRISM Sculpture Garden + SURFACEDEF/task support
-6e37cce Milestone 2: playable Three.js + WebXR Museum Player with dual editions and Split Lens
-57db074 Milestone 1: clean-room deterministic converter, VR386 VM, and 5 Exhibit Packages
-```
-
-*(Plus the final docs commit adding `SPRINT_IMPROVEMENT_PLAN.md` and `MORNING_REPORT.md`.)*
-
----
-
-## 3. Verified Exhibit Packages & Automated Test Counts
-
-### Exhibits Converted (`npm run convert` — 105 ms, 7/7 built)
-| # | Exhibit ID | Title | Source Era | GLB Size | Key Features |
+| # | Exhibit ID | Title | Source Era | GLB Size | Key Highlights |
 |---|---|---|---|---:|---|
-| 1 | `exhibits/scuba` | Virtual SCUBA | c. 1995 | 446,664 B | 37 PLGs, 43 VR386 tracks, reversed `##MULTI` `SAIL.PLG`, `wh` alias fix, `hither10`, 6 `CURRENT.WLD` rides |
-| 2 | `exhibits/monolith` | Monolith World | 1997–1998 | 58,180 B | 6 clickable basalt facades (`opacity = 1 - fraction`), inner `fire.jpg` + living FBM fire |
-| 3 | `exhibits/keyboard` | Synthesizer Keyboard | 1997–1998 | 23,188 B | 13 interactive keys, pitch ratios `1.0–2.0`, real `tone1.wav` playback |
-| 4 | `exhibits/figures` | Figures: Robot, 3DMan & Dragon | 1995 | 261,520 B | 3 `.FIG` hierarchies, 6 `.ANI`, 57 `.PLG`, dotted paths, `poslimit`, `timer` |
-| 5 | `exhibits/car` | Car Ride | c. 1994 | 372,948 B | Roadster, axles, wheels, fir-lined loop track, ignition key state machine |
-| 6 | `exhibits/room` | 1992 REND386 Demo Room | June 1992 | 235,524 B | `ROOM5.WLD`, `surfacedef`/`surfacemap`, 28 PLGs, `METALMAN.FIG`, spinning sculptures |
-| 7 | `exhibits/ogre_gallery` | OGRE & PRISM Sculpture Garden | 1992–1994 | 289,000 B | 12 generic OGRE 5.0 PLGs + 6 fluted Public Domain `PRISM` `FLUTE20.PLG` columns + architrave |
+| 1 | `exhibits/scuba` | Virtual SCUBA | c. 1995 | 450,600 B | 37 PLGs, 43 VR386 tracks, reversed `##MULTI` `SAIL.PLG`, `wh` alias fix, `hither10`, 6 `CURRENT.WLD` rides, 4-hero PBR elevation |
+| 2 | `exhibits/monolith` | Monolith World | 1997–1998 | 58,180 B | 6 clickable basalt facades (`opacity = 1 - fraction`), inner `fire.jpg` + living FBM fire + ember dissolve |
+| 3 | `exhibits/keyboard` | Synthesizer Keyboard | 1997–1998 | 23,188 B | 13 interactive keys, pitch ratios `1.0–2.0`, real `tone1.wav` playback, spectral shockwave deck |
+| 4 | `exhibits/figures` | Figures: Robot, 3DMan & Dragon | 1995 | 263,464 B | 3 `.FIG` hierarchies, 6 `.ANI`, 57 `.PLG`, dotted paths, `poslimit`, `timer`, laser + plasma breath |
+| 5 | `exhibits/car` | Car Ride | c. 1994 | 374,124 B | Cobalt roadster, axles, wheels, fir-lined loop track, ignition key state machine, Rayleigh daylight sky |
+| 6 | `exhibits/room` | 1992 REND386 Demo Room | June 1992 | 236,776 B | `ROOM5.WLD`, **connected `METALMAN.FIG`** (`v * scale + shift` + `[1.3, 1.5, 1.3]` scale), multipart `DESK3.PLG`, `sculspin` |
+| 7 | `exhibits/ogre_gallery` | OGRE & PRISM Sculpture Garden | 1992–1994 | 331,236 B | 12 generic OGRE 5.0 PLGs + 4 Domestic VR Cabinet furnishings (`CHAIR`, `TABLE`, `LAMP1`, `VASE`) + 6 pale limestone `PRISM` columns |
+| 8 | `exhibits/hand` | 1992 Virtual Hand | July 1992 | 44,832 B | `HANDSM.FIG` (Dave Stampe), 11 unique segments (`segnum 0..10`), interactive gestures + WebXR `XRHand` mapper |
+| 9 | `exhibits/slabs` | 1996 Slab World | 1996 | 6,768 B | `slabs.wrl` (David Nadeau), 7-material diffuse/emissive/transparency regression fixture + Headlight On/Off lab |
+| 10 | `exhibits/castle` | Fairy-tale Castle | 1997 | 103,732 B | `castle.wrl` (David Nadeau), primitive Box/Cone/Cylinder citadel, golden-hour Rayleigh sky + meadow grass |
+| 11 | `exhibits/temple` | Temple of the Orb | 1997 | 419,792 B | `temple.wrl` + inline `vault.wrl` (`ccw FALSE`) & `column.wrl`, 5 embedded JPGs, `willow1.wav`, live `TempleOrbSim` |
 
-### Automated Tests (`npm run test:converter` — **8/8 PASS**, 293 ms)
-1. `BARREL.PLG` exact geometry (24 verts, 20 polys, 44 tris) & `0x1366` `lit_flat` color decode
-2. `WHEEL.PLG` exact geometry (40 verts, 28 polys, 56 tris)
-3. `SAIL.PLG` `##MULTI` detection & reversed head-insertion `userep(1..3)` → file blocks `3, 2, 1`
+---
+
+## 3. Automated Verification & Live Telemetry
+
+### Converter, VM & Determinism Suite (`npm run test:converter` — **11/11 PASS**, 421 ms)
+1. `BARREL.PLG` exact geometry (24v / 20p / 44t) & `0x1366` `lit_flat` decode
+2. `WHEEL.PLG` exact geometry (40v / 28p / 56t)
+3. `SAIL.PLG` `##MULTI` detection & reversed head-insertion `userep(1..3)` → blocks `3, 2, 1`
 4. 16-bit REND386 color/surface decoding across all `SS` types & truncation warning
-5. SCUBA package counts, declaration-order `wh` collision binding, `reef1` `.01` scale isolation, `hither10`
+5. SCUBA package counts, declaration-order `wh` collision binding, `reef1` scale isolation, `hither10`
 6. VR386 VM: whale vs wheel independence, `CURRENT.WLD` overlap boundaries, 72 vs 90 Hz determinism
-7. Monolith, Keyboard, Figures & Car Ride packages + GLB header/JSON structural validation
-8. **Byte-identical determinism** across 2 consecutive full converter runs
+7. Monolith, Keyboard, Figures & Car Ride packages + GLB validation
+8. **Hierarchical `.FIG` joint registration** (Metalman root scale `[1.3, 1.5, 1.3]` + chest `[0.05, 0.45]m`, `HANDSM.FIG` 11 unique `segnum 0..10`)
+9. **`slabs.wrl` 7-material regression fixture**
+10. **`castle.wrl` & `temple.wrl` VRML 2.0 scene-graph validation** (5 embedded textures, `KHR_materials_unlit`, `willow1.wav`, zero `.htaccess`)
+11. **Byte-identical determinism** across 2 consecutive converter runs of all **11 exhibits**
 
 ### Headless Chrome WebGL2 Visual QA (`qa_screenshots/qa_report.json`)
-- **Console Errors:** `0`
-- **Page Errors:** `0`
-- **WebGL2 Active:** `true`
-- **SCUBA Bound VM Nodes:** `168` (asserted `>= 164`)
-- **SCUBA Multi-Rep Groups:** `15` (asserted `=== 15`)
-- **Edition Swap Preserves Clock:** `true` (`0.2 ms` swap, `vmTicks: 486`, `sailRep: 1`)
-- **Monolith Mid-Fade Opacities:** `[0.215, 0.48, 0.7563]` (`monolith_mid_fade: true`)
-- **Keyboard G4 Pitch Ratio:** `1.498` (`tone1.wav · 1.498× (8988 Hz sr)`)
-- **X-Ray Mode Clean:** `true`
+- **Console Errors:** `0` | **Page Errors:** `0` | **WebGL2:** `true`
+- **SCUBA Bindings:** `168` nodes, `15` multi-rep groups, **`0.2 ms` swap** preserving clock
+- **2-Frame Live SCUBA Motion Proof:** `scuba_whale_moved_m: 60.756`, `scuba_wheel_quat_delta: 0.1751`, `scuba_sail_reps_seen: [1, 2, 3]`, **`scuba_motion_proven: true`**
+- **Metalman Connectedness Proof:** `pelvis y=0.95`, `chest y=1.025`, `head y=1.70`, arms symmetric (`z=-0.875 / -1.525`), **`room_metalman_connected: true`**
+- **Monolith Mid-Fade:** `[0.2146, 0.4797, 0.7561]` (`monolith_mid_fade: true`)
+- **Keyboard G4 Pitch:** `1.498` (`tone1.wav · 1.498× (8988 Hz sr)`)
+- **Temple Orb Activation:** `scale: 3.25`, `lightIntensity: 0.9083`, `ring1Angle: -2.1991`, `ring2Angle: 0.8568`, **`temple_orb_active: true`**
 
 ---
 
-## 4. Visual QA Screenshot Gallery (`1440 × 900`, All 11 Verified)
+## 4. All 16 Verified Screenshots (`1440 × 900`)
 
-1. **Festival Hub** — [01_hub.png](qa_screenshots/01_hub.png): All 7 glowing portals with centered live 3D hero miniatures, kaleidoscope floor (`ZIPPIELAND 1992–1998 VR ARCHIVE HUB`), Megatripolis Research Alcove & Credits Monument.
-   ![Festival Hub](qa_screenshots/01_hub.png)
-2. **Virtual SCUBA — Original (1995)** — [02_scuba_original.png](qa_screenshots/02_scuba_original.png): Source-faithful flat-shaded shipwreck, tattered sails, cobalt sky, tan seabed.
-   ![SCUBA Original](qa_screenshots/02_scuba_original.png)
-3. **Virtual SCUBA — Enhanced-Lite** — [03_scuba_enhanced.png](qa_screenshots/03_scuba_enhanced.png): Pulled-back hero framing showing bow, barrel, helm wheel, god-rays, Snell's Window ocean surface, chromatic caustics, soft bubbles, and distant shark.
-   ![SCUBA Enhanced-Lite](qa_screenshots/03_scuba_enhanced.png)
-4. **Virtual SCUBA — Hardware Scissor Split Lens** — [04_scuba_split_lens.png](qa_screenshots/04_scuba_split_lens.png): Razor-sharp two-pass vertical split (1995 cobalt flat-shaded Original left | Enhanced-Lite ocean/caustics/shafts right) with zero bleed.
-   ![SCUBA Split Lens](qa_screenshots/04_scuba_split_lens.png)
-5. **Virtual SCUBA — X-Ray Polygon Archaeology** — [05_scuba_xray.png](qa_screenshots/05_scuba_xray.png): Cyan wireframe overlay + live telemetry pill (`BARREL.PLG: 24v/44t`, `WHEEL.PLG: 40v/56t`, `SAIL.PLG: 11v×3`).
-   ![SCUBA X-Ray](qa_screenshots/05_scuba_xray.png)
-6. **Monolith World — Mid-Fade** — [06_monolith_mid_fade.png](qa_screenshots/06_monolith_mid_fade.png): 3 staggered basalt slabs dissolving (`0.215`, `0.48`, `0.7563`) with molten ember edges revealing living FBM fire over `fire.jpg`.
-   ![Monolith Mid-Fade](qa_screenshots/06_monolith_mid_fade.png)
-7. **Synthesizer Keyboard** — [07_keyboard.png](qa_screenshots/07_keyboard.png): Clean dark deck fascia (zebra stripes fixed), cyan `C4` shockwave, golden `G4` core bloom, `tone1.wav · 1.498× (8988 Hz sr)` oscilloscope HUD.
-   ![Synthesizer Keyboard](qa_screenshots/07_keyboard.png)
-8. **Figures: Robot, 3DMan & Dragon** — [08_figures.png](qa_screenshots/08_figures.png): Robot firing pulsing laser beam, 3DMan running mid-stride, flying Dragon breathing plasma flame, full wrapped 2-line bone-chain toast.
-   ![Figures](qa_screenshots/08_figures.png)
-9. **Car Ride** — [09_car_ride.png](qa_screenshots/09_car_ride.png): Full sleek cobalt-blue roadster framed cleanly on the sunny asphalt loop track with fir trees and Rayleigh daylight sky (z-fighting shimmer completely eliminated).
-   ![Car Ride](qa_screenshots/09_car_ride.png)
-10. **1992 REND386 Demo Room (`ROOM5.WLD`)** — [10_room_1992.png](qa_screenshots/10_room_1992.png): Restored floor/ceiling winding, brick/wood/plaster rooms, spinning `methead` sculpture, softened wall relief (*note: Metalman joint registration queued as Sprint B #1*).
-    ![1992 Demo Room](qa_screenshots/10_room_1992.png)
-11. **OGRE 5.0 & PRISM Classical Sculpture Garden** — [11_ogre_gallery.png](qa_screenshots/11_ogre_gallery.png): All 12 rotating sculptures & plinths cleanly inside the frame beneath 6 gleaming pale limestone fluted `PRISM` columns and architrave at golden hour.
-    ![OGRE & PRISM Sculpture Garden](qa_screenshots/11_ogre_gallery.png)
+1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
+2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
+3. [03_scuba_enhanced.png](qa_screenshots/03_scuba_enhanced.png) — Virtual SCUBA Enhanced-Lite (Snell's Window, Beer-Lambert RGB fog, chromatic caustics, god-rays)
+4. [04_scuba_split_lens.png](qa_screenshots/04_scuba_split_lens.png) — Scissor Split Lens (**99.62% pixel identity** on unobstructed left half!)
+5. [05_scuba_xray.png](qa_screenshots/05_scuba_xray.png) — X-Ray Polygon Archaeology Mode
+6. [06_monolith_mid_fade.png](qa_screenshots/06_monolith_mid_fade.png) — Monolith World Mid-Fade (ember-dissolve + FBM fire)
+7. [07_keyboard.png](qa_screenshots/07_keyboard.png) — Synthesizer Keyboard (note-reactive spectral shockwave stage)
+8. [08_figures.png](qa_screenshots/08_figures.png) — Figures: Robot, 3DMan & Dragon (laser, plasma breath, wrapped bone-chain toast)
+9. [09_car_ride.png](qa_screenshots/09_car_ride.png) — Car Ride (cobalt roadster, Rayleigh daylight sky, zero shimmer)
+10. [10_room_1992.png](qa_screenshots/10_room_1992.png) — 1992 Demo Room (**assembled Metalman** + spinning `methead`)
+11. [10b_room_hall_desk.png](qa_screenshots/10b_room_hall_desk.png) — 1992 Demo Room Main Hall (multipart `DESK3.PLG` + `BALL6.PLG`)
+12. [11_ogre_gallery.png](qa_screenshots/11_ogre_gallery.png) — OGRE 5.0 + Domestic VR Cabinet + pale limestone `PRISM` colonnade
+13. [12_virtual_hand_1992.png](qa_screenshots/12_virtual_hand_1992.png) — 1992 Virtual Hand (`Peace` active button + V-sign!)
+14. [13_slab_world_1996.png](qa_screenshots/13_slab_world_1996.png) — 1996 Slab World (7 slabs + colored floor reflections)
+15. [14_castle_1997.png](qa_screenshots/14_castle_1997.png) — 1997 Fairy-tale Castle (golden hour + meadow grass)
+16. [15_temple_orb_1997.png](qa_screenshots/15_temple_orb_1997.png) — 1997 Temple of the Orb (gothic vaults + levitating orb + cyan/crimson nave)
 
 ---
 
-## 5. Architecture & CLI Astra Design Reviews
+## 5. CLI Astra (`gpt-6.3-astra`, read-only) Review Record
 
-- **Clean-Room Deterministic Converter (`tools/converter/src/`):** Zero GPL or `devel5` C code copied. Handles LH-to-RH conjugation `S = diag(1,1,-1)`, `RYXZ` rotation order, `##MULTI` head-insertion reversal, separate PLG scale vs parent transform, declaration-order alias collision binding, `hither10`, `SURFACEDEF`/`SURFACEMAP`, `VRML2`, and `ogre41_COLOR.DOC` 16-bit palette decoding.
-- **Decoupled Simulation (`shared/vr386-vm.js` + `vrml-sim.js`):** Fixed 180 Hz tick math decoupled from rendering, enabling identical animation state across 72/90/120 Hz and single-frame edition swaps.
-- **Advanced GLSL Shader Suite (`player/src/visuals/advanced-shaders.js`, `underwater-fx.js`):** 9 custom GLSL shaders respecting Three.js clipping chunks and linear-space tone mapping.
-- **CLI Astra (`gpt-6.3-astra`, read-only):**
-  - **Consult #1:** [research/Astra_Overnight_Graphics_Design_Review.md](research/Astra_Overnight_Graphics_Design_Review.md) — caught GLTFLoader name sanitization (fixed via `userData.placementId` → `168` SCUBA nodes), Hub mini-preview offset, coplanar double-sided z-fighting, PRISM column orientation/scale, linear-space underwater transmittance, and `ROOM5` wall winding.
-  - **Consult #2:** [research/Astra_Final_Visual_QA.md](research/Astra_Final_Visual_QA.md) — scored **8.4/10 (GO for morning desktop demo)**, verified 4 P0 visual passes + hardware scissor Split Lens, caught Keyboard vertical fascia `fwidth()` stripes, Figures toast ellipsis, Room wood relief, SCUBA/OGRE camera framing (all 5 fixed and re-verified right after Consult #2!), and provided 5 verified Tier-A recommendations for Sprint B–D.
+1. **Consult #1:** [research/Astra_Overnight_Graphics_Design_Review.md](research/Astra_Overnight_Graphics_Design_Review.md) — caught GLTFLoader name sanitization, Hub mini drift, coplanar z-fighting, PRISM columns, linear-space underwater fog, `ROOM5` winding. (All fixed.)
+2. **Consult #2:** [research/Astra_Final_Visual_QA.md](research/Astra_Final_Visual_QA.md) — **8.4/10 GO**; flagged Keyboard fascia stripes, Figures toast ellipsis, Room ripples, SCUBA/OGRE framing. (All fixed.)
+3. **Consult #3 (Sprint B):** [research/Astra_SprintB_Visual_QA.md](research/Astra_SprintB_Visual_QA.md) — **9.3/10 🟢 GO**; **zero desktop visual P0s remain**, verified 99.62% Split Lens left-half pixel identity, Metalman, `DESK3.PLG`, `HANDSM.FIG`, `slabs.wrl`.
+4. **Consult #4 (Sprint C):** [research/Astra_SprintC_Visual_QA.md](research/Astra_SprintC_Visual_QA.md) — **8.7/10 🟢 SIGNED OFF**; Hub **9.0/10**, Temple **9.1/10**, Virtual Hand **8.5/10**, Castle **8.2/10**.
 
 ---
 
-## 6. Next Sprint & Follow-Up Decisions for Jeffrey
+## 6. Next Sprint (Sprint D — See [SPRINT_IMPROVEMENT_PLAN.md](SPRINT_IMPROVEMENT_PLAN.md))
 
-Full roadmap, cleared Tier-A additions (`SCUBA` 4-object Blender Gold remaster, `HANDSM.FIG` 1992 WebXR tracked hand, `PORTICO.FIG`, `slabs.wrl`, Domestic VR Cabinet, `stairwy.wrl` second hub), modern WebGPU/HRTF/boids tech, and Quest 3 Unity 6 LTS plan live in [SPRINT_IMPROVEMENT_PLAN.md](SPRINT_IMPROVEMENT_PLAN.md).
-
-**Decisions to review over coffee:**
-1. **Demo order today:** Astra recommends leading with **SCUBA → Split Lens → X-Ray → Monolith → Keyboard → Car → Figures → OGRE/PRISM**, saving **Room** for last until `METALMAN.FIG`'s instance scale / joint-registration fixture lands in Sprint B.
-2. **Sprint B priority:** Confirm whether to kick off **SCUBA 4-object Blender Gold remaster** + **1992 `HANDSM.FIG` WebXR hand tracking** first (Astra's #1 & #2 pick) or add **VRML `stairwy.wrl` second hub** first.
-3. **Branch merge:** Ready for your review on `feat/overnight-webxr-vertical-slice` whenever you want to merge into `main` or test in Meta Quest 3 Browser.
-4. **Tier-A commercial clearance check:** Remember `ASSET_LEDGER.csv` tracks provenance/modification permission, not independent commercial release clearance for future store distribution.
+1. **Real Meta Quest 3 validation** (stereo correctness, `XRHand` tracked hand, HRTF audio listening, sustained 72 Hz / 13.9 ms).
+2. **`stairwy.wrl` Second Festival Hub** (branching 6-doorway sky pavilion relieving overcrowding in the 11-portal primary Hub).
+3. **Enhanced-Lite Polish:** Castle contact shadows & richer meadow detail, Temple brighter emissive orbital rings, `ROOM5` wall crosshatch z-fighting & wood grain polish, MSDF Hub plaques, and optional WebGPU compute caustics.

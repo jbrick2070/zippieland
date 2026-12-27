@@ -25,6 +25,8 @@ const PORTAL_META = {
   ogre_gallery: { accent: '#fb7185', label: '1992–94 · OGRE/PRISM', short: 'OGRE / PRISM', order: 6 },
   hand: { accent: '#38bdf8', label: '1992 · HANDSM.FIG', short: '1992 HAND', order: 7 },
   slabs: { accent: '#facc15', label: '1996 · VRML 2.0', short: 'SLAB WORLD', order: 8 },
+  castle: { accent: '#f97316', label: '1997 · VRML 2.0', short: 'CASTLE', order: 9 },
+  temple: { accent: '#38e8ff', label: '1997 · VRML 2.0', short: 'TEMPLE ORB', order: 10 },
 };
 
 function makePortalBannerTexture(title, era, accentHex) {
@@ -134,6 +136,10 @@ function makePlaqueTexture(manifest, credits, accentHex) {
     statLine = `${s.segments} FIG pivots · ${s.plgFilesOnDisk} PLGs · XRHand ready`;
   } else if (manifest.exhibitId === 'slabs') {
     statLine = `${s.slabs} boxes · ${s.emissiveSlabs} emissive · ${s.transparentSlabs} transparent`;
+  } else if (manifest.exhibitId === 'castle') {
+    statLine = `${s.meshes} primitive shapes · DEF/USE spires`;
+  } else if (manifest.exhibitId === 'temple') {
+    statLine = `${s.meshes} shapes · ${s.texturesEmbedded} textures · ${s.inlineFiles} inlines`;
   }
   ctx.fillStyle = accentHex;
   ctx.font = 'bold 17px ui-monospace, monospace';
@@ -326,12 +332,27 @@ function extractHeroPreview(gltfScene, exhibitId) {
     gltfScene.traverse((o) => {
       if (o.isMesh) {
         const f = findPlgFileOnAncestors(o);
-        // Strong hero silhouette: assembled Metalman + spinning methead!
-        if (f.includes('metlcube') || f.includes('methead')) {
+        // High-contrast bright hero silhouette: ONLY Metalman's fig_segment cubes (skip shelf metlcube 9m away!)
+        if (f.includes('metlcube') && findAncestorProp(o, 'kind') === 'fig_segment') {
           candidates.push(o);
         }
       }
     });
+    if (candidates.length === 0) {
+      gltfScene.traverse((o) => {
+        if (o.isMesh && findPlgFileOnAncestors(o).includes('metlcube')) candidates.push(o);
+      });
+    }
+    gltfScene.updateMatrixWorld(true);
+    for (const m of candidates) {
+      const clone = new THREE.Mesh(
+        m.geometry,
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0c4a6e', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.25, side: THREE.DoubleSide })
+      );
+      clone.applyMatrix4(m.matrixWorld);
+      wrapper.add(clone);
+    }
+    return fitPreviewObject(wrapper, 2.35);
   } else if (exhibitId === 'ogre_gallery') {
     gltfScene.traverse((o) => {
       if (o.isMesh) {
@@ -346,6 +367,26 @@ function extractHeroPreview(gltfScene, exhibitId) {
     return fitPreviewObject(gltfScene, 2.35);
   } else if (exhibitId === 'slabs') {
     return fitPreviewObject(gltfScene, 2.3);
+  } else if (exhibitId === 'castle') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh && o.geometry) {
+        const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position);
+        const s = new THREE.Vector3();
+        b.getSize(s);
+        // Skip the 2000m flat green ground box so the fairytale castle spires fill the portal!
+        if (s.x < 500) candidates.push(o);
+      }
+    });
+  } else if (exhibitId === 'temple') {
+    gltfScene.traverse((o) => {
+      if (o.isMesh && o.geometry) {
+        const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position);
+        const s = new THREE.Vector3();
+        b.getSize(s);
+        // Skip the 21m flat floor so the gothic vaulted arches fill the portal!
+        if (s.x < 15) candidates.push(o);
+      }
+    });
   } else {
     return fitPreviewObject(gltfScene, 2.05);
   }
@@ -491,9 +532,9 @@ export async function buildFestivalHub(catalog) {
   const animatedPreviews = [];
   const veilMaterials = [];
   const portalCount = sortedExhibits.length;
-  const arcRadius = 13.0;
-  const startAngle = -1.34; // radians around -Z
-  const endAngle = 1.34;
+  const arcRadius = 15.2;
+  const startAngle = -1.38; // radians around -Z
+  const endAngle = 1.38;
 
   await Promise.all(
     sortedExhibits.map(async (entry, idx) => {
@@ -609,7 +650,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: alcoveTex, side: THREE.DoubleSide })
   );
-  alcove.position.set(-12.2, 2.15, 4.2);
+  alcove.position.set(-14.2, 2.15, 5.4);
   alcove.rotation.y = Math.PI * 0.25;
   group.add(alcove);
 
@@ -619,8 +660,8 @@ export async function buildFestivalHub(catalog) {
     'ASSET_LEDGER.CSV  ·  NO AI 3D MESHES (§6)',
     [
       'Dennis McKenzie: SCUBA & Figures (1995). Bernie Roehl & Dave Stampe: Room & Hand (1992).',
-      'David R. Nadeau / Web3D (BSD-3): Monolith, Keyboard & Slabs (1996–98). Moon-Dupree: Car.',
-      'David Boeren: OGRE 5.0 (1993–94). Chris Hand: PRISM (PD, 1992). Clean-room converter.',
+      'David R. Nadeau / Web3D (BSD-3): Monolith, Keyboard, Slabs, Castle & Temple (1996–98).',
+      'David Boeren: OGRE 5.0 (1993–94). Chris Hand: PRISM (PD, 1992). James Moon-Dupree: Car.',
     ],
     '#3ce5a4'
   );
@@ -628,7 +669,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: creditsTex, side: THREE.DoubleSide })
   );
-  credMonument.position.set(12.2, 2.15, 4.2);
+  credMonument.position.set(14.2, 2.15, 5.4);
   credMonument.rotation.y = -Math.PI * 0.25;
   group.add(credMonument);
 

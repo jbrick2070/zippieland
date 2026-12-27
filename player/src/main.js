@@ -14,7 +14,7 @@ import { Vr386VM } from '@shared/vr386-vm.js';
 import { SpatialAudioEngine } from './audio/spatial-audio.js';
 import { buildFestivalHub } from './hub/festival-hub.js';
 import { VirtualHandSim } from './sim/hand-rig.js';
-import { KeyboardSim, MonolithSim } from './sim/vrml-sim.js';
+import { KeyboardSim, MonolithSim, TempleOrbSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
@@ -71,6 +71,8 @@ const state = {
   vm: null, // Vr386VM
   monolithSim: null,
   keyboardSim: null,
+  templeOrbSim: null,
+  templeOrbLights: [],
   handSim: null,
   slabsHeadlightOn: true,
   slabsHeadlightNodes: [],
@@ -185,6 +187,14 @@ function syncLightingAndBg() {
     scene.background = showEnhEnv ? new THREE.Color('#090c14') : new THREE.Color('#04050a');
     scene.fog = null;
     renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.0;
+  } else if (id === 'castle') {
+    scene.background = showEnhEnv ? new THREE.Color('#3b2848') : new THREE.Color('#162d5e');
+    scene.fog = showEnhEnv ? new THREE.FogExp2('#c98658', 0.0012) : null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.12 : 1.0;
+  } else if (id === 'temple') {
+    scene.background = new THREE.Color('#040b18');
+    scene.fog = showEnhEnv ? new THREE.FogExp2('#071224', 0.032) : null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.05;
   }
 }
 
@@ -322,6 +332,34 @@ function buildExhibitLights(exhibitId, sceneData) {
     state.enhLightsGroup.add(ambE, hlE, rimS);
     state.slabsHeadlightNodes.push(hlO, hlE, ambO, ambE);
     state.slabsHeadlightOn = true;
+  } else if (exhibitId === 'castle') {
+    state.origLightsGroup.add(new THREE.AmbientLight('#dce8ff', 1.05));
+    const dO = new THREE.DirectionalLight('#ffffff', 1.45);
+    dO.position.set(120, 220, 140);
+    state.origLightsGroup.add(dO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#ffd8aa', '#385432', 1.35));
+    const sunC = new THREE.DirectionalLight('#ffe0b2', 2.4);
+    sunC.position.set(180, 160, 140);
+    state.enhLightsGroup.add(sunC);
+    const coolC = new THREE.DirectionalLight('#7cc4ff', 0.85);
+    coolC.position.set(-140, 110, -160);
+    state.enhLightsGroup.add(coolC);
+  } else if (exhibitId === 'temple') {
+    state.templeOrbLights = [];
+    // Authentic 1997 temple.wrl warm orange + crimson directional lights flanking the nave
+    state.origLightsGroup.add(new THREE.AmbientLight('#202636', 0.55));
+    const o1 = new THREE.DirectionalLight('#ff8000', 1.35); o1.position.set(-10, -1, 5);
+    const o2 = new THREE.DirectionalLight('#ff1a00', 1.1); o2.position.set(10, 4, 5);
+    const orbLO = new THREE.PointLight('#4cb8ff', 0.0, 20, 1.4); orbLO.position.set(0, 2.0, 0);
+    state.origLightsGroup.add(o1, o2, orbLO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#5674a8', '#301c16', 0.95));
+    const e1 = new THREE.DirectionalLight('#ff9b42', 1.75); e1.position.set(-10, 6, 5);
+    const e2 = new THREE.DirectionalLight('#ff4238', 1.15); e2.position.set(10, 5, 5);
+    const orbLE = new THREE.PointLight('#48d4ff', 0.0, 24, 1.25); orbLE.position.set(0, 1.9, 0.2);
+    state.enhLightsGroup.add(e1, e2, orbLE);
+    state.templeOrbLights.push(orbLO, orbLE);
   } else {
     // Car Ride
     state.origLightsGroup.add(new THREE.AmbientLight('#e0e8ff', 0.95));
@@ -391,6 +429,9 @@ function updateAudioRouting() {
   if (state.keyboardSim) {
     state.keyboardSim.setMuted(!state.audioEnabled);
   }
+  if (state.templeOrbSim) {
+    state.templeOrbSim.setMuted(!state.audioEnabled);
+  }
   const wantUw = state.audioEnabled && state.mode === 'exhibit' && state.exhibitId === 'scuba' && (state.edition === 'enhanced' || state.splitActive);
   uwAmbience.setEnabled(wantUw);
   spatialAudio.setExhibit(state.mode === 'exhibit' ? state.exhibitId : null);
@@ -426,6 +467,8 @@ function clearExhibit() {
   state.vm = null;
   state.monolithSim = null;
   state.keyboardSim = null;
+  state.templeOrbSim = null;
+  state.templeOrbLights = [];
   state.handSim = null;
   state.slabsHeadlightNodes = [];
   state.currentRideActive = false;
@@ -440,8 +483,8 @@ function enterHub() {
   state.splitActive = false;
   state.xrayActive = false;
   if (state.hub) state.hub.group.visible = true;
-  camera.position.set(0, 5.2, 20.6);
-  controls.target.set(0, 2.2, -5.0);
+  camera.position.set(0, 5.6, 25.4);
+  controls.target.set(0, 2.2, -5.5);
   controls.update();
   syncLightingAndBg();
   updateAudioRouting();
@@ -475,7 +518,23 @@ async function enterExhibit(exhibitId, opts = {}) {
 
   // Set up exhibit-specific decoupled simulation
   const actionButtons = [];
-  if (bound.manifest.format === 'rend386') {
+  if (exhibitId === 'hand') {
+    state.handSim = new VirtualHandSim(bound.sceneData);
+    for (const poseName of state.handSim.getPoseNames()) {
+      actionButtons.push({
+        id: `btn-hand-${poseName}`,
+        label: poseName[0].toUpperCase() + poseName.slice(1),
+        onClick: () => {
+          state.handSim?.setPose(poseName);
+          document.querySelectorAll('[id^="btn-hand-"]').forEach((el) => {
+            el.classList.toggle('active', el.id === `btn-hand-${poseName}`);
+          });
+          spatialAudio.playChime(poseName === 'pinch' ? 660 : 523.25, [0, 0.9, 0], 0.22);
+          hud.showToast(`1992 Virtual Hand pose: ${poseName}`);
+        },
+      });
+    }
+  } else if (bound.manifest.format === 'rend386') {
     state.vm = new Vr386VM(bound.sceneData, { enableSensors: true });
     if (exhibitId === 'scuba') {
       actionButtons.push({
@@ -548,23 +607,22 @@ async function enterExhibit(exhibitId, opts = {}) {
         state.keyboardSim?.startDemoScale();
       },
     });
-  } else if (exhibitId === 'hand') {
-    state.handSim = new VirtualHandSim(bound.sceneData);
-    for (const poseName of state.handSim.getPoseNames()) {
-      actionButtons.push({
-        label: poseName[0].toUpperCase() + poseName.slice(1),
-        onClick: () => {
-          state.handSim?.setPose(poseName);
-          spatialAudio.playChime(poseName === 'pinch' ? 660 : 523.25, [0, 0.9, 0], 0.22);
-          hud.showToast(`1992 Virtual Hand pose: ${poseName}`);
-        },
-      });
-    }
   } else if (exhibitId === 'slabs') {
     actionButtons.push({
       id: 'btn-slabs-headlight',
       label: 'Headlight: On',
       onClick: () => setSlabsHeadlight(!state.slabsHeadlightOn),
+    });
+  } else if (exhibitId === 'temple') {
+    const audioUrl = bound.sceneData?.audio ? `/exhibits/temple/${bound.sceneData.audio.file}` : null;
+    state.templeOrbSim = new TempleOrbSim(bound.sceneData, audioUrl);
+    actionButtons.push({
+      id: 'btn-temple-orb',
+      label: 'Activate Orb',
+      onClick: () => {
+        state.templeOrbSim?.trigger();
+        hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
+      },
     });
   }
 
@@ -608,6 +666,25 @@ function startCarIgnition() {
   if (keyP) state.vm.setSelected(keyP.id, true);
   spatialAudio.setCarRev(true);
   hud.showToast('Ignition key selected — starting engine & loop ride!');
+}
+
+function applyTempleOrbToVisuals() {
+  if (!state.templeOrbSim || !state.bound) return;
+  const st = state.templeOrbSim;
+  for (const map of [state.bound.origDefs, state.bound.enhDefs, state.bound.xrayDefs]) {
+    if (!map) continue;
+    const orbAll = map.get('OrbAll');
+    if (orbAll) orbAll.scale.setScalar(st.scale);
+    const orb = map.get('Orb');
+    if (orb) orb.rotation.y = st.orbAngle;
+    const r1 = map.get('RingSet1');
+    if (r1) r1.rotation.y = st.ring1Angle;
+    const r2 = map.get('RingSet2');
+    if (r2) r2.rotation.y = st.ring2Angle;
+  }
+  for (const pl of state.templeOrbLights) {
+    pl.intensity = st.lightIntensity * 28.0;
+  }
 }
 
 function setSlabsHeadlight(on) {
@@ -971,6 +1048,10 @@ renderer.setAnimationLoop(() => {
       state.handSim.applyToNodeMap(state.bound.enhNodes);
       state.handSim.applyToNodeMap(state.bound.xrayNodes);
     }
+    if (state.templeOrbSim) {
+      state.templeOrbSim.step(dt);
+      applyTempleOrbToVisuals();
+    }
     // Update 3D spatial HRTF listener + moving emitter positions
     if (state.audioEnabled) {
       spatialAudio.updateListener(camera);
@@ -1150,11 +1231,13 @@ window.__ZIPPIELAND__ = {
       if (state.monolithSim) state.monolithSim.step(d);
       if (state.keyboardSim) state.keyboardSim.step(d);
       if (state.handSim) state.handSim.step(d);
+      if (state.templeOrbSim) state.templeOrbSim.step(d);
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
     if (state.monolithSim) applyMonolithToVisuals();
     if (state.keyboardSim) applyKeyboardToVisuals();
+    if (state.templeOrbSim) applyTempleOrbToVisuals();
     if (state.handSim && state.bound) {
       state.handSim.applyToNodeMap(state.bound.origNodes);
       state.handSim.applyToNodeMap(state.bound.enhNodes);
@@ -1168,8 +1251,18 @@ window.__ZIPPIELAND__ = {
   },
   setXRay: (v) => setXRay(v),
   setCRT: (v) => setCRT(v),
-  setHandPose: (pose) => state.handSim?.setPose(pose) ?? false,
+  setHandPose: (pose) => {
+    const ok = state.handSim?.setPose(pose) ?? false;
+    if (ok) {
+      document.querySelectorAll('[id^="btn-hand-"]').forEach((el) => {
+        el.classList.toggle('active', el.id === `btn-hand-${pose}`);
+      });
+    }
+    return ok;
+  },
   setSlabsHeadlight: (on) => setSlabsHeadlight(on),
+  triggerTempleOrb: () => state.templeOrbSim?.trigger() ?? false,
+  getTempleOrbState: () => state.templeOrbSim?.getState() ?? null,
   getScubaMotionSample: () => {
     if (!state.bound || state.exhibitId !== 'scuba') return null;
     const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));

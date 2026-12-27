@@ -2720,7 +2720,7 @@ export function buildCastleExhibit(repoRoot) {
       canonical: 'right-handed, Y-up, +Z out of screen, meters',
     },
     viewpoints: [
-      { id: 'entry', label: 'Hero Citadel', position: [0, 52, 65], target: [0, 72, -200] },
+      { id: 'entry', label: 'Hero Citadel', position: [0, 62, 145], target: [0, 96, -200] },
       { id: 'vrml1997', label: '1997 Entry View', position: [0, 4, 10], target: [0, 78, -200] },
       { id: 'towers', label: 'Spire Overview', position: [140, 130, -65], target: [0, 78, -200] },
     ],

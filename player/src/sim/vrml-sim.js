@@ -202,3 +202,110 @@ export class KeyboardSim {
     }
   }
 }
+
+function sampleKeys(keys, values, tNorm) {
+  if (!keys?.length || !values?.length) return 0;
+  if (tNorm <= keys[0]) return values[0];
+  if (tNorm >= keys[keys.length - 1]) return values[values.length - 1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (tNorm >= keys[i] && tNorm <= keys[i + 1]) {
+      const span = Math.max(1e-6, keys[i + 1] - keys[i]);
+      const u = (tNorm - keys[i]) / span;
+      return values[i] + (values[i + 1] - values[i]) * u;
+    }
+  }
+  return values[values.length - 1];
+}
+
+/**
+ * Decoupled simulation controller for David R. Nadeau's 1997 Temple of the Orb (temple.wrl).
+ */
+export class TempleOrbSim {
+  constructor(sceneData, audioUrl = null) {
+    const cfg = sceneData?.orbAnimation || {};
+    this.orbScaleCycle = cfg.orbScaleCycle ?? 12.0;
+    this.orbSpinCycle = cfg.orbSpinCycle ?? 20.0;
+    this.ring1Cycle = cfg.ring1Cycle ?? 2.0;
+    this.ring2Cycle = cfg.ring2Cycle ?? 2.2;
+    this.lightKeys = cfg.lightKeys || [0, 0.5, 1];
+    this.lightValues = cfg.lightValues || [0, 1, 0];
+    this.scaleKeys = cfg.scaleKeys || [0, 0.3, 0.9, 1];
+    this.scaleValues = cfg.scaleValues || [0.001, 3.25, 3.25, 0.001];
+    this.audioUrl = audioUrl;
+
+    this.time = 0;
+    this.active = false;
+    this.startTime = 0;
+    this.scale = 0.01;
+    this.lightIntensity = 0.0;
+    this.orbAngle = 0;
+    this.ring1Angle = 0;
+    this.ring2Angle = 0;
+    this.muted = true;
+    this.audioCtx = null;
+    this.audioBuffer = null;
+  }
+
+  setMuted(m) {
+    this.muted = Boolean(m);
+  }
+
+  async _playAudio() {
+    if (this.muted || !this.audioUrl) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this.audioCtx) this.audioCtx = new AC();
+      if (!this.audioBuffer) {
+        const res = await fetch(this.audioUrl);
+        if (!res.ok) return;
+        this.audioBuffer = await this.audioCtx.decodeAudioData(await res.arrayBuffer());
+      }
+      if (this.audioCtx.state === 'suspended') await this.audioCtx.resume();
+      const src = this.audioCtx.createBufferSource();
+      src.buffer = this.audioBuffer;
+      const g = this.audioCtx.createGain();
+      g.gain.value = 0.35;
+      src.connect(g).connect(this.audioCtx.destination);
+      src.start();
+    } catch {}
+  }
+
+  trigger() {
+    this.active = true;
+    this.startTime = this.time;
+    this._playAudio();
+    return true;
+  }
+
+  step(deltaSeconds) {
+    const dt = Math.max(0, Math.min(0.25, deltaSeconds));
+    this.time += dt;
+    if (!this.active) return;
+
+    const elapsed = this.time - this.startTime;
+    const tNorm = Math.min(1.0, elapsed / this.orbScaleCycle);
+    this.scale = sampleKeys(this.scaleKeys, this.scaleValues, tNorm);
+    this.lightIntensity = sampleKeys(this.lightKeys, this.lightValues, tNorm);
+    this.orbAngle = ((elapsed / this.orbSpinCycle) % 1) * Math.PI * 2;
+    this.ring1Angle = -((elapsed / this.ring1Cycle) % 1) * Math.PI * 2;
+    this.ring2Angle = ((elapsed / this.ring2Cycle) % 1) * Math.PI * 2;
+
+    if (elapsed >= this.orbScaleCycle) {
+      this.active = false;
+      this.scale = 0.01;
+      this.lightIntensity = 0.0;
+    }
+  }
+
+  getState() {
+    return {
+      active: this.active,
+      scale: Number(this.scale.toFixed(4)),
+      lightIntensity: Number(this.lightIntensity.toFixed(4)),
+      orbAngle: Number(this.orbAngle.toFixed(4)),
+      ring1Angle: Number(this.ring1Angle.toFixed(4)),
+      ring2Angle: Number(this.ring2Angle.toFixed(4)),
+    };
+  }
+}

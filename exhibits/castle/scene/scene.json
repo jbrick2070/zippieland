@@ -12,12 +12,12 @@
       "label": "Hero Citadel",
       "position": [
         0,
-        52,
-        65
+        62,
+        145
       ],
       "target": [
         0,
-        72,
+        96,
         -200
       ]
     },
