@@ -84,6 +84,7 @@ export class XrRig {
       { id: 'toggleSplit', label: 'Split Lens', y: 0.025, color: '#ffcf56' },
       { id: 'toggleSnap', label: 'Snap 30°', y: -0.03, color: '#b8c8e0' },
       { id: 'returnHub', label: 'Hub', y: -0.085, color: '#ff47c2' },
+      { id: 'exhibitAction', label: 'Action', y: -0.14, color: '#38f2b8' },
     ];
     this.wristButtons = [];
 
@@ -151,6 +152,7 @@ export class XrRig {
         if (act === 'toggleEdition') this.callbacks.onToggleEdition?.();
         else if (act === 'toggleSplit') this.callbacks.onToggleSplit?.();
         else if (act === 'returnHub') this.callbacks.onReturnHub?.();
+        else if (act === 'exhibitAction') this.callbacks.onExhibitAction?.();
         else if (act === 'toggleSnap') {
           this.snapAngleDeg = this.snapAngleDeg === 30 ? 45 : 30;
           this._updateWristSnapLabel();

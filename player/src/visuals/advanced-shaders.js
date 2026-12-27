@@ -416,10 +416,18 @@ export function createDaylightSkyDome(clipPlane = null, style = 'daylight') {
     clipping: Boolean(clipPlane),
     clippingPlanes: clipPlane ? [clipPlane] : [],
     uniforms: {
+      uTime: { value: 0 },
       uSunDir: { value: new THREE.Vector3(isGolden ? 0.45 : 0.35, isGolden ? 0.28 : 0.52, -0.82).normalize() },
       uZenith: { value: new THREE.Color(isGolden ? '#1a3562' : '#1b64be') },
       uHorizon: { value: new THREE.Color(isGolden ? '#f2a46c' : '#a8d8f8') },
       uGround: { value: new THREE.Color(isGolden ? '#2a2232' : '#4a6b42') },
+      uAuroraStrength: { value: 0.0 },
+      uStarStrength: { value: 0.0 },
+      uSunColor: { value: new THREE.Color('#fff5d6') },
+      uSunSize: { value: 0.996 },
+      uSunIntensity: { value: 1.4 },
+      uHaloIntensity: { value: 0.42 },
+      uHaloColor: { value: new THREE.Color('#ffe0a6') },
     },
     vertexShader: /* glsl */ `
       #include <common>
@@ -435,21 +443,82 @@ export function createDaylightSkyDome(clipPlane = null, style = 'daylight') {
     fragmentShader: /* glsl */ `
       #include <common>
       #include <clipping_planes_pars_fragment>
+      uniform float uTime;
       uniform vec3 uSunDir;
       uniform vec3 uZenith;
       uniform vec3 uHorizon;
       uniform vec3 uGround;
+      uniform float uAuroraStrength;
+      uniform float uStarStrength;
+      uniform vec3 uSunColor;
+      uniform float uSunSize;
+      uniform float uSunIntensity;
+      uniform float uHaloIntensity;
+      uniform vec3 uHaloColor;
       varying vec3 vDir;
+
+      float skyHash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
       void main() {
         #include <clipping_planes_fragment>
         vec3 d = normalize(vDir);
-        vec3 col = d.y >= 0.0
-          ? mix(uHorizon, uZenith, pow(d.y, 0.55))
-          : mix(uHorizon, uGround, pow(-d.y, 0.4));
+        vec3 skyCol = mix(uHorizon, uZenith, pow(max(d.y, 0.0), 0.55));
+        vec3 groundCol = mix(uHorizon, uGround, pow(max(-d.y, 0.0), 0.4));
+        vec3 col = mix(groundCol, skyCol, smoothstep(-0.03, 0.05, d.y));
+
+        // Mie scattering halo + solar/lunar disc
         float mu = max(dot(d, uSunDir), 0.0);
-        // Mie scattering halo + crisp solar disc
-        col += vec3(1.0, 0.88, 0.65) * pow(mu, 10.0) * 0.42;
-        col += vec3(1.0, 0.98, 0.9) * smoothstep(0.996, 0.9992, mu) * 1.4;
+        col += uHaloColor * pow(mu, 10.0) * uHaloIntensity;
+        float discOuter = min(0.9997, uSunSize + 0.0025);
+        col += uSunColor * smoothstep(uSunSize, discOuter, mu) * uSunIntensity;
+
+        // Sparse, crisp, stable procedural starfield
+        if (uStarStrength > 0.01 && d.y > 0.03) {
+          float az = atan(d.x, -d.z);
+          float el = asin(clamp(d.y, -1.0, 1.0));
+          vec2 uv = vec2(az * 42.0, el * 42.0);
+          vec2 g = floor(uv);
+          vec2 f = fract(uv) - 0.5;
+          float rnd = skyHash21(g);
+          if (rnd > 0.94) {
+            vec2 off = (vec2(skyHash21(g + 7.1), skyHash21(g + 13.7)) - 0.5) * 0.55;
+            float dist = length(f - off);
+            float star = smoothstep(0.16, 0.02, dist);
+            float twinkle = 0.72 + 0.28 * sin(uTime * (1.2 + rnd * 2.4) + rnd * 62.83);
+            float horizonFade = smoothstep(0.03, 0.22, d.y);
+            vec3 starTint = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.95, 0.84), skyHash21(g + 29.3));
+            col += starTint * star * twinkle * horizonFade * uStarStrength * 1.15;
+          }
+        }
+
+        // Two slowly undulating emerald/cyan/violet aurora curtains across the northern sky
+        if (uAuroraStrength > 0.01 && d.y > 0.04) {
+          float az = atan(d.x, -d.z);
+          float horizonFade = smoothstep(0.04, 0.16, d.y) * (1.0 - smoothstep(0.68, 0.95, d.y));
+          float northMask = 0.45 + 0.55 * smoothstep(-0.35, 0.65, -d.z);
+
+          // Curtain 1: Emerald -> Electric Cyan -> Violet
+          float y1 = 0.22 + 0.08 * sin(az * 2.3 + uTime * 0.24) + 0.04 * sin(az * 5.7 - uTime * 0.18);
+          float dy1 = d.y - y1;
+          float band1 = dy1 >= 0.0 ? exp(-dy1 * 7.5) : exp(dy1 * 28.0);
+          float ray1 = 0.6 + 0.4 * sin(az * 19.0 + uTime * 0.55 + sin(az * 4.0) * 2.0);
+          vec3 c1 = mix(vec3(0.07, 0.94, 0.66), vec3(0.17, 0.94, 1.0), smoothstep(0.0, 0.11, max(dy1, 0.0)));
+          c1 = mix(c1, vec3(0.71, 0.30, 1.0), smoothstep(0.10, 0.28, max(dy1, 0.0)));
+          col += c1 * band1 * ray1 * horizonFade * northMask * uAuroraStrength * 0.95;
+
+          // Curtain 2: Higher secondary teal -> magenta-violet veil
+          float y2 = 0.36 + 0.09 * cos(az * 1.9 - uTime * 0.19) + 0.05 * sin(az * 4.3 + uTime * 0.27);
+          float dy2 = d.y - y2;
+          float band2 = dy2 >= 0.0 ? exp(-dy2 * 6.5) : exp(dy2 * 22.0);
+          float ray2 = 0.55 + 0.45 * sin(az * 14.0 - uTime * 0.42 + cos(az * 3.5) * 1.8);
+          vec3 c2 = mix(vec3(0.12, 0.78, 0.85), vec3(0.85, 0.27, 0.94), smoothstep(0.0, 0.22, max(dy2, 0.0)));
+          col += c2 * band2 * ray2 * horizonFade * (0.5 + 0.5 * northMask) * uAuroraStrength * 0.62;
+        }
+
         gl_FragColor = vec4(col, 1.0);
       }
     `,

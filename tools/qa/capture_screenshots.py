@@ -288,25 +288,39 @@ def main() -> int:
             orb_state = page.evaluate("() => window.__ZIPPIELAND__.getTempleOrbState()")
             assertions["temple_orb_state"] = orb_state
             assertions["temple_orb_active"] = bool(orb_state and orb_state["scale"] > 2.5 and orb_state["lightIntensity"] > 0.5)
+            orig_rings_em = page.evaluate("() => window.__ZIPPIELAND__.getTempleOrigRingEmissives()")
+            assertions["temple_orig_ring_emissives"] = orig_rings_em
+            assertions["temple_orig_rings_emissive"] = bool(len(orig_rings_em) == 4 and all(e[2] > 0.5 for e in orig_rings_em))
             page.screenshot(path=str(OUT_DIR / "15_temple_orb_1997.png"))
             print("Captured 15_temple_orb_1997.png")
 
-            # 16. 1997 The Stairway (stairwy.wrl — 2nd Festival Hub, Transform.center spirals & 6 Anchor portals!)
+            # 16. 1997 The Stairway (stairwy.wrl — 2nd Festival Hub, Stairway of Secrets Six Seals!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('stairway', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'stairway'")
+            page.evaluate("() => { window.__ZIPPIELAND__.setDiscoveredWorlds(['temple','ogre_gallery','castle','monolith','slabs','figures']); window.__ZIPPIELAND__.stepSim(3.5); }")
             wait_frames(page, 10)
             st_anchors = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.length)")
+            st_seals = page.evaluate("() => window.__ZIPPIELAND__.getStairwaySealCount()")
             assertions["stairway_anchors_count"] = st_anchors
+            assertions["stairway_seal_info"] = st_seals
+            assertions["stairway_seals_lit"] = st_seals["lit"]
+            assertions["stairway_aurora_active"] = bool(st_seals["lit"] == 6 and st_seals["celebration"] > 0.5)
             page.screenshot(path=str(OUT_DIR / "16_stairway_hub_1997.png"))
             print("Captured 16_stairway_hub_1997.png")
 
-            # 17. 1997 The Squish Machine (squisher.wrl — peak crimson squash + Boing! timing game!)
+            # 17. 1997 The Squish Machine (squisher.wrl — peak crimson squash + single-hit Boing! gate!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
             page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.0); }")
+            boing1 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
+            boing2 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
             wait_frames(page, 6)
             sq_state = page.evaluate("() => window.__ZIPPIELAND__.getSquisherState()")
+            sq_orig_em = page.evaluate("() => window.__ZIPPIELAND__.getSquisherOrigEmissives()")
             assertions["squisher_state"] = sq_state
+            assertions["squisher_boing_pair"] = [boing1["hit"] if boing1 else None, boing2["hit"] if boing2 else None]
+            assertions["squisher_single_hit_gate"] = bool(boing1 and boing2 and boing1["hit"] == "perfect" and boing2["hit"] == "locked" and sq_state["score"] == 100)
+            assertions["squisher_orig_emissive_zero"] = bool(len(sq_orig_em) > 0 and all(e[0] == 0 and e[1] == 0 and e[2] == 0 for e in sq_orig_em))
             assertions["squisher_compressed"] = bool(sq_state and sq_state["squishScale"][0] < 0.85)
             assertions["passport_count"] = page.evaluate("() => window.__ZIPPIELAND__.getPassportCount()")
             page.screenshot(path=str(OUT_DIR / "17_squisher_1997.png"))
@@ -318,17 +332,44 @@ def main() -> int:
             page.evaluate("() => { window.__ZIPPIELAND__.stepSim(0.6); window.__ZIPPIELAND__.setTimeLens(true, 0.44, 0.48, 0.25); }")
             wait_frames(page, 8)
             assertions["time_lens_captured"] = True
-            page.screenshot(path=str(OUT_DIR / "18_time_lens_scuba.png"))
+            tl_path = OUT_DIR / "18_time_lens_scuba.png"
+            page.screenshot(path=str(tl_path))
             print("Captured 18_time_lens_scuba.png")
+            # Sample sky pixel inside the lens (upper center of lens at normalized x=0.44, y=1-0.62=0.38)
+            try:
+                from PIL import Image
+                im = Image.open(tl_path).convert("RGB")
+                px_tl = im.getpixel((int(1440 * 0.44), int(900 * 0.36)))
+                orig_im = Image.open(OUT_DIR / "02_scuba_original.png").convert("RGB")
+                px_orig = orig_im.getpixel((int(1440 * 0.44), int(900 * 0.36)))
+                assertions["time_lens_sky_rgb"] = list(px_tl)
+                assertions["orig_sky_rgb"] = list(px_orig)
+                assertions["time_lens_sky_parity"] = all(abs(px_tl[i] - px_orig[i]) <= 2 for i in range(3))
+            except Exception as exc:
+                assertions["time_lens_sky_parity"] = False
+                assertions["time_lens_sky_error"] = str(exc)
 
-            # 19. Castle "Paint the Sunset" — Electric Aurora Night Sky!
+            # Test SCUBA Whale Whisperer 3-call sequence & stamp persistence
+            ww1 = page.evaluate("() => window.__ZIPPIELAND__.triggerWhaleWhisperCall()")
+            ww2 = page.evaluate("() => window.__ZIPPIELAND__.triggerWhaleWhisperCall()")
+            ww3 = page.evaluate("() => window.__ZIPPIELAND__.triggerWhaleWhisperCall()")
+            assertions["whale_whisperer_stamped"] = bool(ww3 and ww3["stamped"] and ww3["callsAnswered"] == 3)
+
+            # 19. Castle "Paint the Sunset" — True Electric Aurora Night Sky!
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
-            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setCastleMood(2); }")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setCastleMood(2); window.__ZIPPIELAND__.stepSim(1.0); }")
             wait_frames(page, 8)
             assertions["castle_aurora_captured"] = True
             page.screenshot(path=str(OUT_DIR / "19_castle_aurora_night.png"))
             print("Captured 19_castle_aurora_night.png")
+
+            # Verify localStorage Discovery Passport restoration across a full page reload
+            page.goto(URL, wait_until="networkidle", timeout=30000)
+            page.wait_for_function("() => Boolean(window.__ZIPPIELAND__)", timeout=20000)
+            restored_count = page.evaluate("() => window.__ZIPPIELAND__.getPassportCount()")
+            assertions["passport_restored_count"] = restored_count
+            assertions["passport_restored_ok"] = bool(restored_count >= 6)
 
             browser.close()
     finally:
@@ -380,6 +421,27 @@ def main() -> int:
         failed = True
     if not assertions.get("squisher_compressed"):
         print(f"FAIL: Squisher peak compression failed: {assertions.get('squisher_state')}")
+        failed = True
+    if not assertions.get("temple_orig_rings_emissive"):
+        print(f"FAIL: Original Temple rings lost emissive: {assertions.get('temple_orig_ring_emissives')}")
+        failed = True
+    if not assertions.get("stairway_aurora_active"):
+        print(f"FAIL: Stairway of Secrets aurora failed: {assertions.get('stairway_seal_info')}")
+        failed = True
+    if not assertions.get("squisher_single_hit_gate"):
+        print(f"FAIL: Squisher single-hit gate failed: {assertions.get('squisher_boing_pair')} state={assertions.get('squisher_state')}")
+        failed = True
+    if not assertions.get("squisher_orig_emissive_zero"):
+        print("FAIL: Original Squishee has non-zero decorative emission")
+        failed = True
+    if not assertions.get("time_lens_sky_parity"):
+        print(f"FAIL: Time Lens sky parity failed: tl={assertions.get('time_lens_sky_rgb')} orig={assertions.get('orig_sky_rgb')}")
+        failed = True
+    if not assertions.get("whale_whisperer_stamped"):
+        print("FAIL: SCUBA Whale Whisperer stamp failed")
+        failed = True
+    if not assertions.get("passport_restored_ok"):
+        print(f"FAIL: Passport localStorage restore failed: {assertions.get('passport_restored_count')}")
         failed = True
 
     return 1 if failed else 0

@@ -329,6 +329,9 @@ export class SquisherSim {
     this.score = 0;
     this.combo = 0;
     this.lastJudgement = null;
+    this.lastScoredCycle = -1;
+    this.lastHitType = null;
+    this.lastHitAt = -10;
   }
 
   step(deltaSeconds) {
@@ -344,11 +347,23 @@ export class SquisherSim {
   }
 
   attemptBoing() {
+    const curCycle = Math.floor(this.time / this.cycleInterval);
+    if (curCycle === this.lastScoredCycle) {
+      return {
+        hit: 'locked',
+        points: 0,
+        combo: this.combo,
+        message: 'Already scored this squish — wait for next swing!',
+      };
+    }
+    this.lastScoredCycle = curCycle;
+    this.lastHitAt = this.time;
     const distFromPeak = Math.abs(this.phase - 0.5);
     if (distFromPeak <= 0.12) {
       this.combo += 1;
       const pts = 100 * this.combo;
       this.score += pts;
+      this.lastHitType = 'perfect';
       this.lastJudgement = `PERFECT SQUISH! +${pts} (${this.combo}× combo)`;
       return { hit: 'perfect', points: pts, combo: this.combo, message: this.lastJudgement };
     }
@@ -356,10 +371,12 @@ export class SquisherSim {
       this.combo += 1;
       const pts = 50 * this.combo;
       this.score += pts;
+      this.lastHitType = 'good';
       this.lastJudgement = `Nice Boing! +${pts} (${this.combo}× combo)`;
       return { hit: 'good', points: pts, combo: this.combo, message: this.lastJudgement };
     }
     this.combo = 0;
+    this.lastHitType = 'miss';
     this.lastJudgement = `Missed peak (phase ${this.phase.toFixed(2)}) — try at 0.50!`;
     return { hit: 'miss', points: 0, combo: 0, message: this.lastJudgement };
   }
@@ -373,6 +390,9 @@ export class SquisherSim {
       squishColor: this.squishColor.map((v) => Number(v.toFixed(4))),
       score: this.score,
       combo: this.combo,
+      lastScoredCycle: this.lastScoredCycle,
+      lastJudgement: this.lastJudgement,
+      lastHitType: this.lastHitType,
     };
   }
 }

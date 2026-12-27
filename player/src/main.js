@@ -50,6 +50,35 @@ const pressedKeys = new Set();
 const uwAmbience = new UnderwaterAmbience();
 const spatialAudio = new SpatialAudioEngine();
 
+const STAIRWAY_SEALS_TARGETS = ['temple', 'ogre_gallery', 'castle', 'monolith', 'slabs', 'figures'];
+
+function loadPassport() {
+  let discovered = new Set();
+  let stamps = new Set();
+  try {
+    const rawP = localStorage.getItem('zippieland_passport');
+    if (rawP) {
+      const arr = JSON.parse(rawP);
+      if (Array.isArray(arr)) discovered = new Set(arr.filter((x) => typeof x === 'string'));
+    }
+    const rawS = localStorage.getItem('zippieland_stamps');
+    if (rawS) {
+      const arr = JSON.parse(rawS);
+      if (Array.isArray(arr)) stamps = new Set(arr.filter((x) => typeof x === 'string'));
+    }
+  } catch {}
+  return { discovered, stamps };
+}
+
+function savePassport() {
+  try {
+    localStorage.setItem('zippieland_passport', JSON.stringify([...state.discoveredWorlds]));
+    localStorage.setItem('zippieland_stamps', JSON.stringify([...state.earnedStamps]));
+  } catch {}
+}
+
+const initialPassport = loadPassport();
+
 const state = {
   mode: 'hub', // 'hub' | 'exhibit'
   exhibitId: null,
@@ -78,8 +107,12 @@ const state = {
   keyboardSim: null,
   templeOrbSim: null,
   squisherSim: null,
-  squisheeMats: [],
-  discoveredWorlds: new Set(),
+  squisheeMatsOrig: [],
+  squisheeMatsEnh: [],
+  discoveredWorlds: initialPassport.discovered,
+  earnedStamps: initialPassport.stamps,
+  stairwayCelebration: 0,
+  whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
   templeOrbLights: [],
   handSim: null,
   slabsHeadlightOn: true,
@@ -137,6 +170,7 @@ const xrRig = new XrRig(renderer, scene, camera, {
   onToggleEdition: () => setEdition(state.edition === 'original' ? 'enhanced' : 'original', false),
   onToggleSplit: () => setEdition(state.edition, !state.splitActive),
   onReturnHub: () => enterHub(),
+  onExhibitAction: () => triggerPrimaryExhibitAction(),
   onRaySelect: (rc) => handleRayInteraction(rc, 'click'),
 });
 
@@ -196,8 +230,9 @@ function syncLightingAndBg() {
     scene.fog = null;
     renderer.toneMappingExposure = showEnhEnv ? 1.18 : 1.0;
   } else if (id === 'castle') {
-    scene.background = showEnhEnv ? new THREE.Color('#3b2848') : new THREE.Color('#162d5e');
-    scene.fog = showEnhEnv ? new THREE.FogExp2('#c98658', 0.0012) : null;
+    const mood = CASTLE_MOODS[state.castleMoodIdx] || CASTLE_MOODS[0];
+    scene.background = showEnhEnv ? new THREE.Color(mood.fog) : new THREE.Color('#162d5e');
+    scene.fog = showEnhEnv ? new THREE.FogExp2(mood.fog, mood.fogDensity) : null;
     renderer.toneMappingExposure = showEnhEnv ? 1.12 : 1.0;
   } else if (id === 'temple') {
     scene.background = new THREE.Color('#040b18');
@@ -387,12 +422,6 @@ function buildExhibitLights(exhibitId, sceneData) {
     const p1 = new THREE.PointLight('#ffcf56', 18, 16, 1.3); p1.position.set(2.0, 2.2, -3.2);
     const p2 = new THREE.PointLight('#c084fc', 16, 16, 1.3); p2.position.set(-2.2, 2.6, 1.8);
     state.enhLightsGroup.add(dE, p1, p2);
-  } else if (exhibitId === 'castle') {
-    actionButtons.push({
-      id: 'btn-castle-sky',
-      label: 'Sky: Golden Sunset',
-      onClick: () => cycleCastleMood(),
-    });
   } else if (exhibitId === 'squisher') {
     state.origLightsGroup.add(new THREE.AmbientLight('#dce4f4', 0.95));
     const dO = new THREE.DirectionalLight('#ffffff', 1.4); dO.position.set(4, 6, 8);
@@ -443,6 +472,9 @@ function setEdition(mode, splitActive = false) {
   if (state.mode !== 'exhibit' || !state.bound) return;
   const t0 = performance.now();
   // Synchronous single-frame swap — NEVER resets simulation clocks, sail frames, or audio!
+  state.timeLensActive = false;
+  const tlBtn = document.getElementById('btn-time-lens');
+  if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
   state.splitActive = Boolean(splitActive);
   state.bound.setEditionMode(state.edition, state.splitActive);
@@ -512,7 +544,10 @@ function clearExhibit() {
   state.keyboardSim = null;
   state.templeOrbSim = null;
   state.squisherSim = null;
-  state.squisheeMats = [];
+  state.squisheeMatsOrig = [];
+  state.squisheeMatsEnh = [];
+  state.stairwayCelebration = 0;
+  state.whaleWhisper = { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 };
   state.templeOrbLights = [];
   state.handSim = null;
   state.slabsHeadlightNodes = [];
@@ -586,6 +621,14 @@ async function enterExhibit(exhibitId, opts = {}) {
         id: 'btn-current-ride',
         label: 'Current Ride: Off',
         onClick: () => toggleCurrentRide(),
+      });
+      actionButtons.push({
+        id: 'btn-whale-whisper',
+        label: state.earnedStamps.has('whale_whisperer') ? 'Whale Stamp ★' : 'Whale Call: 0/3',
+        onClick: () => {
+          applyViewpoint(4);
+          triggerWhaleAnswer();
+        },
       });
     } else if (exhibitId === 'figures') {
       actionButtons.push({
@@ -675,27 +718,46 @@ async function enterExhibit(exhibitId, opts = {}) {
       label: 'Sky: Golden Sunset',
       onClick: () => cycleCastleMood(),
     });
+  } else if (exhibitId === 'stairway') {
+    const litCount = STAIRWAY_SEALS_TARGETS.filter((id) => state.discoveredWorlds.has(id)).length;
+    actionButtons.push({
+      id: 'btn-stairway-seals',
+      label: `Seals: ${litCount}/6`,
+      onClick: () => {
+        const missing = STAIRWAY_SEALS_TARGETS.filter((id) => !state.discoveredWorlds.has(id));
+        if (missing.length === 0) {
+          playStairwayAuroraChord();
+          hud.showToast('✦ ALL 6 SEALS LIT — Celestial Aurora awakened across The Stairway! ✦', 3600);
+        } else {
+          hud.showToast(`Visit remaining doorways: ${missing.join(', ')}`, 3200);
+        }
+      },
+    });
+    if (bound.fxRefs?.updateStairwayBanner) bound.fxRefs.updateStairwayBanner(litCount, 6);
+    if (litCount === 6) {
+      playStairwayAuroraChord();
+      hud.showToast('✦ ALL 6 SEALS LIT — Celestial Aurora awakened across The Stairway! ✦', 3600);
+    }
   } else if (exhibitId === 'squisher') {
     state.squisherSim = new SquisherSim(bound.sceneData);
-    state.squisheeMats = [];
-    for (const defMap of [bound.origDefs, bound.enhDefs]) {
-      const sq = defMap?.get('Squishee');
-      if (sq) {
-        sq.traverse((o) => {
-          if (o.isMesh && o.material?.color) state.squisheeMats.push(o.material);
-        });
-      }
+    state.squisheeMatsOrig = [];
+    state.squisheeMatsEnh = [];
+    const sqO = bound.origDefs?.get('Squishee');
+    if (sqO) {
+      sqO.traverse((o) => {
+        if (o.isMesh && o.material?.color) state.squisheeMatsOrig.push(o.material);
+      });
+    }
+    const sqE = bound.enhDefs?.get('Squishee');
+    if (sqE) {
+      sqE.traverse((o) => {
+        if (o.isMesh && o.material?.color) state.squisheeMatsEnh.push(o.material);
+      });
     }
     actionButtons.push({
       id: 'btn-squish-boing',
       label: 'Boing! (Hit Peak)',
-      onClick: () => {
-        const res = state.squisherSim?.attemptBoing();
-        if (res) {
-          spatialAudio.playChime(res.hit === 'perfect' ? 880 : res.hit === 'good' ? 660 : 220, [0, 0.5, 0], 0.25);
-          hud.showToast(res.message, 2000);
-        }
-      },
+      onClick: () => triggerSquishBoing(),
     });
   }
 
@@ -708,9 +770,7 @@ async function enterExhibit(exhibitId, opts = {}) {
 
   // Persistent Discovery Passport across worlds (Astra Sprint E Idea #1 foundation!)
   state.discoveredWorlds.add(exhibitId);
-  try {
-    localStorage.setItem('zippieland_passport', JSON.stringify([...state.discoveredWorlds]));
-  } catch {}
+  savePassport();
 
   bound.setEditionMode(state.edition, state.splitActive);
   syncLightingAndBg();
@@ -755,10 +815,50 @@ function startCarIgnition() {
 }
 
 const CASTLE_MOODS = [
-  { name: 'Golden Sunset', zenith: '#1a3562', horizon: '#f2a46c', ground: '#2a2232', fog: '#c98658', sun: '#ffe0b2', sunInt: 2.4, hemiSky: '#ffd8aa', rim: '#7cc4ff', bell: 440 },
-  { name: 'Moonlit Blue', zenith: '#050b24', horizon: '#1f3e78', ground: '#0a1428', fog: '#142a52', sun: '#a8d0ff', sunInt: 1.55, hemiSky: '#5882cc', rim: '#38bdf8', bell: 523.25 },
-  { name: 'Electric Aurora', zenith: '#081b30', horizon: '#24d8b4', ground: '#1c0b30', fog: '#164e52', sun: '#88ffe0', sunInt: 1.85, hemiSky: '#60f0c8', rim: '#ff47c2', bell: 659.25 },
-  { name: 'Crystal Dawn', zenith: '#2c5ca8', horizon: '#ffc4df', ground: '#2e4838', fog: '#d8a8c0', sun: '#fff4e0', sunInt: 2.25, hemiSky: '#ffd4ec', rim: '#88e0ff', bell: 783.99 },
+  {
+    name: 'Golden Sunset',
+    zenith: '#1a3562', horizon: '#f2a46c', ground: '#2a2232',
+    fog: '#c98658', fogDensity: 0.0012,
+    sun: '#ffe0b2', sunInt: 2.4,
+    hemiSky: '#ffd8aa', hemiGround: '#385432', hemiInt: 1.35,
+    rim: '#7cc4ff', rimInt: 0.85,
+    aurora: 0.0, stars: 0.0,
+    sunColor: '#fff8e6', sunSize: 0.996, sunDiscInt: 1.4, haloInt: 0.42, haloColor: '#ffe0a6',
+    bell: 440,
+  },
+  {
+    name: 'Moonlit Blue',
+    zenith: '#050b24', horizon: '#1f3e78', ground: '#0a1428',
+    fog: '#142a52', fogDensity: 0.0022,
+    sun: '#a8d0ff', sunInt: 1.45,
+    hemiSky: '#4e78bc', hemiGround: '#0e1b2c', hemiInt: 1.0,
+    rim: '#38bdf8', rimInt: 0.95,
+    aurora: 0.0, stars: 0.85,
+    sunColor: '#dceeff', sunSize: 0.9982, sunDiscInt: 0.72, haloInt: 0.24, haloColor: '#7eb6ff',
+    bell: 523.25,
+  },
+  {
+    name: 'Electric Aurora',
+    zenith: '#050A21', horizon: '#183D52', ground: '#06121c',
+    fog: '#143548', fogDensity: 0.0028,
+    sun: '#b8d4f0', sunInt: 1.35,
+    hemiSky: '#3b5d85', hemiGround: '#0c1d22', hemiInt: 0.95,
+    rim: '#e058c8', rimInt: 1.15,
+    aurora: 1.0, stars: 1.0,
+    sunColor: '#d8ecff', sunSize: 0.9985, sunDiscInt: 0.65, haloInt: 0.22, haloColor: '#6ad8ff',
+    bell: 659.25,
+  },
+  {
+    name: 'Crystal Dawn',
+    zenith: '#2c5ca8', horizon: '#ffc4df', ground: '#2e4838',
+    fog: '#d8a8c0', fogDensity: 0.0014,
+    sun: '#fff4e0', sunInt: 2.25,
+    hemiSky: '#ffd4ec', hemiGround: '#324a38', hemiInt: 1.3,
+    rim: '#88e0ff', rimInt: 0.9,
+    aurora: 0.0, stars: 0.0,
+    sunColor: '#fff6ea', sunSize: 0.9962, sunDiscInt: 1.3, haloInt: 0.40, haloColor: '#ffd4ec',
+    bell: 783.99,
+  },
 ];
 
 function applyCastleMood(idx) {
@@ -769,14 +869,34 @@ function applyCastleMood(idx) {
     mat.uniforms.uZenith.value.set(m.zenith);
     mat.uniforms.uHorizon.value.set(m.horizon);
     mat.uniforms.uGround.value.set(m.ground);
+    mat.uniforms.uAuroraStrength.value = m.aurora;
+    mat.uniforms.uStarStrength.value = m.stars;
+    mat.uniforms.uSunColor.value.set(m.sunColor);
+    mat.uniforms.uSunSize.value = m.sunSize;
+    mat.uniforms.uSunIntensity.value = m.sunDiscInt;
+    mat.uniforms.uHaloIntensity.value = m.haloInt;
+    mat.uniforms.uHaloColor.value.set(m.haloColor);
   }
   if (state.castleLights?.sun) {
     state.castleLights.sun.color.set(m.sun);
     state.castleLights.sun.intensity = m.sunInt;
   }
-  if (state.castleLights?.hemi) state.castleLights.hemi.color.set(m.hemiSky);
-  if (state.castleLights?.rim) state.castleLights.rim.color.set(m.rim);
-  if (scene.fog) scene.fog.color.set(m.fog);
+  if (state.castleLights?.hemi) {
+    state.castleLights.hemi.color.set(m.hemiSky);
+    state.castleLights.hemi.groundColor.set(m.hemiGround);
+    state.castleLights.hemi.intensity = m.hemiInt;
+  }
+  if (state.castleLights?.rim) {
+    state.castleLights.rim.color.set(m.rim);
+    state.castleLights.rim.intensity = m.rimInt;
+  }
+  if (scene.fog) {
+    scene.fog.color.set(m.fog);
+    scene.fog.density = m.fogDensity;
+  }
+  if (state.edition === 'enhanced' || state.splitActive) {
+    scene.background = new THREE.Color(m.fog);
+  }
   const btn = document.getElementById('btn-castle-sky');
   if (btn) btn.textContent = `Sky: ${m.name}`;
   spatialAudio.playChime(m.bell, [0, 40, -180], 0.55);
@@ -787,7 +907,123 @@ function cycleCastleMood() {
   applyCastleMood(state.castleMoodIdx + 1);
 }
 
-// 1992 Handheld Time Lens: renders Original 1990s pass into offscreen target, composites glowing circular portal!
+function playStairwayAuroraChord() {
+  const notes = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+  notes.forEach((hz, i) => {
+    setTimeout(() => spatialAudio.playChime(hz, [1.4, 2.0 + i * 0.35, -1.2], 0.38), i * 110);
+  });
+}
+
+function updateStairwaySeals() {
+  const fx = state.bound?.fxRefs;
+  if (!fx?.stairwaySeals) return;
+  const litSet = new Set(STAIRWAY_SEALS_TARGETS.filter((id) => state.discoveredWorlds.has(id)));
+  const litCount = litSet.size;
+  const allLit = litCount >= STAIRWAY_SEALS_TARGETS.length;
+  const targetCel = allLit ? 1.0 : 0.0;
+  state.stairwayCelebration += (targetCel - state.stairwayCelebration) * 0.08;
+  if (fx.stairwaySkyMat?.uniforms?.uCelebration) {
+    fx.stairwaySkyMat.uniforms.uCelebration.value = state.stairwayCelebration;
+  }
+  for (const s of fx.stairwaySeals) {
+    const lit = litSet.has(s.targetId);
+    s.group.position.y = s.baseY + Math.sin(state.simTime * 1.8 + s.index * 0.9) * 0.1;
+    s.group.rotation.y = state.simTime * (lit ? 0.95 : 0.3) + s.index * 0.6;
+    if (allLit) {
+      const wave = 0.5 + 0.5 * Math.sin(state.simTime * 3.8 - s.index * 0.75);
+      s.ringMat.color.set('#ffcf56').lerp(new THREE.Color('#2cf0ff'), wave);
+      s.ringMat.opacity = 0.92;
+      s.haloMat.color.set('#48f6ff').lerp(new THREE.Color('#ffcf56'), 1.0 - wave);
+      s.haloMat.opacity = 0.28 + wave * 0.28;
+      s.light.color.copy(s.ringMat.color);
+      s.light.intensity = 15.0 + wave * 9.0;
+    } else if (lit) {
+      s.ringMat.color.set('#ffcf56');
+      s.ringMat.opacity = 0.9;
+      s.haloMat.color.set('#38bdf8');
+      s.haloMat.opacity = 0.26;
+      s.light.color.set('#ffcf56');
+      s.light.intensity = 16.0;
+    } else {
+      s.ringMat.color.set('#6b4ca8');
+      s.ringMat.opacity = 0.55;
+      s.haloMat.color.set('#a855f7');
+      s.haloMat.opacity = 0.12;
+      s.light.color.set('#8b5cf6');
+      s.light.intensity = 2.0;
+    }
+  }
+  const btn = document.getElementById('btn-stairway-seals');
+  if (btn) {
+    btn.textContent = `Seals: ${litCount}/6`;
+    btn.classList.toggle('active', allLit);
+  }
+}
+
+function getWhaleNode() {
+  if (!state.bound || state.exhibitId !== 'scuba') return null;
+  const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));
+  return whaleP ? state.bound.enhNodes.get(whaleP.id) : null;
+}
+
+function triggerWhaleAnswer() {
+  if (state.exhibitId !== 'scuba') return null;
+  const ww = state.whaleWhisper;
+  if (ww.callsAnswered < 3) ww.callsAnswered += 1;
+  ww.pulseFlash = 1.0;
+  ww.cooldown = 3.0;
+  ww.aimSeconds = 0;
+
+  const wNode = getWhaleNode();
+  const wp = new THREE.Vector3(76, 8, 0);
+  if (wNode) wNode.getWorldPosition(wp);
+  spatialAudio.playChime(196 + ww.callsAnswered * 65, [wp.x, wp.y, wp.z], 0.5);
+  setTimeout(() => spatialAudio.playChime(294 + ww.callsAnswered * 85, [wp.x, wp.y, wp.z], 0.38), 160);
+
+  if (ww.callsAnswered >= 3 && !ww.completed) {
+    ww.completed = true;
+    state.earnedStamps.add('whale_whisperer');
+    savePassport();
+    hud.showToast('★ WHALE WHISPERER STAMP EARNED! The whale sings beneath the caustics! ★', 4000);
+  } else {
+    hud.showToast(`Whale answered your call (${ww.callsAnswered}/3)!`, 2400);
+  }
+  const btn = document.getElementById('btn-whale-whisper');
+  if (btn) {
+    btn.textContent = ww.completed ? 'Whale Stamp ★' : `Whale Call: ${ww.callsAnswered}/3`;
+    btn.classList.toggle('active', ww.completed);
+  }
+  return {
+    callsAnswered: ww.callsAnswered,
+    completed: ww.completed,
+    stamped: state.earnedStamps.has('whale_whisperer'),
+  };
+}
+
+function triggerSquishBoing() {
+  const res = state.squisherSim?.attemptBoing();
+  if (res) {
+    const hz = res.hit === 'perfect' ? 880 : res.hit === 'good' ? 660 : res.hit === 'locked' ? 320 : 220;
+    spatialAudio.playChime(hz, [0, 0.5, 0], 0.25);
+    hud.showToast(res.message, 2000);
+  }
+  return res;
+}
+
+function triggerPrimaryExhibitAction() {
+  if (state.exhibitId === 'squisher') triggerSquishBoing();
+  else if (state.exhibitId === 'castle') cycleCastleMood();
+  else if (state.exhibitId === 'temple') {
+    state.templeOrbSim?.trigger();
+    hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
+  } else if (state.exhibitId === 'scuba') triggerWhaleAnswer();
+  else if (state.exhibitId === 'slabs') setSlabsHeadlight(!state.slabsHeadlightOn);
+  else if (state.exhibitId === 'monolith') state.monolithSim?.resetAll();
+}
+
+// 1992 Handheld Time Lens: renders Original 1990s pass into offscreen linear target,
+// bypasses ACES on Original sky pixels for exact 1:1 RGB parity, and composites a crisp
+// saturated cyan-to-gold bezel + soft outer glow!
 let timeLensRT = null;
 const timeLensScene = new THREE.Scene();
 const timeLensCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -795,9 +1031,10 @@ const timeLensMat = new THREE.ShaderMaterial({
   transparent: true,
   depthTest: false,
   depthWrite: false,
-  toneMapped: true,
+  toneMapped: false,
   uniforms: {
     uTex: { value: null },
+    uOrigBgSrgb: { value: new THREE.Vector3(0, 0, 156 / 255) },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
     uRadius: { value: 0.24 },
     uAspect: { value: 16 / 9 },
@@ -805,25 +1042,73 @@ const timeLensMat = new THREE.ShaderMaterial({
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D uTex;
+    uniform vec3 uOrigBgSrgb;
     uniform vec2 uCenter;
     uniform float uRadius;
     uniform float uAspect;
     varying vec2 vUv;
+
+    vec3 rrtAndOdtFit(vec3 v) {
+      vec3 a = v * (v + 0.0245786) - 0.000090537;
+      vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+      return a / b;
+    }
+
+    vec3 acesFilmic(vec3 color) {
+      const mat3 ACESInputMat = mat3(
+        vec3(0.59719, 0.07600, 0.02840),
+        vec3(0.35458, 0.90834, 0.13383),
+        vec3(0.04823, 0.01566, 0.83777)
+      );
+      const mat3 ACESOutputMat = mat3(
+        vec3(1.60475, -0.10208, -0.00327),
+        vec3(-0.53108, 1.10813, -0.07276),
+        vec3(-0.07367, -0.00605, 1.07602)
+      );
+      color *= 1.0 / 0.6;
+      color = ACESInputMat * color;
+      color = rrtAndOdtFit(color);
+      color = ACESOutputMat * color;
+      return clamp(color, 0.0, 1.0);
+    }
+
+    vec3 linearToSrgb(vec3 c) {
+      c = max(c, vec3(0.0));
+      vec3 lo = c * 12.92;
+      vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+      return mix(lo, hi, step(vec3(0.0031308), c));
+    }
+
     void main() {
       vec2 d = vUv - uCenter;
       d.x *= uAspect;
       float r = length(d);
-      if (r > uRadius + 0.012) discard;
-      vec3 origCol = texture2D(uTex, vUv).rgb;
-      // Subtle 1992 CRT phosphor vignette inside the magic Time Lens
-      float innerEdge = smoothstep(uRadius - 0.018, uRadius, r);
-      float ring = smoothstep(uRadius - 0.005, uRadius, r) * (1.0 - smoothstep(uRadius + 0.003, uRadius + 0.010, r));
-      vec3 bezel = mix(vec3(0.17, 0.94, 1.0), vec3(1.0, 0.81, 0.34), smoothstep(-0.3, 0.3, d.y / max(uRadius, 0.01)));
-      vec3 col = mix(origCol * (1.0 - innerEdge * 0.25), bezel * 1.15, clamp(ring * 1.2, 0.0, 1.0));
-      float alpha = r <= uRadius ? 1.0 : clamp(ring * 1.2, 0.0, 1.0);
+      if (r > uRadius + 0.038) discard;
+
+      vec4 s = texture2D(uTex, vUv);
+      vec3 meshSrgb = linearToSrgb(acesFilmic(s.rgb));
+      vec3 origSrgb = mix(uOrigBgSrgb, meshSrgb, step(0.5, s.a));
+
+      // Leave center 88% untouched; subtle edge vignette in outer 10%
+      float edgeVig = smoothstep(uRadius - 0.022, uRadius, r) * 0.16;
+      vec3 interior = origSrgb * (1.0 - edgeVig);
+
+      // Crisp 4-6 px solid core bezel + soft 8-12 px outer glow
+      float core = smoothstep(uRadius - 0.0025, uRadius, r) * (1.0 - smoothstep(uRadius + 0.0045, uRadius + 0.007, r));
+      float glow = exp(-pow(max(0.0, r - uRadius - 0.002) / 0.011, 2.0)) * 0.72;
+      float grad = smoothstep(-0.35, 0.35, d.y / max(uRadius, 0.01));
+      vec3 bezelCol = mix(vec3(0.0, 0.95, 1.0), vec3(1.0, 0.72, 0.16), grad);
+
+      vec3 col;
+      float alpha;
+      if (r <= uRadius) {
+        col = mix(interior, bezelCol, clamp(core, 0.0, 1.0));
+        alpha = 1.0;
+      } else {
+        col = bezelCol;
+        alpha = clamp(core + glow, 0.0, 1.0);
+      }
       gl_FragColor = vec4(col, alpha);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
     }
   `,
 });
@@ -834,6 +1119,8 @@ function setTimeLens(active) {
   if (state.timeLensActive) state.splitActive = false;
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
+  state.bound?.setEditionMode(state.edition, state.splitActive);
+  syncLightingAndBg();
   if (state.timeLensActive) {
     hud.showToast('1992 Time Lens active — sweep mouse to peel back 30 years!');
   }
@@ -852,9 +1139,53 @@ function applySquisherToVisuals() {
     if (sq) sq.scale.set(...st.squishScale);
   }
   const [r, g, b] = st.squishColor;
-  for (const m of state.squisheeMats) {
+  // Original mode: diffuse color only (source-faithful, ZERO decorative emission!)
+  for (const m of state.squisheeMatsOrig) {
+    m.color.setRGB(r, g, b);
+  }
+  // Enhanced-Lite mode: diffuse + subtle glossy glow
+  for (const m of state.squisheeMatsEnh) {
     m.color.setRGB(r, g, b);
     if (m.emissive) m.emissive.setRGB(r * 0.45, g * 0.15, b * 0.25);
+  }
+  const fx = state.bound.fxRefs;
+  if (fx?.squisherShadows && state.bound.enhDefs) {
+    const tmp = new THREE.Vector3();
+    const sw1E = state.bound.enhDefs.get('Swingee1');
+    const sw2E = state.bound.enhDefs.get('Swingee2');
+    const sqE = state.bound.enhDefs.get('Squishee');
+    if (sw1E) {
+      sw1E.updateMatrixWorld(true);
+      const b1 = new THREE.Box3().setFromObject(sw1E);
+      if (!b1.isEmpty()) { b1.getCenter(tmp); fx.squisherShadows.swing1.position.set(tmp.x, -1.535, tmp.z); }
+    }
+    if (sw2E) {
+      sw2E.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(sw2E);
+      if (!b2.isEmpty()) { b2.getCenter(tmp); fx.squisherShadows.swing2.position.set(tmp.x, -1.535, tmp.z); }
+    }
+    if (sqE) {
+      sqE.updateMatrixWorld(true);
+      const bc = new THREE.Box3().setFromObject(sqE);
+      if (!bc.isEmpty()) {
+        bc.getCenter(tmp);
+        fx.squisherShadows.center.position.set(tmp.x, -1.535, tmp.z);
+        fx.squisherShadows.center.scale.set(1.15 * st.squishScale[0], 1.15, 1.0);
+      }
+    }
+  }
+  if (fx?.squisherRingMat) {
+    const sinceHit = st.time - st.lastHitAt;
+    if (sinceHit >= 0 && sinceHit < 0.45 && (st.lastHitType === 'perfect' || st.lastHitType === 'good')) {
+      fx.squisherRingMat.color.set('#2cf0ff');
+    } else if (Math.abs(st.phase - 0.5) <= 0.12) {
+      fx.squisherRingMat.color.set('#ffcf56');
+    } else {
+      fx.squisherRingMat.color.set('#ff4d6d');
+    }
+  }
+  if (fx?.updateSquisherBoard) {
+    fx.updateSquisherBoard(st.score, st.combo, st.lastJudgement, st.phase);
   }
 }
 
@@ -873,7 +1204,10 @@ function applyTempleOrbToVisuals() {
     if (r2) r2.rotation.y = st.ring2Angle;
   }
   for (const pl of state.templeOrbLights) {
-    pl.intensity = st.lightIntensity * 28.0;
+    pl.intensity = st.lightIntensity * 23.5;
+  }
+  if (state.bound.fxRefs?.templeHaloMat) {
+    state.bound.fxRefs.templeHaloMat.opacity = st.active ? 0.35 + st.lightIntensity * 0.45 : 0.0;
   }
 }
 
@@ -1088,12 +1422,26 @@ function handleRayInteraction(rc, phase = 'click') {
     return;
   }
 
+  if (state.exhibitId === 'squisher' && phase === 'click') {
+    triggerSquishBoing();
+    return;
+  }
+
+  if (state.exhibitId === 'castle' && phase === 'click') {
+    cycleCastleMood();
+    return;
+  }
+
   if (phase === 'click') {
     const hits = rc.intersectObject(activeRoot, true);
     const found = findHitUserData(hits, 'placementId');
     if (found) {
       const plg = found.object?.userData?.plgFile || found.object?.parent?.userData?.plgFile || '';
       const title = found.object?.userData?.title || found.object?.parent?.userData?.title || '';
+      if (state.exhibitId === 'scuba' && plg.toUpperCase().includes('WHALE')) {
+        triggerWhaleAnswer();
+        return;
+      }
       hud.showToast(`Inspected: ${title ? title + ' · ' : ''}${plg || found.value}`);
     }
   }
@@ -1271,6 +1619,50 @@ renderer.setAnimationLoop(() => {
       state.squisherSim.step(dt);
       applySquisherToVisuals();
     }
+    if (state.exhibitId === 'stairway') {
+      updateStairwaySeals();
+    }
+    if (state.exhibitId === 'scuba') {
+      const ww = state.whaleWhisper;
+      if (ww.cooldown > 0) ww.cooldown = Math.max(0, ww.cooldown - dt);
+      const wNode = getWhaleNode();
+      if (wNode) {
+        const wp = new THREE.Vector3();
+        wNode.getWorldPosition(wp);
+        if (ww.cooldown <= 0 && !ww.completed) {
+          const toWhale = wp.clone().sub(camera.position);
+          const dist = toWhale.length();
+          if (dist < 180) {
+            const look = new THREE.Vector3();
+            camera.getWorldDirection(look);
+            if (look.dot(toWhale.normalize()) > 0.965) {
+              ww.aimSeconds += dt;
+              if (ww.aimSeconds >= 2.0) triggerWhaleAnswer();
+            } else {
+              ww.aimSeconds = Math.max(0, ww.aimSeconds - dt * 0.5);
+            }
+          }
+        }
+        const sonar = state.bound.fxRefs?.whaleSonarRing;
+        if (ww.pulseFlash > 0) {
+          ww.pulseFlash = Math.max(0, ww.pulseFlash - dt * 0.85);
+          if (sonar) {
+            sonar.visible = true;
+            sonar.position.copy(wp);
+            sonar.lookAt(camera.position);
+            const sc = 1.0 + (1.0 - ww.pulseFlash) * 5.0;
+            sonar.scale.setScalar(sc);
+            sonar.material.opacity = ww.pulseFlash * 0.85;
+          }
+          if (state.bound.uwUniforms) {
+            state.bound.uwUniforms.uCausticsStrength.value = 0.46 + ww.pulseFlash * 0.45;
+          }
+        } else if (sonar?.visible) {
+          sonar.visible = false;
+          if (state.bound.uwUniforms) state.bound.uwUniforms.uCausticsStrength.value = 0.46;
+        }
+      }
+    }
     // Update 3D spatial HRTF listener + moving emitter positions
     if (state.audioEnabled) {
       spatialAudio.updateListener(camera);
@@ -1400,16 +1792,25 @@ renderer.setAnimationLoop(() => {
     scene.fog = savedFog;
     renderer.toneMappingExposure = savedExp;
   } else if (state.mode === 'exhibit' && state.timeLensActive && state.bound && !renderer.xr.isPresenting) {
-    // 1992 Handheld Time Lens: render Enhanced-Lite full-screen, Original into offscreen RT, composite circular portal!
+    // 1992 Handheld Time Lens: render Original meshes into linear offscreen RT with transparent sky,
+    // Enhanced-Lite to screen, then composite exact un-tonemapped sky + ACES meshes + crisp cyan/gold bezel!
     const sz = new THREE.Vector2();
     renderer.getDrawingBufferSize(sz);
     if (!timeLensRT || timeLensRT.width !== sz.x || timeLensRT.height !== sz.y) {
       if (timeLensRT) timeLensRT.dispose();
-      timeLensRT = new THREE.WebGLRenderTarget(Math.max(1, sz.x), Math.max(1, sz.y));
+      const supportsHalfFloat =
+        renderer.extensions.has('EXT_color_buffer_half_float') ||
+        renderer.extensions.has('EXT_color_buffer_float');
+      timeLensRT = new THREE.WebGLRenderTarget(Math.max(1, sz.x), Math.max(1, sz.y), {
+        type: supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      });
     }
     const savedBg = scene.background;
     const savedFog = scene.fog;
     const savedExp = renderer.toneMappingExposure;
+    const savedClearCol = new THREE.Color();
+    renderer.getClearColor(savedClearCol);
+    const savedClearAlpha = renderer.getClearAlpha();
     const origBgHex =
       state.exhibitId === 'scuba' ? (state.bound?.sceneData?.globals?.skyColorDecoded?.hex || '#00009c') :
       state.exhibitId === 'monolith' ? '#030510' :
@@ -1417,19 +1818,28 @@ renderer.setAnimationLoop(() => {
       state.exhibitId === 'figures' ? '#1e3d1e' :
       state.exhibitId === 'car' ? '#285e8e' :
       state.exhibitId === 'room' ? '#000000' : '#141c2c';
+    const bgInt = parseInt(origBgHex.replace('#', ''), 16);
+    timeLensMat.uniforms.uOrigBgSrgb.value.set(
+      ((bgInt >> 16) & 255) / 255,
+      ((bgInt >> 8) & 255) / 255,
+      (bgInt & 255) / 255
+    );
 
-    // Pass 1: Original into offscreen target
+    // Pass 1: Original meshes into offscreen linear RT (transparent sky alpha = 0.0!)
     renderer.setRenderTarget(timeLensRT);
-    scene.background = new THREE.Color(origBgHex);
+    scene.background = null;
     scene.fog = null;
+    renderer.setClearColor(0x000000, 0.0);
     renderer.toneMappingExposure = 1.0;
     state.bound.originalRoot.visible = true;
-    state.bound.originalExtrasGroup.visible = true;
+    state.bound.originalExtrasGroup.visible = false;
     state.bound.enhancedRoot.visible = false;
     state.bound.enhancedExtrasGroup.visible = false;
     state.origLightsGroup.visible = true;
     state.enhLightsGroup.visible = false;
+    renderer.clear();
     renderer.render(scene, camera);
+    renderer.setClearColor(savedClearCol, savedClearAlpha);
 
     // Pass 2: Enhanced-Lite to screen
     renderer.setRenderTarget(null);
@@ -1444,8 +1854,7 @@ renderer.setAnimationLoop(() => {
     state.enhLightsGroup.visible = true;
     renderer.render(scene, camera);
 
-    // Pass 3: Composite circular 1992 Time Lens portal
-    renderer.toneMappingExposure = 1.0;
+    // Pass 3: Composite circular 1992 Time Lens portal (exact sky parity + saturated bezel!)
     timeLensMat.uniforms.uTex.value = timeLensRT.texture;
     timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
     timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
@@ -1453,6 +1862,9 @@ renderer.setAnimationLoop(() => {
     renderer.autoClear = false;
     renderer.render(timeLensScene, timeLensCam);
     renderer.autoClear = true;
+
+    // Restore edition visibility cleanly
+    state.bound.setEditionMode(state.edition, state.splitActive);
     renderer.toneMappingExposure = savedExp;
   } else {
     renderer.render(scene, camera);
@@ -1507,6 +1919,7 @@ window.__ZIPPIELAND__ = {
       if (state.handSim) state.handSim.step(d);
       if (state.templeOrbSim) state.templeOrbSim.step(d);
       if (state.squisherSim) state.squisherSim.step(d);
+      if (state.exhibitId === 'stairway') updateStairwaySeals();
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
@@ -1540,8 +1953,51 @@ window.__ZIPPIELAND__ = {
   triggerTempleOrb: () => state.templeOrbSim?.trigger() ?? false,
   getTempleOrbState: () => state.templeOrbSim?.getState() ?? null,
   getSquisherState: () => state.squisherSim?.getState() ?? null,
-  attemptSquishBoing: () => state.squisherSim?.attemptBoing() ?? null,
+  attemptSquishBoing: () => triggerSquishBoing(),
   getPassportCount: () => state.discoveredWorlds.size,
+  getTempleOrigRingEmissives: () => {
+    if (!state.bound?.origDefs) return [];
+    const out = [];
+    for (const defName of ['RingSet1', 'RingSet2']) {
+      const g = state.bound.origDefs.get(defName);
+      if (!g) continue;
+      g.traverse((o) => {
+        if (o.isMesh && o.material?.emissive) {
+          out.push([
+            Number(o.material.emissive.r.toFixed(4)),
+            Number(o.material.emissive.g.toFixed(4)),
+            Number(o.material.emissive.b.toFixed(4)),
+          ]);
+        }
+      });
+    }
+    return out;
+  },
+  getSquisherOrigEmissives: () => {
+    return state.squisheeMatsOrig.map((m) =>
+      m.emissive
+        ? [Number(m.emissive.r.toFixed(4)), Number(m.emissive.g.toFixed(4)), Number(m.emissive.b.toFixed(4))]
+        : [0, 0, 0]
+    );
+  },
+  setDiscoveredWorlds: (ids) => {
+    state.discoveredWorlds = new Set(Array.isArray(ids) ? ids : []);
+    savePassport();
+    if (state.exhibitId === 'stairway') {
+      const litCount = STAIRWAY_SEALS_TARGETS.filter((id) => state.discoveredWorlds.has(id)).length;
+      state.bound?.fxRefs?.updateStairwayBanner?.(litCount, 6);
+      updateStairwaySeals();
+    }
+  },
+  getStairwaySealCount: () => {
+    const lit = STAIRWAY_SEALS_TARGETS.filter((id) => state.discoveredWorlds.has(id)).length;
+    return {
+      lit,
+      total: STAIRWAY_SEALS_TARGETS.length,
+      celebration: Number((state.bound?.fxRefs?.stairwaySkyMat?.uniforms?.uCelebration?.value ?? state.stairwayCelebration).toFixed(4)),
+    };
+  },
+  triggerWhaleWhisperCall: () => triggerWhaleAnswer(),
   setTimeLens: (active, x = 0.5, y = 0.5, r = 0.24) => {
     state.timeLensPos = { x, y };
     state.timeLensRadius = r;

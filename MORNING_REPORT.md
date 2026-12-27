@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–E2 Report
+# Zippieland — Vertical Slice & Sprints A–E3 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -37,9 +37,12 @@ npm run qa:screenshots
 - Synthesizer Keyboard: Click/release keys or press `A–K` for authentic `tone1.wav` pitches
 - 1992 Virtual Hand: `Open`, `Wave`, `Pinch`, `Peace`, `Fist` (plus live WebXR `XRHand` joint-curl mapper in Quest 3!)
 - 1996 Slab World: **Headlight: On / Off** recreating David Nadeau's emissive study
-- 1997 Fairy-tale Castle: **Sky: Golden Sunset / Moonlit Blue / Electric Aurora / Crystal Dawn** (with tower-bell chimes!)
-- 1997 Temple of the Orb: Click pedestal or **Activate Orb** (12s glowing cyan resonance cycle)
-- 1997 Squish Machine: **Boing! (Hit Peak)** combo timing game
+- 1997 The Stairway (2nd Hub): **Stairway of Secrets** (6 floating Seal crowns, persistent `localStorage` Discovery Passport & cascading aurora celebration!)
+- Virtual SCUBA: **Whale Whisperer** (aim 2s / click whale → 3D spatial pulse, sonar ring & `whale_whisperer` passport stamp!)
+- 1997 Fairy-tale Castle: **Sky: Golden Sunset / Moonlit Blue / Electric Aurora / Crystal Dawn** (animated northern-lights curtains, starfield, cool moon & tower-bell chimes!)
+- 1997 Temple of the Orb: Click pedestal or **Activate Orb** (12s glowing cyan resonance cycle, additive orb halo & Original `[0,0.3,0.8]` emission restored!)
+- 1997 Squish Machine: **Boing! (Hit Peak)** combo timing game (single-hit-per-cycle gate, live floating scoreboard, tracking ball shadows & reactive stage ring!)
+- WebXR Wrist HUD: 5th **Action** button wired to each exhibit's primary interaction!
 
 ---
 
@@ -83,12 +86,15 @@ npm run qa:screenshots
 ### Headless Chrome WebGL2 Visual QA (`qa_screenshots/qa_report.json`)
 - **Console Errors:** `0` | **Page Errors:** `0` | **WebGL2:** `true`
 - **SCUBA Bindings:** `168` nodes, `15` multi-rep groups, **`0.2 ms` swap** preserving clock
-- **2-Frame Live SCUBA Motion Proof:** `scuba_whale_moved_m: 60.756`, `scuba_wheel_quat_delta: 0.1751`, `scuba_sail_reps_seen: [1, 2, 3]`, **`scuba_motion_proven: true`**
+- **2-Frame Live SCUBA Motion Proof:** `scuba_whale_moved_m: 60.215`, `scuba_wheel_quat_delta: 0.1735`, `scuba_sail_reps_seen: [1, 2, 3]`, **`scuba_motion_proven: true`**
+- **Time Lens 1:1 Sky Parity:** `time_lens_sky_rgb: [0, 0, 156]` vs `orig_sky_rgb: [0, 0, 156]` (**exact match!**)
+- **Whale Whisperer:** `whale_whisperer_stamped: true`
 - **Metalman Connectedness Proof:** `pelvis y=0.95`, `chest y=1.025`, `head y=1.70`, arms symmetric (`z=-0.875 / -1.525`), **`room_metalman_connected: true`**
-- **Monolith Mid-Fade:** `[0.2246, 0.4885, 0.7633]` (`monolith_mid_fade: true`)
+- **Monolith Mid-Fade:** `[0.2239, 0.488, 0.7629]` (`monolith_mid_fade: true`)
 - **Keyboard G4 Pitch:** `1.498` (`tone1.wav · 1.498× (8988 Hz sr)`)
-- **Temple Orb Activation:** `scale: 3.25`, `lightIntensity: 0.9083`, `ring1Angle: -2.1991`, `ring2Angle: 0.8568`, **`temple_orb_active: true`**
-- **Squish Machine:** `squisher_compressed: true`, `passport_count: 13`, `time_lens_captured: true`, `castle_aurora_captured: true`
+- **Temple Orb Activation & Original Emissive:** `scale: 3.25`, `lightIntensity: 0.9083`, `temple_orig_ring_emissives: [[0,0.3,0.8]×4]`, **`temple_orig_rings_emissive: true`**
+- **Stairway of Secrets:** `stairway_seals_lit: 6`, `celebration: 0.9832`, **`stairway_aurora_active: true`**, `passport_restored_count: 8` (`passport_restored_ok: true`)
+- **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_compressed: true`
 
 ---
 
@@ -124,7 +130,8 @@ npm run qa:screenshots
 3. **Consult #3 (Sprint B):** [research/Astra_SprintB_Visual_QA.md](research/Astra_SprintB_Visual_QA.md) — **9.3/10 🟢 GO**; **zero desktop visual P0s remain**, verified 99.62% Split Lens left-half pixel identity, Metalman, `DESK3.PLG`, `HANDSM.FIG`, `slabs.wrl`.
 4. **Consult #4 (Sprint C):** [research/Astra_SprintC_Visual_QA.md](research/Astra_SprintC_Visual_QA.md) — **8.7/10 🟢 SIGNED OFF**; Hub **9.0/10**, Temple **9.1/10**, Virtual Hand **8.5/10**, Castle **8.2/10**.
 5. **Consult #5 (Sprint D + Sprint E Creative Ideas):** [research/Astra_SprintD_Visual_QA.md](research/Astra_SprintD_Visual_QA.md) — **9.2/10 🟢** (**The Stairway 9.7/10**, `ROOM5` Hall **9.5/10**, Hub **9.4/10**, Castle **8.9/10**, Temple **8.6/10**). Caught missing `emissiveFactor` serialization in `glb-writer.js:140` (root cause of dark Temple rings!) and proposed Sprint E *"The Museum Comes Alive"*.
-6. **Consult #6 (Sprint E1 + E2 QA):** [research/Astra_SprintE_Visual_QA.md](research/Astra_SprintE_Visual_QA.md) — **8.2/10 — GO for Sprint E3, HOLD public VR release** (Temple **9.1/10**, Time Lens **8.6/10**, Squish Machine **8.4/10**, Castle Electric Aurora **6.7/10**). Caught 3 real downstream bugs for Sprint E3 (`edition-binder.js:513` dropping Original Temple emissive, `SquisherSim.attemptBoing()` multi-hit per cycle + decorative Original Squishee emission, `zippieland_passport` not yet restored from `localStorage`), exact pixel sky delta in Time Lens (`(0,0,165)` vs `(0,0,156)`), and ranked top 4 Sprint E3/F attractions (**Stairway of Secrets**, **SCUBA Whale Whisperer**, **Two-Handed Temple Orb**, **Controller-mounted Time Lens**).
+6. **Consult #6 (Sprint E1 + E2 QA):** [research/Astra_SprintE_Visual_QA.md](research/Astra_SprintE_Visual_QA.md) — **8.2/10 — GO for Sprint E3, HOLD public VR release** (Temple **9.1/10**, Time Lens **8.6/10**, Squish Machine **8.4/10**, Castle Electric Aurora **6.7/10**). Caught Original Temple emissive drop, Squisher double-hit, passport restore gap, and aurora sky shader need. (All resolved in Sprint E3!)
+7. **Consult #7 (Sprint E3 QA):** [research/Astra_SprintE3_Visual_QA.md](research/Astra_SprintE3_Visual_QA.md) — **8.8/10 (+0.6!) — 🟢 GO for Sprint F, 🟡 HOLD public Quest release**. SCUBA Time Lens **9.4/10** (*"marketing screenshot"*), Temple Orb **9.3/10** (*"art direction signed off"*), Squish Machine **8.9/10**, Stairway of Secrets **8.3/10**, Castle Electric Aurora **8.1/10 (+1.4!)**. Flagged Sprint F gates (Whale Whisperer central cooldown, museum-wide Time Lens bg/exposure parity, XR handedness/world-pos fix, Stairway crown disc + banner clearance, Squisher ball-mesh shadow projection) and ranked Top 3 Sprint F moves (**Controller-mounted WebXR Time Lens**, **Temple Orb Resonance Ritual**, **Living Passport Hub MSDF plaques**).
 
 ---
 

@@ -510,8 +510,12 @@ function createOriginalMaterial(origMat, clipPlane) {
     });
   }
 
+  const origEm = origMat?.emissive ? origMat.emissive.clone() : new THREE.Color(0x000000);
+  const origEmInt = origMat?.emissiveIntensity ?? 1.0;
   return new THREE.MeshLambertMaterial({
     color: origMat.color ? origMat.color.clone() : new THREE.Color('#cccccc'),
+    emissive: origEm,
+    emissiveIntensity: origEmInt,
     map: origMat.map || null,
     flatShading: true,
     side: origMat.side ?? THREE.DoubleSide,
@@ -710,6 +714,22 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     enhancedExtrasGroup.add(lightShafts.group);
     microBubbles = createAmbientMicroBubbles(210, enhancedClipPlane);
     enhancedExtrasGroup.add(microBubbles.points);
+    // Whale Whisperer luminous sonar pulse ring (hidden until triggered!)
+    const sonarRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.5, 0.25, 10, 48),
+      new THREE.MeshBasicMaterial({
+        color: '#48f6ff',
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+        toneMapped: false,
+        clippingPlanes: [enhancedClipPlane],
+      })
+    );
+    sonarRing.name = 'WhaleSonarRing';
+    sonarRing.visible = false;
+    enhancedExtrasGroup.add(sonarRing);
+    fxRefs.whaleSonarRing = sonarRing;
   } else if (exhibitId === 'car') {
     // Rayleigh/Mie sunlit sky dome + meadow terrain (NEW staging)
     const carSky = createDaylightSkyDome(enhancedClipPlane, 'daylight');
@@ -735,6 +755,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   } else if (exhibitId === 'ogre_gallery' || exhibitId === 'castle') {
     const gardenSky = createDaylightSkyDome(enhancedClipPlane, 'golden');
     fxRefs.skyDomeMat = gardenSky.material;
+    fxRefs.animatedShaderMats.push(gardenSky.material);
     enhancedExtrasGroup.add(gardenSky.mesh);
     if (exhibitId === 'castle') {
       // Soft radial contact shadow decals grounding the citadel & entryway towers (Astra Sprint C Rank #1 fix!)
@@ -770,42 +791,199 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       makeShadow(50, -200, 24);
       makeShadow(-35, -165, 24);
     }
+  } else if (exhibitId === 'temple') {
+    // Restrained soft additive cyan halo behind the levitating Orb & astrolabe rings (Enhanced-Lite only!)
+    const hc = document.createElement('canvas');
+    hc.width = hc.height = 128;
+    const hctx = hc.getContext('2d');
+    const hgrad = hctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    hgrad.addColorStop(0.0, 'rgba(94, 246, 255, 0.42)');
+    hgrad.addColorStop(0.42, 'rgba(56, 189, 248, 0.16)');
+    hgrad.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
+    hctx.fillStyle = hgrad;
+    hctx.fillRect(0, 0, 128, 128);
+    const haloTex = new THREE.CanvasTexture(hc);
+    const haloMat = new THREE.SpriteMaterial({
+      map: haloTex,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      toneMapped: false,
+      opacity: 0.0,
+      clippingPlanes: [enhancedClipPlane],
+    });
+    const haloSprite = new THREE.Sprite(haloMat);
+    haloSprite.name = 'TempleOrbHalo';
+    haloSprite.scale.set(0.95, 0.95, 1);
+    const orbAllNode = enhDefs.get('OrbAll');
+    if (orbAllNode) {
+      orbAllNode.add(haloSprite);
+    } else {
+      haloSprite.position.set(0, 2.0, 0);
+      enhancedExtrasGroup.add(haloSprite);
+    }
+    fxRefs.templeHaloMat = haloMat;
   } else if (exhibitId === 'stairway') {
-    // Celestial aurora twilight dome for The Stairway 2nd Hub
-    const sSky = new THREE.Mesh(
-      new THREE.SphereGeometry(120, 32, 20),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        clipping: true,
-        clippingPlanes: [enhancedClipPlane],
-        vertexShader: `
-          #include <common>
-          #include <clipping_planes_pars_vertex>
-          varying vec3 vD;
-          void main() {
-            vD = normalize(position);
-            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-            gl_Position = projectionMatrix * mvPosition;
-            #include <clipping_planes_vertex>
+    // Celestial aurora twilight dome for The Stairway 2nd Hub (cascades bright aurora when all 6 seals are lit!)
+    const sSkyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      clipping: true,
+      clippingPlanes: [enhancedClipPlane],
+      uniforms: {
+        uTime: { value: 0 },
+        uCelebration: { value: 0 },
+      },
+      vertexShader: `
+        #include <common>
+        #include <clipping_planes_pars_vertex>
+        varying vec3 vD;
+        void main() {
+          vD = normalize(position);
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <clipping_planes_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <clipping_planes_pars_fragment>
+        uniform float uTime;
+        uniform float uCelebration;
+        varying vec3 vD;
+        void main() {
+          #include <clipping_planes_fragment>
+          float h = clamp(vD.y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 c = mix(vec3(0.06, 0.03, 0.14), vec3(0.01, 0.06, 0.18), smoothstep(0.2, 0.85, h));
+          float band = exp(-pow((vD.y - 0.12) * 5.0, 2.0));
+          c += vec3(0.18, 0.06, 0.32) * band * 0.65;
+          if (uCelebration > 0.01) {
+            float az = atan(vD.x, -vD.z);
+            float hMask = smoothstep(-0.15, 0.12, vD.y) * (1.0 - smoothstep(0.65, 0.96, vD.y));
+            float r1 = exp(-pow((vD.y - (0.16 + 0.12 * sin(az * 2.5 + uTime * 0.6))) * 6.5, 2.0));
+            float r2 = exp(-pow((vD.y - (0.34 + 0.10 * cos(az * 3.1 - uTime * 0.45))) * 7.0, 2.0));
+            float shimmer = 0.65 + 0.35 * sin(az * 14.0 - uTime * 1.4);
+            vec3 a1 = mix(vec3(0.08, 0.92, 0.72), vec3(0.18, 0.94, 1.0), 0.5 + 0.5 * sin(az * 2.0 + uTime));
+            vec3 a2 = mix(vec3(0.85, 0.32, 1.0), vec3(1.0, 0.82, 0.34), 0.5 + 0.5 * cos(az * 3.0 - uTime * 0.7));
+            c += (a1 * r1 + a2 * r2 * 0.85) * shimmer * hMask * uCelebration * 0.95;
           }
-        `,
-        fragmentShader: `
-          #include <common>
-          #include <clipping_planes_pars_fragment>
-          varying vec3 vD;
-          void main() {
-            #include <clipping_planes_fragment>
-            float h = clamp(vD.y * 0.5 + 0.5, 0.0, 1.0);
-            vec3 c = mix(vec3(0.06, 0.03, 0.14), vec3(0.01, 0.06, 0.18), smoothstep(0.2, 0.85, h));
-            float band = exp(-pow((vD.y - 0.12) * 5.0, 2.0));
-            c += vec3(0.18, 0.06, 0.32) * band * 0.65;
-            gl_FragColor = vec4(c, 1.0);
-          }
-        `,
-      })
-    );
+          gl_FragColor = vec4(c, 1.0);
+        }
+      `,
+    });
+    const sSky = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 20), sSkyMat);
     enhancedExtrasGroup.add(sSky);
+    fxRefs.animatedShaderMats.push(sSkyMat);
+    fxRefs.stairwaySkyMat = sSkyMat;
+
+    // Stairway of Secrets: Six Seals mapped to the 6 exported Anchor doorways
+    enhancedRoot.updateMatrixWorld(true);
+    const doorBoxes = new Map();
+    enhancedRoot.traverse((obj) => {
+      if (!obj.isMesh) return;
+      let tid = obj.userData?.targetExhibitId || null;
+      let p = obj.parent;
+      while (!tid && p) {
+        tid = p.userData?.targetExhibitId || null;
+        p = p.parent;
+      }
+      if (!tid) return;
+      const b = new THREE.Box3().setFromObject(obj);
+      if (b.isEmpty()) return;
+      if (!doorBoxes.has(tid)) doorBoxes.set(tid, b.clone());
+      else doorBoxes.get(tid).union(b);
+    });
+
+    const sealOrder = ['temple', 'ogre_gallery', 'castle', 'monolith', 'slabs', 'figures'];
+    const seals = [];
+    sealOrder.forEach((tid, idx) => {
+      const box = doorBoxes.get(tid);
+      if (!box) return;
+      const c = new THREE.Vector3();
+      box.getCenter(c);
+      const sg = new THREE.Group();
+      sg.name = `StairwaySeal_${tid}`;
+      const baseY = box.max.y + 0.56;
+      sg.position.set(c.x, baseY, c.z);
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: '#6b4ca8',
+        transparent: true,
+        opacity: 0.6,
+        toneMapped: false,
+        clippingPlanes: [enhancedClipPlane],
+      });
+      const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.038, 10, 32), ringMat);
+      sg.add(ringMesh);
+
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: '#a855f7',
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        toneMapped: false,
+        clippingPlanes: [enhancedClipPlane],
+      });
+      const innerMesh = new THREE.Mesh(new THREE.CircleGeometry(0.28, 24), haloMat);
+      sg.add(innerMesh);
+
+      const light = new THREE.PointLight('#8b5cf6', 2.0, 9.0, 1.4);
+      sg.add(light);
+
+      enhancedExtrasGroup.add(sg);
+      seals.push({ targetId: tid, group: sg, ringMat, haloMat, light, baseY, index: idx });
+    });
+    fxRefs.stairwaySeals = seals;
+
+    // Floating world-space Six Seals Banner facing the entry camera
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = 640;
+    bCanvas.height = 128;
+    const bCtx = bCanvas.getContext('2d');
+    const bTex = new THREE.CanvasTexture(bCanvas);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+    const bMat = new THREE.MeshBasicMaterial({
+      map: bTex,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      clippingPlanes: [enhancedClipPlane],
+    });
+    const bMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.68), bMat);
+    bMesh.position.set(1.4, 4.35, -1.2);
+    bMesh.lookAt(3.8, 2.2, 10.6);
+    enhancedExtrasGroup.add(bMesh);
+    fxRefs.stairwayBanner = bMesh;
+    fxRefs.updateStairwayBanner = (litCount, total = 6) => {
+      bCtx.clearRect(0, 0, 640, 128);
+      const complete = litCount >= total;
+      bCtx.fillStyle = complete ? 'rgba(18, 12, 42, 0.86)' : 'rgba(8, 12, 28, 0.80)';
+      bCtx.fillRect(6, 12, 628, 104);
+      bCtx.strokeStyle = complete ? '#ffcf56' : '#38bdf8';
+      bCtx.lineWidth = complete ? 5 : 3;
+      bCtx.strokeRect(8, 14, 624, 100);
+      bCtx.textAlign = 'center';
+      bCtx.textBaseline = 'middle';
+      if (complete) {
+        bCtx.fillStyle = '#ffe27a';
+        bCtx.font = 'bold 26px system-ui, sans-serif';
+        bCtx.fillText('✦ ALL 6 SEALS AWAKENED ✦', 320, 48);
+        bCtx.fillStyle = '#67f5ff';
+        bCtx.font = '600 20px system-ui, sans-serif';
+        bCtx.fillText('CELESTIAL AURORA UNLOCKED', 320, 84);
+      } else {
+        bCtx.fillStyle = '#7de8ff';
+        bCtx.font = 'bold 28px system-ui, sans-serif';
+        bCtx.fillText(`STAIRWAY OF SECRETS`, 320, 46);
+        bCtx.fillStyle = '#e2e8f0';
+        bCtx.font = '600 22px system-ui, sans-serif';
+        bCtx.fillText(`${litCount} / ${total} SEALS LIT`, 320, 84);
+      }
+      bTex.needsUpdate = true;
+    };
+    fxRefs.updateStairwayBanner(0, 6);
   } else if (exhibitId === 'figures') {
     // Sleek museum pedestal floor disc (NEW staging)
     const floor = new THREE.Mesh(
@@ -879,6 +1057,42 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     gridFloor.position.y = -0.01;
     enhancedExtrasGroup.add(gridFloor);
   } else if (exhibitId === 'squisher') {
+    // Subtle deep carnival-arcade radial backdrop dome (NEW staging)
+    const sqDome = new THREE.Mesh(
+      new THREE.SphereGeometry(28, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        clipping: true,
+        clippingPlanes: [enhancedClipPlane],
+        vertexShader: `
+          #include <common>
+          #include <clipping_planes_pars_vertex>
+          varying vec3 vD;
+          void main() {
+            vD = normalize(position);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <clipping_planes_vertex>
+          }
+        `,
+        fragmentShader: `
+          #include <common>
+          #include <clipping_planes_pars_fragment>
+          varying vec3 vD;
+          void main() {
+            #include <clipping_planes_fragment>
+            float glow = exp(-pow(length(vec2(vD.x * 0.9, vD.y - 0.05)) * 1.45, 2.0));
+            vec3 baseCol = mix(vec3(0.04, 0.03, 0.12), vec3(0.14, 0.05, 0.24), clamp(vD.y * 0.5 + 0.5, 0.0, 1.0));
+            vec3 col = baseCol + vec3(0.26, 0.06, 0.28) * glow * 0.65 + vec3(0.04, 0.20, 0.30) * glow * 0.35;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      })
+    );
+    sqDome.renderOrder = -10;
+    enhancedExtrasGroup.add(sqDome);
+
     // Carnival arcade stage disc under the 1997 pendulum balls (NEW staging)
     const stage = new THREE.Mesh(
       new THREE.CylinderGeometry(3.8, 4.1, 0.18, 48),
@@ -894,13 +1108,53 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     );
     stage.position.set(0, -1.65, 0);
     enhancedExtrasGroup.add(stage);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(3.35, 3.65, 64),
-      new THREE.MeshBasicMaterial({ color: '#ff4d6d', toneMapped: false, side: THREE.DoubleSide, clippingPlanes: [enhancedClipPlane] })
-    );
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: '#ff4d6d',
+      toneMapped: false,
+      side: THREE.DoubleSide,
+      clippingPlanes: [enhancedClipPlane],
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.35, 3.65, 64), ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(0, -1.54, 0);
     enhancedExtrasGroup.add(ring);
+    fxRefs.squisherRingMat = ringMat;
+
+    // 3 soft elliptical tracking shadow decals on the stage disc
+    const sc = document.createElement('canvas');
+    sc.width = sc.height = 128;
+    const sctx = sc.getContext('2d');
+    const sgrad = sctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+    sgrad.addColorStop(0.0, 'rgba(0, 0, 0, 0.72)');
+    sgrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.34)');
+    sgrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    sctx.fillStyle = sgrad;
+    sctx.fillRect(0, 0, 128, 128);
+    const shTex = new THREE.CanvasTexture(sc);
+    const makeTrackShadow = (x) => {
+      const m = new THREE.Mesh(
+        new THREE.CircleGeometry(0.75, 32),
+        new THREE.MeshBasicMaterial({
+          map: shTex,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+          clippingPlanes: [enhancedClipPlane],
+        })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, -1.535, 0);
+      enhancedExtrasGroup.add(m);
+      return m;
+    };
+    fxRefs.squisherShadows = {
+      swing1: makeTrackShadow(-1.6),
+      center: makeTrackShadow(0),
+      swing2: makeTrackShadow(1.6),
+    };
+
     // Overhead chrome suspension crossbar at y = 4.0 (matches VRML center 0, 4, 0!)
     const bar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.12, 5.2, 20),
@@ -909,6 +1163,66 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, 4.0, 0);
     enhancedExtrasGroup.add(bar);
+
+    // Floating world-space Score & Timing Board above the chrome bar
+    const bdCanvas = document.createElement('canvas');
+    bdCanvas.width = 512;
+    bdCanvas.height = 128;
+    const bdCtx = bdCanvas.getContext('2d');
+    const bdTex = new THREE.CanvasTexture(bdCanvas);
+    bdTex.colorSpace = THREE.SRGBColorSpace;
+    const bdMat = new THREE.MeshBasicMaterial({
+      map: bdTex,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      clippingPlanes: [enhancedClipPlane],
+    });
+    const bdMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.95), bdMat);
+    bdMesh.position.set(0, 4.78, 0);
+    enhancedExtrasGroup.add(bdMesh);
+    fxRefs.squisherBoard = bdMesh;
+    let lastBdKey = '';
+    fxRefs.updateSquisherBoard = (score, combo, judgement, phase) => {
+      const pBin = Math.round(phase * 40);
+      const key = `${score}|${combo}|${judgement || ''}|${pBin}`;
+      if (key === lastBdKey) return;
+      lastBdKey = key;
+      const inPeak = Math.abs(phase - 0.5) <= 0.12;
+      bdCtx.clearRect(0, 0, 512, 128);
+      bdCtx.fillStyle = 'rgba(10, 12, 30, 0.86)';
+      bdCtx.fillRect(6, 6, 500, 116);
+      bdCtx.strokeStyle = inPeak ? '#ffcf56' : '#ff4d6d';
+      bdCtx.lineWidth = inPeak ? 5 : 3;
+      bdCtx.strokeRect(8, 8, 496, 112);
+
+      bdCtx.textAlign = 'center';
+      bdCtx.textBaseline = 'middle';
+      bdCtx.fillStyle = '#ffffff';
+      bdCtx.font = 'bold 28px system-ui, sans-serif';
+      bdCtx.fillText(`SCORE ${score}  ·  ${combo}× COMBO`, 256, 36);
+
+      bdCtx.fillStyle = inPeak ? '#ffe27a' : '#7dd3fc';
+      bdCtx.font = '600 18px system-ui, sans-serif';
+      bdCtx.fillText(judgement || (inPeak ? 'NOW! HIT BOING!' : 'WAIT FOR PEAK (0.50)'), 256, 68);
+
+      // Peak timing meter bar
+      const bx = 56, by = 92, bw = 400, bh = 16;
+      bdCtx.fillStyle = 'rgba(255,255,255,0.14)';
+      bdCtx.fillRect(bx, by, bw, bh);
+      // Good zone (0.26..0.74) & Perfect peak zone (0.38..0.62)
+      bdCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      bdCtx.fillRect(bx + bw * 0.26, by, bw * 0.48, bh);
+      bdCtx.fillStyle = 'rgba(255, 207, 86, 0.72)';
+      bdCtx.fillRect(bx + bw * 0.38, by, bw * 0.24, bh);
+      // Phase needle
+      const nx = bx + Math.max(0, Math.min(1, phase)) * bw;
+      bdCtx.fillStyle = '#ffffff';
+      bdCtx.fillRect(nx - 3, by - 4, 6, bh + 8);
+      bdTex.needsUpdate = true;
+    };
+    fxRefs.updateSquisherBoard(0, 0, null, 0);
   } else if (exhibitId === 'slabs') {
     // Sleek dark gallery floor catching colored emissive spill from Nadeau's 7 study slabs!
     const floor = new THREE.Mesh(

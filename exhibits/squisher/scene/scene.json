@@ -12,12 +12,12 @@
       "label": "Squish Front",
       "position": [
         0,
-        1.8,
-        9.4
+        2,
+        11.2
       ],
       "target": [
         0,
-        1.2,
+        1.05,
         0
       ]
     },

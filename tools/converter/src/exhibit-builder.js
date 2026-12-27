@@ -3075,7 +3075,7 @@ export function buildSquisherExhibit(repoRoot) {
       canonical: 'right-handed, Y-up, +Z out of screen, meters',
     },
     viewpoints: [
-      { id: 'entry', label: 'Squish Front', position: [0.0, 1.8, 9.4], target: [0.0, 1.2, 0.0] },
+      { id: 'entry', label: 'Squish Front', position: [0.0, 2.0, 11.2], target: [0.0, 1.05, 0.0] },
       { id: 'oblique', label: 'Pendulum Angle', position: [6.8, 2.8, 7.2], target: [0.0, 1.4, 0.0] },
       { id: 'close', label: 'Impact Zone', position: [0.0, 0.8, 4.8], target: [0.0, 0.3, 0.0] },
     ],

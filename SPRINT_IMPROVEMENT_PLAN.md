@@ -1,7 +1,7 @@
-# Zippieland — Sprint Improvement Plan (Sprints A–E)
+# Zippieland — Sprint Improvement Plan (Sprints A–F)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A, B, C, D, E1, and E2 COMPLETE** (13 cleared Tier-A exhibits, 13/13 automated tests, 20 verified screenshots, 0 console/page errors, 6 CLI Astra read-only sign-offs).  
+**Status:** **Sprints A, B, C, D, E1, E2, and E3 COMPLETE** (13 cleared Tier-A exhibits, 13/13 automated tests, 20 verified screenshots, 0 console/page errors, 7 CLI Astra read-only sign-offs — latest **8.8/10 🟢 GO for Sprint F**).  
 **Hard Constraints:** Strictly preserve §6 (**Zero AI-generated meshes**); Original mode stays source-faithful; Enhanced-Lite / Gold modes labeled clearly; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -52,19 +52,26 @@
 - Added **1992 Handheld Time Lens** (`O` key / dock button on every exhibit): linear offscreen `WebGLRenderTarget` + ACES + sRGB compositing (`#include <tonemapping_fragment>`, `#include <colorspace_fragment>`) — **8.6/10**.
 - Added **Castle Paint-the-Sunset Sky Conductor** (`Golden Sunset`, `Moonlit Blue`, `Electric Aurora`, `Crystal Dawn` w/ `spatialAudio.playChime` tower bells) — **6.7/10** (needs real aurora atmosphere shader).
 
-### 🔜 Sprint E3 — Defect Gates + Interconnected Play (Astra #6 Top Priorities)
-- **P0 — Source Emissive Fidelity:** Preserve `origMat.emissive` in `edition-binder.js:513` (fixes Original Temple rings!) and restrict decorative Squishee emission in `main.js:680–687` strictly to Enhanced-Lite.
-- **P0 — Squisher Single-Hit Gate:** Enforce one scored `attemptBoing()` per compression cycle in `SquisherSim`.
-- **P1 — Time Lens 1:1 Parity & Bezel Polish:** Fix sky `(0,0,165)` vs `(0,0,156)` discrepancy (bypass ACES on `toneMapped: false` Original sky or bake exact un-tonemapped output), slim bezel to saturated cyan/amber-gold 4–6 px core + soft 8–12 px glow, and restore edition/clipping state cleanly on toggle.
-- **P1 — True Electric Aurora Sky Shader:** Replace green-sunset gradient in `advanced-shaders.js` with midnight indigo zenith (`#050A21`), blue-teal horizon (`#183D52`), two undulating cyan/emerald/violet aurora curtains, procedural star field, cooler/smaller moon disc, and horizon fog.
-- **P1 — Discovery Passport Restore + Stairway of Secrets (Rank #1):** Load `zippieland_passport` on startup, illuminate visited marble staircases & doorway seals across `stairwy.wrl`'s 6 doorways, and trigger cascading aurora celebration when all 6 are discovered!
-- **P1 — SCUBA Whale Whisperer (Rank #2):** Aim & hold 2s at swimming whale (`wh`) → spatial pulse answer + 3-call Whale Whisperer stamp & caustic/bubble celebration.
-- **P1 — WebXR Controller Access:** Wire controller bindings for Boing! and Castle sky mood controls.
-- **P2 — Squish Machine Polish:** Pull front camera back ~10%, recenter above dock, add 3 soft tracking ball shadows, reactive neon stage ring, and world-space combo/judgement readout.
+### ✅ Sprint E3 (Current Commit — 20 screenshots, Astra Consult #7: **8.8/10 🟢 GO for Sprint F**)
+- **P0 — Source Emissive Fidelity:** Preserved `origMat.emissive`/`emissiveIntensity` in `edition-binder.js` (`temple_orig_ring_emissives: [[0,0.3,0.8]×4]`); removed decorative emission from Original Squishee (`squisher_orig_emissive_zero: true`).
+- **P0 — Squisher Single-Hit Gate:** Enforced 1 scored `attemptBoing()` per cycle (`["perfect", "locked"]`, score stays `100`).
+- **P1 — Time Lens 1:1 Parity & Bezel Polish:** Transparent sky linear RT + exact Three.js ACES/sRGB GLSL (`[0,0,156]` vs `[0,0,156]`, **9.4/10!**) + saturated cyan→gold bezel + state restore on toggle.
+- **P1 — True Electric Aurora Sky Shader:** Midnight indigo `#050A21`, two undulating emerald/cyan/violet northern-lights curtains, twinkling procedural stars, cooler moon disc, horizon fog (**6.7 → 8.1/10, +1.4!**).
+- **P1 — Discovery Passport Restore + Stairway of Secrets:** Restores `zippieland_passport` & `zippieland_stamps` from `localStorage` across reload (`8` restored), 6 floating Seal crowns above doorways, `ALL 6 SEALS AWAKENED` banner & cascading aurora (`celebration: 0.9832`, **8.3/10**).
+- **P1 — SCUBA Whale Whisperer:** Gaze 2s / click whale → 3D spatial pulse, `whaleSonarRing`, caustic shimmer & `whale_whisperer` stamp.
+- **P1 — WebXR Controller Access:** 5th `Action` button on left wrist HUD (`xr-rig.js`) wired to `triggerPrimaryExhibitAction()`.
+- **P2 — Squish Machine Polish:** Pulled `Squish Front` back to `z=11.2`, unclipped arcade stage, radial plum-indigo dome, 3 tracking ball shadows, reactive neon stage ring, and floating `SCORE 100 · 1× COMBO` timing board (**8.4 → 8.9/10!**).
+- **Temple Orb Halo & Balance:** Restrained cyan additive halo sprite + ~15% calmer orb light (`28 → 23.5`, **9.1 → 9.3/10!**).
 
-### 🔜 Sprint F — Defining WebXR Signature Features (Astra #6 Ranks #3 & #4)
-- **Two-Handed Temple Orb — Resonance Ritual (Rank #3):** Dual-controller spread gesture (mouse drag desktop fallback) sends cyan illumination waves down the nave before triggering the 12s source animation.
-- **Controller-Mounted Time Lens — The Archaeologist's Instrument (Rank #4):** Attach floating circular historical lens to the non-dominant WebXR controller with stereo eye-correct projection (profile on physical Quest 3 before public VR release).
+### 🔜 Sprint F — Release Gates + Defining WebXR Signature Features (from Astra Consult #7)
+- **P0 — Whale Whisperer Cooldown Gate:** Enforce 3s cooldown inside `triggerWhaleAnswer()` across gaze, click, dock & wrist inputs so 3 rapid presses only advance `1/3`, plus reload test asserting `whale_whisperer` stamp persists.
+- **P0 — Museum-Wide Time Lens Parity:** Share exact Original background hex & exposure config across all 13 exhibits (`castle`, `temple`, `stairway`, `squisher` no longer fall back to `#141c2c`), pixel-aware bezel width, and dynamic year label from `manifest.era`.
+- **P0 — WebXR Handedness & World-Space Rig Fix:** Bind wrist HUD via actual `inputSource.handedness` (not controller index `1`), use headset world position (`camera.getWorldPosition`) for whale gaze after locomotion, and sync `xrRig` rig position on exhibit entry.
+- **P1 — Stairway & Squisher Visual Polish:** Radial translucent Seal inner discs + higher banner clearing top crown + ~25% calmer sky glow; project Squisher side shadows from `Ball` mesh centers (not rod `Swingee` group boxes), clear stale judgement at new cycle, suppress conflicting duplicate toast right after a hit.
+- **P1 — Castle Aurora Polish:** Feather aurora softly into horizon, sharpen moon disc while keeping halo, restrained cool grazing limestone light, and warm glow inside existing entrance doorway.
+- **Headline #1 — Controller-Mounted WebXR Time Lens:** Floating world-space circular aperture attached to non-dominant VR controller with eye-correct stereo projection & haptics.
+- **Headline #2 — Temple Orb Resonance Ritual:** Dual-controller spread gesture (with desktop/one-hand fallback) building light/audio/haptics before triggering the 12s source animation + `Orb Keeper` stamp.
+- **Headline #3 — The Living Passport (Hub MSDF Plaques):** Crisp distance-readable title/year/author/discovery plaques on all 13 Hub portals + wrist passport view.
 
 ---
 

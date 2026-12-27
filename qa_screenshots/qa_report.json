@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 485,
+    "scuba_vm_ticks_after": 477,
     "scuba_sail_rep": 1,
     "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 60.756,
-    "scuba_wheel_quat_delta": 0.1751,
+    "scuba_whale_moved_m": 60.215,
+    "scuba_wheel_quat_delta": 0.1735,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2246,
-      0.4885,
-      0.7633
+      0.2239,
+      0.488,
+      0.7629
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -62,27 +62,80 @@
       "ring2Angle": 0.8568
     },
     "temple_orb_active": true,
+    "temple_orig_ring_emissives": [
+      [
+        0,
+        0.3,
+        0.8
+      ],
+      [
+        0,
+        0.3,
+        0.8
+      ],
+      [
+        0,
+        0.3,
+        0.8
+      ],
+      [
+        0,
+        0.3,
+        0.8
+      ]
+    ],
+    "temple_orig_rings_emissive": true,
     "stairway_anchors_count": 6,
+    "stairway_seal_info": {
+      "lit": 6,
+      "total": 6,
+      "celebration": 0.9832
+    },
+    "stairway_seals_lit": 6,
+    "stairway_aurora_active": true,
     "squisher_state": {
-      "phase": 0.6729,
-      "swing1Z": -0.3037,
-      "swing2Z": 0.3037,
+      "phase": 0.6802,
+      "swing1Z": -0.3081,
+      "swing2Z": 0.3081,
       "squishScale": [
-        0.6729,
-        1.2617,
-        1.2617
+        0.6802,
+        1.2558,
+        1.2558
       ],
       "squishColor": [
-        0.6542,
-        0.1729,
-        0.3458
+        0.6396,
+        0.1802,
+        0.3604
       ],
-      "score": 0,
-      "combo": 0
+      "score": 100,
+      "combo": 1,
+      "lastScoredCycle": 0,
+      "lastJudgement": "PERFECT SQUISH! +100 (1\u00d7 combo)",
+      "lastHitType": "perfect"
     },
+    "squisher_boing_pair": [
+      "perfect",
+      "locked"
+    ],
+    "squisher_single_hit_gate": true,
+    "squisher_orig_emissive_zero": true,
     "squisher_compressed": true,
-    "passport_count": 13,
+    "passport_count": 7,
     "time_lens_captured": true,
-    "castle_aurora_captured": true
+    "time_lens_sky_rgb": [
+      0,
+      0,
+      156
+    ],
+    "orig_sky_rgb": [
+      0,
+      0,
+      156
+    ],
+    "time_lens_sky_parity": true,
+    "whale_whisperer_stamped": true,
+    "castle_aurora_captured": true,
+    "passport_restored_count": 8,
+    "passport_restored_ok": true
   }
 }
