@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–13 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + *Descent* + *Archival Revelation* + *High Five Across Time* + *The Hand That Waves Back*, 13/13 automated tests, 27 verified screenshots, 0 console/page errors, 13 CLI Astra read-only sign-offs — latest **`9.8/10` emotional arc · `9.7/10` `20g` · `9.3/10` overall · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–14 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + museum-wide return-visit memory loop across `HANDSM.FIG` & `SCUBA`, 13/13 automated tests, 28 verified screenshots, 0 console/page errors, 14 CLI Astra read-only sign-offs — latest **`9.6/10` memory loop · `9.5/10` `03b` · `9.3/10` overall · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -102,8 +102,12 @@
 - Return-visit recognition for visitors holding **`★ ONE TOUCH`** (`time_traveler`) — once per return visit, untouched July 1992 `HANDSM.FIG` sends a faint waving magenta/cyan echo (`waveAngle: 0.2328`), soft single Tatami floor ripple, quiet E5 chime, and **`1992 REMEMBERS YOU. / WELCOME BACK TO THE GAP`** (`3.2 s`).
 - Enlarged Living Passport Hub banner (`10.6 × 1.66` at `z = -9.8`) celebrating all 3 stamps (`★ WHALE WHISPERER · ★ ORB KEEPER · ★ ONE TOUCH`).
 
-### 🔜 Sprint 14 — *The Whale That Knows You* (`0` Meshy credits — from Astra #13!)
-- Returning **`★ WHALE WHISPERER`** holders in SCUBA receive a once-per-visit reciprocal encounter: distant whale call, rising luminous cyan bubble trail, subtle whale greeting note **`THE OCEAN REMEMBERS YOU.`** (zero forced camera movement, untouched original whale geometry!).
+### ✅ Sprint 14 — *The Whale That Knows You* (`0` cr, Astra #14: **`9.6/10` memory loop · `9.5/10` `03b` · `8.8/10` Hub · 🟢 GO**)
+- Once-per-return-visit reciprocal greeting in Virtual SCUBA for **`★ WHALE WHISPERER`** holders (Enhanced-only, Original 100% untouched): distant underwater chime (`146.83 → 220 Hz`), sonar flash, 64 luminous rising cyan bubbles, and floating **`THE OCEAN REMEMBERS YOU. · 1995 · WELCOME BACK BENEATH THE SURFACE`** (`4.2 s`).
+- Upgraded Living Passport Hub banner (`12.2 × 1.92` at `z = -8.6`) with dark framed pill badges around all 3 earned stamps (`★ WHALE WHISPERER`, `★ ORB KEEPER`, `★ ONE TOUCH`).
+
+### 🔜 Sprint 15 — *The Passport Comes Alive* (`0` Meshy credits — from Astra #14!)
+- Gaze/hover any earned Hub badge → smoothly pops out a readable floating commemorative memory card (`1995 · The ocean remembers you.`, `1997 · You awakened the temple.`, `1992 · A hand reached across time.`) and pulses its corresponding portal!
 
 ---
 

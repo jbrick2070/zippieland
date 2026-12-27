@@ -121,6 +121,7 @@ const state = {
   gapDescentTimer: 0,
   photoMode: false,
   whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
+  whaleWelcome: { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null },
   templeOrbLights: [],
   handSim: null,
   slabsHeadlightOn: true,
@@ -601,6 +602,7 @@ function clearExhibit() {
   state.orbRitual = { charge: 0, holdingDesktop: false, completed: false };
   state.gapChamber = null;
   state.whaleWhisper = { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 };
+  state.whaleWelcome = { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null };
   state.templeOrbLights = [];
   state.handSim = null;
   state.slabsHeadlightNodes = [];
@@ -804,6 +806,9 @@ async function enterExhibit(exhibitId, opts = {}) {
           triggerWhaleAnswer();
         },
       });
+      if (state.earnedStamps.has('whale_whisperer')) {
+        initWhaleWelcome(bound);
+      }
     } else if (exhibitId === 'figures') {
       actionButtons.push({
         label: 'Highlight Robot Hand Chain',
@@ -1173,6 +1178,121 @@ function getWhaleNode() {
   if (!state.bound || state.exhibitId !== 'scuba') return null;
   const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));
   return whaleP ? state.bound.enhNodes.get(whaleP.id) : null;
+}
+
+function initWhaleWelcome(bound) {
+  const count = 64;
+  const pos = new Float32Array(count * 3);
+  const seed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = 0;
+    pos[i * 3 + 1] = 0;
+    pos[i * 3 + 2] = 0;
+    seed[i] = i / count;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+  g.addColorStop(0.0, 'rgba(225,255,255,0.98)');
+  g.addColorStop(0.45, 'rgba(56,232,255,0.55)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  const bubbles = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ map: tex, size: 2.4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  bubbles.visible = false;
+  bound.enhancedExtrasGroup.add(bubbles);
+
+  const bc = document.createElement('canvas');
+  bc.width = 1024;
+  bc.height = 220;
+  const bctx = bc.getContext('2d');
+  bctx.fillStyle = 'rgba(4, 24, 42, 0.72)';
+  bctx.fillRect(28, 22, 968, 176);
+  bctx.strokeStyle = 'rgba(56, 232, 255, 0.85)';
+  bctx.lineWidth = 4;
+  bctx.strokeRect(30, 24, 964, 172);
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#7cf7ff';
+  bctx.font = 'bold 52px system-ui, sans-serif';
+  bctx.fillText('THE OCEAN REMEMBERS YOU.', 512, 86);
+  bctx.fillStyle = '#e2f6ff';
+  bctx.font = 'bold 28px system-ui, sans-serif';
+  bctx.fillText('1995 · WELCOME BACK BENEATH THE SURFACE', 512, 148);
+  const bTex = new THREE.CanvasTexture(bc);
+  bTex.colorSpace = THREE.SRGBColorSpace;
+  bTex.anisotropy = 8;
+  const bannerMat = new THREE.MeshBasicMaterial({ map: bTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 3.12), bannerMat);
+  banner.visible = false;
+  bound.enhancedExtrasGroup.add(banner);
+
+  state.whaleWelcome = { knowsVisitor: true, fired: false, active: false, elapsed: 0, bubbles, bubbleSeed: seed, banner, bannerMat };
+}
+
+function stepWhaleWelcome(dt) {
+  const wel = state.whaleWelcome;
+  if (!wel.knowsVisitor || state.exhibitId !== 'scuba') return;
+  if (!wel.fired && state.edition === 'enhanced' && !state.splitActive && state.simTime >= 0.45) {
+    wel.fired = true;
+    wel.active = true;
+    wel.elapsed = 0;
+    state.whaleWhisper.pulseFlash = 1.0;
+    const wNode = getWhaleNode();
+    const wp = new THREE.Vector3(76, 8, 0);
+    if (wNode) wNode.getWorldPosition(wp);
+    spatialAudio.playChime(146.83, [wp.x, wp.y, wp.z], 0.42);
+    setTimeout(() => spatialAudio.playChime(220.0, [wp.x, wp.y, wp.z], 0.32), 260);
+    hud.showToast('THE OCEAN REMEMBERS YOU. · Welcome back beneath the surface.', 3600);
+  }
+  if (!wel.active) return;
+  wel.elapsed += dt;
+  const t = wel.elapsed;
+  const env = Math.sin(Math.PI * Math.min(1, t / 4.2));
+  const wNode = getWhaleNode();
+  const wp = new THREE.Vector3(76, 8, 0);
+  if (wNode) wNode.getWorldPosition(wp);
+  const cp = new THREE.Vector3();
+  camera.getWorldPosition(cp);
+  const fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+
+  if (wel.bubbles) {
+    wel.bubbles.visible = env > 0.01;
+    wel.bubbles.material.opacity = 0.85 * env;
+    const attr = wel.bubbles.geometry.getAttribute('position');
+    const n = attr.count;
+    for (let i = 0; i < n; i++) {
+      const f = wel.bubbleSeed[i];
+      const bx = THREE.MathUtils.lerp(cp.x + fwd.x * 8, wp.x, f) + Math.sin(t * 2.2 + i * 1.7) * 2.8;
+      const by = THREE.MathUtils.lerp(cp.y - 3, wp.y, f) + ((t * 3.8 + i * 1.3) % 14) - 4;
+      const bz = THREE.MathUtils.lerp(cp.z + fwd.z * 8, wp.z, f) + Math.cos(t * 1.8 + i * 2.1) * 2.8;
+      attr.setXYZ(i, bx, by, bz);
+    }
+    attr.needsUpdate = true;
+  }
+  if (wel.banner) {
+    let bAlpha = 0;
+    if (t < 0.45) bAlpha = t / 0.45;
+    else if (t < 3.4) bAlpha = 1;
+    else if (t < 4.2) bAlpha = 1 - (t - 3.4) / 0.8;
+    wel.bannerMat.opacity = Math.max(0, Math.min(1, bAlpha));
+    wel.banner.visible = bAlpha > 0.01 && state.edition === 'enhanced';
+    wel.banner.position.copy(cp).addScaledVector(fwd, 26).add(new THREE.Vector3(0, 6.2 + Math.min(1, t / 4.2) * 0.8, 0));
+    wel.banner.lookAt(cp);
+  }
+  if (t >= 4.25) {
+    wel.active = false;
+    if (wel.bubbles) wel.bubbles.visible = false;
+    if (wel.banner) wel.banner.visible = false;
+  }
 }
 
 function triggerWhaleAnswer() {
@@ -1918,6 +2038,7 @@ renderer.setAnimationLoop(() => {
     if (state.exhibitId === 'scuba') {
       const ww = state.whaleWhisper;
       if (ww.cooldown > 0) ww.cooldown = Math.max(0, ww.cooldown - dt);
+      stepWhaleWelcome(dt);
       const wNode = getWhaleNode();
       if (wNode) {
         const wp = new THREE.Vector3();
@@ -2248,6 +2369,7 @@ window.__ZIPPIELAND__ = {
       if (state.templeOrbSim) state.templeOrbSim.step(d);
       if (state.squisherSim) state.squisherSim.step(d);
       if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
+      if (state.exhibitId === 'scuba') stepWhaleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
@@ -2367,6 +2489,13 @@ window.__ZIPPIELAND__ = {
     };
   },
   triggerWhaleWhisperCall: () => triggerWhaleAnswer(),
+  getWhaleWelcomeState: () => ({
+    knowsVisitor: state.whaleWelcome.knowsVisitor,
+    fired: state.whaleWelcome.fired,
+    active: state.whaleWelcome.active,
+    elapsed: Number(state.whaleWelcome.elapsed.toFixed(3)),
+    bannerOpacity: Number((state.whaleWelcome.bannerMat?.opacity ?? 0).toFixed(4)),
+  }),
   setTimeLens: (active, x = 0.5, y = 0.5, r = 0.24) => {
     state.timeLensPos = { x, y };
     state.timeLensRadius = r;

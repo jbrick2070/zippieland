@@ -396,6 +396,19 @@ def main() -> int:
             ww_c3 = page.evaluate("() => window.__ZIPPIELAND__.triggerWhaleWhisperCall()")
             assertions["whale_whisperer_stamped"] = bool(ww_c2["accepted"] and ww_c3["accepted"] and ww_c3["stamped"] and ww_c3["callsAnswered"] == 3)
 
+            # 03b. THE WHALE THAT KNOWS YOU — return visit reciprocal encounter (Time Lens OFF!)
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.enterExhibit('scuba', { edition: 'enhanced', viewpoint: 0 }); }")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'scuba' && window.__ZIPPIELAND__.getWhaleWelcomeState()?.knowsVisitor === true")
+            page.evaluate("() => { for (let i = 0; i < 16; i++) window.__ZIPPIELAND__.stepSim(0.09); }")
+            wait_frames(page, 8)
+            ww_wel = page.evaluate("() => window.__ZIPPIELAND__.getWhaleWelcomeState()")
+            assertions["whale_welcome_state"] = ww_wel
+            assertions["whale_welcome_proven"] = bool(
+                ww_wel and ww_wel.get("knowsVisitor") is True and ww_wel.get("fired") is True and ww_wel.get("active") is True and ww_wel.get("bannerOpacity", 0) > 0.7
+            )
+            page.screenshot(path=str(OUT_DIR / "03b_scuba_whale_remembers.png"))
+            print("Captured 03b_scuba_whale_remembers.png")
+
             # 19. Castle "Paint the Sunset" — True Electric Aurora Night Sky w/ Warm Doorway Glow!
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
@@ -587,6 +600,9 @@ def main() -> int:
         failed = True
     if not assertions.get("whale_whisperer_stamped"):
         print("FAIL: SCUBA Whale Whisperer stamp failed")
+        failed = True
+    if not assertions.get("whale_welcome_proven"):
+        print(f"FAIL: The Whale That Knows You failed: state={assertions.get('whale_welcome_state')}")
         failed = True
     if not assertions.get("whale_cooldown_enforced"):
         print(f"FAIL: Whale Whisperer cooldown not enforced: {assertions.get('whale_rapid_results')}")

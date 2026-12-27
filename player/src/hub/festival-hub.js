@@ -743,10 +743,10 @@ export async function buildFestivalHub(catalog) {
   lpTex.colorSpace = THREE.SRGBColorSpace;
   lpTex.anisotropy = 16;
   const lpBanner = new THREE.Mesh(
-    new THREE.PlaneGeometry(10.6, 1.66),
+    new THREE.PlaneGeometry(12.2, 1.92),
     new THREE.MeshBasicMaterial({ map: lpTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
   );
-  lpBanner.position.set(0, 7.65, -9.8);
+  lpBanner.position.set(0, 7.85, -8.6);
   lpBanner.lookAt(0, 5.8, 28.6);
   group.add(lpBanner);
 
@@ -756,24 +756,32 @@ export async function buildFestivalHub(catalog) {
     const hasOrb = Boolean(stampsSet?.has('orb_keeper'));
     const hasTouch = Boolean(stampsSet?.has('time_traveler'));
     lpCtx.clearRect(0, 0, 1024, 160);
-    lpCtx.fillStyle = 'rgba(8, 12, 28, 0.88)';
-    lpCtx.fillRect(6, 10, 1012, 140);
+    lpCtx.fillStyle = 'rgba(6, 10, 26, 0.92)';
+    lpCtx.fillRect(6, 8, 1012, 144);
     lpCtx.strokeStyle = discCount >= portalCount ? '#ffcf56' : '#2cf0ff';
     lpCtx.lineWidth = 6;
-    lpCtx.strokeRect(10, 14, 1004, 132);
+    lpCtx.strokeRect(10, 12, 1004, 136);
     lpCtx.textAlign = 'center';
     lpCtx.textBaseline = 'middle';
-    lpCtx.fillStyle = '#7de8ff';
+    lpCtx.fillStyle = '#8ef0ff';
     lpCtx.font = 'bold 34px system-ui, sans-serif';
-    lpCtx.fillText(`ZIPPIELAND LIVING PASSPORT  ·  ${discCount} / ${portalCount} WORLDS DISCOVERED`, 512, 58);
+    lpCtx.fillText(`LIVING PASSPORT  ·  ${discCount} / ${portalCount} WORLDS`, 512, 50);
 
+    const pills = [
+      { label: hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', active: hasWhale, x: 186, w: 320, col: '#ffcf56' },
+      { label: hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', active: hasOrb, x: 526, w: 260, col: '#ffcf56' },
+      { label: hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', active: hasTouch, x: 822, w: 252, col: '#ff6ad5' },
+    ];
     lpCtx.font = 'bold 26px system-ui, sans-serif';
-    lpCtx.fillStyle = hasWhale ? '#ffcf56' : '#64748b';
-    lpCtx.fillText(hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', 210, 112);
-    lpCtx.fillStyle = hasOrb ? '#ffcf56' : '#64748b';
-    lpCtx.fillText(hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', 530, 112);
-    lpCtx.fillStyle = hasTouch ? '#ff47c2' : '#64748b';
-    lpCtx.fillText(hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', 825, 112);
+    for (const p of pills) {
+      lpCtx.fillStyle = p.active ? 'rgba(28, 22, 48, 0.95)' : 'rgba(18, 24, 38, 0.75)';
+      lpCtx.fillRect(p.x - p.w / 2, 84, p.w, 48);
+      lpCtx.strokeStyle = p.active ? p.col : 'rgba(100,116,139,0.5)';
+      lpCtx.lineWidth = p.active ? 3 : 2;
+      lpCtx.strokeRect(p.x - p.w / 2, 84, p.w, 48);
+      lpCtx.fillStyle = p.active ? p.col : '#7c8ba1';
+      lpCtx.fillText(p.label, p.x, 109);
+    }
     lpTex.needsUpdate = true;
   }
   drawLivingPassport(new Set(), new Set());
