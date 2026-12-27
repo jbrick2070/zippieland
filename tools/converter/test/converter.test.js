@@ -411,7 +411,30 @@ test('1996 Slab World 7-material regression fixture & 9-exhibit GLB check', () =
   validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'original', 'scene.glb')), 'slabs');
 
   const catalog = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'catalog.json'), 'utf8'));
-  assert.equal(catalog.exhibits.length, 12);
+  assert.equal(catalog.exhibits.length, 13);
+});
+
+test('1997 Squish Machine (squisher.wrl) & glTF emissiveFactor serialization (Temple rings + Slabs)', () => {
+  // 1. Verify glTF emissiveFactor actually serializes (Astra Sprint D catch!)
+  const templeGltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'temple', 'original', 'scene.glb')), 'temple_em');
+  assert.ok(
+    templeGltf.materials.some((m) => Array.isArray(m.emissiveFactor) && m.emissiveFactor[2] > 0.5),
+    'Temple GLB must serialize emissiveFactor [0, 0.3, 0.8] on Ring material!'
+  );
+  const slabsGltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'slabs', 'original', 'scene.glb')), 'slabs_em');
+  assert.ok(
+    slabsGltf.materials.some((m) => Array.isArray(m.emissiveFactor) && m.emissiveFactor[0] === 1),
+    'Slabs GLB must serialize emissiveFactor [1, 0, 0] on Red slab!'
+  );
+
+  // 2. Verify squisher.wrl package
+  const sqManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'squisher', 'manifest.json'), 'utf8'));
+  assert.ok(sqManifest.stats.meshes >= 6);
+  const sqGltf = validateGlbBuffer(fs.readFileSync(path.join(repoRoot, 'exhibits', 'squisher', 'original', 'scene.glb')), 'squisher');
+  const sqDefs = new Set(sqGltf.nodes.map((n) => n.extras?.vrmlDef).filter(Boolean));
+  for (const req of ['Swingee1', 'Swingee2', 'Squishee']) {
+    assert.ok(sqDefs.has(req), `squisher.glb missing vrmlDef "${req}"`);
+  }
 });
 
 test('1997 The Stairway second hub (stairwy.wrl) Transform.center & 6 Anchor doorways', () => {

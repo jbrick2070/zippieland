@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "squisher",
+  "title": "The Squish Machine",
+  "creator": "David R. Nadeau",
+  "era": "1997",
+  "description": "Two swinging balls crush a central sphere red and bulging every 2.0 s — turned into a playful VR timing mini-game with combo chimes!",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "squisher.wrl",
+      "sha256": "f7685edc8c657b856f3f1a77d89236dfc6a78703aaabaf6839fdb50d8c4399d3"
+    }
+  },
+  "stats": {
+    "meshes": 6,
+    "cycleSeconds": 2,
+    "glbBytes": 71772
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1997 Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Exact VRML 2.0 pendulum balls, squash-and-stretch, and red/blue color interpolation."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same spheres & rods with glossy jelly/chrome PBR finish, arcade stage ring, and hit-peak combo chimes."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "Complete squisher.wrl pendulum hierarchy, Transform.center pivots, 2.0s TimeSensor, and 8 interpolator ROUTEs."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Optional carnival timing combo game (Boing! at peak squish), arcade stage ring, and glossy jelly PBR materials."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}

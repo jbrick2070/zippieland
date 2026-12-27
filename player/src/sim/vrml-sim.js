@@ -309,3 +309,70 @@ export class TempleOrbSim {
     };
   }
 }
+
+/**
+ * Decoupled simulation & carnival timing mini-game for David R. Nadeau's 1997
+ * Squishy Ball (squisher.wrl). Exact 2.0s cycle: left/right balls swing inward
+ * from ±0.5 rad to ±0.2 rad, crushing the center ball to scale [0.5, 1.4, 1.4]
+ * and flashing it from sky blue (0, 0.5, 1) to bright crimson (1, 0, 0).
+ */
+export class SquisherSim {
+  constructor(sceneData) {
+    const cfg = sceneData?.squishAnimation || {};
+    this.cycleInterval = cfg.cycleInterval ?? 2.0;
+    this.time = 0;
+    this.phase = 0;
+    this.swing1Z = -0.5;
+    this.swing2Z = 0.5;
+    this.squishScale = [1.0, 1.0, 1.0];
+    this.squishColor = [0.0, 0.5, 1.0];
+    this.score = 0;
+    this.combo = 0;
+    this.lastJudgement = null;
+  }
+
+  step(deltaSeconds) {
+    const dt = Math.max(0, Math.min(0.25, deltaSeconds));
+    this.time += dt;
+    this.phase = (this.time % this.cycleInterval) / this.cycleInterval;
+    // Triangle wave 0 -> 1 -> 0 peaking at phase = 0.5 (exact VRML key [0.0, 0.5, 1.0])
+    const peak = this.phase <= 0.5 ? this.phase * 2 : (1.0 - this.phase) * 2;
+    this.swing1Z = -0.5 + peak * 0.3;
+    this.swing2Z = 0.5 - peak * 0.3;
+    this.squishScale = [1.0 - peak * 0.5, 1.0 + peak * 0.4, 1.0 + peak * 0.4];
+    this.squishColor = [peak, 0.5 * (1.0 - peak), 1.0 - peak];
+  }
+
+  attemptBoing() {
+    const distFromPeak = Math.abs(this.phase - 0.5);
+    if (distFromPeak <= 0.12) {
+      this.combo += 1;
+      const pts = 100 * this.combo;
+      this.score += pts;
+      this.lastJudgement = `PERFECT SQUISH! +${pts} (${this.combo}× combo)`;
+      return { hit: 'perfect', points: pts, combo: this.combo, message: this.lastJudgement };
+    }
+    if (distFromPeak <= 0.24) {
+      this.combo += 1;
+      const pts = 50 * this.combo;
+      this.score += pts;
+      this.lastJudgement = `Nice Boing! +${pts} (${this.combo}× combo)`;
+      return { hit: 'good', points: pts, combo: this.combo, message: this.lastJudgement };
+    }
+    this.combo = 0;
+    this.lastJudgement = `Missed peak (phase ${this.phase.toFixed(2)}) — try at 0.50!`;
+    return { hit: 'miss', points: 0, combo: 0, message: this.lastJudgement };
+  }
+
+  getState() {
+    return {
+      phase: Number(this.phase.toFixed(4)),
+      swing1Z: Number(this.swing1Z.toFixed(4)),
+      swing2Z: Number(this.swing2Z.toFixed(4)),
+      squishScale: this.squishScale.map((v) => Number(v.toFixed(4))),
+      squishColor: this.squishColor.map((v) => Number(v.toFixed(4))),
+      score: this.score,
+      combo: this.combo,
+    };
+  }
+}

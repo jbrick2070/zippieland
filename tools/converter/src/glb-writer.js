@@ -151,6 +151,9 @@ export class GlbBuilder {
     if (spec.baseColorTextureIndex !== undefined && spec.baseColorTextureIndex !== null) {
       mat.pbrMetallicRoughness.baseColorTexture = { index: spec.baseColorTextureIndex };
     }
+    if (spec.emissiveFactor && spec.emissiveFactor.some((v) => v > 0)) {
+      mat.emissiveFactor = spec.emissiveFactor.map((v) => cleanZero(Number(Math.max(0, Math.min(1, v)).toFixed(6))));
+    }
     if (spec.alphaMode && spec.alphaMode !== 'OPAQUE') {
       mat.alphaMode = spec.alphaMode;
       if (spec.alphaMode === 'MASK' && spec.alphaCutoff !== undefined) {

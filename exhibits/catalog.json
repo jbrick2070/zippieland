@@ -191,7 +191,7 @@
         "slabs": 7,
         "emissiveSlabs": 3,
         "transparentSlabs": 3,
-        "glbBytes": 6768
+        "glbBytes": 6848
       }
     },
     {
@@ -204,7 +204,7 @@
       "manifestPath": "exhibits/castle/manifest.json",
       "stats": {
         "meshes": 34,
-        "glbBytes": 103732
+        "glbBytes": 103760
       }
     },
     {
@@ -219,7 +219,7 @@
         "meshes": 108,
         "texturesEmbedded": 5,
         "inlineFiles": 2,
-        "glbBytes": 419792
+        "glbBytes": 419820
       }
     },
     {
@@ -235,6 +235,20 @@
         "texturesEmbedded": 4,
         "anchors": 6,
         "glbBytes": 299876
+      }
+    },
+    {
+      "exhibitId": "squisher",
+      "title": "The Squish Machine",
+      "creator": "David R. Nadeau",
+      "era": "1997",
+      "format": "vrml2",
+      "description": "Two swinging balls crush a central sphere red and bulging every 2.0 s — turned into a playful VR timing mini-game with combo chimes!",
+      "manifestPath": "exhibits/squisher/manifest.json",
+      "stats": {
+        "meshes": 6,
+        "cycleSeconds": 2,
+        "glbBytes": 71772
       }
     }
   ]

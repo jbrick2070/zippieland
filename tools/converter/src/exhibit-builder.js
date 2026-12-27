@@ -3043,6 +3043,92 @@ export function buildStairwayExhibit(repoRoot) {
   return manifest;
 }
 
+/**
+ * Exhibit #13: The Squish Machine (squisher.wrl, David R. Nadeau, 1997).
+ * Playful 2-second VRML 2.0 squash-and-stretch pendulum + interactive timing game!
+ */
+export function buildSquisherExhibit(repoRoot) {
+  const exhibitId = 'squisher';
+  const origDir = path.join(repoRoot, 'sources', 'web3d_vrml2sourcebook', 'Siggraph98Course', 'originals');
+  const wrlPath = path.join(origDir, 'squisher.wrl');
+  const outDir = path.join(repoRoot, 'exhibits', exhibitId);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  ensureDir(path.join(outDir, 'scene'));
+  ensureDir(path.join(outDir, 'original'));
+  ensureDir(path.join(outDir, 'credits'));
+
+  const parsed = parseVrml(fs.readFileSync(wrlPath, 'utf8'), origDir, 'squisher.wrl');
+  const glb = new GlbBuilder();
+  const ctx = { glb, matCount: 0, meshCount: 0, meshTotal: 0, shapeRoleTag: null, getTextureIndex: () => null };
+  for (const n of parsed.rootNodes) emitVrmlNodeToGlb(n, null, ctx);
+
+  // Also add subtle overhead pivot bar (marked NEW in manifest? No — keep Original GLB strictly faithful to squisher.wrl!)
+  const glbBuffer = glb.build();
+  fs.writeFileSync(path.join(outDir, 'original', 'scene.glb'), glbBuffer);
+
+  const sceneData = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    format: 'vrml2',
+    coordinateBasis: {
+      source: 'right-handed, Y-up, +Z out of screen, meters (VRML 2.0)',
+      canonical: 'right-handed, Y-up, +Z out of screen, meters',
+    },
+    viewpoints: [
+      { id: 'entry', label: 'Squish Front', position: [0.0, 1.8, 9.4], target: [0.0, 1.2, 0.0] },
+      { id: 'oblique', label: 'Pendulum Angle', position: [6.8, 2.8, 7.2], target: [0.0, 1.4, 0.0] },
+      { id: 'close', label: 'Impact Zone', position: [0.0, 0.8, 4.8], target: [0.0, 0.3, 0.0] },
+    ],
+    squishAnimation: {
+      cycleInterval: 2.0,
+      swing1Z: [-0.5, -0.2, -0.5],
+      swing2Z: [0.5, 0.2, 0.5],
+      squishScale: [[1.0, 1.0, 1.0], [0.5, 1.4, 1.4], [1.0, 1.0, 1.0]],
+      squishColor: [[0.0, 0.5, 1.0], [1.0, 0.0, 0.0], [0.0, 0.5, 1.0]],
+    },
+    diagnostics: [],
+  };
+  writeJsonDeterministic(path.join(outDir, 'scene', 'scene.json'), sceneData);
+
+  const ledger = loadLedgerMap(repoRoot);
+  writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    ledgerId: 'web3d-vrml2sourcebook',
+    title: 'Squishy Ball (squisher.wrl)',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+  });
+
+  const manifest = {
+    schemaVersion: '1.0.0',
+    exhibitId,
+    title: 'The Squish Machine',
+    creator: 'David R. Nadeau',
+    era: '1997',
+    description: 'Two swinging balls crush a central sphere red and bulging every 2.0 s — turned into a playful VR timing mini-game with combo chimes!',
+    format: 'vrml2',
+    units: 'meters',
+    coordinateBasis: 'right-handed, Y-up, +Z out of screen',
+    paths: { scene: 'scene/scene.json', originalGlb: 'original/scene.glb', credits: 'credits/credits.json' },
+    sourceHashes: { entryFile: { path: 'squisher.wrl', sha256: sha256File(wrlPath) } },
+    stats: { meshes: ctx.meshTotal, cycleSeconds: 2.0, glbBytes: glbBuffer.byteLength },
+    editionBindings: {
+      original: { label: 'Original (1997 Source-Faithful)', source: 'original/scene.glb', notes: 'Exact VRML 2.0 pendulum balls, squash-and-stretch, and red/blue color interpolation.' },
+      enhancedLite: { label: 'Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)', source: 'original/scene.glb', aiGeneratedMeshes: false, notes: 'Same spheres & rods with glossy jelly/chrome PBR finish, arcade stage ring, and hit-peak combo chimes.' },
+    },
+    provenanceClaims: [
+      { tag: 'RECOVERED', claim: 'Complete squisher.wrl pendulum hierarchy, Transform.center pivots, 2.0s TimeSensor, and 8 interpolator ROUTEs.' },
+      { tag: 'NEW', claim: 'Optional carnival timing combo game (Boing! at peak squish), arcade stage ring, and glossy jelly PBR materials.' },
+    ],
+    creditsRef: 'web3d-vrml2sourcebook',
+  };
+  writeJsonDeterministic(path.join(outDir, 'manifest.json'), manifest);
+  return manifest;
+}
+
 export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
   const manifests = [];
 
@@ -3181,6 +3267,9 @@ export function buildAllExhibits(repoRoot, { includeCar = true } = {}) {
 
   // Exhibit #12: 1997 The Stairway — Second Festival Hub (stairwy.wrl, David R. Nadeau)
   manifests.push(buildStairwayExhibit(repoRoot));
+
+  // Exhibit #13: 1997 The Squish Machine (squisher.wrl, David R. Nadeau)
+  manifests.push(buildSquisherExhibit(repoRoot));
 
   const catalog = {
     schemaVersion: '1.0.0',

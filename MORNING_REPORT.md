@@ -16,16 +16,16 @@
 # Interactive WebXR Museum Player (opens at http://localhost:5173/)
 npm run dev
 
-# Rebuild all 12 deterministic Exhibit Packages from sources/
+# Rebuild all 13 deterministic Exhibit Packages from sources/
 npm run convert
 
-# Run converter, VR386 VM, joint-registration, VRML2 & determinism tests (12/12)
+# Run converter, VR386 VM, joint-registration, VRML2 & determinism tests (13/13)
 npm run test:converter
 
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (17 PNGs)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (18 PNGs)
 npm run qa:screenshots
 ```
 
@@ -56,6 +56,7 @@ npm run qa:screenshots
 | 10 | `exhibits/castle` | Fairy-tale Castle | 1997 | 103,732 B | `castle.wrl` (David Nadeau), primitive Box/Cone/Cylinder citadel, golden-hour Rayleigh sky + meadow grass |
 | 11 | `exhibits/temple` | Temple of the Orb | 1997 | 419,792 B | `temple.wrl` + inline `vault.wrl` (`ccw FALSE`) & `column.wrl`, 5 embedded JPGs, `willow1.wav`, live `TempleOrbSim` |
 | 12 | `exhibits/stairway` | The Stairway (2nd Hub) | 1997 | 299,876 B | `stairwy.wrl` (David Nadeau), `Transform.center` spiral marble stairs, 4 embedded JPGs, 6 clickable `Anchor` doorways |
+| 13 | `exhibits/squisher` | The Squish Machine | 1997 | 71,772 B | `squisher.wrl` (David Nadeau), glossy jelly/chrome pendulum, 2.0s squash-and-stretch + **Boing! combo timing game** |
 
 ---
 
@@ -105,6 +106,7 @@ npm run qa:screenshots
 15. [14_castle_1997.png](qa_screenshots/14_castle_1997.png) — 1997 Fairy-tale Castle (golden hour + meadow grass)
 16. [15_temple_orb_1997.png](qa_screenshots/15_temple_orb_1997.png) — 1997 Temple of the Orb (gothic vaults + levitating orb + cyan/crimson nave)
 17. [16_stairway_hub_1997.png](qa_screenshots/16_stairway_hub_1997.png) — 1997 The Stairway (2nd Hub, **9.7/10** — spiral marble stairs & 6 clickable doorways!)
+18. [17_squisher_1997.png](qa_screenshots/17_squisher_1997.png) — 1997 The Squish Machine (glossy jelly/chrome spheres mid-squish + Boing! timing game!)
 
 ---
 

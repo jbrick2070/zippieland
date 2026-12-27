@@ -14,7 +14,7 @@ import { Vr386VM } from '@shared/vr386-vm.js';
 import { SpatialAudioEngine } from './audio/spatial-audio.js';
 import { buildFestivalHub } from './hub/festival-hub.js';
 import { VirtualHandSim } from './sim/hand-rig.js';
-import { KeyboardSim, MonolithSim, TempleOrbSim } from './sim/vrml-sim.js';
+import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
@@ -72,6 +72,9 @@ const state = {
   monolithSim: null,
   keyboardSim: null,
   templeOrbSim: null,
+  squisherSim: null,
+  squisheeMats: [],
+  discoveredWorlds: new Set(),
   templeOrbLights: [],
   handSim: null,
   slabsHeadlightOn: true,
@@ -199,6 +202,10 @@ function syncLightingAndBg() {
     scene.background = showEnhEnv ? new THREE.Color('#0b0820') : new THREE.Color('#020410');
     scene.fog = showEnhEnv ? new THREE.FogExp2('#0e0a24', 0.022) : null;
     renderer.toneMappingExposure = showEnhEnv ? 1.16 : 1.05;
+  } else if (id === 'squisher') {
+    scene.background = showEnhEnv ? new THREE.Color('#140d28') : new THREE.Color('#000000');
+    scene.fog = null;
+    renderer.toneMappingExposure = showEnhEnv ? 1.15 : 1.0;
   }
 }
 
@@ -374,6 +381,16 @@ function buildExhibitLights(exhibitId, sceneData) {
     const p1 = new THREE.PointLight('#ffcf56', 18, 16, 1.3); p1.position.set(2.0, 2.2, -3.2);
     const p2 = new THREE.PointLight('#c084fc', 16, 16, 1.3); p2.position.set(-2.2, 2.6, 1.8);
     state.enhLightsGroup.add(dE, p1, p2);
+  } else if (exhibitId === 'squisher') {
+    state.origLightsGroup.add(new THREE.AmbientLight('#dce4f4', 0.95));
+    const dO = new THREE.DirectionalLight('#ffffff', 1.4); dO.position.set(4, 6, 8);
+    state.origLightsGroup.add(dO);
+
+    state.enhLightsGroup.add(new THREE.HemisphereLight('#c8e8ff', '#2a163e', 1.15));
+    const keyS = new THREE.DirectionalLight('#fff5e6', 2.2); keyS.position.set(5, 8, 8);
+    const rimS1 = new THREE.PointLight('#ff4d6d', 20, 18, 1.3); rimS1.position.set(-4, 2.2, 2.5);
+    const rimS2 = new THREE.PointLight('#2cf0ff', 18, 18, 1.3); rimS2.position.set(4, 2.2, 2.5);
+    state.enhLightsGroup.add(keyS, rimS1, rimS2);
   } else {
     // Car Ride
     state.origLightsGroup.add(new THREE.AmbientLight('#e0e8ff', 0.95));
@@ -482,6 +499,8 @@ function clearExhibit() {
   state.monolithSim = null;
   state.keyboardSim = null;
   state.templeOrbSim = null;
+  state.squisherSim = null;
+  state.squisheeMats = [];
   state.templeOrbLights = [];
   state.handSim = null;
   state.slabsHeadlightNodes = [];
@@ -497,7 +516,7 @@ function enterHub() {
   state.splitActive = false;
   state.xrayActive = false;
   if (state.hub) state.hub.group.visible = true;
-  camera.position.set(0, 5.8, 27.0);
+  camera.position.set(0, 5.8, 28.6);
   controls.target.set(0, 2.2, -5.5);
   controls.update();
   syncLightingAndBg();
@@ -638,7 +657,35 @@ async function enterExhibit(exhibitId, opts = {}) {
         hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
       },
     });
+  } else if (exhibitId === 'squisher') {
+    state.squisherSim = new SquisherSim(bound.sceneData);
+    state.squisheeMats = [];
+    for (const defMap of [bound.origDefs, bound.enhDefs]) {
+      const sq = defMap?.get('Squishee');
+      if (sq) {
+        sq.traverse((o) => {
+          if (o.isMesh && o.material?.color) state.squisheeMats.push(o.material);
+        });
+      }
+    }
+    actionButtons.push({
+      id: 'btn-squish-boing',
+      label: 'Boing! (Hit Peak)',
+      onClick: () => {
+        const res = state.squisherSim?.attemptBoing();
+        if (res) {
+          spatialAudio.playChime(res.hit === 'perfect' ? 880 : res.hit === 'good' ? 660 : 220, [0, 0.5, 0], 0.25);
+          hud.showToast(res.message, 2000);
+        }
+      },
+    });
   }
+
+  // Persistent Discovery Passport across worlds (Astra Sprint E Idea #1 foundation!)
+  state.discoveredWorlds.add(exhibitId);
+  try {
+    localStorage.setItem('zippieland_passport', JSON.stringify([...state.discoveredWorlds]));
+  } catch {}
 
   bound.setEditionMode(state.edition, state.splitActive);
   syncLightingAndBg();
@@ -680,6 +727,25 @@ function startCarIgnition() {
   if (keyP) state.vm.setSelected(keyP.id, true);
   spatialAudio.setCarRev(true);
   hud.showToast('Ignition key selected — starting engine & loop ride!');
+}
+
+function applySquisherToVisuals() {
+  if (!state.squisherSim || !state.bound) return;
+  const st = state.squisherSim;
+  for (const defMap of [state.bound.origDefs, state.bound.enhDefs, state.bound.xrayDefs]) {
+    if (!defMap) continue;
+    const sw1 = defMap.get('Swingee1');
+    const sw2 = defMap.get('Swingee2');
+    const sq = defMap.get('Squishee');
+    if (sw1) sw1.rotation.z = st.swing1Z;
+    if (sw2) sw2.rotation.z = st.swing2Z;
+    if (sq) sq.scale.set(...st.squishScale);
+  }
+  const [r, g, b] = st.squishColor;
+  for (const m of state.squisheeMats) {
+    m.color.setRGB(r, g, b);
+    if (m.emissive) m.emissive.setRGB(r * 0.45, g * 0.15, b * 0.25);
+  }
 }
 
 function applyTempleOrbToVisuals() {
@@ -1083,6 +1149,10 @@ renderer.setAnimationLoop(() => {
       state.templeOrbSim.step(dt);
       applyTempleOrbToVisuals();
     }
+    if (state.squisherSim) {
+      state.squisherSim.step(dt);
+      applySquisherToVisuals();
+    }
     // Update 3D spatial HRTF listener + moving emitter positions
     if (state.audioEnabled) {
       spatialAudio.updateListener(camera);
@@ -1263,12 +1333,14 @@ window.__ZIPPIELAND__ = {
       if (state.keyboardSim) state.keyboardSim.step(d);
       if (state.handSim) state.handSim.step(d);
       if (state.templeOrbSim) state.templeOrbSim.step(d);
+      if (state.squisherSim) state.squisherSim.step(d);
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
     if (state.monolithSim) applyMonolithToVisuals();
     if (state.keyboardSim) applyKeyboardToVisuals();
     if (state.templeOrbSim) applyTempleOrbToVisuals();
+    if (state.squisherSim) applySquisherToVisuals();
     if (state.handSim && state.bound) {
       state.handSim.applyToNodeMap(state.bound.origNodes);
       state.handSim.applyToNodeMap(state.bound.enhNodes);
@@ -1294,6 +1366,9 @@ window.__ZIPPIELAND__ = {
   setSlabsHeadlight: (on) => setSlabsHeadlight(on),
   triggerTempleOrb: () => state.templeOrbSim?.trigger() ?? false,
   getTempleOrbState: () => state.templeOrbSim?.getState() ?? null,
+  getSquisherState: () => state.squisherSim?.getState() ?? null,
+  attemptSquishBoing: () => state.squisherSim?.attemptBoing() ?? null,
+  getPassportCount: () => state.discoveredWorlds.size,
   getScubaMotionSample: () => {
     if (!state.bound || state.exhibitId !== 'scuba') return null;
     const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));

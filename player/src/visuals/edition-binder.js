@@ -255,6 +255,23 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     });
   }
 
+  // 1997 Squish Machine: glossy jelly/chrome carnival spheres (same 3 balls & 3 rods!)
+  if (exhibitId === 'squisher') {
+    const col = origMat?.color ? origMat.color.clone() : new THREE.Color('#cccccc');
+    const isBall = col.b > 0.6 && col.r < 0.2;
+    return new THREE.MeshPhysicalMaterial({
+      color: isBall ? new THREE.Color('#0ea5e9') : col,
+      roughness: isBall ? 0.14 : 0.28,
+      metalness: isBall ? 0.12 : 0.72,
+      clearcoat: isBall ? 1.0 : 0.2,
+      clearcoatRoughness: 0.08,
+      envMap,
+      envMapIntensity: 1.25,
+      side: THREE.DoubleSide,
+      clippingPlanes: [clipPlane],
+    });
+  }
+
   // 1997 Temple of the Orb: normal-mapped gothic stone vaults + electric-cyan emissive rings!
   if (exhibitId === 'temple') {
     const em = origMat?.emissive;
@@ -860,6 +877,37 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     gridFloor.rotation.x = -Math.PI / 2;
     gridFloor.position.y = -0.01;
     enhancedExtrasGroup.add(gridFloor);
+  } else if (exhibitId === 'squisher') {
+    // Carnival arcade stage disc under the 1997 pendulum balls (NEW staging)
+    const stage = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.8, 4.1, 0.18, 48),
+      new THREE.MeshStandardMaterial({
+        color: '#16142e',
+        normalMap: pbrLib.metal.normalMap,
+        normalScale: new THREE.Vector2(0.15, 0.15),
+        roughness: 0.35,
+        metalness: 0.45,
+        envMap,
+        clippingPlanes: [enhancedClipPlane],
+      })
+    );
+    stage.position.set(0, -1.65, 0);
+    enhancedExtrasGroup.add(stage);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(3.35, 3.65, 64),
+      new THREE.MeshBasicMaterial({ color: '#ff4d6d', toneMapped: false, side: THREE.DoubleSide, clippingPlanes: [enhancedClipPlane] })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, -1.54, 0);
+    enhancedExtrasGroup.add(ring);
+    // Overhead chrome suspension crossbar at y = 4.0 (matches VRML center 0, 4, 0!)
+    const bar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.12, 5.2, 20),
+      new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.9, roughness: 0.2, envMap, clippingPlanes: [enhancedClipPlane] })
+    );
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(0, 4.0, 0);
+    enhancedExtrasGroup.add(bar);
   } else if (exhibitId === 'slabs') {
     // Sleek dark gallery floor catching colored emissive spill from Nadeau's 7 study slabs!
     const floor = new THREE.Mesh(

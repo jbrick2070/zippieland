@@ -300,6 +300,18 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "16_stairway_hub_1997.png"))
             print("Captured 16_stairway_hub_1997.png")
 
+            # 17. 1997 The Squish Machine (squisher.wrl — peak crimson squash + Boing! timing game!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
+            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.0); }")
+            wait_frames(page, 6)
+            sq_state = page.evaluate("() => window.__ZIPPIELAND__.getSquisherState()")
+            assertions["squisher_state"] = sq_state
+            assertions["squisher_compressed"] = bool(sq_state and sq_state["squishScale"][0] < 0.85)
+            assertions["passport_count"] = page.evaluate("() => window.__ZIPPIELAND__.getPassportCount()")
+            page.screenshot(path=str(OUT_DIR / "17_squisher_1997.png"))
+            print("Captured 17_squisher_1997.png")
+
             browser.close()
     finally:
         kill_proc_tree(proc)
@@ -347,6 +359,9 @@ def main() -> int:
         failed = True
     if assertions.get("stairway_anchors_count") != 6:
         print(f"FAIL: Expected 6 Stairway anchors, got {assertions.get('stairway_anchors_count')}")
+        failed = True
+    if not assertions.get("squisher_compressed"):
+        print(f"FAIL: Squisher peak compression failed: {assertions.get('squisher_state')}")
         failed = True
 
     return 1 if failed else 0

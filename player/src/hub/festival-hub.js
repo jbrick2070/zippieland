@@ -28,6 +28,7 @@ const PORTAL_META = {
   castle: { accent: '#f97316', label: '1997 · VRML 2.0', short: 'CASTLE', order: 9 },
   temple: { accent: '#38e8ff', label: '1997 · VRML 2.0', short: 'TEMPLE ORB', order: 10 },
   stairway: { accent: '#c084fc', label: '1997 · 2ND HUB', short: 'STAIRWAY', order: 11 },
+  squisher: { accent: '#ff4d6d', label: '1997 · MINI-GAME', short: 'SQUISH!', order: 12 },
 };
 
 function makePortalBannerTexture(title, era, accentHex) {
@@ -143,6 +144,8 @@ function makePlaqueTexture(manifest, credits, accentHex) {
     statLine = `${s.meshes} shapes · ${s.texturesEmbedded} textures · ${s.inlineFiles} inlines`;
   } else if (manifest.exhibitId === 'stairway') {
     statLine = `${s.anchors} Anchor doors · ${s.texturesEmbedded} textures`;
+  } else if (manifest.exhibitId === 'squisher') {
+    statLine = `${s.cycleSeconds}s cycle · Boing! combo game`;
   }
   ctx.fillStyle = accentHex;
   ctx.font = 'bold 17px ui-monospace, monospace';
@@ -545,9 +548,9 @@ export async function buildFestivalHub(catalog) {
   const animatedPreviews = [];
   const veilMaterials = [];
   const portalCount = sortedExhibits.length;
-  const arcRadius = 16.0;
-  const startAngle = -1.42; // radians around -Z
-  const endAngle = 1.42;
+  const arcRadius = 16.8;
+  const startAngle = -1.44; // radians around -Z
+  const endAngle = 1.44;
 
   await Promise.all(
     sortedExhibits.map(async (entry, idx) => {
@@ -597,7 +600,7 @@ export async function buildFestivalHub(catalog) {
 
       const plaqueTex = makePlaqueTexture(manifest, credits, meta.accent);
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.42, 1.38),
+        new THREE.PlaneGeometry(2.26, 1.30),
         new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })
       );
       plaque.position.set(0, 0.90, 1.42);
@@ -609,7 +612,7 @@ export async function buildFestivalHub(catalog) {
       // Bold overhead title banner legible from Hub entry camera! (Astra QA #2 Rank #2 fix)
       const bannerTex = makePortalBannerTexture(meta.short || manifest.title.toUpperCase(), manifest.era, meta.accent);
       const banner = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.46, 0.62),
+        new THREE.PlaneGeometry(2.30, 0.58),
         new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide })
       );
       banner.position.set(0, 4.42, 0.15);
@@ -663,7 +666,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: alcoveTex, side: THREE.DoubleSide })
   );
-  alcove.position.set(-15.2, 2.15, 6.2);
+  alcove.position.set(-16.0, 2.15, 6.8);
   alcove.rotation.y = Math.PI * 0.25;
   group.add(alcove);
 
@@ -673,7 +676,7 @@ export async function buildFestivalHub(catalog) {
     'ASSET_LEDGER.CSV  ·  NO AI 3D MESHES (§6)',
     [
       'Dennis McKenzie: SCUBA & Figures (1995). Bernie Roehl & Dave Stampe: Room & Hand (1992).',
-      'David R. Nadeau / Web3D (BSD-3): Monolith, Keyboard, Slabs, Castle, Temple & Stairway.',
+      'David R. Nadeau / Web3D (BSD-3): Monolith, Kbd, Slabs, Castle, Temple, Stairway, Squisher.',
       'David Boeren: OGRE 5.0 (1993–94). Chris Hand: PRISM (PD, 1992). James Moon-Dupree: Car.',
     ],
     '#3ce5a4'
@@ -682,7 +685,7 @@ export async function buildFestivalHub(catalog) {
     new THREE.PlaneGeometry(4.0, 2.35),
     new THREE.MeshBasicMaterial({ map: creditsTex, side: THREE.DoubleSide })
   );
-  credMonument.position.set(15.2, 2.15, 6.2);
+  credMonument.position.set(16.0, 2.15, 6.8);
   credMonument.rotation.y = -Math.PI * 0.25;
   group.add(credMonument);
 

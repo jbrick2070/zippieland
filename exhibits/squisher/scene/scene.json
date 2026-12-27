@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "squisher",
+  "format": "vrml2",
+  "coordinateBasis": {
+    "source": "right-handed, Y-up, +Z out of screen, meters (VRML 2.0)",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters"
+  },
+  "viewpoints": [
+    {
+      "id": "entry",
+      "label": "Squish Front",
+      "position": [
+        0,
+        1.8,
+        9.4
+      ],
+      "target": [
+        0,
+        1.2,
+        0
+      ]
+    },
+    {
+      "id": "oblique",
+      "label": "Pendulum Angle",
+      "position": [
+        6.8,
+        2.8,
+        7.2
+      ],
+      "target": [
+        0,
+        1.4,
+        0
+      ]
+    },
+    {
+      "id": "close",
+      "label": "Impact Zone",
+      "position": [
+        0,
+        0.8,
+        4.8
+      ],
+      "target": [
+        0,
+        0.3,
+        0
+      ]
+    }
+  ],
+  "squishAnimation": {
+    "cycleInterval": 2,
+    "swing1Z": [
+      -0.5,
+      -0.2,
+      -0.5
+    ],
+    "swing2Z": [
+      0.5,
+      0.2,
+      0.5
+    ],
+    "squishScale": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0.5,
+        1.4,
+        1.4
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "squishColor": [
+      [
+        0,
+        0.5,
+        1
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0.5,
+        1
+      ]
+    ]
+  },
+  "diagnostics": []
+}
