@@ -1,0 +1,502 @@
+/**
+ * Zippie / Megatripolis-inspired Festival Hub (clearly labeled NEW).
+ *
+ * Features:
+ * - Cyberdelic circular projection pavilion with glowing sacred-geometry floor rings
+ * - Curved arc of glowing Exhibit Portals (4 core + Car Ride bonus) with live rotating
+ *   miniature previews extracted directly from the real converted `.glb` files!
+ * - High-DPI Canvas2D provenance plaques populated directly from credits.json
+ * - Honest 3-drawer Lost Megatripolis Research Alcove
+ * - In-World Credits Monument
+ */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const PORTAL_META = {
+  scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', order: 0 },
+  monolith: { accent: '#ff8a34', label: '1997–98 · VRML 2.0', order: 1 },
+  keyboard: { accent: '#ffcf56', label: '1997–98 · VRML 2.0', order: 2 },
+  figures: { accent: '#ff47c2', label: '1995 · REND386 FIG', order: 3 },
+  car: { accent: '#3ce5a4', label: 'c. 1994 · BONUS', order: 4 },
+};
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+  const words = String(text || '').split(/\s+/);
+  let line = '';
+  let linesDrawn = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, y + linesDrawn * lineHeight);
+      linesDrawn++;
+      line = words[i];
+      if (linesDrawn >= maxLines - 1) break;
+    } else {
+      line = test;
+    }
+  }
+  if (linesDrawn < maxLines && line) {
+    ctx.fillText(line, x, y + linesDrawn * lineHeight);
+  }
+}
+
+function makePlaqueTexture(manifest, credits, accentHex) {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 360;
+  const ctx = c.getContext('2d');
+
+  // Glass dark backdrop
+  ctx.fillStyle = 'rgba(10, 15, 30, 0.94)';
+  ctx.fillRect(0, 0, 640, 360);
+
+  // Accent border
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 624, 344);
+
+  // Subtle top bar
+  ctx.fillStyle = accentHex;
+  ctx.globalAlpha = 0.16;
+  ctx.fillRect(11, 11, 618, 66);
+  ctx.globalAlpha = 1.0;
+
+  ctx.fillStyle = accentHex;
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText(`${manifest.era}  ·  ${manifest.format.toUpperCase()}`, 28, 38);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.fillText(manifest.title.length > 26 ? manifest.title.slice(0, 24) + '…' : manifest.title, 28, 70);
+
+  ctx.fillStyle = '#ffcf56';
+  ctx.font = '600 20px system-ui, sans-serif';
+  ctx.fillText(`Creator: ${manifest.creator}`, 28, 112);
+
+  ctx.fillStyle = '#c8d9ee';
+  ctx.font = '18px system-ui, sans-serif';
+  wrapText(ctx, manifest.description, 28, 146, 584, 24, 3);
+
+  // Ledger summary
+  const lic = credits?.ledgerEntry?.license_summary || 'See ASSET_LEDGER.csv';
+  ctx.fillStyle = '#8fa9c7';
+  ctx.font = '15px ui-monospace, monospace';
+  wrapText(ctx, `Rights: ${lic}`, 28, 232, 584, 20, 2);
+
+  // Stats pills
+  const s = manifest.stats || {};
+  let statLine = '';
+  if (manifest.exhibitId === 'scuba') {
+    statLine = `${s.plgFilesOnDisk} PLGs · ${s.objectPlacements} obj · ${s.animationTracks} tracks · ${s.multiRepPlgs} ##MULTI`;
+  } else if (manifest.exhibitId === 'monolith') {
+    statLine = `${s.monoliths} slabs · ${s.floorQuads} floor quads · ${s.timers} timers (4.0–6.5s)`;
+  } else if (manifest.exhibitId === 'keyboard') {
+    statLine = `${s.keys} keys · ratios ${s.pitchMin}–${s.pitchMax} · tone1.wav (${s.tone1SampleRate} Hz)`;
+  } else if (manifest.exhibitId === 'figures') {
+    statLine = `${s.plgFilesOnDisk} PLGs · ${s.figFilesReferenced} FIGs · ${s.aniFilesReferenced} ANIs`;
+  } else if (manifest.exhibitId === 'car') {
+    statLine = `${s.plgFilesOnDisk} PLGs · ${s.objectPlacements} obj · ${s.animationTracks} tracks`;
+  }
+  ctx.fillStyle = accentHex;
+  ctx.font = 'bold 17px ui-monospace, monospace';
+  ctx.fillText(statLine, 28, 294);
+
+  // Provenance badge strip
+  ctx.fillStyle = '#3ce5a4';
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.fillText('● RECOVERED   ', 28, 328);
+  ctx.fillStyle = '#ffcf56';
+  ctx.fillText('● RECONSTRUCTED   ', 175, 328);
+  ctx.fillStyle = '#ff47c2';
+  ctx.fillText('● NEW (Hub & Enhanced-Lite)', 360, 328);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeInfoBoardTexture(heading, sub, bullets, accent = '#ff47c2') {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 380;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(12, 10, 26, 0.94)';
+  ctx.fillRect(0, 0, 640, 380);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(8, 8, 624, 364);
+
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText(sub, 28, 42);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 30px system-ui, sans-serif';
+  ctx.fillText(heading, 28, 78);
+
+  ctx.fillStyle = '#d4e2f4';
+  ctx.font = '18px system-ui, sans-serif';
+  let y = 122;
+  for (const b of bullets) {
+    wrapText(ctx, `▸ ${b}`, 28, y, 584, 24, 3);
+    y += 72;
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeHubFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1024;
+  const ctx = c.getContext('2d');
+  const cx = 512;
+  const cy = 512;
+
+  const grad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 512);
+  grad.addColorStop(0.0, '#18143b');
+  grad.addColorStop(0.42, '#0d1028');
+  grad.addColorStop(0.85, '#070917');
+  grad.addColorStop(1.0, '#04060f');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Sacred-geometry radial spokes & concentric rave rings
+  ctx.strokeStyle = 'rgba(44, 240, 255, 0.24)';
+  ctx.lineWidth = 2;
+  for (const r of [90, 175, 270, 365, 455]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 71, 194, 0.22)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 90, cy + Math.sin(a) * 90);
+    ctx.lineTo(cx + Math.cos(a) * 485, cy + Math.sin(a) * 485);
+    ctx.stroke();
+  }
+
+  // Hexagram / sacred star
+  ctx.strokeStyle = 'rgba(255, 207, 86, 0.35)';
+  ctx.lineWidth = 3;
+  for (const offset of [0, Math.PI / 6]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const a = offset + (i / 6) * Math.PI * 2;
+      const px = cx + Math.cos(a) * 175;
+      const py = cy + Math.sin(a) * 175;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // Center emblem
+  ctx.fillStyle = 'rgba(44, 240, 255, 0.72)';
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ZIPPIELAND', cx, cy - 8);
+  ctx.fillStyle = 'rgba(255, 71, 194, 0.85)';
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText('1994 – 1998  ·  VR ARCHIVE HUB', cx, cy + 24);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function fitPreviewObject(obj, maxDim = 1.95) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const longest = Math.max(size.x, size.y, size.z, 0.001);
+  const scale = maxDim / longest;
+  const pivot = new THREE.Group();
+  obj.position.sub(center);
+  obj.scale.setScalar(scale);
+  pivot.add(obj);
+  return pivot;
+}
+
+export async function buildFestivalHub(catalog) {
+  const group = new THREE.Group();
+  group.name = 'ZippielandFestivalHub';
+  const gltfLoader = new GLTFLoader();
+
+  // Floor
+  const floorTex = makeHubFloorTexture();
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(24, 64),
+    new THREE.MeshStandardMaterial({
+      map: floorTex,
+      roughness: 0.34,
+      metalness: 0.42,
+    })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  group.add(floor);
+
+  // Outer cyberdelic pavilion sky shell
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vPos;
+      void main() {
+        vPos = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vPos;
+      void main() {
+        float h = clamp(vPos.y, 0.0, 1.0);
+        vec3 base = mix(vec3(0.06, 0.03, 0.16), vec3(0.01, 0.03, 0.09), h);
+        float aurora = sin(vPos.x * 5.0 + uTime * 0.25) * cos(vPos.z * 4.5 - uTime * 0.18);
+        base += vec3(0.18, 0.03, 0.22) * smoothstep(0.0, 0.65, aurora) * (1.0 - h * 0.65);
+        base += vec3(0.02, 0.16, 0.22) * smoothstep(0.2, 0.9, -aurora) * (1.0 - h * 0.55);
+        gl_FragColor = vec4(base, 1.0);
+      }
+    `,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(75, 32, 20), skyMat);
+  group.add(sky);
+
+  // Overhead neon truss rings (Megatripolis club-meets-museum tribute, NEW)
+  const archGroup = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const r = 13.5 - i * 2.2;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.06, 12, 96),
+      new THREE.MeshBasicMaterial({
+        color: i === 0 ? '#ff47c2' : i === 1 ? '#2cf0ff' : '#ffcf56',
+      })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 8.4 + i * 1.1;
+    archGroup.add(ring);
+  }
+  group.add(archGroup);
+
+  // Floating cyberdelic dust motes
+  const moteCount = 220;
+  const motePos = new Float32Array(moteCount * 3);
+  const moteCol = new Float32Array(moteCount * 3);
+  const palette = [new THREE.Color('#2cf0ff'), new THREE.Color('#ff47c2'), new THREE.Color('#ffcf56')];
+  for (let i = 0; i < moteCount; i++) {
+    const r1 = Math.sin(i * 19.31) * 43758.5453;
+    const r2 = Math.sin(i * 41.73) * 43758.5453;
+    const r3 = Math.sin(i * 73.11) * 43758.5453;
+    const u1 = r1 - Math.floor(r1);
+    const u2 = r2 - Math.floor(r2);
+    const u3 = r3 - Math.floor(r3);
+    const ang = u1 * Math.PI * 2;
+    const rad = 3.5 + u2 * 18;
+    motePos[i * 3] = Math.cos(ang) * rad;
+    motePos[i * 3 + 1] = 0.8 + u3 * 10.5;
+    motePos[i * 3 + 2] = Math.sin(ang) * rad;
+    const col = palette[i % palette.length];
+    moteCol[i * 3] = col.r;
+    moteCol[i * 3 + 1] = col.g;
+    moteCol[i * 3 + 2] = col.b;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
+  const motes = new THREE.Points(
+    moteGeo,
+    new THREE.PointsMaterial({
+      size: 0.14,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  group.add(motes);
+
+  // Build glowing Exhibit Portals in a generous semicircle facing the entry camera!
+  const sortedExhibits = [...(catalog.exhibits || [])].sort(
+    (a, b) => (PORTAL_META[a.exhibitId]?.order ?? 99) - (PORTAL_META[b.exhibitId]?.order ?? 99)
+  );
+
+  const portalTargets = [];
+  const animatedPreviews = [];
+  const portalCount = sortedExhibits.length;
+  const arcRadius = 9.4;
+  const startAngle = -1.06; // radians around -Z
+  const endAngle = 1.06;
+
+  await Promise.all(
+    sortedExhibits.map(async (entry, idx) => {
+      const id = entry.exhibitId;
+      const meta = PORTAL_META[id] || { accent: '#2cf0ff', label: entry.era };
+      const t = portalCount > 1 ? idx / (portalCount - 1) : 0.5;
+      const ang = startAngle + (endAngle - startAngle) * t;
+      const px = Math.sin(ang) * arcRadius;
+      const pz = -Math.cos(ang) * arcRadius;
+
+      const pGroup = new THREE.Group();
+      pGroup.position.set(px, 0, pz);
+      pGroup.lookAt(0, 0, 2.5);
+
+      const accent = new THREE.Color(meta.accent);
+
+      // Pedestal base
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.75, 0.34, 24),
+        new THREE.MeshStandardMaterial({ color: '#141a2e', roughness: 0.4, metalness: 0.55 })
+      );
+      base.position.y = 0.17;
+      pGroup.add(base);
+
+      // Glowing portal arch ring
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(1.48, 0.085, 14, 48),
+        new THREE.MeshBasicMaterial({ color: accent })
+      );
+      arch.position.y = 2.45;
+      pGroup.add(arch);
+
+      // Inner portal translucent disc (clickable)
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.42, 36),
+        new THREE.MeshBasicMaterial({
+          color: accent,
+          transparent: true,
+          opacity: 0.12,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      disc.position.y = 2.45;
+      disc.userData.portalExhibitId = id;
+      pGroup.add(disc);
+      portalTargets.push(disc);
+
+      // Load manifest & credits for the plaque
+      const [manifest, credits] = await Promise.all([
+        fetch(`/exhibits/${id}/manifest.json`).then((r) => r.json()),
+        fetch(`/exhibits/${id}/credits/credits.json`).then((r) => r.json()),
+      ]);
+
+      const plaqueTex = makePlaqueTexture(manifest, credits, meta.accent);
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.1, 1.74),
+        new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })
+      );
+      plaque.position.set(0, 0.96, 1.38);
+      plaque.rotation.x = -0.34;
+      plaque.userData.portalExhibitId = id;
+      pGroup.add(plaque);
+      portalTargets.push(plaque);
+
+      // Load real converted GLB miniature preview spinning inside the portal!
+      try {
+        const gltf = await gltfLoader.loadAsync(`/exhibits/${id}/original/scene.glb`);
+        const mini = gltf.scene;
+        // Hide secondary ##MULTI reps in preview so sails/fish look crisp
+        mini.traverse((o) => {
+          if (o.name?.includes('::rep_') && !o.name.endsWith('::rep_1')) o.visible = false;
+        });
+        const fitted = fitPreviewObject(mini, id === 'keyboard' ? 1.85 : id === 'monolith' ? 1.9 : 2.15);
+        fitted.position.set(0, 2.52, 0.0);
+        pGroup.add(fitted);
+        animatedPreviews.push({ obj: fitted, speed: 0.42 + idx * 0.08, bobPhase: idx * 1.4 });
+      } catch (err) {
+        console.warn(`Hub mini-preview skipped for ${id}:`, err);
+      }
+
+      // Vertical pillar accents
+      for (const sx of [-1.45, 1.45]) {
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.08, 2.5, 10),
+          new THREE.MeshStandardMaterial({ color: '#1b2238', metalness: 0.7, roughness: 0.3 })
+        );
+        post.position.set(sx, 1.25, 0);
+        pGroup.add(post);
+      }
+
+      group.add(pGroup);
+    })
+  );
+
+  // Lost Megatripolis Research Alcove (left flank, honest 3-drawer curatorial plaque)
+  const alcoveTex = makeInfoBoardTexture(
+    'Lost Megatripolis Research Alcove',
+    'HONEST ARCHIVAL STATUS  ·  OPEN CALL',
+    [
+      'Drawer 1: Kavanagh & Clint’s networked Doom Heaven / VirtualiTea Room account (no verified WAD recovered yet).',
+      'Drawer 2: Sean Clark’s separate REND386 rig at the physical Megatripolis club (archive ephemera cataloged).',
+      'Drawer 3: Jeffrey’s Worlds Chat tie-dye avatar recollection. Seeking dated files, disks, or screenshots.',
+    ],
+    '#ff47c2'
+  );
+  const alcove = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 2.6),
+    new THREE.MeshBasicMaterial({ map: alcoveTex, side: THREE.DoubleSide })
+  );
+  alcove.position.set(-10.5, 2.2, 5.2);
+  alcove.rotation.y = Math.PI * 0.42;
+  group.add(alcove);
+
+  // In-World Credits Monument (right flank)
+  const creditsTex = makeInfoBoardTexture(
+    'In-World Credits & Vault Policy',
+    'ASSET_LEDGER.CSV  ·  NO AI 3D MESHES (§6)',
+    [
+      'Dennis McKenzie: Virtual SCUBA (c. 1995) & Figures (1995) — notices preserved verbatim.',
+      'David R. Nadeau / Web3D Consortium (BSD-3): Monolith World & Synthesizer Keyboard (1997–98).',
+      'James F. Moon-Dupree: Car Ride (c. 1994). Clean-room converter (zero devel5/AVRIL C code copied).',
+    ],
+    '#3ce5a4'
+  );
+  const credMonument = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 2.6),
+    new THREE.MeshBasicMaterial({ map: creditsTex, side: THREE.DoubleSide })
+  );
+  credMonument.position.set(10.5, 2.2, 5.2);
+  credMonument.rotation.y = -Math.PI * 0.42;
+  group.add(credMonument);
+
+  // Hub ambient & dramatic rim lights
+  const hemi = new THREE.HemisphereLight('#78a6ff', '#26143b', 0.95);
+  group.add(hemi);
+  const key = new THREE.DirectionalLight('#ffffff', 1.35);
+  key.position.set(6, 14, 10);
+  group.add(key);
+  const mag = new THREE.PointLight('#ff47c2', 3.2, 26, 1.4);
+  mag.position.set(-8, 6, -4);
+  group.add(mag);
+  const cyn = new THREE.PointLight('#2cf0ff', 3.2, 26, 1.4);
+  cyn.position.set(8, 6, -4);
+  group.add(cyn);
+
+  return {
+    group,
+    portalTargets,
+    update(dt, time) {
+      skyMat.uniforms.uTime.value = time;
+      archGroup.rotation.y = time * 0.05;
+      motes.rotation.y = -time * 0.025;
+      for (const p of animatedPreviews) {
+        p.obj.rotation.y = time * p.speed;
+        p.obj.position.y = 2.52 + Math.sin(time * 1.4 + p.bobPhase) * 0.08;
+      }
+    },
+  };
+}

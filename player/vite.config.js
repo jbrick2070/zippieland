@@ -1,0 +1,83 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..');
+const exhibitsRoot = path.join(repoRoot, 'exhibits');
+
+const MIME_TYPES = {
+  '.json': 'application/json; charset=utf-8',
+  '.glb': 'model/gltf-binary',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function copyDirRecursive(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dest, entry.name);
+    if (entry.isDirectory()) copyDirRecursive(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
+
+/**
+ * Vite plugin serving canonical ../exhibits/* packages directly in dev
+ * and copying them into dist/exhibits/* during production build.
+ */
+function serveCanonicalExhibits() {
+  return {
+    name: 'serve-canonical-exhibits',
+    configureServer(server) {
+      server.middlewares.use('/exhibits', (req, res, next) => {
+        const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+        const target = path.resolve(exhibitsRoot, '.' + cleanUrl);
+        if (!target.startsWith(exhibitsRoot)) {
+          res.statusCode = 403;
+          res.end('Forbidden');
+          return;
+        }
+        if (fs.existsSync(target) && fs.statSync(target).isFile()) {
+          const ext = path.extname(target).toLowerCase();
+          res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+          res.setHeader('Cache-Control', 'no-cache');
+          fs.createReadStream(target).pipe(res);
+          return;
+        }
+        next();
+      });
+    },
+    closeBundle() {
+      const distExhibits = path.join(__dirname, 'dist', 'exhibits');
+      if (fs.existsSync(exhibitsRoot)) {
+        copyDirRecursive(exhibitsRoot, distExhibits);
+      }
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [serveCanonicalExhibits()],
+  resolve: {
+    alias: {
+      '@shared': path.join(repoRoot, 'shared'),
+    },
+  },
+  server: {
+    port: 5173,
+    fs: {
+      allow: [repoRoot],
+    },
+  },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    chunkSizeWarningLimit: 1200,
+  },
+});

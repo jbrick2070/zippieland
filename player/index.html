@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zippieland — Museum of Lost 1990s Virtual Worlds</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene-canvas"></canvas>
+
+      <!-- Subtle Split Lens vertical divider indicator -->
+      <div id="split-lens-bar" class="hidden">
+        <div class="split-tag split-left">ORIGINAL · 1990s</div>
+        <div class="split-line"></div>
+        <div class="split-tag split-right">ENHANCED-LITE · PBR/Shader Preview</div>
+      </div>
+
+      <!-- Top-Left Title & Edition Badge -->
+      <header id="hud-header">
+        <div class="brand-row">
+          <span class="brand-dot"></span>
+          <span class="brand-label">ZIPPIELAND</span>
+          <span class="brand-sub">VR ARCHAEOLOGY MUSEUM</span>
+        </div>
+        <h1 id="exhibit-title">Festival Hub</h1>
+        <div id="edition-badge" class="badge badge-hub">HUB · Cyberdelic Projection Booth (NEW)</div>
+        <div id="exhibit-subtitle">Select a portal to enter a recovered 1990s world</div>
+      </header>
+
+      <!-- Top-Right Action Toggle -->
+      <div id="hud-top-right">
+        <button id="btn-inspector" class="hud-chip" title="Toggle Provenance & Live VM Telemetry">
+          Provenance &amp; VM
+        </button>
+      </div>
+
+      <!-- Side Provenance & Live Telemetry Drawer -->
+      <aside id="inspector-drawer" class="hidden">
+        <div class="drawer-head">
+          <span>Provenance &amp; Telemetry</span>
+          <button id="btn-close-inspector" class="icon-btn">&times;</button>
+        </div>
+        <div id="inspector-content"></div>
+      </aside>
+
+      <!-- Live Poptext / Hint Toast -->
+      <div id="toast-banner" class="hidden"></div>
+
+      <!-- Keyboard Exhibit Compact Waveform / Pitch HUD -->
+      <div id="kbd-hud" class="hidden">
+        <div class="kbd-hud-meta">
+          <span id="kbd-note-label">Click any key or press A–K</span>
+          <span id="kbd-pitch-label">tone1.wav · 6 kHz mono · 9,562 frames</span>
+        </div>
+        <canvas id="kbd-waveform" width="320" height="44"></canvas>
+      </div>
+
+      <!-- Bottom Control Dock -->
+      <nav id="hud-dock">
+        <div class="dock-group">
+          <button id="btn-hub" class="dock-btn active" title="Return to Festival Hub (H)">Hub</button>
+        </div>
+
+        <div id="edition-controls" class="dock-group hidden">
+          <button id="btn-original" class="dock-btn" data-edition="original" title="1990s Source-Faithful (E)">Original</button>
+          <button id="btn-enhanced" class="dock-btn" data-edition="enhanced" title="Procedural PBR / Lighting / Shader Preview — Same Source Geometry (E)">Enhanced-Lite</button>
+          <button id="btn-split" class="dock-btn" title="Archaeologist's Split-View Clip-Plane Lens (L)">Split Lens</button>
+          <input id="split-slider" type="range" min="0.08" max="0.92" step="0.005" value="0.5" class="hidden" aria-label="Split lens position" />
+        </div>
+
+        <div id="viewpoint-controls" class="dock-group hidden"></div>
+
+        <div id="exhibit-action-controls" class="dock-group hidden"></div>
+
+        <div class="dock-group">
+          <button id="btn-audio" class="dock-btn" title="Toggle Audio (M)">Audio Off</button>
+          <button id="btn-vr" class="dock-btn dock-btn-vr" title="Enter WebXR VR">Enter VR</button>
+        </div>
+      </nav>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
