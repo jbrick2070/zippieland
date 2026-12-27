@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 .vscode/
 .idea/
+player/dist/
+*.log
+tools/converter/.tmp/
+

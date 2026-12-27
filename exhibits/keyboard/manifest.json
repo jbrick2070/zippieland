@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "keyboard",
+  "title": "Synthesizer Keyboard",
+  "creator": "David R. Nadeau",
+  "era": "1997–1998",
+  "description": "Interactive 13-key octave (C4–C5) pitching one untouched 1998 6 kHz mono recording (tone1.wav, 9,562 frames) across ratios 1.0–2.0.",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "originals/kbd.wrl",
+      "sha256": "3736b86ec3229346b65ad7c23bd410976a5ce3fc4234d5916eabba7638c4a402",
+      "bytes": 6651
+    },
+    "tone1Wav": {
+      "path": "originals/tone1.wav",
+      "sha256": "6ca27f546cc72e3e430e3991b2b601bee977ea2703e8606d123c03e3acc7895b",
+      "bytes": 19170
+    }
+  },
+  "stats": {
+    "keys": 13,
+    "routes": 13,
+    "pitchMin": 1,
+    "pitchMax": 2,
+    "tone1Frames": 9562,
+    "tone1SampleRate": 6000,
+    "glbBytes": 23188
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1998 Period WRL)",
+      "source": "original/scene.glb",
+      "notes": "Exact 13 boxes, white/grey materials, single directional light, untouched tone1.wav."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same 13 key boxes with procedural ivory/ebony PBR finish, studio rim lighting, and glowing keybed feedback."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "All 13 key positions, sizes, DEF names, pitch ratios (1.0–2.0), and untouched tone1.wav (9,562 frames @ 6 kHz mono)."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite procedural ivory/ebony PBR materials and studio stage backdrop (same source geometry)."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}

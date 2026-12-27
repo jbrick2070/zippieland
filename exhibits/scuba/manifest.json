@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "scuba",
+  "title": "Virtual SCUBA",
+  "creator": "Dennis McKenzie",
+  "era": "c. 1995",
+  "description": "Recovered REND386 sunken shipwreck with 37 PLG models, 43 live animation tracks, swimming whale, sharks, manta ray, undulating 3-frame sails, rising bubbles, spinning wheel, and 6 opt-in underwater currents.",
+  "format": "rend386",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "worldScaleMetersPerUnit": 0.001,
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "archive": {
+      "path": "sources/rend386/scuba/scuba.zip",
+      "sha256": "68c875fc7642c08920eeebbf550d882015f2100c6ceab13fe9370f4aa5a22125",
+      "bytes": 21080
+    },
+    "entryFile": {
+      "path": "SCUBA.WLD",
+      "sha256": "b3fd1c191c7365695eb6ecf9b8b1c82c8dc7e14f0670da14c02a0b361b749f2f"
+    },
+    "plgFilesHashed": 37
+  },
+  "stats": {
+    "plgFilesOnDisk": 37,
+    "plgFilesReferenced": 32,
+    "multiRepPlgs": 6,
+    "figFilesReferenced": 0,
+    "aniFilesReferenced": 0,
+    "uniquePlgVerts": 942,
+    "uniquePlgPolys": 733,
+    "uniquePlgTris": 1261,
+    "objectPlacements": 158,
+    "figurePlacements": 0,
+    "segmentPlacements": 6,
+    "polyobjDecks": 2,
+    "animationTracks": 43,
+    "duplicateAliasesCount": 5,
+    "glbBytes": 445956
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1990s Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Source-faithful flat-shaded 1995 polygons, ogre41_COLOR.DOC palette, reversed ##MULTI userep(1..3) sail order, declaration-order wh alias binding."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Exact same 37 PLG source meshes with procedural wet-timber/iron/canvas PBR maps, RGB transmittance fog (red attenuating faster), animated caustics, bounded light shafts, and rising micro-bubbles."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "All 37 PLG models, 158 placements, 2 decks, 6 current carriers, 43 VR386 animation tracks, and SCUBA.WLD author notice."
+    },
+    {
+      "tag": "RECONSTRUCTED",
+      "claim": "hither10 missing-whitespace repair intent and 0.001 m/unit world scale from WORLDSCALE default; OGRE COLOR.DOC palette profile."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite procedural timber/canvas/sand PBR maps, depth-graded RGB transmittance fog, caustics, light shafts, ambient micro-bubbles, and optional Web Audio ambience."
+    }
+  ],
+  "uncertaintyLogCount": 1,
+  "creditsRef": "rend386-scuba"
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "scuba",
+  "ledgerId": "rend386-scuba",
+  "title": "Virtual SCUBA",
+  "creator": "Dennis McKenzie",
+  "era": "c. 1995",
+  "ledgerEntry": {
+    "id": "rend386-scuba",
+    "title": "Virtual SCUBA (37 PLG, 3 WLD)",
+    "creator": "Dennis McKenzie",
+    "era": "c. 1995",
+    "category": "world_archive",
+    "clearance_tier": "Tier A (stored; primary WLD notice verified)",
+    "license_summary": "SCUBA.WLD:304-306: feel free to add/modify; redistribute modified form only with acknowledgement of author (commercial store release unspecified)",
+    "modification_allowed": "Yes",
+    "commercial_allowed": "Unspecified (verify before paid store)",
+    "attribution_required": "Yes",
+    "sha256": "68c875fc7642c08920eeebbf550d882015f2100c6ceab13fe9370f4aa5a22125",
+    "bytes": "21080",
+    "source_url": "https://www.ibiblio.org/pub/academic/computer-science/virtual-reality/rend386/worlds/scuba.zip",
+    "local_path": "sources/rend386/scuba/",
+    "notes": "Primary permission verified in SCUBA.WLD lines 304-306 (copied to credits/notices/SCUBA_WLD_NOTICE.txt). Still compare SCUBA.txt from source.zip once dropped."
+  },
+  "notices": [
+    {
+      "path": "credits/notices/SCUBA_WLD_NOTICE.txt",
+      "sha256": "eba09168c6ea7ce25308aa2fe72f6f8a2f6a07489971ec13213dedc6ad4cebc4",
+      "text": "﻿#-----------------------------------END------------------------------------\r\n#--------------------------------------------------------------------------\r\ntitle  SCUBA\r\ntitle by Dennis McKenzie\r\ntitle memory\r\n\r\n#plg's done with MODit during 30 day trial\r\n#feel free to add to or modify this world as you see fit\r\n#redistribute any modified form of this world only with aknowledgement of author\r\n"
+    }
+  ]
+}

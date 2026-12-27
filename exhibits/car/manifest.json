@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "car",
+  "title": "Car Ride",
+  "creator": "James F. Moon-Dupree",
+  "era": "c. 1994",
+  "description": "Classic Sunday-ride REND386 roadster with hierarchical axles, spinning wheels, opening doors, fir-lined loop road, and an interactive ignition key state machine.",
+  "format": "rend386",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "worldScaleMetersPerUnit": 0.001,
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "archive": {
+      "path": "sources/rend386/car/car.zip",
+      "sha256": "c2997d84584cabeddb38259781eb05ee848b0fef609cabbc18d5dfd7a864f04b",
+      "bytes": 22059
+    },
+    "entryFile": {
+      "path": "CAR.WLD",
+      "sha256": "4a8f53a8a30c02714fa4471530f10e9131f1275223fc293be50010d2d401508f"
+    },
+    "plgFilesHashed": 21
+  },
+  "stats": {
+    "plgFilesOnDisk": 21,
+    "plgFilesReferenced": 18,
+    "multiRepPlgs": 0,
+    "figFilesReferenced": 0,
+    "aniFilesReferenced": 0,
+    "uniquePlgVerts": 1037,
+    "uniquePlgPolys": 817,
+    "uniquePlgTris": 1968,
+    "objectPlacements": 48,
+    "figurePlacements": 0,
+    "segmentPlacements": 1,
+    "polyobjDecks": 1,
+    "animationTracks": 4,
+    "duplicateAliasesCount": 0,
+    "glbBytes": 372524
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1990s Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Direct conversion using COLORS.DOC / ogre41_COLOR.DOC palette and flat REND386 shading."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Uses the exact same source geometry, pivots, hierarchy, and motions with procedural PBR textures, lighting, and shader effects."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "CAR.WLD roadster, road, fir trees, 3 .FIG files, 21 PLGs, and conditional ignition/driving animation tracks."
+    },
+    {
+      "tag": "RECONSTRUCTED",
+      "claim": "Spelling alias bridge for CAR.WLD:59 (instruement_panel_a -> instrument_panel_a) logged in scene.json."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite procedural metallic paint/asphalt/foliage PBR finish and daylight sky dome (same source geometry)."
+    }
+  ],
+  "uncertaintyLogCount": 2,
+  "creditsRef": "rend386-car"
+}

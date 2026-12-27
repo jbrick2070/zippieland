@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "car",
+  "ledgerId": "rend386-car",
+  "title": "Car Ride",
+  "creator": "James F. Moon-Dupree",
+  "era": "c. 1994",
+  "ledgerEntry": {
+    "id": "rend386-car",
+    "title": "Car Ride (CAR.WLD, 3 FIG, 22 PLG)",
+    "creator": "James F. Moon-Dupree",
+    "era": "c. 1994-95",
+    "category": "world_archive",
+    "clearance_tier": "Tier A (stored)",
+    "license_summary": "Explicitly permits modification and redistribution (CAR/README.TXT)",
+    "modification_allowed": "Yes",
+    "commercial_allowed": "Unspecified (open upload)",
+    "attribution_required": "Recommended",
+    "sha256": "c2997d84584cabeddb38259781eb05ee848b0fef609cabbc18d5dfd7a864f04b",
+    "bytes": "22059",
+    "source_url": "https://www.ibiblio.org/pub/academic/computer-science/virtual-reality/rend386/worlds/car.zip",
+    "local_path": "sources/rend386/car/",
+    "notes": "CAR/README.TXT: \"Feel free to make changes and upload them for the rest of the VR world.\""
+  },
+  "notices": [
+    {
+      "path": "credits/notices/CAR_README.txt",
+      "sha256": "0d7c4f53259f2538a9e434ad7bc9e2094d8272fc17b5acd6ef3d413f247d972c",
+      "text": "\"Car.wld\" is a learning experience for me.  I find that it is easier for me\r\nlearn by doing.  I like cars and work for one of the Big Three.  The vehicle\r\nin the car world is not intended to represent any vehicle in style, size, \r\netc..  There is a lot of additions that could be made to the world, some I\r\nhave on my to do list and is only a matter of time and some I am not sure\r\nI can do without making additons to VR386.\r\n\r\nFeel free to make changes and upload them for the rest of the VR world.  One\r\nthing I would really like to do is to steer, accelerate, break, and so forth\r\nfrom an external control center to the computer.  That is, an \"gas pedal\",\r\nsteering wheel, sound, appropriate movement of instruments and all.\r\n\r\nAgain, this world is a learning experience and very simplistic.  The more\r\ncomplex objects were constructed using the Autocad to draw a polygon and then\r\nusing \"dblist\" to get the vertices.\r\n\r\nI now have Northcad and this is suppose to create .PLG files directly.  I am\r\nlooking forward to learn this package and add to my world.\r\n\r\nI am using a 33 MHz 486 clone, 8 Meg of memory, ATI Vantage with 2 Meg, a\r\nThompson multi-sync monitor, all running under MS-DOS 6.2.\r\n\r\nHope you enjoy this world and that it stimulates your imagination.  Comments\r\nand suggestion are certainly welcomed.\r\n\r\nHave a safe drive!!!!\r\n\r\n                       James F. Moon-Dupree\r\n"
+    }
+  ]
+}

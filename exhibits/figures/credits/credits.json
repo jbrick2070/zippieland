@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "figures",
+  "ledgerId": "rend386-figures",
+  "title": "Figures: Robot, 3DMan & Dragon",
+  "creator": "Dennis McKenzie",
+  "era": "1995",
+  "ledgerEntry": {
+    "id": "rend386-figures",
+    "title": "Figures: 3DMan, Robot, Dragon (51 PLG, 3 FIG, 5 ANI)",
+    "creator": "Dennis McKenzie",
+    "era": "1995",
+    "category": "world_archive",
+    "clearance_tier": "Tier A (stored)",
+    "license_summary": "Free to use and distribute provided embedded .FIG copyright notices remain intact",
+    "modification_allowed": "Yes (per wlds.txt: use freely in your own creations)",
+    "commercial_allowed": "Review notice",
+    "attribution_required": "Yes (keep intact)",
+    "sha256": "9b3615820cf60e954a2382a02d5890f735b4cb0c640449d4b6f3742afa47c563",
+    "bytes": "25832",
+    "source_url": "https://www.ibiblio.org/pub/academic/computer-science/virtual-reality/rend386/worlds/figures.zip",
+    "local_path": "sources/rend386/figures/",
+    "notes": "Exact notices preserved in 3DMAN.FIG, ROBOT.FIG, DRAGON.FIG and credits/notices/FIGURES_NOTICES.txt."
+  },
+  "notices": [
+    {
+      "path": "credits/notices/FIGURES_NOTICES.txt",
+      "sha256": "347a7830d34a6122334bcdf681403cd80abbe1b80368b3d3729640a23a1aa866",
+      "text": "=== 3DMAN.FIG ===\r\n############################################################################\r\n# This figure may be used and freely distributed as long as this notice    #\r\n# remains fully intact.                                                    #\r\n#                                                                          #\r\n#                             3DMAN.FIG                                    #\r\n#                                                                          #\r\n#Copyright Jan 10,1995 by Dennis McKenzie   All rights reserved            #\r\n#############################################################################\r\n{\r\n name = waist;\r\n\r\n=== ROBOT.FIG ===\r\n############################################################################\r\n# This figure may be used and freely distributed as long as this notice    #\r\n# remains fully intact.                                                    #\r\n#                                                                          #\r\n#                             ROBOT.FIG                                    #\r\n#                                                                          #\r\n#Copyright Apr 15,1995 by Dennis McKenzie   All rights reserved            #\r\n#############################################################################\r\n\r\n{\r\n\r\n=== DRAGON.FIG ===\r\n\r\n############################################################################\r\n# This figure may be used and freely distributed as long as this notice    #\r\n# remains fully intact.                                                    #\r\n#                                                                          #\r\n#                             DRAGON.FIG                                   #\r\n#                                                                          #\r\n#(c) Apr 10,1995 by Dennis McKenzie   All rights reserved                  #\r\n############################################################################\r\n\r\n\r\n"
+    },
+    {
+      "path": "FIGURES/ROBOT/ROBOT.FIG",
+      "kind": "embedded_fig_header_notice",
+      "text": "############################################################################\n# This figure may be used and freely distributed as long as this notice    #\n# remains fully intact.                                                    #\n#                                                                          #\n#                             ROBOT.FIG                                    #\n#                                                                          #\n#Copyright Apr 15,1995 by Dennis McKenzie   All rights reserved            #\n#############################################################################"
+    },
+    {
+      "path": "FIGURES/3DMAN/3DMAN.FIG",
+      "kind": "embedded_fig_header_notice",
+      "text": "############################################################################\n# This figure may be used and freely distributed as long as this notice    #\n# remains fully intact.                                                    #\n#                                                                          #\n#                             3DMAN.FIG                                    #\n#                                                                          #\n#Copyright Jan 10,1995 by Dennis McKenzie   All rights reserved            #\n#############################################################################"
+    },
+    {
+      "path": "FIGURES/DRAGON/DRAGON.FIG",
+      "kind": "embedded_fig_header_notice",
+      "text": "############################################################################\n# This figure may be used and freely distributed as long as this notice    #\n# remains fully intact.                                                    #\n#                                                                          #\n#                             DRAGON.FIG                                   #\n#                                                                          #\n#(c) Apr 10,1995 by Dennis McKenzie   All rights reserved                  #\n############################################################################"
+    }
+  ]
+}

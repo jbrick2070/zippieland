@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.0.0",
+  "generator": "zippieland-cleanroom-converter/1.0",
+  "exhibits": [
+    {
+      "exhibitId": "scuba",
+      "title": "Virtual SCUBA",
+      "creator": "Dennis McKenzie",
+      "era": "c. 1995",
+      "format": "rend386",
+      "description": "Recovered REND386 sunken shipwreck with 37 PLG models, 43 live animation tracks, swimming whale, sharks, manta ray, undulating 3-frame sails, rising bubbles, spinning wheel, and 6 opt-in underwater currents.",
+      "manifestPath": "exhibits/scuba/manifest.json",
+      "stats": {
+        "plgFilesOnDisk": 37,
+        "plgFilesReferenced": 32,
+        "multiRepPlgs": 6,
+        "figFilesReferenced": 0,
+        "aniFilesReferenced": 0,
+        "uniquePlgVerts": 942,
+        "uniquePlgPolys": 733,
+        "uniquePlgTris": 1261,
+        "objectPlacements": 158,
+        "figurePlacements": 0,
+        "segmentPlacements": 6,
+        "polyobjDecks": 2,
+        "animationTracks": 43,
+        "duplicateAliasesCount": 5,
+        "glbBytes": 445956
+      }
+    },
+    {
+      "exhibitId": "monolith",
+      "title": "Monolith World",
+      "creator": "David R. Nadeau",
+      "era": "1997–1998",
+      "format": "vrml2",
+      "description": "Six opaque monolithic slabs that fade away on click (4.0–6.5s non-looping timers) to reveal unlit inner fire and cast warm orange light across a subdivided 100-quad stone floor.",
+      "manifestPath": "exhibits/monolith/manifest.json",
+      "stats": {
+        "monoliths": 6,
+        "floorVertices": 121,
+        "floorQuads": 100,
+        "floorTris": 200,
+        "timers": 6,
+        "routes": 18,
+        "glbBytes": 58180
+      }
+    },
+    {
+      "exhibitId": "keyboard",
+      "title": "Synthesizer Keyboard",
+      "creator": "David R. Nadeau",
+      "era": "1997–1998",
+      "format": "vrml2",
+      "description": "Interactive 13-key octave (C4–C5) pitching one untouched 1998 6 kHz mono recording (tone1.wav, 9,562 frames) across ratios 1.0–2.0.",
+      "manifestPath": "exhibits/keyboard/manifest.json",
+      "stats": {
+        "keys": 13,
+        "routes": 13,
+        "pitchMin": 1,
+        "pitchMax": 2,
+        "tone1Frames": 9562,
+        "tone1SampleRate": 6000,
+        "glbBytes": 23188
+      }
+    },
+    {
+      "exhibitId": "figures",
+      "title": "Figures: Robot, 3DMan & Dragon",
+      "creator": "Dennis McKenzie",
+      "era": "1995",
+      "format": "rend386",
+      "description": "Three articulated hierarchical .FIG puppets — a waving/laser-firing Robot, a running 3DMan, and a winged fire-breathing Dragon — driven by live dotted-path VR386 .ANI programs.",
+      "manifestPath": "exhibits/figures/manifest.json",
+      "stats": {
+        "plgFilesOnDisk": 57,
+        "plgFilesReferenced": 53,
+        "multiRepPlgs": 0,
+        "figFilesReferenced": 3,
+        "aniFilesReferenced": 3,
+        "uniquePlgVerts": 1070,
+        "uniquePlgPolys": 913,
+        "uniquePlgTris": 1698,
+        "objectPlacements": 4,
+        "figurePlacements": 3,
+        "segmentPlacements": 0,
+        "polyobjDecks": 0,
+        "animationTracks": 6,
+        "duplicateAliasesCount": 0,
+        "glbBytes": 261284
+      }
+    },
+    {
+      "exhibitId": "car",
+      "title": "Car Ride",
+      "creator": "James F. Moon-Dupree",
+      "era": "c. 1994",
+      "format": "rend386",
+      "description": "Classic Sunday-ride REND386 roadster with hierarchical axles, spinning wheels, opening doors, fir-lined loop road, and an interactive ignition key state machine.",
+      "manifestPath": "exhibits/car/manifest.json",
+      "stats": {
+        "plgFilesOnDisk": 21,
+        "plgFilesReferenced": 18,
+        "multiRepPlgs": 0,
+        "figFilesReferenced": 0,
+        "aniFilesReferenced": 0,
+        "uniquePlgVerts": 1037,
+        "uniquePlgPolys": 817,
+        "uniquePlgTris": 1968,
+        "objectPlacements": 48,
+        "figurePlacements": 0,
+        "segmentPlacements": 1,
+        "polyobjDecks": 1,
+        "animationTracks": 4,
+        "duplicateAliasesCount": 0,
+        "glbBytes": 372524
+      }
+    }
+  ]
+}

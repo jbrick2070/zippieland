@@ -1,0 +1,4722 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "car",
+  "format": "rend386",
+  "coordinateBasis": {
+    "source": "left-handed, Y-up, +Z into screen, degrees, RYXZ",
+    "canonical": "right-handed, Y-up, +Z out of screen, meters, glTF quaternion",
+    "worldScaleMetersPerUnit": 0.001,
+    "conjugation": "S = diag(1, 1, -1); LH(rx,ry,rz) -> RH R_y(-ry)*R_x(-rx)*R_z(+rz)",
+    "windingNote": "Original PLG vertex winding is outward CCW under (x, y, -z); do not blindly reverse indices."
+  },
+  "globals": {
+    "version": null,
+    "hither": 10,
+    "hitherRaw": "hither          10",
+    "yon": 100000000,
+    "ambient": 76,
+    "stepsize": 2,
+    "anglestep": 5,
+    "groundcolor": "70",
+    "skycolor": null,
+    "options": [],
+    "skyColorDecoded": {
+      "raw": null,
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "hex": "#000000"
+    },
+    "groundColorDecoded": {
+      "raw": "70",
+      "index": 70,
+      "rgb": [
+        84,
+        63,
+        42
+      ],
+      "hex": "#543f2a"
+    },
+    "titles": []
+  },
+  "lights": [
+    {
+      "posRaw": [
+        150000,
+        999000,
+        200000
+      ],
+      "position": [
+        150,
+        999,
+        -200
+      ],
+      "flags": "0",
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 14
+    }
+  ],
+  "cameras": [
+    {
+      "id": 1,
+      "posRaw": [
+        2100,
+        6400,
+        -181500
+      ],
+      "rotDegRaw": [
+        0,
+        0,
+        0
+      ],
+      "position": [
+        2.1,
+        6.4,
+        181.5
+      ],
+      "rotationQuat": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "zoom": 1,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 28
+    },
+    {
+      "id": 2,
+      "posRaw": [
+        180000,
+        1000,
+        10000
+      ],
+      "rotDegRaw": [
+        0,
+        -90,
+        0
+      ],
+      "position": [
+        180,
+        1,
+        -10
+      ],
+      "rotationQuat": [
+        0,
+        0.7071067811865475,
+        0,
+        0.7071067811865476
+      ],
+      "zoom": 1,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 29
+    },
+    {
+      "id": 3,
+      "posRaw": [
+        -195000,
+        3000,
+        10000
+      ],
+      "rotDegRaw": [
+        0,
+        90,
+        0
+      ],
+      "position": [
+        -195,
+        3,
+        -10
+      ],
+      "rotationQuat": [
+        0,
+        -0.7071067811865475,
+        0,
+        0.7071067811865476
+      ],
+      "zoom": 1,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 30
+    },
+    {
+      "id": 4,
+      "posRaw": [
+        0,
+        5000,
+        165000
+      ],
+      "rotDegRaw": [
+        0,
+        180,
+        0
+      ],
+      "position": [
+        0,
+        5,
+        -165
+      ],
+      "rotationQuat": [
+        0,
+        -1,
+        0,
+        0
+      ],
+      "zoom": 1,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 31
+    },
+    {
+      "id": 5,
+      "posRaw": [
+        100000,
+        300000,
+        12000
+      ],
+      "rotDegRaw": [
+        90,
+        0,
+        0
+      ],
+      "position": [
+        100,
+        300,
+        -12
+      ],
+      "rotationQuat": [
+        -0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "zoom": 1,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 32
+    },
+    {
+      "id": 6,
+      "posRaw": [
+        100000,
+        -300000,
+        10000
+      ],
+      "rotDegRaw": [
+        -90,
+        0,
+        0
+      ],
+      "position": [
+        100,
+        -300,
+        -10
+      ],
+      "rotationQuat": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "zoom": 1,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 33
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "threeQuarter",
+      "label": "Roadster Three-Quarter",
+      "position": [
+        -65,
+        42,
+        235
+      ],
+      "target": [
+        50,
+        12,
+        150
+      ]
+    },
+    {
+      "id": "driver",
+      "label": "Driver Seat",
+      "position": [
+        12,
+        32,
+        152
+      ],
+      "target": [
+        80,
+        22,
+        150
+      ]
+    },
+    {
+      "id": "overhead",
+      "label": "Loop Track Overview",
+      "position": [
+        100,
+        320,
+        240
+      ],
+      "target": [
+        80,
+        0,
+        0
+      ]
+    }
+  ],
+  "splits": [],
+  "placements": [
+    {
+      "id": "CAR.WLD#1",
+      "recordIndex": 1,
+      "kind": "segment",
+      "alias": "pivot",
+      "parentId": null,
+      "parentAlias": "world",
+      "plgFile": null,
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 35,
+      "geometryScale": [
+        1,
+        1,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#2",
+      "recordIndex": 2,
+      "kind": "object",
+      "alias": "frame",
+      "parentId": "CAR.WLD#1",
+      "parentAlias": "pivot",
+      "plgFile": "CAR/FLRBRD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 39,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          1500,
+          -150000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          1.5,
+          150
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#2::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#3",
+      "recordIndex": 3,
+      "kind": "object",
+      "alias": "road",
+      "parentId": null,
+      "parentAlias": null,
+      "plgFile": "CAR/ROAD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 41,
+      "geometryScale": [
+        1,
+        1,
+        1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rotDeg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#3::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#4",
+      "recordIndex": 4,
+      "kind": "object",
+      "alias": "rear_axle",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/ROD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 43,
+      "geometryScale": [
+        0.002,
+        0.002,
+        0.05
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          11600,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          11.6,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#4::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#5",
+      "recordIndex": 5,
+      "kind": "object",
+      "alias": "left_rear",
+      "parentId": "CAR.WLD#4",
+      "parentAlias": "rear_axle",
+      "plgFile": "CAR/TIRE_WHL.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 44,
+      "geometryScale": [
+        0.015,
+        0.015,
+        0.008
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          -2900
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          2.9
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#5::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#6",
+      "recordIndex": 6,
+      "kind": "object",
+      "alias": null,
+      "parentId": "CAR.WLD#4",
+      "parentAlias": "rear_axle",
+      "plgFile": "CAR/TIRE_WHL.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 45,
+      "geometryScale": [
+        0.015,
+        0.015,
+        0.008
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          2900
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -2.9
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#6::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#7",
+      "recordIndex": 7,
+      "kind": "object",
+      "alias": "front_axle",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/ROD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 46,
+      "geometryScale": [
+        0.002,
+        0.002,
+        0.05
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -2500,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -2.5,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#7::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#8",
+      "recordIndex": 8,
+      "kind": "object",
+      "alias": "left_front",
+      "parentId": "CAR.WLD#7",
+      "parentAlias": "front_axle",
+      "plgFile": "CAR/TIRE_WHL.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 47,
+      "geometryScale": [
+        0.015,
+        0.015,
+        0.008
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          -2900
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          2.9
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#8::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#9",
+      "recordIndex": 9,
+      "kind": "object",
+      "alias": null,
+      "parentId": "CAR.WLD#7",
+      "parentAlias": "front_axle",
+      "plgFile": "CAR/TIRE_WHL.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 48,
+      "geometryScale": [
+        0.015,
+        0.015,
+        0.008
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          2900
+        ],
+        "rotDeg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -2.9
+        ],
+        "rotationQuat": [
+          0,
+          -1,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#9::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#10",
+      "recordIndex": 10,
+      "kind": "object",
+      "alias": "base1",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/SEATBASE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 50,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1100,
+          941,
+          -1500
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.1,
+          0.9410000000000001,
+          1.5
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#10::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#11",
+      "recordIndex": 11,
+      "kind": "object",
+      "alias": "back1",
+      "parentId": "CAR.WLD#10",
+      "parentAlias": "base1",
+      "plgFile": "CAR/SEATBACK.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 51,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          2400,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          77
+        ]
+      },
+      "transform": {
+        "translation": [
+          2.4,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0.6225146366376195,
+          0.7826081568524139
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#11::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#12",
+      "recordIndex": 12,
+      "kind": "object",
+      "alias": "base2",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/SEATBASE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 52,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1100,
+          941,
+          1500
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.1,
+          0.9410000000000001,
+          -1.5
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#12::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#13",
+      "recordIndex": 13,
+      "kind": "object",
+      "alias": "back2",
+      "parentId": "CAR.WLD#12",
+      "parentAlias": "base2",
+      "plgFile": "CAR/SEATBACK.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 53,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          2400,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          77
+        ]
+      },
+      "transform": {
+        "translation": [
+          2.4,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0.6225146366376195,
+          0.7826081568524139
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#13::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#14",
+      "recordIndex": 14,
+      "kind": "object",
+      "alias": "base3",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/BNCHBASE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 54,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          6600,
+          941,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          6.6000000000000005,
+          0.9410000000000001,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#14::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#15",
+      "recordIndex": 15,
+      "kind": "object",
+      "alias": "back3",
+      "parentId": "CAR.WLD#14",
+      "parentAlias": "base3",
+      "plgFile": "CAR/SEATBACK.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 55,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.0275
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          2400,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          77
+        ]
+      },
+      "transform": {
+        "translation": [
+          2.4,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0.6225146366376195,
+          0.7826081568524139
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#15::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#16",
+      "recordIndex": 16,
+      "kind": "object",
+      "alias": "instrument_panel",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/IP.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 57,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -800,
+          4000,
+          -1800
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.8,
+          4,
+          1.8
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#16::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#17",
+      "recordIndex": 17,
+      "kind": "object",
+      "alias": "tachometer",
+      "parentId": "CAR.WLD#16",
+      "parentAlias": "instrument_panel",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 58,
+      "geometryScale": [
+        0.003,
+        0.003,
+        0.003
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -300,
+          0,
+          -1200
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.3,
+          0,
+          1.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#17::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#18",
+      "recordIndex": 18,
+      "kind": "object",
+      "alias": "speedometer",
+      "parentId": "CAR.WLD#16",
+      "parentAlias": "instrument_panel",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 59,
+      "geometryScale": [
+        0.003,
+        0.003,
+        0.003
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          500,
+          0,
+          -1200
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.5,
+          0,
+          1.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#18::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#19",
+      "recordIndex": 19,
+      "kind": "object",
+      "alias": "gauge_1",
+      "parentId": "CAR.WLD#16",
+      "parentAlias": "instrument_panel",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 60,
+      "geometryScale": [
+        0.0015,
+        0.0015,
+        0.0015
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -1000,
+          200,
+          -1200
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -1,
+          0.2,
+          1.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#19::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#20",
+      "recordIndex": 20,
+      "kind": "object",
+      "alias": "gauge_2",
+      "parentId": "CAR.WLD#16",
+      "parentAlias": "instrument_panel",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 61,
+      "geometryScale": [
+        0.0015,
+        0.0015,
+        0.0015
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -1000,
+          -400,
+          -1200
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -1,
+          -0.4,
+          1.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#20::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#21",
+      "recordIndex": 21,
+      "kind": "object",
+      "alias": "ignition",
+      "parentId": "CAR.WLD#16",
+      "parentAlias": "instrument_panel",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 62,
+      "geometryScale": [
+        0.00025,
+        0.00025,
+        0.00025
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1000,
+          -550,
+          -1200
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1,
+          -0.55,
+          1.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#21::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#22",
+      "recordIndex": 22,
+      "kind": "object",
+      "alias": "key",
+      "parentId": "CAR.WLD#21",
+      "parentAlias": "ignition",
+      "plgFile": "CAR/KEY.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 63,
+      "geometryScale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          -50
+        ],
+        "rotDeg": [
+          0,
+          90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0.05
+        ],
+        "rotationQuat": [
+          0,
+          -0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#22::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#23",
+      "recordIndex": 23,
+      "kind": "object",
+      "alias": "instruement_panel_a",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/IP_A.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 65,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -800,
+          3300,
+          900
+        ],
+        "rotDeg": [
+          0,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.8,
+          3.3000000000000003,
+          -0.9
+        ],
+        "rotationQuat": [
+          0,
+          0.7071067811865475,
+          0,
+          0.7071067811865476
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#23::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#24",
+      "recordIndex": 24,
+      "kind": "object",
+      "alias": "on_off",
+      "parentId": "CAR.WLD#23",
+      "parentAlias": "instrument_panel_a",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 66,
+      "geometryScale": [
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          500,
+          300,
+          -1900
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.5,
+          0.3,
+          1.9000000000000001
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#24::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#25",
+      "recordIndex": 25,
+      "kind": "object",
+      "alias": "tune",
+      "parentId": "CAR.WLD#23",
+      "parentAlias": "instrument_panel_a",
+      "plgFile": "CAR/INSTRU.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 67,
+      "geometryScale": [
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          100,
+          300,
+          -1900
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0.1,
+          0.3,
+          1.9000000000000001
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#25::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#26",
+      "recordIndex": 26,
+      "kind": "object",
+      "alias": "steering_wheel",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/STRWHL.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 70,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1250,
+          3500,
+          -1500
+        ],
+        "rotDeg": [
+          45,
+          -90,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.25,
+          3.5,
+          1.5
+        ],
+        "rotationQuat": [
+          -0.27059805007309856,
+          0.6532814824381883,
+          0.2705980500730985,
+          0.6532814824381884
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#26::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#27",
+      "recordIndex": 27,
+      "kind": "object",
+      "alias": "steering_column",
+      "parentId": "CAR.WLD#26",
+      "parentAlias": "steering_wheel",
+      "plgFile": "CAR/ROD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 71,
+      "geometryScale": [
+        0.003,
+        0.003,
+        0.02
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          1800
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          -1.8
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#27::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#28",
+      "recordIndex": 28,
+      "kind": "object",
+      "alias": "front_end",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/FRNTEND.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 73,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#28::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#29",
+      "recordIndex": 29,
+      "kind": "object",
+      "alias": "windshield",
+      "parentId": "CAR.WLD#28",
+      "parentAlias": "front_end",
+      "plgFile": "CAR/WNDSHLD.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 74,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -800,
+          4000,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -0.8,
+          4,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#29::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#30",
+      "recordIndex": 30,
+      "kind": "object",
+      "alias": "rear_end",
+      "parentId": "CAR.WLD#2",
+      "parentAlias": "frame",
+      "plgFile": "CAR/REAREND.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 75,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          11600,
+          0,
+          0
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          11.6,
+          0,
+          0
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#30::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#31",
+      "recordIndex": 31,
+      "kind": "object",
+      "alias": "driverdoor",
+      "parentId": "CAR.WLD#28",
+      "parentAlias": "front_end",
+      "plgFile": "CAR/DOOR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 77,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          0,
+          -3200
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          0,
+          3.2
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#31::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#32",
+      "recordIndex": 32,
+      "kind": "object",
+      "alias": "passengerdoor",
+      "parentId": "CAR.WLD#28",
+      "parentAlias": "front_end",
+      "plgFile": "CAR/DOOR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": false,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 78,
+      "geometryScale": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          0,
+          4000,
+          3200
+        ],
+        "rotDeg": [
+          180,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          0,
+          4,
+          -3.2
+        ],
+        "rotationQuat": [
+          -1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#32::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#33",
+      "recordIndex": 33,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 80,
+      "geometryScale": [
+        7,
+        10,
+        7
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1500,
+          0,
+          -10000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.5,
+          0,
+          10
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#33::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#34",
+      "recordIndex": 34,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 81,
+      "geometryScale": [
+        8,
+        10,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          27000,
+          0,
+          -10000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          27,
+          0,
+          10
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#34::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#35",
+      "recordIndex": 35,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 82,
+      "geometryScale": [
+        8,
+        9,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -31500,
+          0,
+          12000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -31.5,
+          0,
+          -12
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#35::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#36",
+      "recordIndex": 36,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 83,
+      "geometryScale": [
+        8,
+        9,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          7000,
+          0,
+          82000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          7,
+          0,
+          -82
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#36::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#37",
+      "recordIndex": 37,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 84,
+      "geometryScale": [
+        8,
+        10,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          21500,
+          0,
+          235000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          21.5,
+          0,
+          -235
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#37::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#38",
+      "recordIndex": 38,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 85,
+      "geometryScale": [
+        8,
+        9.5,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -51000,
+          0,
+          64000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -51,
+          0,
+          -64
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#38::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#39",
+      "recordIndex": 39,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 86,
+      "geometryScale": [
+        7,
+        10.5,
+        7
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          68500,
+          0,
+          -66000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          68.5,
+          0,
+          66
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#39::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#40",
+      "recordIndex": 40,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 87,
+      "geometryScale": [
+        8,
+        10,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          -217000,
+          0,
+          -16000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          -217,
+          0,
+          16
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#40::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#41",
+      "recordIndex": 41,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 88,
+      "geometryScale": [
+        8,
+        9.5,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          211500,
+          0,
+          210000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          211.5,
+          0,
+          -210
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#41::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#42",
+      "recordIndex": 42,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 89,
+      "geometryScale": [
+        8,
+        10,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          97000,
+          0,
+          -18000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          97,
+          0,
+          18
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#42::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#43",
+      "recordIndex": 43,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 90,
+      "geometryScale": [
+        7,
+        10,
+        7
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          291500,
+          0,
+          190000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          291.5,
+          0,
+          -190
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#43::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#44",
+      "recordIndex": 44,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 91,
+      "geometryScale": [
+        8,
+        10,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          257000,
+          0,
+          -20000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          257,
+          0,
+          20
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#44::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#45",
+      "recordIndex": 45,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 92,
+      "geometryScale": [
+        8,
+        10,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          1500,
+          0,
+          -82000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          1.5,
+          0,
+          82
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#45::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#46",
+      "recordIndex": 46,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/FIR.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 93,
+      "geometryScale": [
+        8,
+        9.5,
+        8
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          75000,
+          0,
+          -222000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          75,
+          0,
+          222
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#46::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#47",
+      "recordIndex": 47,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/CUBE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 95,
+      "geometryScale": [
+        0.1,
+        1,
+        0.1
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          200000,
+          0,
+          -50000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          200,
+          0,
+          50
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#47::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#48",
+      "recordIndex": 48,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/CUBE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 96,
+      "geometryScale": [
+        0.2,
+        0.5,
+        0.2
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          200000,
+          0,
+          -40000
+        ],
+        "rotDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          200,
+          0,
+          40
+        ],
+        "rotationQuat": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#48::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    },
+    {
+      "id": "CAR.WLD#49",
+      "recordIndex": 49,
+      "kind": "object",
+      "alias": null,
+      "parentId": null,
+      "parentAlias": "fixed",
+      "plgFile": "CAR/CUBE.PLG",
+      "figFile": null,
+      "segnum": null,
+      "isFixed": true,
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 97,
+      "geometryScale": [
+        0.7,
+        0.5,
+        0.2
+      ],
+      "geometryShift": [
+        0,
+        0,
+        0
+      ],
+      "rawTransform": {
+        "pos": [
+          50000,
+          0,
+          210000
+        ],
+        "rotDeg": [
+          0,
+          -30,
+          0
+        ]
+      },
+      "transform": {
+        "translation": [
+          50,
+          0,
+          -210
+        ],
+        "rotationQuat": [
+          0,
+          0.2588190451025208,
+          0,
+          0.9659258262890684
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "representations": [
+        {
+          "nodeName": "CAR.WLD#49::mesh",
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "threshold": 0
+        }
+      ],
+      "isMulti": false
+    }
+  ],
+  "polyobjs": [
+    {
+      "id": "CAR.WLD#50",
+      "kind": "polyobj",
+      "npts": 4,
+      "surfaces": [
+        "0x11FF"
+      ],
+      "verticesRaw": [
+        [
+          -2000,
+          0,
+          -180000
+        ],
+        [
+          -2000,
+          0,
+          -160000
+        ],
+        [
+          7500,
+          0,
+          -160000
+        ],
+        [
+          7500,
+          0,
+          -180000
+        ]
+      ],
+      "sourceFile": "CAR.WLD",
+      "includeInstancePath": "CAR.WLD",
+      "lineNumber": 101,
+      "vertices": [
+        [
+          -2,
+          0,
+          180
+        ],
+        [
+          -2,
+          0,
+          160
+        ],
+        [
+          7.5,
+          0,
+          160
+        ],
+        [
+          7.5,
+          0,
+          180
+        ]
+      ]
+    }
+  ],
+  "figures": [],
+  "animations": [
+    {
+      "id": "CAR.WLD#anim_51",
+      "rate": 15,
+      "periodTicks": 12,
+      "periodSeconds": 0.06666666666666667,
+      "sourceFile": "CAR.WLD",
+      "includeInstancePath": "CAR.WLD",
+      "lineNumber": 108,
+      "states": [
+        {
+          "name": "closed_door",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "sensor",
+              "targetAlias": null,
+              "targetPlacementId": null,
+              "args": [
+                -2000,
+                null,
+                -180000,
+                7500,
+                null,
+                -160000
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "opening_door"
+                  }
+                ]
+              ],
+              "lineNumber": 110,
+              "sourceFile": "CAR.WLD",
+              "raw": "do sensor(-2000,x,-180000 7500,x,-160000) [][state = opening_door]"
+            }
+          ],
+          "lineNumber": 109
+        },
+        {
+          "name": "opening_door",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "driverdoor",
+              "targetPlacementId": "CAR.WLD#31",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                10,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 112,
+              "sourceFile": "CAR.WLD",
+              "raw": "do driverdoor = step(x,x,x x,10,x) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "passengerdoor",
+              "targetPlacementId": "CAR.WLD#32",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -10,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 113,
+              "sourceFile": "CAR.WLD",
+              "raw": "do passengerdoor = step(x,x,x x,-10,x) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "rotlimit",
+              "targetAlias": "driverdoor",
+              "targetPlacementId": "CAR.WLD#31",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                90,
+                null
+              ],
+              "arms": [
+                [
+                  {
+                    "type": "setState",
+                    "state": "opened_door"
+                  }
+                ],
+                []
+              ],
+              "lineNumber": 114,
+              "sourceFile": "CAR.WLD",
+              "raw": "do driverdoor = rotlimit(x,x,x x,90,x) [state=opened_door] []"
+            }
+          ],
+          "lineNumber": 111
+        },
+        {
+          "name": "opened_door",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "sensor",
+              "targetAlias": null,
+              "targetPlacementId": null,
+              "args": [
+                1000,
+                null,
+                -153000,
+                2500,
+                null,
+                -150000
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "closing_door"
+                  }
+                ]
+              ],
+              "lineNumber": 116,
+              "sourceFile": "CAR.WLD",
+              "raw": "do sensor(1000,x,-153000 2500,x,-150000) [] [state=closing_door]"
+            }
+          ],
+          "lineNumber": 115
+        },
+        {
+          "name": "closing_door",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "driverdoor",
+              "targetPlacementId": "CAR.WLD#31",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                -10,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 118,
+              "sourceFile": "CAR.WLD",
+              "raw": "do driverdoor = step(x,x,x x,-10,x) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "passengerdoor",
+              "targetPlacementId": "CAR.WLD#32",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                10,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 119,
+              "sourceFile": "CAR.WLD",
+              "raw": "do passengerdoor = step(x,x,x x,10,x) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "rotlimit",
+              "targetAlias": "driverdoor",
+              "targetPlacementId": "CAR.WLD#31",
+              "args": [
+                null,
+                0,
+                null,
+                null,
+                null,
+                null
+              ],
+              "arms": [
+                [
+                  {
+                    "type": "setState",
+                    "state": "closed_door"
+                  },
+                  {
+                    "type": "setVar",
+                    "name": "onboard",
+                    "value": 1
+                  }
+                ],
+                []
+              ],
+              "lineNumber": 120,
+              "sourceFile": "CAR.WLD",
+              "raw": "do driverdoor = rotlimit(x,0,x x,x,x) [state=closed_door onboard=1][]"
+            }
+          ],
+          "lineNumber": 117
+        }
+      ],
+      "initialState": "closed_door",
+      "trackIndex": 0
+    },
+    {
+      "id": "CAR.WLD#anim_52",
+      "rate": 5,
+      "periodTicks": 36,
+      "periodSeconds": 0.2,
+      "sourceFile": "CAR.WLD",
+      "includeInstancePath": "CAR.WLD",
+      "lineNumber": 126,
+      "states": [
+        {
+          "name": "check",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "moveto",
+              "targetAlias": "key",
+              "targetPlacementId": "CAR.WLD#22",
+              "args": [
+                null,
+                null,
+                null,
+                0,
+                null,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 128,
+              "sourceFile": "CAR.WLD",
+              "raw": "do key = moveto(x,x,x 0,x,x) [] []"
+            },
+            {
+              "kind": "if",
+              "verb": "if",
+              "condition": {
+                "variable": "onboard",
+                "op": "=",
+                "value": 1
+              },
+              "thenActions": [
+                {
+                  "type": "setState",
+                  "state": "ignition_off"
+                }
+              ],
+              "elseActions": [],
+              "lineNumber": 129,
+              "sourceFile": "CAR.WLD",
+              "raw": "if (onboard=1) set[state=ignition_off]"
+            }
+          ],
+          "lineNumber": 127
+        },
+        {
+          "name": "ignition_off",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "poptext",
+              "targetAlias": null,
+              "targetPlacementId": null,
+              "duration": 0.5,
+              "text": "Select the Ignition Key to Start",
+              "args": [
+                0.5
+              ],
+              "arms": [],
+              "lineNumber": 131,
+              "sourceFile": "CAR.WLD",
+              "raw": "do poptext(.5) Select the Ignition Key to Start"
+            },
+            {
+              "kind": "do",
+              "verb": "selected",
+              "targetAlias": "key",
+              "targetPlacementId": "CAR.WLD#22",
+              "args": [
+                1
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "turn_on"
+                  }
+                ]
+              ],
+              "lineNumber": 132,
+              "sourceFile": "CAR.WLD",
+              "raw": "do key = selected(1) [] [state=turn_on]"
+            }
+          ],
+          "lineNumber": 130
+        },
+        {
+          "name": "turn_on",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "key",
+              "targetPlacementId": "CAR.WLD#22",
+              "args": [
+                null,
+                null,
+                null,
+                10,
+                null,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 134,
+              "sourceFile": "CAR.WLD",
+              "raw": "do key = step(x,x,x 10,x,x)"
+            },
+            {
+              "kind": "do",
+              "verb": "rotlimit",
+              "targetAlias": "key",
+              "targetPlacementId": "CAR.WLD#22",
+              "args": [
+                90,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "arms": [
+                [
+                  {
+                    "type": "setVar",
+                    "name": "ignit",
+                    "value": 1
+                  }
+                ],
+                []
+              ],
+              "lineNumber": 135,
+              "sourceFile": "CAR.WLD",
+              "raw": "do key = rotlimit(90,x,x x,x,x) [ignit=1] []"
+            }
+          ],
+          "lineNumber": 133
+        }
+      ],
+      "initialState": "check",
+      "trackIndex": 1
+    },
+    {
+      "id": "CAR.WLD#anim_53",
+      "rate": 15,
+      "periodTicks": 12,
+      "periodSeconds": 0.06666666666666667,
+      "sourceFile": "CAR.WLD",
+      "includeInstancePath": "CAR.WLD",
+      "lineNumber": 137,
+      "states": [
+        {
+          "name": "check",
+          "instructions": [
+            {
+              "kind": "if",
+              "verb": "if",
+              "condition": {
+                "variable": "ignit",
+                "op": "=",
+                "value": 1
+              },
+              "thenActions": [
+                {
+                  "type": "setState",
+                  "state": "go"
+                }
+              ],
+              "elseActions": [],
+              "lineNumber": 139,
+              "sourceFile": "CAR.WLD",
+              "raw": "if (ignit=1) set[state=go]"
+            }
+          ],
+          "lineNumber": 138
+        },
+        {
+          "name": "go",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "deselect",
+              "targetAlias": "key",
+              "targetPlacementId": "CAR.WLD#22",
+              "args": [
+                1
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 141,
+              "sourceFile": "CAR.WLD",
+              "raw": "do key = deselect(1) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "attach",
+              "targetAlias": "frame",
+              "targetPlacementId": "CAR.WLD#2",
+              "args": [
+                1
+              ],
+              "arms": [
+                [
+                  {
+                    "type": "setState",
+                    "state": "curve_a"
+                  }
+                ]
+              ],
+              "lineNumber": 142,
+              "sourceFile": "CAR.WLD",
+              "raw": "do frame = attach(1) [state=curve_A]"
+            }
+          ],
+          "lineNumber": 140
+        },
+        {
+          "name": "curve_a",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                10,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 144,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = step(x,x,x x,10,x) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "rottest",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                null,
+                180,
+                null,
+                null,
+                210,
+                null
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "back_straight"
+                  }
+                ]
+              ],
+              "lineNumber": 145,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = rottest(x,180,x x,210,x) [] [state=back_straight]"
+            }
+          ],
+          "lineNumber": 143
+        },
+        {
+          "name": "back_straight",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                50000,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 147,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = step(50000,x,x x,x,x)"
+            },
+            {
+              "kind": "do",
+              "verb": "postest",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                200000,
+                null,
+                null,
+                210000,
+                null,
+                null
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "curve_b"
+                  }
+                ]
+              ],
+              "lineNumber": 148,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = postest(200000,x,x 210000,x,x) [] [state=curve_B]"
+            }
+          ],
+          "lineNumber": 146
+        },
+        {
+          "name": "curve_b",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                10,
+                null
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 150,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = step(x,x,x x,10,x) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "rottest",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                null,
+                350,
+                null,
+                null,
+                360,
+                null
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "front_straight"
+                  }
+                ]
+              ],
+              "lineNumber": 151,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = rottest(x,350,x x,360,x) [] [state=front_straight]"
+            }
+          ],
+          "lineNumber": 149
+        },
+        {
+          "name": "front_straight",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                -50000,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "arms": [],
+              "lineNumber": 153,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = step(-50000,x,x x,x,x)"
+            },
+            {
+              "kind": "do",
+              "verb": "postest",
+              "targetAlias": "pivot",
+              "targetPlacementId": "CAR.WLD#1",
+              "args": [
+                -10000,
+                null,
+                null,
+                0,
+                null,
+                null
+              ],
+              "arms": [
+                [],
+                [
+                  {
+                    "type": "setState",
+                    "state": "curve_a"
+                  }
+                ]
+              ],
+              "lineNumber": 154,
+              "sourceFile": "CAR.WLD",
+              "raw": "do pivot = postest(-10000,x,x 0,x,x) [] [state=curve_A]"
+            }
+          ],
+          "lineNumber": 152
+        }
+      ],
+      "initialState": "check",
+      "trackIndex": 2
+    },
+    {
+      "id": "CAR.WLD#anim_54",
+      "rate": 100,
+      "periodTicks": 2,
+      "periodSeconds": 0.011111111111111112,
+      "sourceFile": "CAR.WLD",
+      "includeInstancePath": "CAR.WLD",
+      "lineNumber": 158,
+      "states": [
+        {
+          "name": "wheels_still",
+          "instructions": [
+            {
+              "kind": "if",
+              "verb": "if",
+              "condition": {
+                "variable": "ignit",
+                "op": "=",
+                "value": 1
+              },
+              "thenActions": [
+                {
+                  "type": "setState",
+                  "state": "wheels_turn"
+                }
+              ],
+              "elseActions": [],
+              "lineNumber": 160,
+              "sourceFile": "CAR.WLD",
+              "raw": "if (ignit=1) set[state=wheels_turn]"
+            }
+          ],
+          "lineNumber": 159
+        },
+        {
+          "name": "wheels_turn",
+          "instructions": [
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "rear_axle",
+              "targetPlacementId": "CAR.WLD#4",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                250
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 162,
+              "sourceFile": "CAR.WLD",
+              "raw": "do rear_axle = step(x,x,x x,x,250) [] []"
+            },
+            {
+              "kind": "do",
+              "verb": "step",
+              "targetAlias": "front_axle",
+              "targetPlacementId": "CAR.WLD#7",
+              "args": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                250
+              ],
+              "arms": [
+                [],
+                []
+              ],
+              "lineNumber": 163,
+              "sourceFile": "CAR.WLD",
+              "raw": "do front_axle = step(x,x,x x,x,250) [] []"
+            }
+          ],
+          "lineNumber": 161
+        }
+      ],
+      "initialState": "wheels_still",
+      "trackIndex": 3
+    }
+  ],
+  "duplicateAliases": {},
+  "plgCatalog": [
+    {
+      "file": "CAR/BNCHBASE.PLG",
+      "sha256": "c756e83e586df2b94399b949ad5794ee02985f5b77af1a49f6726b49d96adb76",
+      "bytes": 2243,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "bench-seat",
+          "threshold": 0,
+          "vertexCount": 52,
+          "polyCount": 30,
+          "triangleCount": 96
+        }
+      ],
+      "primaryStats": {
+        "vertices": 52,
+        "polygons": 30,
+        "triangles": 96,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/CUBE.PLG",
+      "sha256": "b98cbc76cb706b89e87f6bf5a8968e02b253bd6f04d9ed98222aad8234b0a20c",
+      "bytes": 475,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "cube",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/CYL20.PLG",
+      "sha256": "082b594b02aca609e59fa7e893f9a29468373de9c40b3a02429e49497722297b",
+      "bytes": 3859,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "twenty-sided-cylinder",
+          "threshold": 0,
+          "vertexCount": 80,
+          "polyCount": 80,
+          "triangleCount": 160
+        }
+      ],
+      "primaryStats": {
+        "vertices": 80,
+        "polygons": 80,
+        "triangles": 160,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/DOOR.PLG",
+      "sha256": "39064414e1d2ba7a656b2ed390066fd247265553233bd033d064f680faea8b33",
+      "bytes": 232,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "car-door",
+          "threshold": 0,
+          "vertexCount": 4,
+          "polyCount": 2,
+          "triangleCount": 4
+        }
+      ],
+      "primaryStats": {
+        "vertices": 4,
+        "polygons": 2,
+        "triangles": 4,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/FIR.PLG",
+      "sha256": "6e080c74480382fd42ebc7781cebb9db00b3b30cd524ab103abf9b0409b43f7c",
+      "bytes": 764,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "fir",
+          "threshold": 0,
+          "vertexCount": 19,
+          "polyCount": 14,
+          "triangleCount": 26
+        }
+      ],
+      "primaryStats": {
+        "vertices": 19,
+        "polygons": 14,
+        "triangles": 26,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/FLRBRD.PLG",
+      "sha256": "808b600fd5342261a999b1cc880f42176e8606c6b26f5d721587c09ccb60fc82",
+      "bytes": 1552,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "floor-board",
+          "threshold": 0,
+          "vertexCount": 32,
+          "polyCount": 30,
+          "triangleCount": 60
+        }
+      ],
+      "primaryStats": {
+        "vertices": 32,
+        "polygons": 30,
+        "triangles": 60,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/FRNTEND.PLG",
+      "sha256": "47346a3ab1eaef5f4d5b18a3a4e7eac08f7ba5c5555424d859375fb7e455d6dd",
+      "bytes": 1597,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "front_end",
+          "threshold": 0,
+          "vertexCount": 39,
+          "polyCount": 12,
+          "triangleCount": 84
+        }
+      ],
+      "primaryStats": {
+        "vertices": 39,
+        "polygons": 12,
+        "triangles": 84,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/INSTRU.PLG",
+      "sha256": "bed5584ea7198d491eddb6580ffe2064a4185bfa554c32f283c16864ca1a7591",
+      "bytes": 638,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "instruments",
+          "threshold": 0,
+          "vertexCount": 20,
+          "polyCount": 1,
+          "triangleCount": 18
+        }
+      ],
+      "primaryStats": {
+        "vertices": 20,
+        "polygons": 1,
+        "triangles": 18,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/IP.PLG",
+      "sha256": "1d8024a4a68b32ab5259a10f967a71d00866891c234e4626962707c4123b77d8",
+      "bytes": 519,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "instrument_panel",
+          "threshold": 0,
+          "vertexCount": 10,
+          "polyCount": 7,
+          "triangleCount": 16
+        }
+      ],
+      "primaryStats": {
+        "vertices": 10,
+        "polygons": 7,
+        "triangles": 16,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/IP_A.PLG",
+      "sha256": "afb790c439c321470c27bd23da3c5c832ee94cb2a79480641aab8b7d660d736c",
+      "bytes": 437,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "sound_glovebox",
+          "threshold": 0,
+          "vertexCount": 8,
+          "polyCount": 6,
+          "triangleCount": 12
+        }
+      ],
+      "primaryStats": {
+        "vertices": 8,
+        "polygons": 6,
+        "triangles": 12,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/KEY.PLG",
+      "sha256": "65361b1b5a56544d8c078978f69354204f8bf64098830c2274870a46c86cdcc1",
+      "bytes": 673,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "key",
+          "threshold": 0,
+          "vertexCount": 16,
+          "polyCount": 10,
+          "triangleCount": 28
+        }
+      ],
+      "primaryStats": {
+        "vertices": 16,
+        "polygons": 10,
+        "triangles": 28,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/REAREND.PLG",
+      "sha256": "c00c8bada847e8f19dfe898c1c61889cf90d5136a6643467722f1260f4d01291",
+      "bytes": 935,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "rear_end",
+          "threshold": 0,
+          "vertexCount": 20,
+          "polyCount": 10,
+          "triangleCount": 44
+        }
+      ],
+      "primaryStats": {
+        "vertices": 20,
+        "polygons": 10,
+        "triangles": 44,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/ROAD.PLG",
+      "sha256": "dea9e0f26dd10000f8015c1586c31e0db9a2324916f8c7a3b6f91c4872a6106b",
+      "bytes": 1454,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "cirucular_road",
+          "threshold": 0,
+          "vertexCount": 40,
+          "polyCount": 20,
+          "triangleCount": 40
+        }
+      ],
+      "primaryStats": {
+        "vertices": 40,
+        "polygons": 20,
+        "triangles": 40,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/ROD.PLG",
+      "sha256": "6c5b9bfb49a6e790895ee154c404bcbd693c392e278ada215569d45b671aa23e",
+      "bytes": 1659,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "twenty-sided-rod",
+          "threshold": 0,
+          "vertexCount": 40,
+          "polyCount": 22,
+          "triangleCount": 76
+        }
+      ],
+      "primaryStats": {
+        "vertices": 40,
+        "polygons": 22,
+        "triangles": 76,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/SEAT.PLG",
+      "sha256": "968bc9871cb064d0231a816bccd781fb5b1e1cffc7b0faff16246e4ed97669d8",
+      "bytes": 1693,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "car-seat",
+          "threshold": 0,
+          "vertexCount": 38,
+          "polyCount": 21,
+          "triangleCount": 72
+        }
+      ],
+      "primaryStats": {
+        "vertices": 38,
+        "polygons": 21,
+        "triangles": 72,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/SEATBACK.PLG",
+      "sha256": "bf190c68401af90e7e5c31515ac7743b0cb6607a1b89915029c2b6f11e82f49c",
+      "bytes": 1658,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "seat-back",
+          "threshold": 0,
+          "vertexCount": 40,
+          "polyCount": 22,
+          "triangleCount": 76
+        }
+      ],
+      "primaryStats": {
+        "vertices": 40,
+        "polygons": 22,
+        "triangles": 76,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/SEATBASE.PLG",
+      "sha256": "ce51aeb01e4e8238131eccaf82f42426f758905c73107ea2144a4ffe27b66942",
+      "bytes": 2248,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "car-seat",
+          "threshold": 0,
+          "vertexCount": 52,
+          "polyCount": 30,
+          "triangleCount": 96
+        }
+      ],
+      "primaryStats": {
+        "vertices": 52,
+        "polygons": 30,
+        "triangles": 96,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/STRWHL.PLG",
+      "sha256": "681d40b7d448970df9e4c541442718e45db7b1eccbb24df6d740afea4961bd4d",
+      "bytes": 9728,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "steering-wheel",
+          "threshold": 0,
+          "vertexCount": 200,
+          "polyCount": 182,
+          "triangleCount": 396
+        }
+      ],
+      "primaryStats": {
+        "vertices": 200,
+        "polygons": 182,
+        "triangles": 396,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/TIRE_WHL.PLG",
+      "sha256": "72dd75ee81fcbf71ccbb530c417f844837cfa054aaf39b12e22a870f2c21a3f2",
+      "bytes": 5900,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "tire-wheel",
+          "threshold": 0,
+          "vertexCount": 120,
+          "polyCount": 118,
+          "triangleCount": 268
+        }
+      ],
+      "primaryStats": {
+        "vertices": 120,
+        "polygons": 118,
+        "triangles": 268,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/TOROID20.PLG",
+      "sha256": "0ee25a2aec31635d661320b23a58538d52da3837652d2d29d229bfa4456a4cae",
+      "bytes": 7899,
+      "referenced": false,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "twenty-sided-cylinder",
+          "threshold": 0,
+          "vertexCount": 160,
+          "polyCount": 160,
+          "triangleCount": 320
+        }
+      ],
+      "primaryStats": {
+        "vertices": 160,
+        "polygons": 160,
+        "triangles": 320,
+        "nonTriPrimitives": 0
+      }
+    },
+    {
+      "file": "CAR/WNDSHLD.PLG",
+      "sha256": "787a1d771099c9e90b11da0ca54f56eb18fafebb39ecb9152ca4cba7bb20d598",
+      "bytes": 1835,
+      "referenced": true,
+      "isMulti": false,
+      "blockCount": 1,
+      "replist": [
+        {
+          "runtimeOrdinal": 1,
+          "fileOrdinal": 1,
+          "name": "windshield",
+          "threshold": 0,
+          "vertexCount": 39,
+          "polyCount": 34,
+          "triangleCount": 64
+        }
+      ],
+      "primaryStats": {
+        "vertices": 39,
+        "polygons": 34,
+        "triangles": 64,
+        "nonTriPrimitives": 0
+      }
+    }
+  ],
+  "sourceFiles": [
+    {
+      "relPath": "CAR.WLD",
+      "instancePath": "CAR.WLD",
+      "sha256": "4a8f53a8a30c02714fa4471530f10e9131f1275223fc293be50010d2d401508f"
+    }
+  ],
+  "diagnostics": [],
+  "uncertaintyLog": [
+    {
+      "id": "alias_fix_CAR.WLD_66",
+      "claim": "RECONSTRUCTED",
+      "topic": "parent alias spelling",
+      "rawLiteral": "instrument_panel_a",
+      "normalizedIntent": "instruement_panel_a",
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 66
+    },
+    {
+      "id": "alias_fix_CAR.WLD_67",
+      "claim": "RECONSTRUCTED",
+      "topic": "parent alias spelling",
+      "rawLiteral": "instrument_panel_a",
+      "normalizedIntent": "instruement_panel_a",
+      "sourceFile": "CAR.WLD",
+      "lineNumber": 67
+    }
+  ]
+}

@@ -1,0 +1,717 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "monolith",
+  "format": "vrml2",
+  "sourceFile": "originals/monolith.wrl",
+  "note": "Uses period 1998 originals/monolith.wrl (opaque start transparency 0.0), NOT later Monolith.x3d (which sets transparency 1.0).",
+  "background": {
+    "skyColor": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0.5
+    ],
+    "skyAngle": [
+      1.37,
+      1.57
+    ]
+  },
+  "viewpoint": {
+    "position": [
+      0,
+      1.6,
+      9
+    ],
+    "description": "Entry View"
+  },
+  "viewpoints": [
+    {
+      "id": "entry",
+      "label": "1998 Entry View",
+      "position": [
+        0,
+        1.9,
+        10.5
+      ],
+      "target": [
+        0.3,
+        1.9,
+        -1
+      ]
+    },
+    {
+      "id": "close",
+      "label": "Twin Slabs Close-Up",
+      "position": [
+        -1.4,
+        2,
+        5.2
+      ],
+      "target": [
+        -1.4,
+        2,
+        0.8
+      ]
+    },
+    {
+      "id": "overview",
+      "label": "Gallery Overview",
+      "position": [
+        8.5,
+        6.2,
+        10.5
+      ],
+      "target": [
+        0.5,
+        1.6,
+        -1.5
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "defName": "AmbientPointLight",
+      "intensity": 1,
+      "ambientIntensity": 0.1,
+      "color": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "location": [
+        0,
+        8,
+        10
+      ]
+    },
+    {
+      "defName": "Monolith1Light",
+      "intensity": 0,
+      "ambientIntensity": 0.2,
+      "color": [
+        0.8,
+        0.4,
+        0
+      ],
+      "location": [
+        0,
+        2,
+        0.5
+      ]
+    },
+    {
+      "defName": "Monolith2Light",
+      "intensity": 0,
+      "ambientIntensity": 0.2,
+      "color": [
+        0.8,
+        0.4,
+        0
+      ],
+      "location": [
+        -3,
+        2,
+        2.5
+      ]
+    },
+    {
+      "defName": "Monolith3Light",
+      "intensity": 0,
+      "ambientIntensity": 0.2,
+      "color": [
+        0.8,
+        0.4,
+        0
+      ],
+      "location": [
+        4,
+        2,
+        -1.5
+      ]
+    },
+    {
+      "defName": "Monolith4Light",
+      "intensity": 0,
+      "ambientIntensity": 0.2,
+      "color": [
+        0.8,
+        0.4,
+        0
+      ],
+      "location": [
+        4.5,
+        2,
+        3.5
+      ]
+    },
+    {
+      "defName": "Monolith5Light",
+      "intensity": 0,
+      "ambientIntensity": 0.2,
+      "color": [
+        0.8,
+        0.4,
+        0
+      ],
+      "location": [
+        -3.5,
+        2,
+        -4.5
+      ]
+    },
+    {
+      "defName": "Monolith6Light",
+      "intensity": 0,
+      "ambientIntensity": 0.2,
+      "color": [
+        0.8,
+        0.4,
+        0
+      ],
+      "location": [
+        2,
+        2,
+        -5.5
+      ]
+    }
+  ],
+  "monoliths": [
+    {
+      "id": "Monolith1",
+      "index": 1,
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "outerSize": [
+        2,
+        4,
+        0.3
+      ],
+      "innerSize": [
+        1.9,
+        3.9,
+        0.2
+      ],
+      "facadeDef": "Monolith1Facade",
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "initialTransparency": 0,
+      "initialOpacity": 1,
+      "innerTexture": "original/media/fire.jpg",
+      "textureTransform": {
+        "scale": [
+          0.5,
+          0.5
+        ],
+        "translation": [
+          0,
+          0
+        ]
+      },
+      "touchSensorDef": "Monolith1Touch",
+      "lightDef": "Monolith1Light",
+      "timerDef": "Monolith1Timer",
+      "cycleInterval": 4,
+      "loop": false,
+      "light": {
+        "defName": "Monolith1Light",
+        "intensity": 0,
+        "ambientIntensity": 0.2,
+        "color": [
+          0.8,
+          0.4,
+          0
+        ],
+        "location": [
+          0,
+          2,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "Monolith2",
+      "index": 2,
+      "translation": [
+        -3,
+        2,
+        2
+      ],
+      "outerSize": [
+        2,
+        4,
+        0.3
+      ],
+      "innerSize": [
+        1.9,
+        3.9,
+        0.2
+      ],
+      "facadeDef": "Monolith2Facade",
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "initialTransparency": 0,
+      "initialOpacity": 1,
+      "innerTexture": "original/media/fire.jpg",
+      "textureTransform": {
+        "scale": [
+          0.3,
+          0.3
+        ],
+        "translation": [
+          0.2,
+          0.2
+        ]
+      },
+      "touchSensorDef": "Monolith2Touch",
+      "lightDef": "Monolith2Light",
+      "timerDef": "Monolith2Timer",
+      "cycleInterval": 4.5,
+      "loop": false,
+      "light": {
+        "defName": "Monolith2Light",
+        "intensity": 0,
+        "ambientIntensity": 0.2,
+        "color": [
+          0.8,
+          0.4,
+          0
+        ],
+        "location": [
+          -3,
+          2,
+          2.5
+        ]
+      }
+    },
+    {
+      "id": "Monolith3",
+      "index": 3,
+      "translation": [
+        4,
+        2,
+        -2
+      ],
+      "outerSize": [
+        2,
+        4,
+        0.3
+      ],
+      "innerSize": [
+        1.9,
+        3.9,
+        0.2
+      ],
+      "facadeDef": "Monolith3Facade",
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "initialTransparency": 0,
+      "initialOpacity": 1,
+      "innerTexture": "original/media/fire.jpg",
+      "textureTransform": {
+        "scale": [
+          0.1,
+          0.1
+        ],
+        "translation": [
+          0.3,
+          0.5
+        ]
+      },
+      "touchSensorDef": "Monolith3Touch",
+      "lightDef": "Monolith3Light",
+      "timerDef": "Monolith3Timer",
+      "cycleInterval": 5,
+      "loop": false,
+      "light": {
+        "defName": "Monolith3Light",
+        "intensity": 0,
+        "ambientIntensity": 0.2,
+        "color": [
+          0.8,
+          0.4,
+          0
+        ],
+        "location": [
+          4,
+          2,
+          -1.5
+        ]
+      }
+    },
+    {
+      "id": "Monolith4",
+      "index": 4,
+      "translation": [
+        4.5,
+        2,
+        3
+      ],
+      "outerSize": [
+        2,
+        4,
+        0.3
+      ],
+      "innerSize": [
+        1.9,
+        3.9,
+        0.2
+      ],
+      "facadeDef": "Monolith4Facade",
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "initialTransparency": 0,
+      "initialOpacity": 1,
+      "innerTexture": "original/media/fire.jpg",
+      "textureTransform": {
+        "scale": [
+          0.2,
+          0.2
+        ],
+        "translation": [
+          0.4,
+          0.6
+        ]
+      },
+      "touchSensorDef": "Monolith4Touch",
+      "lightDef": "Monolith4Light",
+      "timerDef": "Monolith4Timer",
+      "cycleInterval": 5.5,
+      "loop": false,
+      "light": {
+        "defName": "Monolith4Light",
+        "intensity": 0,
+        "ambientIntensity": 0.2,
+        "color": [
+          0.8,
+          0.4,
+          0
+        ],
+        "location": [
+          4.5,
+          2,
+          3.5
+        ]
+      }
+    },
+    {
+      "id": "Monolith5",
+      "index": 5,
+      "translation": [
+        -3.5,
+        2,
+        -5
+      ],
+      "outerSize": [
+        2,
+        4,
+        0.3
+      ],
+      "innerSize": [
+        1.9,
+        3.9,
+        0.2
+      ],
+      "facadeDef": "Monolith5Facade",
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "initialTransparency": 0,
+      "initialOpacity": 1,
+      "innerTexture": "original/media/fire.jpg",
+      "textureTransform": {
+        "scale": [
+          0.2,
+          0.4
+        ],
+        "translation": [
+          0.5,
+          0.1
+        ]
+      },
+      "touchSensorDef": "Monolith5Touch",
+      "lightDef": "Monolith5Light",
+      "timerDef": "Monolith5Timer",
+      "cycleInterval": 6,
+      "loop": false,
+      "light": {
+        "defName": "Monolith5Light",
+        "intensity": 0,
+        "ambientIntensity": 0.2,
+        "color": [
+          0.8,
+          0.4,
+          0
+        ],
+        "location": [
+          -3.5,
+          2,
+          -4.5
+        ]
+      }
+    },
+    {
+      "id": "Monolith6",
+      "index": 6,
+      "translation": [
+        2,
+        2,
+        -6
+      ],
+      "outerSize": [
+        2,
+        4,
+        0.3
+      ],
+      "innerSize": [
+        1.9,
+        3.9,
+        0.2
+      ],
+      "facadeDef": "Monolith6Facade",
+      "diffuseColor": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "initialTransparency": 0,
+      "initialOpacity": 1,
+      "innerTexture": "original/media/fire.jpg",
+      "textureTransform": {
+        "scale": [
+          0.2,
+          0.4
+        ],
+        "translation": [
+          0.5,
+          0.1
+        ]
+      },
+      "touchSensorDef": "Monolith6Touch",
+      "lightDef": "Monolith6Light",
+      "timerDef": "Monolith6Timer",
+      "cycleInterval": 6.5,
+      "loop": false,
+      "light": {
+        "defName": "Monolith6Light",
+        "intensity": 0,
+        "ambientIntensity": 0.2,
+        "color": [
+          0.8,
+          0.4,
+          0
+        ],
+        "location": [
+          2,
+          2,
+          -5.5
+        ]
+      }
+    }
+  ],
+  "floor": {
+    "sourceFile": "floor.wrl",
+    "sourceVertices": 121,
+    "sourceQuads": 100,
+    "triangles": 200,
+    "texture": "original/media/stone2.jpg",
+    "textureTransform": {
+      "scale": [
+        20,
+        20
+      ]
+    }
+  },
+  "timers": [
+    {
+      "defName": "Monolith1Timer",
+      "cycleInterval": 4,
+      "loop": false,
+      "startTime": 0,
+      "stopTime": 0.1
+    },
+    {
+      "defName": "Monolith2Timer",
+      "cycleInterval": 4.5,
+      "loop": false,
+      "startTime": 0,
+      "stopTime": 0.1
+    },
+    {
+      "defName": "Monolith3Timer",
+      "cycleInterval": 5,
+      "loop": false,
+      "startTime": 0,
+      "stopTime": 0.1
+    },
+    {
+      "defName": "Monolith4Timer",
+      "cycleInterval": 5.5,
+      "loop": false,
+      "startTime": 0,
+      "stopTime": 0.1
+    },
+    {
+      "defName": "Monolith5Timer",
+      "cycleInterval": 6,
+      "loop": false,
+      "startTime": 0,
+      "stopTime": 0.1
+    },
+    {
+      "defName": "Monolith6Timer",
+      "cycleInterval": 6.5,
+      "loop": false,
+      "startTime": 0,
+      "stopTime": 0.1
+    }
+  ],
+  "routes": [
+    {
+      "fromNode": "Monolith1Touch",
+      "fromField": "touchTime",
+      "toNode": "Monolith1Timer",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Monolith1Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith1Facade",
+      "toField": "set_transparency"
+    },
+    {
+      "fromNode": "Monolith1Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith1Light",
+      "toField": "set_intensity"
+    },
+    {
+      "fromNode": "Monolith2Touch",
+      "fromField": "touchTime",
+      "toNode": "Monolith2Timer",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Monolith2Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith2Facade",
+      "toField": "set_transparency"
+    },
+    {
+      "fromNode": "Monolith2Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith2Light",
+      "toField": "set_intensity"
+    },
+    {
+      "fromNode": "Monolith3Touch",
+      "fromField": "touchTime",
+      "toNode": "Monolith3Timer",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Monolith3Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith3Facade",
+      "toField": "set_transparency"
+    },
+    {
+      "fromNode": "Monolith3Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith3Light",
+      "toField": "set_intensity"
+    },
+    {
+      "fromNode": "Monolith4Touch",
+      "fromField": "touchTime",
+      "toNode": "Monolith4Timer",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Monolith4Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith4Facade",
+      "toField": "set_transparency"
+    },
+    {
+      "fromNode": "Monolith4Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith4Light",
+      "toField": "set_intensity"
+    },
+    {
+      "fromNode": "Monolith5Touch",
+      "fromField": "touchTime",
+      "toNode": "Monolith5Timer",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Monolith5Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith5Facade",
+      "toField": "set_transparency"
+    },
+    {
+      "fromNode": "Monolith5Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith5Light",
+      "toField": "set_intensity"
+    },
+    {
+      "fromNode": "Monolith6Touch",
+      "fromField": "touchTime",
+      "toNode": "Monolith6Timer",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Monolith6Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith6Facade",
+      "toField": "set_transparency"
+    },
+    {
+      "fromNode": "Monolith6Timer",
+      "fromField": "fraction_changed",
+      "toNode": "Monolith6Light",
+      "toField": "set_intensity"
+    }
+  ],
+  "mediaAllowlist": [
+    {
+      "file": "original/media/fire.jpg",
+      "source": "originals/fire.jpg",
+      "sha256": "930bf7e81e23ce1e1033303fcec6b47d00c2178498a465bfa5540f3f867da4c1",
+      "bytes": 3442
+    },
+    {
+      "file": "original/media/stone2.jpg",
+      "source": "originals/stone2.jpg",
+      "sha256": "d6488acff1cdfcf09385430830562337ec5e78f22891d6161da815a352e1196d",
+      "bytes": 8306
+    }
+  ],
+  "excludedFiles": [
+    "originals/.htaccess (excluded by manifest allowlist)"
+  ]
+}

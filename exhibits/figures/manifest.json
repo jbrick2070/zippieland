@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "figures",
+  "title": "Figures: Robot, 3DMan & Dragon",
+  "creator": "Dennis McKenzie",
+  "era": "1995",
+  "description": "Three articulated hierarchical .FIG puppets — a waving/laser-firing Robot, a running 3DMan, and a winged fire-breathing Dragon — driven by live dotted-path VR386 .ANI programs.",
+  "format": "rend386",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "worldScaleMetersPerUnit": 0.001,
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "archive": {
+      "path": "sources/rend386/figures/figures.zip",
+      "sha256": "9b3615820cf60e954a2382a02d5890f735b4cb0c640449d4b6f3742afa47c563",
+      "bytes": 25832
+    },
+    "entryFile": {
+      "path": "FIGURES.WLD",
+      "sha256": "38fda6bf5b19c307e5ba78599119be043d8760cfd93059b8805d2107b2a41459"
+    },
+    "plgFilesHashed": 57
+  },
+  "stats": {
+    "plgFilesOnDisk": 57,
+    "plgFilesReferenced": 53,
+    "multiRepPlgs": 0,
+    "figFilesReferenced": 3,
+    "aniFilesReferenced": 3,
+    "uniquePlgVerts": 1070,
+    "uniquePlgPolys": 913,
+    "uniquePlgTris": 1698,
+    "objectPlacements": 4,
+    "figurePlacements": 3,
+    "segmentPlacements": 0,
+    "polyobjDecks": 0,
+    "animationTracks": 6,
+    "duplicateAliasesCount": 0,
+    "glbBytes": 261284
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1990s Source-Faithful)",
+      "source": "original/scene.glb",
+      "notes": "Direct conversion using COLORS.DOC / ogre41_COLOR.DOC palette and flat REND386 shading."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Uses the exact same source geometry, pivots, hierarchy, and motions with procedural PBR textures, lighting, and shader effects."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "All 3 .FIG hierarchies (preserving embedded copyright notices), 6 .ANI files, 51 active PLGs (+6 unreferenced archived PLGs cataloged), and exact spellings (e.g. dgn.tounge)."
+    },
+    {
+      "tag": "RECONSTRUCTED",
+      "claim": "hither10 missing-whitespace repair intent and 0.001 m/unit world scale; OGRE COLOR.DOC palette profile."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite procedural metallic/scale PBR finish, museum lighting, and interactive bone-chain hierarchy highlighter."
+    }
+  ],
+  "uncertaintyLogCount": 1,
+  "creditsRef": "rend386-figures"
+}

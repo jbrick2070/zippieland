@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "monolith",
+  "title": "Monolith World",
+  "creator": "David R. Nadeau",
+  "era": "1997–1998",
+  "description": "Six opaque monolithic slabs that fade away on click (4.0–6.5s non-looping timers) to reveal unlit inner fire and cast warm orange light across a subdivided 100-quad stone floor.",
+  "format": "vrml2",
+  "units": "meters",
+  "coordinateBasis": "right-handed, Y-up, +Z out of screen",
+  "paths": {
+    "scene": "scene/scene.json",
+    "originalGlb": "original/scene.glb",
+    "credits": "credits/credits.json"
+  },
+  "sourceHashes": {
+    "entryFile": {
+      "path": "originals/monolith.wrl",
+      "sha256": "c585514ad89295e7eba66eaf0aa05b999bf4008bcfa796ddda9163178054232d",
+      "bytes": 9435
+    },
+    "inlinedFloor": {
+      "path": "originals/floor.wrl",
+      "sha256": "5051fb67745e9f6fc9970d4ad8cc349f91f58c63e8cb1d881a9ec6740875cab4",
+      "bytes": 9107
+    },
+    "fireJpg": {
+      "path": "originals/fire.jpg",
+      "sha256": "930bf7e81e23ce1e1033303fcec6b47d00c2178498a465bfa5540f3f867da4c1",
+      "bytes": 3442
+    },
+    "stone2Jpg": {
+      "path": "originals/stone2.jpg",
+      "sha256": "d6488acff1cdfcf09385430830562337ec5e78f22891d6161da815a352e1196d",
+      "bytes": 8306
+    }
+  },
+  "stats": {
+    "monoliths": 6,
+    "floorVertices": 121,
+    "floorQuads": 100,
+    "floorTris": 200,
+    "timers": 6,
+    "routes": 18,
+    "glbBytes": 58180
+  },
+  "editionBindings": {
+    "original": {
+      "label": "Original (1998 Period WRL)",
+      "source": "original/scene.glb",
+      "notes": "Opaque start (transparency 0.0), unlit inner fire (KHR_materials_unlit), per-slab TextureTransform, 100-quad vertex-lit floor."
+    },
+    "enhancedLite": {
+      "label": "Enhanced-Lite (Procedural PBR / Lighting / Shader Preview — Same Source Geometry)",
+      "source": "original/scene.glb",
+      "aiGeneratedMeshes": false,
+      "notes": "Same 6 boxes and subdivided floor with carved volcanic basalt PBR facades, animated inner ember shimmer, stone normal/roughness maps, and volumetric glow pools."
+    }
+  },
+  "provenanceClaims": [
+    {
+      "tag": "RECOVERED",
+      "claim": "All 6 monolith placements, sizes, fire.jpg, stone2.jpg, floor.wrl, opaque start, and 4.0–6.5s non-looping timers from originals/monolith.wrl."
+    },
+    {
+      "tag": "NEW",
+      "claim": "Enhanced-Lite procedural basalt/stone PBR maps and ambient ember shader preview (exact same source geometry)."
+    }
+  ],
+  "creditsRef": "web3d-vrml2sourcebook"
+}

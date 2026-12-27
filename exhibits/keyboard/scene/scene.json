@@ -1,0 +1,490 @@
+{
+  "schemaVersion": "1.0.0",
+  "exhibitId": "keyboard",
+  "format": "vrml2",
+  "sourceFile": "originals/kbd.wrl",
+  "note": "Uses actual archived file originals/kbd.wrl (Keyboard.x3d metadata cites keybd.wrl). Triggers notes on pointer release over key (TouchSensor.touchTime).",
+  "viewpoint": {
+    "position": [
+      0.875,
+      1.5,
+      1.5
+    ],
+    "orientation": [
+      1,
+      0,
+      0,
+      -0.785
+    ],
+    "description": "Entry view"
+  },
+  "viewpoints": [
+    {
+      "id": "entry",
+      "label": "1998 Entry View",
+      "position": [
+        0.875,
+        1.55,
+        1.65
+      ],
+      "target": [
+        0.875,
+        0,
+        -0.05
+      ]
+    },
+    {
+      "id": "overhead",
+      "label": "Overhead Octave",
+      "position": [
+        0.875,
+        2.35,
+        0.25
+      ],
+      "target": [
+        0.875,
+        0,
+        -0.08
+      ]
+    },
+    {
+      "id": "lowAngle",
+      "label": "Keybed Close-Up",
+      "position": [
+        -0.35,
+        0.65,
+        1.15
+      ],
+      "target": [
+        0.875,
+        0.05,
+        -0.1
+      ]
+    }
+  ],
+  "directionalLight": {
+    "direction": [
+      1,
+      -2,
+      -0.5
+    ]
+  },
+  "keys": [
+    {
+      "id": "C4",
+      "index": 0,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1,
+      "audioClipDef": "PitchC4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "C4",
+      "desktopHotkey": "a"
+    },
+    {
+      "id": "Cs4",
+      "index": 1,
+      "translation": [
+        0.125,
+        0.1,
+        -0.375
+      ],
+      "size": [
+        0.2,
+        0.1,
+        0.75
+      ],
+      "isBlack": true,
+      "diffuseColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "pitch": 1.059,
+      "audioClipDef": "PitchCs4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "Cs4",
+      "desktopHotkey": "w"
+    },
+    {
+      "id": "D4",
+      "index": 2,
+      "translation": [
+        0.25,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1.122,
+      "audioClipDef": "PitchD4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "D4",
+      "desktopHotkey": "s"
+    },
+    {
+      "id": "Ds4",
+      "index": 3,
+      "translation": [
+        0.375,
+        0.1,
+        -0.375
+      ],
+      "size": [
+        0.2,
+        0.1,
+        0.75
+      ],
+      "isBlack": true,
+      "diffuseColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "pitch": 1.189,
+      "audioClipDef": "PitchDs4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "Ds4",
+      "desktopHotkey": "e"
+    },
+    {
+      "id": "E4",
+      "index": 4,
+      "translation": [
+        0.5,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1.26,
+      "audioClipDef": "PitchE4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "E4",
+      "desktopHotkey": "d"
+    },
+    {
+      "id": "F4",
+      "index": 5,
+      "translation": [
+        0.75,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1.335,
+      "audioClipDef": "PitchF4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "F4",
+      "desktopHotkey": "f"
+    },
+    {
+      "id": "Fs4",
+      "index": 6,
+      "translation": [
+        0.875,
+        0.1,
+        -0.375
+      ],
+      "size": [
+        0.2,
+        0.1,
+        0.75
+      ],
+      "isBlack": true,
+      "diffuseColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "pitch": 1.414,
+      "audioClipDef": "PitchFs4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "Fs4",
+      "desktopHotkey": "t"
+    },
+    {
+      "id": "G4",
+      "index": 7,
+      "translation": [
+        1,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1.498,
+      "audioClipDef": "PitchG4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "G4",
+      "desktopHotkey": "g"
+    },
+    {
+      "id": "Gs4",
+      "index": 8,
+      "translation": [
+        1.125,
+        0.1,
+        -0.375
+      ],
+      "size": [
+        0.2,
+        0.1,
+        0.75
+      ],
+      "isBlack": true,
+      "diffuseColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "pitch": 1.587,
+      "audioClipDef": "PitchGs4",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "Gs4",
+      "desktopHotkey": "y"
+    },
+    {
+      "id": "A5",
+      "index": 9,
+      "translation": [
+        1.25,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1.682,
+      "audioClipDef": "PitchA5",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "A5",
+      "desktopHotkey": "h"
+    },
+    {
+      "id": "As5",
+      "index": 10,
+      "translation": [
+        1.375,
+        0.1,
+        -0.375
+      ],
+      "size": [
+        0.2,
+        0.1,
+        0.75
+      ],
+      "isBlack": true,
+      "diffuseColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "pitch": 1.782,
+      "audioClipDef": "PitchAs5",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "As5",
+      "desktopHotkey": "u"
+    },
+    {
+      "id": "B5",
+      "index": 11,
+      "translation": [
+        1.5,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 1.888,
+      "audioClipDef": "PitchB5",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "B5",
+      "desktopHotkey": "j"
+    },
+    {
+      "id": "C5",
+      "index": 12,
+      "translation": [
+        1.75,
+        0,
+        0
+      ],
+      "size": [
+        0.23,
+        0.1,
+        1.5
+      ],
+      "isBlack": false,
+      "diffuseColor": [
+        1,
+        1,
+        1
+      ],
+      "pitch": 2,
+      "audioClipDef": "PitchC5",
+      "audioUrl": "original/media/tone1.wav",
+      "touchSensorDef": "C5",
+      "desktopHotkey": "k"
+    }
+  ],
+  "routes": [
+    {
+      "fromNode": "C4",
+      "fromField": "touchTime",
+      "toNode": "PitchC4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Cs4",
+      "fromField": "touchTime",
+      "toNode": "PitchCs4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "D4",
+      "fromField": "touchTime",
+      "toNode": "PitchD4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Ds4",
+      "fromField": "touchTime",
+      "toNode": "PitchDs4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "E4",
+      "fromField": "touchTime",
+      "toNode": "PitchE4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "F4",
+      "fromField": "touchTime",
+      "toNode": "PitchF4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Fs4",
+      "fromField": "touchTime",
+      "toNode": "PitchFs4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "G4",
+      "fromField": "touchTime",
+      "toNode": "PitchG4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "Gs4",
+      "fromField": "touchTime",
+      "toNode": "PitchGs4",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "A5",
+      "fromField": "touchTime",
+      "toNode": "PitchA5",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "As5",
+      "fromField": "touchTime",
+      "toNode": "PitchAs5",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "B5",
+      "fromField": "touchTime",
+      "toNode": "PitchB5",
+      "toField": "set_startTime"
+    },
+    {
+      "fromNode": "C5",
+      "fromField": "touchTime",
+      "toNode": "PitchC5",
+      "toField": "set_startTime"
+    }
+  ],
+  "audio": {
+    "file": "original/media/tone1.wav",
+    "source": "originals/tone1.wav",
+    "sha256": "6ca27f546cc72e3e430e3991b2b601bee977ea2703e8606d123c03e3acc7895b",
+    "bytes": 19170,
+    "channels": 1,
+    "sampleRate": 6000,
+    "bitsPerSample": 16,
+    "frames": 9562,
+    "durationSeconds": 1.5937
+  }
+}

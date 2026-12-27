@@ -1,0 +1,17 @@
+{
+  "name": "zippieland",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Museum-grade VR park of lost 1990s virtual worlds — clean-room converter and WebXR companion player.",
+  "scripts": {
+    "convert": "node tools/converter/src/cli.js",
+    "convert:car": "node tools/converter/src/cli.js --include-car",
+    "test:converter": "node --test tools/converter/test/converter.test.js",
+    "test": "npm run test:converter",
+    "dev": "npm --prefix player run dev",
+    "build": "npm --prefix player run build",
+    "qa:screenshots": "python tools/qa/capture_screenshots.py"
+  },
+  "license": "MIT"
+}
