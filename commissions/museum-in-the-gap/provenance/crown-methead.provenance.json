@@ -1,0 +1,81 @@
+{
+  "asset_id": "crown-methead",
+  "title": "The First Crown · Contemporary Reliquary",
+  "slot": "crown",
+  "archival_label": "CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS",
+  "source_relic": {
+    "exhibit": "room",
+    "file": "ROOM5.WLD#43 / METHEAD.PLG",
+    "era": "June 1992",
+    "geometry": "20 vertices, 26 triangles (preserved untouched, zero AI modification)"
+  },
+  "concept_lab": {
+    "winner": "1A",
+    "file": "commissions/museum-in-the-gap/concepts/crown_1A_builtin_porcelain.png",
+    "generator": "Built-in Nano Banana (image-generator)",
+    "credits": 0,
+    "astra_score": "96/100",
+    "verdict_file": "commissions/museum-in-the-gap/concepts/astra_concept_verdict.md",
+    "ab_competitors": {
+      "1B_builtin_arch": { "credits": 0, "score": "79/100" },
+      "2A_meshy_porcelain": { "task_id": "01a2b95a-0dcc-71e9-ad85-9394250e61c3", "credits": 4, "score": "91/100" },
+      "2B_meshy_arch": { "task_id": "01a2b95a-1716-77f6-8c23-0a513ff57c60", "credits": 4, "score": "89/100" }
+    }
+  },
+  "geometry_shootout": {
+    "winner": "B",
+    "verdict_file": "commissions/museum-in-the-gap/qa/crown_geo_verdict.md",
+    "sheet_file": "commissions/museum-in-the-gap/qa/crown_geo_ab_sheet.png",
+    "A_meshy75": {
+      "task_id": "01a2b960-d9a8-705b-885c-a89944b13ef9",
+      "ai_model": "meshy-7.5",
+      "topology": "triangle",
+      "verts": 17802,
+      "tris": 24000,
+      "file_size_bytes": 1143808,
+      "credits": 20,
+      "astra_score": "91/100",
+      "open_aperture": "40/40"
+    },
+    "B_t3_preview": {
+      "task_id": "01a2b960-df42-76fd-8814-08b47923ad37",
+      "ai_model": "meshy-t3-preview",
+      "topology": "quad",
+      "verts": 30980,
+      "tris": 15066,
+      "file_size_bytes": 834856,
+      "credits": 10,
+      "astra_score": "96/100",
+      "open_aperture": "40/40",
+      "yaw_offset_deg": 0
+    }
+  },
+  "texturing": {
+    "task_id": "01a2b963-6ffc-7711-9dfa-7b30c6501530",
+    "parent_task_id": "01a2b960-df42-76fd-8814-08b47923ad37",
+    "ai_model": "meshy-7",
+    "resolution": "2k",
+    "enable_pbr": true,
+    "credits": 10
+  },
+  "sanctuary_environment_pbr": {
+    "generator": "ComfyUI Tatami (local RTX 5080, calm1_api.json)",
+    "credits": 0,
+    "outputs": [
+      "commissions/museum-in-the-gap/runtime/textures/gap_marble_basecolor.png",
+      "commissions/museum-in-the-gap/runtime/textures/gap_marble_normal.png",
+      "commissions/museum-in-the-gap/runtime/textures/gap_marble_roughness.png",
+      "commissions/museum-in-the-gap/runtime/textures/gap_marble_ao.png"
+    ]
+  },
+  "runtime_glb": {
+    "path": "commissions/museum-in-the-gap/runtime/crown-methead.glb",
+    "size_bytes": 8623580,
+    "sha256": "D5112D392590EF68FF43D9D0CB8F6797939A01B71F098FE344C691F969D1817B"
+  },
+  "credits_summary": {
+    "pilot_total_meshy_credits": 48,
+    "authorized_budget_ceiling": 3000,
+    "remaining_budget_under_cap": 2952
+  }
+}

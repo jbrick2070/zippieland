@@ -1,11 +1,11 @@
-# Zippieland — Vertical Slice & Sprints A–F1/G0 Report
+# Zippieland — Vertical Slice & Sprints A–G2 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
 - `main` branch: **UNTOUCHED**
 - GitHub push: **NONE** (local commits only)
 - `sources/` & `credits/`: **ZERO modifications** (`git diff --name-only main -- sources credits` is empty)
-- §6 Compliance ("No Crappy AI 3D"): **Zero AI-generated meshes.** Original mode is 1990s source-faithful; Enhanced-Lite uses the exact same source geometry, pivots, and motions and is explicitly labeled as a procedural PBR / lighting / shader preview.
+- Archival Separation: Original, Enhanced-Lite, and Enhanced Gold tiers remain 100% zero-AI preservation. Commissioned sculptures live strictly under `commissions/museum-in-the-gap/` as explicitly labeled **Contemporary Installations** (`CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`) cradling untouched 1992–1997 geometry.
 - Lingering dev servers / background processes: **NONE**
 
 ---
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (20 PNGs)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (22 PNGs incl. Gap & First Crown close-up)
 npm run qa:screenshots
 ```
 
@@ -42,9 +42,13 @@ npm run qa:screenshots
 - 1997 Fairy-tale Castle: **Sky: Golden Sunset / Moonlit Blue / Electric Aurora / Crystal Dawn** (animated northern-lights curtains, starfield, cool moon & tower-bell chimes!)
 - 1997 Temple of the Orb: Click pedestal or **Activate Orb** (12s glowing cyan resonance cycle, additive orb halo & Original `[0,0.3,0.8]` emission restored!)
 - 1997 Squish Machine: **Boing! (Hit Peak)** combo timing game (single-hit-per-cycle gate, live floating scoreboard, tracking ball shadows & reactive stage ring!)
-- **The Museum in the Gap (NEW Sanctuary Chamber):** Enter from **1992 Demo Room** (`Enter 100mm Gap ✦`) to step inside the 100 mm air gap between `BLOCK.PLG` and `METHEAD.PLG` (26 tris)! Cradles the real untouched `METHEAD.PLG`, `HANDSM.FIG`, and `temple.wrl` `OrbAll` inside 3 commission-ready porcelain sockets.
-- **Living Passport Hub:** High-DPI `1024×240` portal banners with era + author + `✓ DISCOVERED` / `○ UNVISITED` pills, emerald discovered arches, and floating overview banner tracking `X / 13` worlds + `★ WHALE WHISPERER` + `★ ORB KEEPER`.
-- **Stage 1 Meshy 7.5 Reference Line (`tools/assembly/`):** Deterministic `1024×1024` orthographic studio turntables (`methead`, `hand`, `temple_orb`, 0 Meshy credits spent; **1,863 cr live balance**, **3,000 cr authorized budget**).
+- **The Museum in the Gap (Live Sanctuary Chamber + Commission #1!):** Enter from **1992 Demo Room** (`Enter 100mm Gap ✦`) to step inside the 100 mm air gap between `BLOCK.PLG` and `METHEAD.PLG` (26 tris)! Now features our **First Live Commissioned Contemporary Reliquary (`crown-methead.glb`)** cradling untouched 1992 `METHEAD.PLG` with `0.161 m` guaranteed radial aperture clearance, grounded on **FREE local RTX 5080 ComfyUI Tatami PBR** honed rose-plum limestone floor & pedestals (`0 cr`).
+- **Meshy + Tatami Assembly Line (`tools/assembly/`):**
+  - Concept A/B Lab winner: **`1A` Porcelain Ascension** (built-in Nano Banana, **0 cr**, Astra **96/100** vs `2A` 91, `2B` 89, `1B` 79).
+  - Geometry A/B Shootout winner: **`B` Meshy T3 Preview quad** (**10 cr**, 15,066 tris, 835 KB, Astra **96/100** vs `A` Meshy 7.5 24,000 tris / 20 cr / 91/100; BOTH **40/40** open unsealed aperture, yaw `0°`).
+  - Texturing: **`meshy-7` 2K PBR** (**10 cr**) → `commissions/museum-in-the-gap/runtime/crown-methead.glb` (`8.62 MB`, SHA-256 `D5112D392590EF68FF43D9D0CB8F6797939A01B71F098FE344C691F969D1817B`).
+  - Sanctuary Environment PBR: **Local ComfyUI Tatami** (`tools/assembly/run_tatami_pbr.py`, **0 cr**, RTX 5080, 56.7s) → seamless `1024×1024` `gap_marble_{basecolor,normal,roughness,ao}.png`.
+  - **Pilot Meshy Credit Spend:** **`48 / 3,000 cr`** (`8 cr` concept A/B + `30 cr` geo A/B + `10 cr` 2K PBR; future reliquaries only **`20 cr` each** using the winning built-in concept → T3 Preview → Meshy 7 PBR recipe!).
 - WebXR Wrist HUD: 6 buttons including **Time Lens** (stereo stencil aperture mounted on real `left` controller!) + **Action** button wired to `triggerPrimaryExhibitAction()`!
 
 ---
@@ -93,13 +97,13 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Chamber:** `gap_chamber_active: true`
+- **Museum in the Gap Chamber:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: false, eye: false }`, `gap_crown_commissioned: true`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 20 Verified Screenshots (`1440 × 900`)
+## 4. All 22 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
@@ -121,6 +125,8 @@ npm run qa:screenshots
 18. [17_squisher_1997.png](qa_screenshots/17_squisher_1997.png) — 1997 The Squish Machine (glossy jelly/chrome spheres mid-squish + Boing! timing game!)
 19. [18_time_lens_scuba.png](qa_screenshots/18_time_lens_scuba.png) — **1992 Handheld Time Lens** (linear RT + ACES + sRGB compositing over Enhanced-Lite SCUBA!)
 20. [19_castle_aurora_night.png](qa_screenshots/19_castle_aurora_night.png) — **Castle Sky Conductor** (Electric Aurora mood preview)
+21. [20_museum_in_the_gap.png](qa_screenshots/20_museum_in_the_gap.png) — **The Museum in the Gap** (wide sanctuary, **First Crown** live + FREE ComfyUI Tatami PBR stone floor & plinths!)
+22. [20b_first_crown_closeup.png](qa_screenshots/20b_first_crown_closeup.png) — **The First Crown Close-Up** (**9.2/10**, T3 Preview + Meshy 7 2K PBR cradling untouched 26-tri 1992 `METHEAD.PLG`!)
 
 ---
 
@@ -133,7 +139,8 @@ npm run qa:screenshots
 5. **Consult #5 (Sprint D + Sprint E Creative Ideas):** [research/Astra_SprintD_Visual_QA.md](research/Astra_SprintD_Visual_QA.md) — **9.2/10 🟢** (**The Stairway 9.7/10**, `ROOM5` Hall **9.5/10**, Hub **9.4/10**, Castle **8.9/10**, Temple **8.6/10**). Caught missing `emissiveFactor` serialization in `glb-writer.js:140` (root cause of dark Temple rings!) and proposed Sprint E *"The Museum Comes Alive"*.
 6. **Consult #6 (Sprint E1 + E2 QA):** [research/Astra_SprintE_Visual_QA.md](research/Astra_SprintE_Visual_QA.md) — **8.2/10 — GO for Sprint E3, HOLD public VR release** (Temple **9.1/10**, Time Lens **8.6/10**, Squish Machine **8.4/10**, Castle Electric Aurora **6.7/10**). Caught Original Temple emissive drop, Squisher double-hit, passport restore gap, and aurora sky shader need. (All resolved in Sprint E3!)
 7. **Consult #7 (Sprint E3 QA):** [research/Astra_SprintE3_Visual_QA.md](research/Astra_SprintE3_Visual_QA.md) — **8.8/10 (+0.6!) — 🟢 GO for Sprint F**. SCUBA Time Lens **9.4/10**, Temple Orb **9.3/10**, Squish Machine **8.9/10**, Stairway of Secrets **8.3/10**, Castle Electric Aurora **8.1/10**.
-8. **Consult #8 (Sprint F1 + G0 QA & Meshy Blueprint):** [research/Astra_SprintF1_Visual_QA.md](research/Astra_SprintF1_Visual_QA.md) + [research/Astra_Meshy75_Museum_In_The_Gap_Plan.md](research/Astra_Meshy75_Museum_In_The_Gap_Plan.md) — **9.0/10 (+0.2!) — 🟢 GO for Sprint G1 (Meshy 7.5 A/B Shootout)**. SCUBA Time Lens **9.6/10**, Temple Orb **9.4/10**, Squish Machine **9.1/10**, Stairway **9.0/10**, Castle Aurora **8.8/10**, Hub **8.6/10**, Museum in the Gap graybox **8.5/10** (*"9.7+ potential with commissioned housings!"*). Zero Meshy credits spent yet (**1,863 cr live**, **3,000 cr authorized**).
+8. **Consult #8 (Sprint F1 + G0 QA & Meshy Blueprint):** [research/Astra_SprintF1_Visual_QA.md](research/Astra_SprintF1_Visual_QA.md) + [research/Astra_Meshy75_Museum_In_The_Gap_Plan.md](research/Astra_Meshy75_Museum_In_The_Gap_Plan.md) — **9.0/10 (+0.2!) — 🟢 GO for Sprint G1 (Meshy 7.5 A/B Shootout)**. SCUBA Time Lens **9.6/10**, Temple Orb **9.4/10**, Squish Machine **9.1/10**, Stairway **9.0/10**, Castle Aurora **8.8/10**, Hub **8.6/10**, Museum in the Gap graybox **8.5/10** (*"9.7+ potential with commissioned housings!"*).
+9. **Consult #9 (Sprint G1 + G2 First Crown QA):** [research/Astra_SprintG_FirstCrown_QA.md](research/Astra_SprintG_FirstCrown_QA.md) + [commissions/museum-in-the-gap/qa/crown_geo_verdict.md](commissions/museum-in-the-gap/qa/crown_geo_verdict.md) — **8.9/10 overall / `9.2/10` close-up — 🟢 ACCEPT #1 · 🟢 GO for Reliquaries #2 (Hand) & #3 (Eye)**. Confirmed `26` original `METHEAD` triangles, `15,055`-tri textured Crown, `0.161 m` guaranteed radial aperture clearance, validated FREE local ComfyUI Tatami PBR stone, and approved the `20 cr` winning recipe (built-in concept → T3 Preview → Meshy 7 2K PBR). **Pilot spend: `48 / 3,000 cr`.**
 
 ---
 

@@ -18,6 +18,7 @@ import { VirtualHandSim } from './sim/hand-rig.js';
 import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
+import { buildProceduralEnvMap } from './visuals/procedural-pbr.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
 import { XrRig } from './xr/xr-rig.js';
 
@@ -209,6 +210,7 @@ function syncLightingAndBg() {
   if (state.mode === 'hub') {
     scene.background = new THREE.Color('#060917');
     scene.fog = null;
+    scene.environment = null;
     renderer.toneMappingExposure = 1.05;
     state.origLightsGroup.visible = false;
     state.enhLightsGroup.visible = false;
@@ -217,11 +219,14 @@ function syncLightingAndBg() {
   if (state.mode === 'gap') {
     scene.background = new THREE.Color('#0b0716');
     scene.fog = new THREE.FogExp2('#120c22', 0.018);
+    if (!state.gapEnvMap) state.gapEnvMap = buildProceduralEnvMap(renderer, 'studio');
+    scene.environment = state.gapEnvMap;
     renderer.toneMappingExposure = 1.12;
     state.origLightsGroup.visible = false;
     state.enhLightsGroup.visible = false;
     return;
   }
+  scene.environment = null;
 
   const id = state.exhibitId;
   const origEnv = getOriginalExhibitEnv(id, state.bound);
@@ -558,8 +563,10 @@ function updateAudioRouting() {
 }
 
 function applyViewpoint(index) {
-  if (!state.bound) return;
-  const vps = state.bound.sceneData?.viewpoints || [];
+  const vps =
+    state.mode === 'gap' && state.gapChamber
+      ? state.gapChamber.viewpoints || []
+      : state.bound?.sceneData?.viewpoints || [];
   const vp = vps[index];
   if (!vp) return;
   state.viewpointIndex = index;
@@ -640,22 +647,19 @@ async function enterGapChamber() {
   const gc = await buildGapChamber();
   state.gapChamber = gc;
   exhibitStage.add(gc.group);
-  camera.position.set(0, 2.5, 8.8);
-  controls.target.set(0, 2.45, -4.5);
-  controls.update();
-  if (xrRig.inVR) xrRig.setRigPosition(0, 0.9, 8.8);
   syncLightingAndBg();
   updateAudioRouting();
   hud.setExhibitMode(
     {
       exhibitId: 'gap',
       title: 'The Museum in the Gap',
-      creator: 'NEW Sanctuary (Meshy 7.5 Commission Ready) · RECOVERED 1992–1997 Relics',
+      badgeOverride: 'CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS',
+      creator: 'Recovered 1992–1997 · Sanctuary created 2026',
       era: '1992 ↔ 2026',
       format: 'hybrid',
       stats: { relics: 3 },
     },
-    [],
+    gc.viewpoints,
     'enhanced',
     false,
     0.5,
@@ -668,11 +672,12 @@ async function enterGapChamber() {
           state.gapHousingVisible = !state.gapHousingVisible;
           state.gapChamber?.setHousingVisible(state.gapHousingVisible);
           const b = document.getElementById('btn-gap-housing');
-          if (b) b.textContent = state.gapHousingVisible ? 'Housings: On' : 'Housings: Off (Pure 1992)';
+          if (b) b.textContent = state.gapHousingVisible ? 'Housings: On' : 'Artifacts Only · 1992–1997';
         },
       },
     ]
   );
+  applyViewpoint(0);
   hud.showToast('Inside the 100 mm gap under METHEAD.PLG — 26 triangles, 34 years!');
 }
 
@@ -2204,6 +2209,12 @@ window.__ZIPPIELAND__ = {
   },
   getOriginalEnvHex: (id) => getOriginalExhibitEnv(id || state.exhibitId, state.bound).bgHex,
   enterGapChamber: () => enterGapChamber(),
+  setGapViewpoint: (idx) => applyViewpoint(idx),
+  getGapCommissionStatus: () => ({
+    crown: Boolean(state.gapChamber?.slots.get('crown')?.loadedCommission),
+    hand: Boolean(state.gapChamber?.slots.get('hand')?.loadedCommission),
+    eye: Boolean(state.gapChamber?.slots.get('eye')?.loadedCommission),
+  }),
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

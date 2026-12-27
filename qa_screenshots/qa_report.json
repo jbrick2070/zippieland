@@ -9,8 +9,8 @@
     "scuba_vm_ticks_after": 502,
     "scuba_sail_rep": 1,
     "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 62.245,
-    "scuba_wheel_quat_delta": 0.1798,
+    "scuba_whale_moved_m": 64.41,
+    "scuba_wheel_quat_delta": 0.1862,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2242,
-      0.4882,
-      0.7631
+      0.2245,
+      0.4884,
+      0.7633
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -102,18 +102,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6664,
-      "swing1Z": -0.2998,
-      "swing2Z": 0.2998,
+      "phase": 0.6656,
+      "swing1Z": -0.2994,
+      "swing2Z": 0.2994,
       "squishScale": [
-        0.6664,
-        1.2669,
-        1.2669
+        0.6656,
+        1.2675,
+        1.2675
       ],
       "squishColor": [
-        0.6672,
-        0.1664,
-        0.3328
+        0.6688,
+        0.1656,
+        0.3312
       ],
       "score": 100,
       "combo": 1,
@@ -156,6 +156,12 @@
     "whale_whisperer_stamped": true,
     "castle_aurora_captured": true,
     "gap_chamber_active": true,
+    "gap_commission_status": {
+      "crown": true,
+      "hand": false,
+      "eye": false
+    },
+    "gap_crown_commissioned": true,
     "passport_restored_count": 8,
     "restored_stamps": [
       "orb_keeper",

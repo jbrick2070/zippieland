@@ -118,6 +118,66 @@ window.__STUDIO__ = {
       centerMeters: center.toArray().map((v) => Number(v.toFixed(4))),
     };
   },
+  async loadGlbUrl(url, whiteClay = true) {
+    if (activePivot) {
+      scene.remove(activePivot);
+      activePivot = null;
+    }
+    const gltf = await loader.loadAsync(url);
+    gltf.scene.updateMatrixWorld(true);
+
+    const wrap = new THREE.Group();
+    let verts = 0;
+    let tris = 0;
+    const clayMat = new THREE.MeshStandardMaterial({
+      color: '#e2e5ea',
+      roughness: 0.72,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    });
+
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const posAttr = o.geometry.getAttribute('position');
+      const idxAttr = o.geometry.getIndex();
+      if (posAttr) verts += posAttr.count;
+      if (idxAttr) tris += idxAttr.count / 3;
+      else if (posAttr) tris += posAttr.count / 3;
+
+      const mat = whiteClay ? clayMat : o.material;
+      const clone = new THREE.Mesh(o.geometry, mat);
+      clone.applyMatrix4(o.matrixWorld);
+      wrap.add(clone);
+    });
+
+    wrap.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(wrap);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    wrap.position.sub(center);
+    activePivot = new THREE.Group();
+    activePivot.add(wrap);
+    scene.add(activePivot);
+
+    const longest = Math.max(size.x, size.y, size.z, 0.001);
+    fittedRadius = (longest / 0.80) * 0.5;
+    camera.left = -fittedRadius;
+    camera.right = fittedRadius;
+    camera.top = fittedRadius;
+    camera.bottom = -fittedRadius;
+    camera.updateProjectionMatrix();
+
+    this.setAngle(0, 0);
+    return {
+      verts,
+      tris: Math.round(tris),
+      sizeMeters: size.toArray().map((v) => Number(v.toFixed(4))),
+      centerMeters: center.toArray().map((v) => Number(v.toFixed(4))),
+    };
+  },
   setAngle(yawDeg, elevDeg) {
     const yaw = THREE.MathUtils.degToRad(yawDeg);
     const elev = THREE.MathUtils.degToRad(elevDeg);

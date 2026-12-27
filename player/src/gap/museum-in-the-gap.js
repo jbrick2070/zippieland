@@ -154,15 +154,12 @@ function makePlaceholderHousing(kind, radius) {
     wrist.position.set(0, -radius * 1.08, 0);
     g.add(wrist);
   } else {
-    // Orbital optical stabilizer fins
+    // Orbital optical stabilizer fins strictly outside the open ring perimeter (never crossing the orb!)
     for (const sx of [-1, 1]) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.48, 0.14, 0.32), cyanEnamel);
-      fin.position.set(sx * radius * 1.16, 0, 0);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.36, 0.14, 0.28), cyanEnamel);
+      fin.position.set(sx * radius * 1.24, 0, 0);
       g.add(fin);
     }
-    const calib = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.12, 0.022, 8, 64), cyanEnamel);
-    calib.rotation.x = Math.PI / 2;
-    g.add(calib);
   }
   return g;
 }
@@ -183,14 +180,14 @@ export async function buildGapChamber() {
   fg.addColorStop(1.0, '#0a0814');
   fctx.fillStyle = fg;
   fctx.fillRect(0, 0, 1024, 1024);
-  fctx.strokeStyle = 'rgba(44, 240, 255, 0.28)';
+  fctx.strokeStyle = 'rgba(44, 240, 255, 0.18)';
   fctx.lineWidth = 3;
   for (const r of [110, 220, 340, 460]) {
     fctx.beginPath();
     fctx.arc(512, 512, r, 0, Math.PI * 2);
     fctx.stroke();
   }
-  fctx.strokeStyle = 'rgba(255, 190, 110, 0.22)';
+  fctx.strokeStyle = 'rgba(255, 190, 110, 0.14)';
   fctx.lineWidth = 2;
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -203,12 +200,104 @@ export async function buildGapChamber() {
   fTex.colorSpace = THREE.SRGBColorSpace;
   fTex.anisotropy = 8;
 
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(24, 72),
-    new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.42, metalness: 0.22 })
-  );
+  // Load FREE local RTX 5080 ComfyUI Tatami PBR stone textures (graceful fallback if absent)
+  const texLoader = new THREE.TextureLoader();
+  const loadOptTex = async (url, isColor = false, repeatX = 1, repeatY = 1) => {
+    try {
+      const tex = await texLoader.loadAsync(url);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.anisotropy = 8;
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    } catch {
+      return null;
+    }
+  };
+  const [tatamiBase, tatamiNorm, tatamiRough, tatamiAo] = await Promise.all([
+    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_basecolor.png', true, 6, 6),
+    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_normal.png', false, 6, 6),
+    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_roughness.png', false, 6, 6),
+    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_ao.png', false, 6, 6),
+  ]);
+
+  const floorMat = tatamiBase
+    ? new THREE.MeshStandardMaterial({
+        color: '#9b7b92',
+        map: tatamiBase,
+        normalMap: tatamiNorm,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        roughnessMap: tatamiRough,
+        aoMap: tatamiAo,
+        aoMapIntensity: 0.55,
+        roughness: 0.95,
+        metalness: 0.10,
+        envMapIntensity: 0.72,
+      })
+    : new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.42, metalness: 0.22 });
+
+  const floorGeo = new THREE.CircleGeometry(24, 72);
+  floorGeo.setAttribute('uv2', floorGeo.attributes.uv);
+  const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
+
+  // Translucent cathedral radial inlay ring decal over the Tatami PBR stone floor
+  if (tatamiBase) {
+    const inlayCanvas = document.createElement('canvas');
+    inlayCanvas.width = inlayCanvas.height = 1024;
+    const ictx = inlayCanvas.getContext('2d');
+    ictx.clearRect(0, 0, 1024, 1024);
+    ictx.strokeStyle = 'rgba(44, 240, 255, 0.22)';
+    ictx.lineWidth = 3;
+    for (const r of [110, 220, 340, 460]) {
+      ictx.beginPath();
+      ictx.arc(512, 512, r, 0, Math.PI * 2);
+      ictx.stroke();
+    }
+    ictx.strokeStyle = 'rgba(255, 190, 110, 0.16)';
+    ictx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ictx.beginPath();
+      ictx.moveTo(512 + Math.cos(a) * 110, 512 + Math.sin(a) * 110);
+      ictx.lineTo(512 + Math.cos(a) * 500, 512 + Math.sin(a) * 500);
+      ictx.stroke();
+    }
+    const inlayTex = new THREE.CanvasTexture(inlayCanvas);
+    inlayTex.colorSpace = THREE.SRGBColorSpace;
+    inlayTex.anisotropy = 8;
+    const inlay = new THREE.Mesh(
+      new THREE.CircleGeometry(24, 72),
+      new THREE.MeshBasicMaterial({ map: inlayTex, transparent: true, depthWrite: false, toneMapped: false })
+    );
+    inlay.rotation.x = -Math.PI / 2;
+    inlay.position.y = 0.005;
+    group.add(inlay);
+  }
+
+  let pedTatamiMat = null;
+  if (tatamiBase) {
+    const pedBase = tatamiBase.clone(); pedBase.needsUpdate = true; pedBase.repeat.set(3, 1);
+    const pedNorm = tatamiNorm ? tatamiNorm.clone() : null; if (pedNorm) { pedNorm.needsUpdate = true; pedNorm.repeat.set(3, 1); }
+    const pedRough = tatamiRough ? tatamiRough.clone() : null; if (pedRough) { pedRough.needsUpdate = true; pedRough.repeat.set(3, 1); }
+    const pedAo = tatamiAo ? tatamiAo.clone() : null; if (pedAo) { pedAo.needsUpdate = true; pedAo.repeat.set(3, 1); }
+    pedTatamiMat = new THREE.MeshStandardMaterial({
+      color: '#a87d9b',
+      emissive: '#22121f',
+      emissiveIntensity: 0.35,
+      map: pedBase,
+      normalMap: pedNorm,
+      normalScale: new THREE.Vector2(0.5, 0.5),
+      roughnessMap: pedRough,
+      aoMap: pedAo,
+      aoMapIntensity: 0.45,
+      roughness: 0.82,
+      metalness: 0.18,
+      envMapIntensity: 0.95,
+    });
+  }
 
   // Cathedral obsidian-indigo twilight dome
   const domeMat = new THREE.ShaderMaterial({
@@ -234,9 +323,9 @@ export async function buildGapChamber() {
 
   // Architectural plinths beneath the 3 reliquary sockets
   const socketDefs = [
-    { key: 'crown', pos: [0, 2.35, -4.5], radius: 1.38, label: 'THE FIRST CROWN', era: 'METHEAD.PLG · 1992 · 26 TRIS', detail: 'Meshy 7.5 Commission Slot', accent: '#2cf0ff', kind: 'crown' },
-    { key: 'hand', pos: [-5.1, 2.15, -2.0], radius: 1.08, label: 'THE HAND THAT REMEMBERS', era: 'HANDSM.FIG · JULY 1992', detail: 'T3 Preview Commission Slot', accent: '#ff47c2', kind: 'hand' },
-    { key: 'eye', pos: [5.1, 2.15, -2.0], radius: 1.08, label: 'THE EYE OF THE INTERNET', era: 'TEMPLE.WRL · 1997 ORB', detail: 'T3 Preview Commission Slot', accent: '#ffcf56', kind: 'eye' },
+    { key: 'crown', pos: [0, 2.35, -4.5], radius: 1.38, label: 'THE FIRST CROWN', era: 'METHEAD.PLG · 1992 · 26 TRIS', detail: 'Contemporary Reliquary · 2026', accent: '#2cf0ff', kind: 'crown' },
+    { key: 'hand', pos: [-5.1, 2.15, -2.0], radius: 1.08, label: 'THE HAND THAT REMEMBERS', era: 'HANDSM.FIG · JULY 1992', detail: 'Contemporary Reliquary · 2026', accent: '#ff47c2', kind: 'hand' },
+    { key: 'eye', pos: [5.1, 2.15, -2.0], radius: 1.08, label: 'THE EYE OF THE FIRST INTERNET', era: 'TEMPLE.WRL · 1997 ORB', detail: 'Contemporary Reliquary · 2026', accent: '#ffcf56', kind: 'eye' },
   ];
 
   const slots = new Map();
@@ -245,9 +334,11 @@ export async function buildGapChamber() {
 
   for (const def of socketDefs) {
     // Stepped rose-marble pedestal column
+    const pedGeo = new THREE.CylinderGeometry(def.radius * 0.62, def.radius * 0.78, 0.72, 32);
+    pedGeo.setAttribute('uv2', pedGeo.attributes.uv);
     const ped = new THREE.Mesh(
-      new THREE.CylinderGeometry(def.radius * 0.62, def.radius * 0.78, 0.72, 32),
-      new THREE.MeshStandardMaterial({ color: '#3b2434', roughness: 0.35, metalness: 0.35 })
+      pedGeo,
+      pedTatamiMat || new THREE.MeshStandardMaterial({ color: '#3b2434', roughness: 0.35, metalness: 0.35 })
     );
     ped.position.set(def.pos[0], 0.36, def.pos[2]);
     group.add(ped);
@@ -259,6 +350,11 @@ export async function buildGapChamber() {
     trim.rotation.x = Math.PI / 2;
     trim.position.set(def.pos[0], 0.725, def.pos[2]);
     group.add(trim);
+
+    // Subtle colored reflection pool beneath each reliquary housing
+    const pool = new THREE.PointLight(def.accent, 6.0, 6.5, 1.5);
+    pool.position.set(def.pos[0], 0.55, def.pos[2] + 0.35);
+    group.add(pool);
 
     // Reliquary Socket Group
     const sGroup = new THREE.Group();
@@ -290,13 +386,13 @@ export async function buildGapChamber() {
     slots.set(def.key, { def, sGroup, housing, relicAnchor, loadedCommission: false });
   }
 
-  // Provenance Banner above the center First Crown
+  // Provenance Banner above the center First Crown (clear separation from horns & moon)
   const bannerTex = makePlaqueCanvas(
     'THE MUSEUM IN THE GAP',
     'AN IMPOSSIBLE SANCTUARY INSIDE 100 MM OF 1992',
     [
       'Recovered 1992–1997 artifacts preserved untouched inside contemporary apertures',
-      'RECOVERED: METHEAD.PLG (26 tris), HANDSM.FIG, temple.wrl · NEW: Sanctuary & Meshy 7.5 Housings',
+      'RECOVERED: METHEAD.PLG, HANDSM.FIG, temple.wrl · NEW: T3 Preview & Meshy 7 PBR',
     ],
     '#ffcf56'
   );
@@ -304,7 +400,7 @@ export async function buildGapChamber() {
     new THREE.PlaneGeometry(6.4, 2.1),
     new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
   );
-  banner.position.set(0, 5.25, -5.2);
+  banner.position.set(0, 6.05, -5.2);
   group.add(banner);
 
   // Clickable "Return to 1992 Room" arch behind the visitor
@@ -329,11 +425,15 @@ export async function buildGapChamber() {
   const rimM = new THREE.DirectionalLight('#ff47c2', 0.85);
   rimM.position.set(10, 5, -6);
   group.add(rimM);
-  const crownGlow = new THREE.PointLight('#2cf0ff', 12, 12, 1.4);
-  crownGlow.position.set(0, 2.6, -4.0);
+  const crownGlow = new THREE.PointLight('#2cf0ff', 8.5, 11, 1.5);
+  crownGlow.position.set(0, 2.55, -3.95);
   group.add(crownGlow);
+  const moonBack = new THREE.PointLight('#a78bfa', 14, 16, 1.4);
+  moonBack.position.set(0, 8.8, -8.5);
+  group.add(moonBack);
 
   let canopyMoon = null;
+  let handRelicObj = null;
 
   // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
   try {
@@ -359,12 +459,12 @@ export async function buildGapChamber() {
     if (metWrap.children.length > 0) {
       const relicHead = centerAndScale(metWrap.clone(true), 1.05);
       slots.get('crown').relicAnchor.add(relicHead);
-      canopyMoon = centerAndScale(metWrap.clone(true), 4.2);
-      canopyMoon.position.set(0, 9.6, -7.0);
+      canopyMoon = centerAndScale(metWrap.clone(true), 3.3);
+      canopyMoon.position.set(0, 9.15, -6.5);
       group.add(canopyMoon);
     }
 
-    // 2. HANDSM.FIG (July 1992, Dave Stampe) — Left Relic
+    // 2. HANDSM.FIG (July 1992, Dave Stampe) — Left Relic (palm-facing opening pose!)
     const handClone = handGltf.scene.clone(true);
     handClone.traverse((o) => {
       if (o.isMesh) {
@@ -374,9 +474,11 @@ export async function buildGapChamber() {
         o.material = mat;
       }
     });
-    slots.get('hand').relicAnchor.add(centerAndScale(handClone, 1.15));
+    handRelicObj = centerAndScale(handClone, 1.15);
+    handRelicObj.rotation.y = 0.25;
+    slots.get('hand').relicAnchor.add(handRelicObj);
 
-    // 3. temple.wrl OrbAll (1997, David R. Nadeau) — Right Relic
+    // 3. temple.wrl OrbAll (1997, David R. Nadeau) — Right Relic (unobstructed opening tilt!)
     templeGltf.scene.updateMatrixWorld(true);
     const orbWrap = new THREE.Group();
     templeGltf.scene.traverse((o) => {
@@ -393,18 +495,36 @@ export async function buildGapChamber() {
       }
     });
     if (orbWrap.children.length > 0) {
-      slots.get('eye').relicAnchor.add(centerAndScale(orbWrap, 1.25));
+      const orbFitted = centerAndScale(orbWrap, 1.25);
+      orbFitted.rotation.x = 0.22;
+      slots.get('eye').relicAnchor.add(orbFitted);
     }
   } catch (err) {
     console.warn('Gap chamber relic load warning:', err);
   }
 
-  async function loadCommissionGlb(slotKey, url) {
+  async function loadCommissionGlb(slotKey, url, mountCfg = null) {
     const slot = slots.get(slotKey);
     if (!slot) return false;
     try {
       const gltf = await gltfLoader.loadAsync(url);
-      const fitted = centerAndScale(gltf.scene, slot.def.radius * 2.5);
+      gltf.scene.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+              m.envMapIntensity = 1.15;
+              m.needsUpdate = true;
+            }
+          }
+        }
+      });
+      const scaleFactor = slot.def.radius * 2.5 * (mountCfg?.scale ?? 1.0);
+      const fitted = centerAndScale(gltf.scene, scaleFactor);
+      if (mountCfg?.offsetY) fitted.position.y += mountCfg.offsetY;
+      if (mountCfg?.offsetX) fitted.position.x += mountCfg.offsetX;
+      if (mountCfg?.offsetZ) fitted.position.z += mountCfg.offsetZ;
+      if (mountCfg?.rotY) fitted.rotation.y = mountCfg.rotY;
       while (slot.housing.children.length > 0) slot.housing.remove(slot.housing.children[0]);
       slot.housing.add(fitted);
       slot.loadedCommission = true;
@@ -414,14 +534,28 @@ export async function buildGapChamber() {
     }
   }
 
-  // Silently mount any commissioned Meshy 7.5 GLBs already staged under /commissions/museum-in-the-gap/runtime/
-  loadCommissionGlb('crown', '/commissions/museum-in-the-gap/runtime/crown-methead.glb');
-  loadCommissionGlb('hand', '/commissions/museum-in-the-gap/runtime/hand-oracle.glb');
-  loadCommissionGlb('eye', '/commissions/museum-in-the-gap/runtime/orbital-eye.glb');
+  // Optional aperture-centered mount config + commissioned Meshy 7.5 GLBs (awaited cleanly!)
+  let mountConfig = {};
+  try {
+    const mRes = await fetch('/commissions/museum-in-the-gap/runtime/mount.json');
+    if (mRes.ok) mountConfig = await mRes.json();
+  } catch {}
+  await Promise.all([
+    loadCommissionGlb('crown', '/commissions/museum-in-the-gap/runtime/crown-methead.glb', mountConfig.crown),
+    loadCommissionGlb('hand', '/commissions/museum-in-the-gap/runtime/hand-oracle.glb', mountConfig.hand),
+    loadCommissionGlb('eye', '/commissions/museum-in-the-gap/runtime/orbital-eye.glb', mountConfig.eye),
+  ]);
+
+  const viewpoints = [
+    { id: 'vista', label: 'Sanctuary Vista', position: [0, 2.85, 11.1], target: [0, 3.25, -4.5] },
+    { id: 'crown', label: 'First Crown', position: [0, 2.72, 1.38], target: [0, 2.08, -4.5] },
+    { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.6, -6.2] },
+  ];
 
   return {
     group,
     slots,
+    viewpoints,
     returnPortal: retMesh,
     setHousingVisible(visible) {
       for (const h of housingGroups) h.visible = Boolean(visible);
@@ -429,9 +563,13 @@ export async function buildGapChamber() {
     loadCommissionGlb,
     update(dt, time) {
       domeMat.uniforms.uTime.value = time;
-      if (canopyMoon) canopyMoon.rotation.y = time * 0.22;
+      if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       relicSpinners.forEach((r, i) => {
-        r.rotation.y = time * (i === 0 ? 0.55 : 0.42) + i * 0.8;
+        if (i === 1 && handRelicObj) {
+          r.rotation.y = Math.sin(time * 0.6) * 0.35;
+        } else {
+          r.rotation.y = time * (i === 0 ? 0.52 : 0.38) + i * 0.8;
+        }
         r.position.y = Math.sin(time * 1.4 + i * 1.5) * 0.08;
       });
     },

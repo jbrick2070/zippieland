@@ -1,8 +1,8 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, and G0 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** sanctuary, 13/13 automated tests, 21 verified screenshots, 0 console/page errors, 8 CLI Astra read-only sign-offs — latest **9.0/10 🟢 GO for Sprint G1 Meshy 7.5 A/B Shootout**).  
-**Hard Constraints:** Strictly preserve §6 (**Zero AI-generated meshes**); Original mode stays source-faithful; Enhanced-Lite / Gold modes labeled clearly; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
+**Status:** **Sprints A–E3, F1, G0, G1 & G2 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** w/ live **First Crown** reliquary & FREE ComfyUI Tatami PBR stone floor/plinths, 13/13 automated tests, 22 verified screenshots, 0 console/page errors, 9 CLI Astra read-only sign-offs — latest **`9.2/10` First Crown close-up / `8.9/10` overall 🟢 GO for Reliquaries #2 & #3**).  
+**Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
 
@@ -71,11 +71,17 @@
 - **Visual Polish:** Stairway translucent radial seal crowns + calmer sky (**9.0/10!**), Squisher exact `Sphere` `Ball` shadows + stale judgement clear + larger scoreboard (**9.1/10!**), Castle crisp moon + doorway amber glow + grazing light (**8.8/10!**), SCUBA Time Lens **9.6/10!**.
 - **G0 — The Museum in the Gap Chamber & Reference Line (`0` Meshy credits):** Live sanctuary inside the 100 mm gap of `ROOM5.WLD` cradling untouched `METHEAD.PLG` (26 tris), `HANDSM.FIG` (1992), & `temple.wrl` `OrbAll` (1997) (**8.5/10** graybox) + deterministic `1024×1024` Stage 1 studio reference turntables (`tools/assembly/render_reference.py`) + `tools/assembly/credit-ledger.jsonl`.
 
-### 🔜 Sprint G1 + G2 — Meshy 7.5 A/B Shootout & First Crown Reliquary (3,000 cr Budget Ceiling)
-- **G1 Concept A/B Lab:** Generate *Porcelain Ascension* (Dir A) vs *Digital Archaeology* (Dir B) concepts from `methead` Set A reference using **built-in Nano Banana (0 cr)** AND **Meshy `image_to_image` (`nano-banana-3` @ 4 cr × 2–4)** → CLI Astra picks winning concept (rejecting faces inside aperture or filled openings).
-- **G2 Geometry A/B Shootout:** Feed the single winning concept image into **A: `meshy-7.5` untextured (20 cr)** vs **B: `meshy-t3-preview` quad topology untextured (10 cr)** → render 8-view white-clay comparison → CLI Astra scores against **85/100 + open aperture gate**!
-- **G2 Material A/B + Chamber Mount:** Texture winner with **`meshy-7` 2K PBR (10 cr)** vs 0-cr porcelain PBR, mount live in `/commissions/museum-in-the-gap/runtime/crown-methead.glb`, plus apply Astra #8 `20_museum_in_the_gap` P0 polish (provenance copy `"Artifacts Only · 1992–1997"`, overhead moon clearance, intentional relic opening angles, aperture-centered mount offset).
-- **G3 / H:** Repeat for **Hand That Remembers** (`hand-oracle.glb`) & **Eye of the First Internet** (`orbital-eye.glb`)!
+### ✅ Sprint G1 + G2 — First Crown A/B Shootout, Live Reliquary & FREE Tatami PBR (Astra #9: **9.2/10 close-up / 8.9/10 overall · 🟢 GO for #2 & #3**)
+- **G1 Concept A/B Lab (`8 cr`):** Built-in Nano Banana **`1A` Porcelain Ascension (0 cr)** beat `2A` (91, 4 cr), `2B` (89, 4 cr), and `1B` (79, 0 cr) with **96/100** (`crown_1A_builtin_porcelain.png`).
+- **G2 Geometry A/B Shootout (`30 cr`):** Locked `1A` fed identically to `meshy-7.5` (20 cr, 24,000t, 1.14 MB, **91/100**) vs **`meshy-t3-preview` quad** (10 cr, 15,066t, 835 KB, **96/100 WINNER!**). Both achieved **40/40** open unsealed aperture; T3 won with 37.2% fewer tris, 27% smaller file, sharper facets, and 50% lower cost!
+- **G2 PBR Texturing (`10 cr`):** Winning T3 mesh textured via **`meshy-7` 2K PBR** → `commissions/museum-in-the-gap/runtime/crown-methead.glb` (`8.62 MB`, `0.161 m` guaranteed radial aperture clearance around 26-tri `METHEAD.PLG`, `offsetY: 0.24`).
+- **FREE Local RTX 5080 ComfyUI Tatami Sanctuary PBR (`0 cr`):** `tools/assembly/run_tatami_pbr.py` generated seamless `1024×1024` honed rose-plum marble maps (`basecolor`, `normal`, `roughness`, `ao`) wired into the sanctuary floor & 3 pedestals + procedural PMREM gallery reflections.
+- **Total Pilot Spend:** **`48 / 3,000 cr`** (winning recipe is just **`20 cr`/reliquary** going forward!).
+
+### 🔜 Sprint G3 — Complete the Museum in the Gap Triptych (`~40 cr`)
+- Repeat the proven winning recipe (built-in Nano Banana concept → `meshy-t3-preview` quad → aperture QA → `meshy-7` 2K PBR) for:
+  - **#2 The Hand That Remembers** (`hand-oracle.glb`, cradling `HANDSM.FIG` July 1992, `~20 cr`)
+  - **#3 The Eye of the First Internet** (`orbital-eye.glb`, cradling `temple.wrl` `OrbAll` 1997, `~20 cr`)
 
 ---
 

@@ -408,11 +408,20 @@ def main() -> int:
             # 20. THE MUSEUM IN THE GAP — Impossible Sanctuary inside 100mm of ROOM5.WLD!
             page.evaluate("() => window.__ZIPPIELAND__.enterGapChamber()")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().mode === 'gap'")
-            page.wait_for_timeout(800)
-            wait_frames(page, 10)
+            page.wait_for_timeout(1200)
+            wait_frames(page, 12)
+            gap_status = page.evaluate("() => window.__ZIPPIELAND__.getGapCommissionStatus()")
             assertions["gap_chamber_active"] = True
+            assertions["gap_commission_status"] = gap_status
+            assertions["gap_crown_commissioned"] = bool(gap_status and gap_status.get("crown") is True)
             page.screenshot(path=str(OUT_DIR / "20_museum_in_the_gap.png"))
             print("Captured 20_museum_in_the_gap.png")
+
+            # 20b. THE FIRST CROWN — Close-up of commissioned T3/Meshy-7 reliquary + untouched METHEAD.PLG
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(1)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20b_first_crown_closeup.png"))
+            print("Captured 20b_first_crown_closeup.png")
 
             # Verify localStorage Discovery Passport & Stamps restore across reload + re-capture live Hub!
             page.goto(URL, wait_until="networkidle", timeout=30000)
@@ -512,6 +521,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_chamber_active"):
         print("FAIL: Museum in the Gap chamber failed to load")
+        failed = True
+    if not assertions.get("gap_crown_commissioned"):
+        print(f"FAIL: First Crown commissioned GLB did not load: {assertions.get('gap_commission_status')}")
         failed = True
     if not assertions.get("passport_restored_ok"):
         print(f"FAIL: Passport/stamps localStorage restore failed: count={assertions.get('passport_restored_count')} stamps={assertions.get('restored_stamps')}")

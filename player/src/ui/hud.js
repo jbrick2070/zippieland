@@ -80,9 +80,16 @@ export class MuseumHUD {
     this.elTitle.textContent = manifest.title;
     this.elSubtitle.textContent = `${manifest.creator} · ${manifest.era} · ${manifest.format.toUpperCase()}`;
     this.elBtnHub.classList.remove('active');
-    this.elEditionControls.classList.remove('hidden');
+    if (manifest.badgeOverride) {
+      this.elBadge.className = 'badge badge-hub';
+      this.elBadge.textContent = manifest.badgeOverride;
+      this.elEditionControls.classList.add('hidden');
+      this.elSplitBar.classList.add('hidden');
+    } else {
+      this.elEditionControls.classList.remove('hidden');
+      this.updateEditionUI(edition, splitActive, splitRatio);
+    }
     this.elArchControls.classList.remove('hidden');
-    this.updateEditionUI(edition, splitActive, splitRatio);
 
     // Viewpoint buttons
     this.elViewControls.innerHTML = '';

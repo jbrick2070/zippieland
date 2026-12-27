@@ -1,0 +1,36 @@
+{
+  "A": {
+    "label": "A \u00b7 Meshy 7.5 (20 cr, tri)",
+    "url": "/commissions/museum-in-the-gap/masters/crown_A_meshy75_clay.glb",
+    "verts": 17802,
+    "tris": 24000,
+    "sizeMeters": [
+      1.6745,
+      1.9032,
+      0.5084
+    ],
+    "centerMeters": [
+      -0.0004,
+      -0.0003,
+      -0.0002
+    ],
+    "fileSizeBytes": 1143808
+  },
+  "B": {
+    "label": "B \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/crown_B_t3preview_clay.glb",
+    "verts": 30980,
+    "tris": 15066,
+    "sizeMeters": [
+      0.8882,
+      0.9995,
+      0.3022
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 834856
+  }
+}
