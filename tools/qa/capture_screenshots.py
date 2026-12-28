@@ -202,6 +202,83 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "06_monolith_mid_fade.png"))
             print("Captured 06_monolith_mid_fade.png")
 
+            # 06b & 06c. MILESTONE SPRINT 35: 1997 MONOLITH — "THE MONOLITH BLINKS" (35 mirrors -> '35' glyph!)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            mb_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerMonolithBlink()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            mb_split_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerMonolithBlink()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            mb_tl_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerMonolithBlink()")
+            page.evaluate("() => window.__ZIPPIELAND__.setTimeLens(false)")
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 26; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mb_echo = page.evaluate("() => window.__ZIPPIELAND__.getMonolithBlinkState()")
+            monolith_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "06b_monolith_mirrors.png"))
+            print("Captured 06b_monolith_mirrors.png")
+            page.evaluate("() => { for (let i = 0; i < 33; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mb_glyph = page.evaluate("() => window.__ZIPPIELAND__.getMonolithBlinkState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "06c_monolith_35.png"))
+            print("Captured 06c_monolith_35.png")
+            page.evaluate("() => { for (let i = 0; i < 28; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mb_done = page.evaluate("() => window.__ZIPPIELAND__.getMonolithBlinkState()")
+
+            # Gesture convergence finale + mid-playback G cancel + 10-cycle stress test
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerMonolithBlink(); for (let i = 0; i < 20; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mb_conv_ok = page.evaluate("() => window.__ZIPPIELAND__.triggerMonolithBlinkConverge()")
+            page.evaluate("() => { for (let i = 0; i < 14; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mb_gesture_glyph = page.evaluate("() => window.__ZIPPIELAND__.getMonolithBlinkState()")
+            page.keyboard.press("g")
+            mb_cancelled = page.evaluate("() => window.__ZIPPIELAND__.getMonolithBlinkState()")
+            page.evaluate("() => { for (let c = 0; c < 10; c++) { window.__ZIPPIELAND__.triggerMonolithBlink(); window.__ZIPPIELAND__.cancelMonolithBlink(); } }")
+            mb_stress = page.evaluate("() => window.__ZIPPIELAND__.getMonolithBlinkState()")
+
+            assertions["monolith_blink_state"] = {
+                "orig_rejected": mb_orig_rejected,
+                "split_rejected": mb_split_rejected,
+                "tl_rejected": mb_tl_rejected,
+                "echo": mb_echo,
+                "glyph": mb_glyph,
+                "done": mb_done,
+                "gesture_conv_ok": mb_conv_ok,
+                "gesture_glyph": mb_gesture_glyph,
+                "cancelled": mb_cancelled,
+                "stress_10": mb_stress,
+                "monolith_vr_right_px": monolith_vr_right,
+            }
+            assertions["monolith_blink_proven"] = bool(
+                mb_orig_rejected is False
+                and mb_split_rejected is False
+                and mb_tl_rejected is False
+                and mb_echo and mb_echo.get("phase") == "echoing"
+                and mb_echo.get("shardCount") == 35
+                and mb_echo.get("uniqueGlyphTargetCount") == 35
+                and mb_echo.get("digit3Count") == 18
+                and mb_echo.get("digit5Count") == 17
+                and mb_echo.get("origUntouched") is True
+                and mb_glyph and mb_glyph.get("phase") == "glyph"
+                and mb_glyph.get("allGlyphInFrustum") is True
+                and mb_glyph.get("maxConvergenceError", 99) < 0.01
+                and mb_glyph.get("heartbeatCount") == 2
+                and mb_glyph.get("origUntouched") is True
+                and mb_done and mb_done.get("phase") == "idle"
+                and mb_done.get("blinksCompleted", 0) >= 1
+                and mb_done.get("geometryCount") == 0
+                and mb_done.get("poseHistoryLength") == 0
+                and mb_conv_ok is True
+                and mb_gesture_glyph and mb_gesture_glyph.get("phase") == "glyph"
+                and mb_gesture_glyph.get("gestureTriggered") is True
+                and mb_gesture_glyph.get("heartbeatCount") == 2
+                and mb_cancelled and mb_cancelled.get("phase") == "idle"
+                and mb_cancelled.get("geometryCount") == 0
+                and mb_stress and mb_stress.get("geometryCount") == 0
+                and mb_stress.get("poseHistoryLength") == 0
+                and mb_stress.get("origUntouched") is True
+                and monolith_vr_right <= 1438
+            )
+
             # 7. Synthesizer Keyboard (spectral shockwave stage + active G4 @ 1.498)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('keyboard', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'keyboard' && document.querySelector('#kbd-hud:not(.hidden)') !== null")
@@ -294,9 +371,25 @@ def main() -> int:
             car_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
             page.screenshot(path=str(OUT_DIR / "09b_car_wind_airplane.png"))
             print("Captured 09b_car_wind_airplane.png")
-            page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            # 09c. Car Wind Landing touchdown close-up (Astra #34 polish: t ~ 7.55s, safely inside landing [5.6..8.2s]!)
+            page.evaluate("() => { for (let i = 0; i < 36; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.evaluate("""() => {
+              const s = window.__ZIPPIELAND__.getCarWindState();
+              if (s && s.carCenter && s.carForward && s.carSide) {
+                const [cx, cy, cz] = s.carCenter;
+                const [fx, fy, fz] = s.carForward;
+                const [sx, sy, sz] = s.carSide;
+                const camX = cx + sx * 9.5 + fx * 8.5;
+                const camY = cy + 4.4;
+                const camZ = cz + sz * 9.5 + fz * 8.5;
+                window.__ZIPPIELAND__.setCamera([camX, camY, camZ], [cx + fx * 3.6, cy + 2.2, cz + fz * 3.6]);
+              }
+            }""")
+            wait_frames(page, 1)
             cw_land = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
-            page.evaluate("() => { for (let i = 0; i < 26; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.screenshot(path=str(OUT_DIR / "09c_car_wind_landing.png"))
+            print("Captured 09c_car_wind_landing.png")
+            page.evaluate("() => { for (let i = 0; i < 16; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             cw_done = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
             assertions["car_wind_state"] = {
                 "orig_rejected": cw_orig_rejected,
@@ -313,6 +406,7 @@ def main() -> int:
                 and cw_race.get("planeInFrustum") is True
                 and cw_race.get("bannerOpacity", 0) > 0.7 and cw_race.get("origUntouched") is True
                 and cw_land and cw_land.get("phase") == "landing" and cw_land.get("planeVisible") is True
+                and cw_land.get("planeInFrustum") is True
                 and cw_done and cw_done.get("phase") == "idle"
                 and cw_done.get("flightsCompleted", 0) >= 1
                 and cw_done.get("planeVisible") is False
@@ -1635,6 +1729,9 @@ def main() -> int:
         failed = True
     if not assertions.get("car_wind_proven"):
         print(f"FAIL: Sprint 34 Car Wind Remembers failed: {assertions.get('car_wind_state')}")
+        failed = True
+    if not assertions.get("monolith_blink_proven"):
+        print(f"FAIL: Sprint 35 Monolith Blinks failed: {assertions.get('monolith_blink_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

@@ -220,6 +220,26 @@ const state = {
     landChimeFired: false,
     origExtrasBaseline: 0,
   },
+  monolithBlink: {
+    phase: 'idle', // 'idle' | 'fracturing' | 'echoing' | 'converging' | 'glyph' | 'dissolving'
+    phaseElapsed: 0,
+    totalElapsed: 0,
+    blinksCompleted: 0,
+    heartbeatCount: 0,
+    heartbeatTimer: 0,
+    chimeFired: false,
+    gestureTriggered: false,
+    pendingTimeouts: [],
+    root: null,
+    shards: [],
+    poseHistory: [],
+    vrHold: 0,
+    vrLatched: false,
+    palmCloseHold: 0,
+    origExtrasBaseline: 0,
+    convergeStartPos: [],
+    echoTex: null,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -649,6 +669,9 @@ function setEdition(mode, splitActive = false) {
   if (state.carWind.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelCarWind();
   }
+  if (state.monolithBlink.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelMonolithBlink();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -711,6 +734,7 @@ function clearExhibit() {
   disposeLookingGlass();
   disposeDragonPuppets();
   disposeCarWind();
+  disposeMonolithBlink();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1125,7 +1149,7 @@ async function enterExhibit(exhibitId, opts = {}) {
       }
     });
     actionButtons.push({
-      label: 'Wake Slabs (Staggered)',
+      label: 'Wake Slabs',
       onClick: () => {
         state.monolithSim.trigger('Monolith1');
         setTimeout(() => state.monolithSim?.trigger('Monolith2'), 450);
@@ -1134,8 +1158,16 @@ async function enterExhibit(exhibitId, opts = {}) {
       },
     });
     actionButtons.push({
-      label: 'Reset (Curator)',
-      onClick: () => state.monolithSim?.resetAll(),
+      label: 'Reset',
+      onClick: () => {
+        cancelMonolithBlink();
+        state.monolithSim?.resetAll();
+      },
+    });
+    actionButtons.push({
+      id: 'btn-monolith-blink',
+      label: 'Blink (G)',
+      onClick: () => triggerMonolithBlink(),
     });
   } else if (exhibitId === 'keyboard') {
     state.keyboardSim = new KeyboardSim(bound.sceneData, `/exhibits/keyboard/original/media/tone1.wav`);
@@ -1582,6 +1614,523 @@ function stepWhaleWelcome(dt) {
   }
 }
 
+// Milestone Sprint 35: "The Monolith Blinks" — 1997 Monolith 35 polygonal mirrors & '35' glyph (Enhanced only, 0 cr!)
+const MONOLITH_BLINK_ORIGINS = [
+  [0, 2.0, 0.5],
+  [-3.0, 2.0, 2.5],
+  [4.0, 2.0, -1.5],
+  [4.5, 2.0, 3.5],
+  [-3.5, 2.0, -4.5],
+  [2.0, 2.0, -5.5],
+];
+const MONOLITH_BLINK_MAX_HISTORY = 48;
+
+function disposeMonolithBlink() {
+  const mb = state.monolithBlink;
+  if (!mb) return;
+  if (Array.isArray(mb.pendingTimeouts)) {
+    for (const id of mb.pendingTimeouts) clearTimeout(id);
+    mb.pendingTimeouts.length = 0;
+  }
+  if (mb.root) {
+    mb.root.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        o.material.map?.dispose?.();
+        o.material.dispose?.();
+      }
+    });
+    mb.root.parent?.remove(mb.root);
+    mb.root = null;
+  }
+  if (mb.echoTex) {
+    mb.echoTex.dispose();
+    mb.echoTex = null;
+  }
+  mb.shards = [];
+  mb.convergeStartPos = [];
+  mb.poseHistory = [];
+  mb.phase = 'idle';
+  mb.phaseElapsed = 0;
+  mb.totalElapsed = 0;
+  mb.heartbeatCount = 0;
+  mb.heartbeatTimer = 0;
+  mb.chimeFired = false;
+  mb.gestureTriggered = false;
+  mb.palmCloseHold = 0;
+  const btn = document.getElementById('btn-monolith-blink');
+  if (btn) btn.classList.remove('active');
+}
+
+function cancelMonolithBlink() {
+  const mb = state.monolithBlink;
+  if (!mb || mb.phase === 'idle') return false;
+  disposeMonolithBlink();
+  return true;
+}
+
+function buildMonolithGlyphTargets() {
+  // Exact 35 distinct seven-segment targets: 18 for '3', 17 for '5'.
+  // Centered at [0, 5.14, 1.25], height 1.64 m, digit gap ~0.30 m, zero font textures!
+  const targets = [];
+  const z = 1.25;
+  const yTop = 5.96;
+  const yMid = 5.14;
+  const yBot = 4.32;
+
+  // Digit '3' (18 facets: top 4 + upper-right 3 + mid 4 + lower-right 3 + bot 4)
+  for (let i = 0; i < 4; i++) targets.push({ digit: 3, x: -1.16 + i * 0.30, y: yTop, z, sx: 1.05, sy: 0.72 });
+  for (let i = 0; i < 3; i++) targets.push({ digit: 3, x: -0.26, y: 5.75 - i * 0.205, z, sx: 0.72, sy: 0.90 });
+  for (let i = 0; i < 4; i++) targets.push({ digit: 3, x: -1.16 + i * 0.30, y: yMid, z, sx: 1.05, sy: 0.72 });
+  for (let i = 0; i < 3; i++) targets.push({ digit: 3, x: -0.26, y: 4.93 - i * 0.205, z, sx: 0.72, sy: 0.90 });
+  for (let i = 0; i < 4; i++) targets.push({ digit: 3, x: -1.16 + i * 0.30, y: yBot, z, sx: 1.05, sy: 0.72 });
+
+  // Digit '5' (17 facets: top 4 + upper-left 3 + mid 3 + lower-right 3 + bot 4)
+  for (let i = 0; i < 4; i++) targets.push({ digit: 5, x: 0.26 + i * 0.30, y: yTop, z, sx: 1.05, sy: 0.72 });
+  for (let i = 0; i < 3; i++) targets.push({ digit: 5, x: 0.26, y: 5.75 - i * 0.205, z, sx: 0.72, sy: 0.90 });
+  for (let i = 0; i < 3; i++) targets.push({ digit: 5, x: 0.32 + i * 0.39, y: yMid, z, sx: 1.35, sy: 0.72 });
+  for (let i = 0; i < 3; i++) targets.push({ digit: 5, x: 1.16, y: 4.93 - i * 0.205, z, sx: 0.72, sy: 0.90 });
+  for (let i = 0; i < 4; i++) targets.push({ digit: 5, x: 0.26 + i * 0.30, y: yBot, z, sx: 1.05, sy: 0.72 });
+
+  return targets;
+}
+
+function buildMonolithBlinkShards(bound) {
+  const mb = state.monolithBlink;
+  disposeMonolithBlink();
+  mb.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+
+  const root = new THREE.Group();
+  root.name = 'MonolithBlinkRoot';
+  bound.enhancedExtrasGroup.add(root);
+  mb.root = root;
+
+  // Soft additive hand-echo spark texture (shared across sprites, disposed cleanly on root exit)
+  const ec = document.createElement('canvas');
+  ec.width = ec.height = 64;
+  const ectx = ec.getContext('2d');
+  const eg = ectx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  eg.addColorStop(0.0, 'rgba(248, 253, 255, 1.0)');
+  eg.addColorStop(0.35, 'rgba(69, 246, 255, 0.78)');
+  eg.addColorStop(0.75, 'rgba(173, 131, 255, 0.28)');
+  eg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  ectx.fillStyle = eg;
+  ectx.fillRect(0, 0, 64, 64);
+  const echoTex = new THREE.CanvasTexture(ec);
+  mb.echoTex = echoTex;
+
+  const glyphTargets = buildMonolithGlyphTargets();
+  const arcConfigs = [
+    { count: 9, radius: 1.55, z: 0.85 },
+    { count: 12, radius: 2.15, z: 1.08 },
+    { count: 14, radius: 2.80, z: 1.32 },
+  ];
+  const arcPositions = [];
+  for (let rIdx = 0; rIdx < arcConfigs.length; rIdx++) {
+    const cfg = arcConfigs[rIdx];
+    const stagger = (rIdx % 2) * (Math.PI / 48);
+    for (let j = 0; j < cfg.count; j++) {
+      const u = cfg.count === 1 ? 0.5 : j / (cfg.count - 1);
+      // 240 deg arc centered over top (+Y), leaving lower center open for Monolith1's fire!
+      const theta = THREE.MathUtils.degToRad(-120 + u * 240) + stagger;
+      const ax = Math.sin(theta) * cfg.radius;
+      const ay = 2.65 + Math.cos(theta) * cfg.radius;
+      const az = cfg.z + Math.sin(j * 1.3 + rIdx) * 0.14;
+      arcPositions.push(new THREE.Vector3(ax, ay, az));
+    }
+  }
+
+  const mirrorVert = /* glsl */ `
+    varying vec3 vNormalW;
+    varying vec3 vWorldPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vNormalW = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+  const mirrorFrag = /* glsl */ `
+    uniform float uAlpha;
+    uniform float uEcho;
+    uniform float uGlyphMix;
+    uniform float uPhase;
+    varying vec3 vNormalW;
+    varying vec3 vWorldPos;
+    varying vec2 vUv;
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float ndv = abs(dot(normalize(vNormalW), V));
+      float fres = pow(1.0 - ndv, 2.2);
+      vec3 obsidian = vec3(0.063, 0.106, 0.188);  // #101B30
+      vec3 silver   = vec3(0.910, 0.965, 1.000);  // #E8F6FF
+      vec3 cyanRim  = vec3(0.271, 0.965, 1.000);  // #45F6FF
+      vec3 violet   = vec3(0.678, 0.514, 1.000);  // #AD83FF
+      float glint = 0.5 + 0.5 * sin(uPhase + vUv.x * 4.0 + vUv.y * 3.0);
+      vec3 col = mix(obsidian, silver, fres * 0.72 + uEcho * 0.65);
+      col = mix(col, violet, fres * glint * 0.34 * (1.0 - uGlyphMix));
+      col += cyanRim * (pow(fres, 1.4) * 0.85 + uEcho * 0.55);
+      // Glyph lock: crisp white-hot core with cool cyan edge
+      vec3 glyphCol = mix(vec3(0.965, 0.985, 1.0), cyanRim, pow(1.0 - ndv, 1.2) * 0.45);
+      col = mix(col, glyphCol, uGlyphMix * 0.92);
+      gl_FragColor = vec4(col, uAlpha);
+    }
+  `;
+
+  for (let i = 0; i < 35; i++) {
+    // 6+6+6+6+6+5 = 35 origins across the 6 monoliths
+    const originIdx = Math.min(5, Math.floor(i / 6));
+    const origArr = MONOLITH_BLINK_ORIGINS[originIdx];
+    const originPos = new THREE.Vector3(origArr[0], origArr[1] + ((i % 3) - 1) * 0.65, origArr[2] + 0.35);
+    const arcPos = arcPositions[i];
+    const gt = glyphTargets[i];
+    const glyphPos = new THREE.Vector3(gt.x, gt.y, gt.z);
+
+    // Build irregular beveled quadrilateral (even) or pentagon (odd)
+    const shape = new THREE.Shape();
+    const sides = (i % 2 === 0) ? 4 : 5;
+    const rad = 0.14 + (i % 3) * 0.014;
+    for (let s = 0; s < sides; s++) {
+      const ang = (s / sides) * Math.PI * 2 + (i * 0.47);
+      const jitter = 0.86 + (((i * 7 + s * 13) % 5) * 0.07);
+      const px = Math.cos(ang) * rad * jitter;
+      const py = Math.sin(ang) * rad * jitter;
+      if (s === 0) shape.moveTo(px, py);
+      else shape.lineTo(px, py);
+    }
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.04,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.014,
+      bevelSegments: 1,
+    });
+    geo.center();
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uAlpha: { value: 0 },
+        uEcho: { value: 0 },
+        uGlyphMix: { value: 0 },
+        uPhase: { value: i * 0.55 },
+      },
+      vertexShader: mirrorVert,
+      fragmentShader: mirrorFrag,
+      transparent: true,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(originPos);
+    mesh.name = `MonolithMirror_${i}`;
+
+    const edgeGeo = new THREE.EdgesGeometry(geo, 22);
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: '#45f6ff',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const edgeLine = new THREE.LineSegments(edgeGeo, edgeMat);
+    mesh.add(edgeLine);
+
+    const echoMat = new THREE.SpriteMaterial({
+      map: echoTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const echoSprite = new THREE.Sprite(echoMat);
+    echoSprite.position.set(0, 0, 0.06);
+    echoSprite.scale.set(0.32, 0.32, 1);
+    mesh.add(echoSprite);
+
+    root.add(mesh);
+    mb.shards.push({
+      mesh,
+      mat,
+      edgeMat,
+      echoSprite,
+      echoMat,
+      originPos,
+      arcPos,
+      glyphPos,
+      glyphDigit: gt.digit,
+      glyphSx: gt.sx,
+      glyphSy: gt.sy,
+      phaseOffset: i * 0.18,
+      spinAxis: new THREE.Vector3(Math.sin(i * 1.7), Math.cos(i * 1.1), Math.sin(i * 2.3)).normalize(),
+      spinRate: 0.7 + (i % 5) * 0.18,
+    });
+    mb.convergeStartPos.push(arcPos.clone());
+  }
+}
+
+function triggerMonolithBlink() {
+  if (
+    state.mode !== 'exhibit' ||
+    state.exhibitId !== 'monolith' ||
+    state.edition !== 'enhanced' ||
+    state.splitActive ||
+    state.timeLensActive ||
+    !state.bound
+  ) {
+    return false;
+  }
+  const mb = state.monolithBlink;
+  if (mb.phase !== 'idle') {
+    cancelMonolithBlink();
+    return false;
+  }
+  buildMonolithBlinkShards(state.bound);
+  mb.phase = 'fracturing';
+  mb.phaseElapsed = 0;
+  mb.totalElapsed = 0;
+  mb.heartbeatCount = 0;
+  mb.heartbeatTimer = 0;
+  mb.chimeFired = false;
+  mb.gestureTriggered = false;
+  mb.palmCloseHold = 0;
+  const btn = document.getElementById('btn-monolith-blink');
+  if (btn) btn.classList.add('active');
+  spatialAudio.playChime(392.0, [0, 2.5, 1.0], 0.28);
+  const tid = setTimeout(() => spatialAudio.playChime(587.33, [0, 3.0, 1.0], 0.22), 140);
+  mb.pendingTimeouts.push(tid);
+  xrRig.pulseHaptic?.('both', 0.26, 40);
+  hud.showToast('The Monolith Blinks — 35 mirrors hold your echo! (G to cancel)', 3200);
+  return true;
+}
+
+function _enterMonolithGlyphConvergence(fromGesture = false) {
+  const mb = state.monolithBlink;
+  if (!mb || (mb.phase !== 'echoing' && mb.phase !== 'fracturing')) return false;
+  mb.phase = 'converging';
+  mb.phaseElapsed = 0;
+  if (fromGesture) mb.gestureTriggered = true;
+  for (let i = 0; i < mb.shards.length; i++) {
+    mb.convergeStartPos[i].copy(mb.shards[i].mesh.position);
+  }
+  spatialAudio.playChime(523.25, [0, 4.8, 1.2], 0.26);
+  xrRig.pulseHaptic?.('both', 0.22, 35);
+  return true;
+}
+
+function triggerMonolithBlinkConverge() {
+  const mb = state.monolithBlink;
+  if (!mb || mb.phase !== 'echoing' || mb.totalElapsed < 1.5) return false;
+  return _enterMonolithGlyphConvergence(true);
+}
+
+const _mbHandL = new THREE.Vector3();
+const _mbHandR = new THREE.Vector3();
+const _mbQuatTarget = new THREE.Quaternion();
+const _mbQuatSpin = new THREE.Quaternion();
+const _mbTmpVec = new THREE.Vector3();
+
+function stepMonolithBlink(dt) {
+  const mb = state.monolithBlink;
+  if (!mb || state.exhibitId !== 'monolith') return;
+
+  if (mb.phase === 'idle') {
+    if (xrRig.inVR && state.edition === 'enhanced' && !state.splitActive && !state.timeLensActive) {
+      const pose = xrRig.getConductPoseState?.(camera);
+      if (pose?.bothRaisedAboveHead && !mb.vrLatched) {
+        mb.vrHold += dt;
+        if (mb.vrHold >= 0.6) {
+          triggerMonolithBlink();
+          mb.vrLatched = true;
+        }
+      } else if (!pose?.bothRaisedAboveHead) {
+        mb.vrHold = 0;
+        mb.vrLatched = false;
+      }
+    }
+    return;
+  }
+
+  if (state.edition !== 'enhanced' || state.splitActive || state.timeLensActive || !mb.root) {
+    cancelMonolithBlink();
+    return;
+  }
+
+  const safeDt = Math.min(0.1, Math.max(0, dt));
+  mb.phaseElapsed += safeDt;
+  mb.totalElapsed += safeDt;
+
+  // Record circular hand pose history (48 entries) for 0-680ms delayed echoes
+  let hasVrHands = false;
+  if (xrRig.inVR && xrRig.controllers?.length >= 2) {
+    xrRig.controllers[0].updateMatrixWorld(true);
+    xrRig.controllers[1].updateMatrixWorld(true);
+    _mbHandL.setFromMatrixPosition(xrRig.controllers[0].matrixWorld);
+    _mbHandR.setFromMatrixPosition(xrRig.controllers[1].matrixWorld);
+    hasVrHands = true;
+  } else {
+    const wt = mb.totalElapsed;
+    _mbHandL.set(-1.35 + Math.sin(wt * 1.45) * 0.65, 2.75 + Math.cos(wt * 1.9) * 0.45, 1.4);
+    _mbHandR.set(1.35 + Math.cos(wt * 1.35) * 0.65, 2.75 + Math.sin(wt * 1.7) * 0.45, 1.4);
+  }
+  mb.poseHistory.push({
+    t: mb.totalElapsed,
+    lx: _mbHandL.x, ly: _mbHandL.y, lz: _mbHandL.z,
+    rx: _mbHandR.x, ry: _mbHandR.y, rz: _mbHandR.z,
+    hasVr: hasVrHands,
+  });
+  if (mb.poseHistory.length > MONOLITH_BLINK_MAX_HISTORY) mb.poseHistory.shift();
+
+  // Phase transitions
+  if (mb.phase === 'fracturing' && mb.phaseElapsed >= 0.85) {
+    mb.phase = 'echoing';
+    mb.phaseElapsed = 0;
+  } else if (mb.phase === 'echoing') {
+    if (hasVrHands && mb.totalElapsed >= 1.5 && _mbHandL.distanceTo(_mbHandR) <= 0.18) {
+      mb.palmCloseHold += safeDt;
+      if (mb.palmCloseHold >= 0.15) {
+        _enterMonolithGlyphConvergence(true);
+      }
+    } else {
+      mb.palmCloseHold = 0;
+    }
+    if (mb.phase === 'echoing' && mb.phaseElapsed >= 3.65) {
+      _enterMonolithGlyphConvergence(false);
+    }
+  } else if (mb.phase === 'converging' && mb.phaseElapsed >= 1.15) {
+    mb.phase = 'glyph';
+    mb.phaseElapsed = 0;
+    mb.heartbeatCount = 1;
+    mb.heartbeatTimer = 0;
+    if (!mb.chimeFired) {
+      mb.chimeFired = true;
+      spatialAudio.playChime(587.33, [0, 5.1, 1.25], 0.30);
+      mb.pendingTimeouts.push(setTimeout(() => spatialAudio.playChime(880.0, [0, 5.1, 1.25], 0.24), 70));
+      mb.pendingTimeouts.push(setTimeout(() => spatialAudio.playChime(1174.66, [0, 5.1, 1.25], 0.20), 150));
+    }
+    xrRig.pulseHaptic?.('both', 0.42, 65);
+    hud.showToast('35 — A luminous echo across thirty-five years.', 2800);
+  } else if (mb.phase === 'glyph') {
+    mb.heartbeatTimer += safeDt;
+    if (mb.heartbeatCount === 1 && mb.heartbeatTimer >= 0.14) {
+      mb.heartbeatCount = 2;
+      xrRig.pulseHaptic?.('both', 0.30, 48);
+    }
+    if (mb.phaseElapsed >= 1.5) {
+      mb.phase = 'dissolving';
+      mb.phaseElapsed = 0;
+    }
+  } else if (mb.phase === 'dissolving' && mb.phaseElapsed >= 0.85) {
+    mb.blinksCompleted += 1;
+    disposeMonolithBlink();
+    return;
+  }
+
+  // Per-shard updates
+  const histLen = mb.poseHistory.length;
+  for (let i = 0; i < mb.shards.length; i++) {
+    const s = mb.shards[i];
+    const delaySec = (i / 34) * 0.68;
+    let echoStrength = 0;
+    if (mb.phase === 'echoing' || mb.phase === 'fracturing') {
+      // Sweeping cyan-white wave with 3 fading afterimages on desktop, or delayed VR hand echo
+      const waveHead = (mb.totalElapsed * 0.72) % 1.0;
+      const idxNorm = i / 34;
+      let dWave = waveHead - idxNorm;
+      if (dWave < 0) dWave += 1.0;
+      echoStrength = Math.max(
+        Math.exp(-dWave * 14.0),
+        Math.exp(-((dWave + 0.12) % 1.0) * 18.0) * 0.55,
+        Math.exp(-((dWave + 0.24) % 1.0) * 22.0) * 0.30
+      );
+      if (histLen > 0) {
+        const targetT = Math.max(0, mb.totalElapsed - delaySec);
+        let sample = mb.poseHistory[0];
+        for (let h = histLen - 1; h >= 0; h--) {
+          if (mb.poseHistory[h].t <= targetT) {
+            sample = mb.poseHistory[h];
+            break;
+          }
+        }
+        if (sample.hasVr) {
+          echoStrength = Math.min(1, echoStrength * 0.4 + 0.6);
+        }
+        const ex = (i % 2 === 0 ? sample.lx : sample.rx) * 0.03;
+        const ey = (i % 2 === 0 ? sample.ly : sample.ry) * 0.02 - 0.05;
+        s.echoSprite.position.set(THREE.MathUtils.clamp(ex, -0.09, 0.09), THREE.MathUtils.clamp(ey, -0.09, 0.09), 0.06);
+      }
+    }
+
+    let alpha = 0.92;
+    let glyphMix = 0;
+    if (mb.phase === 'fracturing') {
+      const stagger = (i % 6) * 0.05;
+      const u = THREE.MathUtils.clamp((mb.phaseElapsed - stagger) / Math.max(0.2, 0.85 - stagger), 0, 1);
+      const e = 1 - Math.pow(1 - u, 3);
+      s.mesh.position.lerpVectors(s.originPos, s.arcPos, e);
+      s.mesh.position.z += Math.sin(u * Math.PI) * 0.55;
+      _mbQuatSpin.setFromAxisAngle(s.spinAxis, (1 - e) * 1.4 + mb.totalElapsed * s.spinRate * 0.4);
+      s.mesh.quaternion.copy(_mbQuatSpin);
+      s.mesh.scale.setScalar(THREE.MathUtils.lerp(0.65, 1.05, e));
+      alpha = THREE.MathUtils.clamp(u * 1.4, 0, 0.92);
+    } else if (mb.phase === 'echoing') {
+      const breath = Math.sin(mb.totalElapsed * 2.1 + s.phaseOffset) * 0.08;
+      _mbTmpVec.copy(s.arcPos);
+      _mbTmpVec.y += breath;
+      s.mesh.position.copy(_mbTmpVec);
+      _mbQuatSpin.setFromAxisAngle(s.spinAxis, Math.sin(mb.totalElapsed * 0.8 + s.phaseOffset) * 0.35);
+      s.mesh.quaternion.copy(_mbQuatSpin);
+      s.mesh.scale.setScalar(1.0 + echoStrength * 0.14);
+      alpha = 0.94;
+    } else if (mb.phase === 'converging') {
+      const u = THREE.MathUtils.clamp(mb.phaseElapsed / 1.15, 0, 1);
+      const e = u * u * (3 - 2 * u);
+      s.mesh.position.lerpVectors(mb.convergeStartPos[i], s.glyphPos, e);
+      _mbQuatTarget.identity();
+      s.mesh.quaternion.slerp(_mbQuatTarget, e * 0.95 + (u > 0.98 ? 0.05 : 0));
+      s.mesh.scale.set(
+        THREE.MathUtils.lerp(1.0, s.glyphSx, e),
+        THREE.MathUtils.lerp(1.0, s.glyphSy, e),
+        THREE.MathUtils.lerp(1.0, 0.95, e)
+      );
+      glyphMix = e;
+      echoStrength = 0.45 * e;
+      alpha = 0.96;
+    } else if (mb.phase === 'glyph') {
+      // Locked exact '35' glyph (0.0 m error!) with restrained double-tap heartbeat pulse
+      s.mesh.position.copy(s.glyphPos);
+      s.mesh.quaternion.identity();
+      const beatPulse = Math.exp(-Math.abs(mb.heartbeatTimer - 0.02) * 14.0) * 0.06 +
+        Math.exp(-Math.abs(mb.heartbeatTimer - 0.16) * 14.0) * 0.05;
+      s.mesh.scale.set(s.glyphSx * (1 + beatPulse), s.glyphSy * (1 + beatPulse), 1.0);
+      glyphMix = 1.0;
+      echoStrength = 0.65 + beatPulse * 3.0;
+      alpha = 0.99;
+    } else if (mb.phase === 'dissolving') {
+      const u = THREE.MathUtils.clamp(mb.phaseElapsed / 0.85, 0, 1);
+      const e = u * u;
+      s.mesh.position.copy(s.glyphPos);
+      s.mesh.position.y += e * 0.6;
+      s.mesh.quaternion.identity();
+      s.mesh.scale.set(s.glyphSx * (1 + e * 0.25), s.glyphSy * (1 + e * 0.25), 1.0);
+      glyphMix = 1.0 - e * 0.5;
+      alpha = Math.max(0, 1.0 - e);
+    }
+
+    s.mat.uniforms.uAlpha.value = alpha;
+    s.mat.uniforms.uEcho.value = echoStrength;
+    s.mat.uniforms.uGlyphMix.value = glyphMix;
+    s.mat.uniforms.uPhase.value = mb.totalElapsed * 1.8 + i * 0.55;
+    s.edgeMat.opacity = Math.min(1, alpha * (0.65 + echoStrength * 0.35 + glyphMix * 0.2));
+    s.echoMat.opacity = mb.phase === 'dissolving' ? alpha * 0.3 : (0.18 + echoStrength * 0.65 + glyphMix * 0.25) * alpha;
+    const spScale = 0.24 + echoStrength * 0.24 + glyphMix * 0.12;
+    s.echoSprite.scale.set(spScale, spScale, 1);
+  }
+}
+
 // Sprint 34: "The Wind Remembers" — 1994 Car Ride polygonal wind ribbon & origami paper airplane! (Enhanced only, 0 cr!)
 function disposeCarWind() {
   const cw = state.carWind;
@@ -1645,10 +2194,10 @@ function buildOrigamiPlaneGroup() {
   wGeo.setAttribute('position', new THREE.BufferAttribute(wingVerts, 3));
   wGeo.computeVertexNormals();
   const wMat = new THREE.MeshStandardMaterial({
-    color: '#f8fafc',
+    color: '#ffffff',
     emissive: '#38e8ff',
-    emissiveIntensity: 0.24,
-    roughness: 0.42,
+    emissiveIntensity: 0.30,
+    roughness: 0.36,
     metalness: 0.08,
     flatShading: true,
     side: THREE.DoubleSide,
@@ -1908,20 +2457,20 @@ function stepCarWind(dt) {
     if (cw.ribbonMat) cw.ribbonMat.opacity = Math.max(0, 0.35 * (1 - u / 0.7));
     if (cw.planeGroup) {
       cw.planeGroup.visible = true;
-      // Swoop gently from driver-side racing corridor (-5.5, 4.65, +5.9) onto dashboard (0.6, 3.85, +0.8).
+      // Swoop gently from driver-side racing corridor (-5.5, 5.65, +5.9) onto dashboard (0.6, 4.45, +0.8).
       _cwLocalOff.set(
         THREE.MathUtils.lerp(-5.5, 0.6, e),
-        THREE.MathUtils.lerp(5.65, 3.85, e) + Math.sin(u * Math.PI) * 0.9,
+        THREE.MathUtils.lerp(5.65, 4.45, e) + Math.sin(u * Math.PI) * 0.9,
         THREE.MathUtils.lerp(5.9, 0.8, e)
       );
       _cwLocalOff.applyQuaternion(_cwQuat);
       cw.planeGroup.position.copy(_cwPos).add(_cwLocalOff);
       cw.planeGroup.quaternion.copy(_cwQuat);
       cw.planeGroup.rotateY(-Math.PI * 0.5);
-      // Astra #34 polish: ease pitch & roll smoothly into dashboard landing!
-      cw.planeGroup.rotateZ(THREE.MathUtils.lerp(0.18, 0.0, e));
-      cw.planeGroup.rotateX(THREE.MathUtils.lerp(-0.08, 0.0, e));
-      cw.planeGroup.scale.setScalar(THREE.MathUtils.lerp(2.15, 0.85, e));
+      // Astra #34 polish: exact continuity with end-of-racing (roll 0.0, pitch -0.16), easing smoothly to 0.0!
+      cw.planeGroup.rotateZ(THREE.MathUtils.lerp(0.0, 0.0, e));
+      cw.planeGroup.rotateX(THREE.MathUtils.lerp(-0.16, 0.0, e));
+      cw.planeGroup.scale.setScalar(THREE.MathUtils.lerp(2.15, 1.15, e));
     }
   } else {
     cw.flightsCompleted += 1;
@@ -3142,6 +3691,7 @@ function setTimeLens(active) {
   if (state.timeLensActive) {
     state.splitActive = false;
     cancelWhaleLookingGlass();
+    cancelMonolithBlink();
   }
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
@@ -3712,6 +4262,8 @@ window.addEventListener('keydown', (e) => {
     triggerDragonPuppets();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'car') {
     triggerCarWind();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'monolith') {
+    triggerMonolithBlink();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -3956,6 +4508,9 @@ renderer.setAnimationLoop(() => {
     }
     if (state.exhibitId === 'car') {
       stepCarWind(dt);
+    }
+    if (state.exhibitId === 'monolith') {
+      stepMonolithBlink(dt);
     }
     // Gentle opt-in vignetted CURRENT.WLD ride drift (keeps user head pose free!)
     if (state.currentRideActive && state.exhibitId === 'scuba') {
@@ -4247,6 +4802,7 @@ window.__ZIPPIELAND__ = {
       }
       if (state.exhibitId === 'figures') applyDragonPuppets(d);
       if (state.exhibitId === 'car') stepCarWind(d);
+      if (state.exhibitId === 'monolith') stepMonolithBlink(d);
       if (state.exhibitId === 'temple') stepTempleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
@@ -4564,6 +5120,54 @@ window.__ZIPPIELAND__ = {
       bannerOpacity: cw.bannerOpacity,
       flightsCompleted: cw.flightsCompleted,
       origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (cw.origExtrasBaseline ?? 0)),
+    };
+  },
+  triggerMonolithBlink: () => triggerMonolithBlink(),
+  cancelMonolithBlink: () => cancelMonolithBlink(),
+  triggerMonolithBlinkConverge: () => triggerMonolithBlinkConverge(),
+  getMonolithBlinkState: () => {
+    const mb = state.monolithBlink;
+    let uniqueGlyphTargets = new Set();
+    let digit3Count = 0;
+    let digit5Count = 0;
+    let allGlyphInFrustum = false;
+    let maxConvergenceError = 0;
+    let geometryCount = 0;
+    if (mb.root) {
+      mb.root.traverse((o) => {
+        if (o.geometry) geometryCount += 1;
+      });
+    }
+    if (mb.shards.length > 0) {
+      camera.updateMatrixWorld(true);
+      const pm = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const fr = new THREE.Frustum().setFromProjectionMatrix(pm);
+      allGlyphInFrustum = true;
+      for (const s of mb.shards) {
+        uniqueGlyphTargets.add(`${s.glyphPos.x.toFixed(3)},${s.glyphPos.y.toFixed(3)},${s.glyphPos.z.toFixed(3)}`);
+        if (s.glyphDigit === 3) digit3Count += 1;
+        if (s.glyphDigit === 5) digit5Count += 1;
+        if (!fr.containsPoint(s.glyphPos)) allGlyphInFrustum = false;
+        const err = s.mesh.position.distanceTo(s.glyphPos);
+        if (err > maxConvergenceError) maxConvergenceError = err;
+      }
+    }
+    return {
+      phase: mb.phase,
+      phaseElapsed: Number(mb.phaseElapsed.toFixed(3)),
+      totalElapsed: Number(mb.totalElapsed.toFixed(3)),
+      shardCount: mb.shards.length,
+      uniqueGlyphTargetCount: uniqueGlyphTargets.size,
+      digit3Count,
+      digit5Count,
+      allGlyphInFrustum,
+      maxConvergenceError: Number(maxConvergenceError.toFixed(4)),
+      heartbeatCount: mb.heartbeatCount,
+      blinksCompleted: mb.blinksCompleted,
+      gestureTriggered: mb.gestureTriggered,
+      geometryCount,
+      poseHistoryLength: mb.poseHistory.length,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (mb.origExtrasBaseline ?? 0)),
     };
   },
 };
