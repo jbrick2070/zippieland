@@ -200,6 +200,7 @@ export async function buildGapChamber(opts = {}) {
     onToast: opts.onToast || null,
     onChime: opts.onChime || null,
     onStateChange: opts.onMigrationStateChange || null,
+    onScoreComplete: opts.onMigrationScore || null,
   });
   let migMetheadSrc = null;
   let migHandSrc = null;

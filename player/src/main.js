@@ -2141,6 +2141,10 @@ async function enterGapChamber(opts = {}) {
       sound: megatripolisSound,
       onToast: (msg, dur) => hud.showToast(msg, dur),
       onChime: (hz) => spatialAudio.playChime(hz, [0, 2.0, -2.0], 0.32),
+      onMigrationScore: (score) => {
+        state.gapMigrationScore = score;
+        hud.showToast('Signature saved! Visit Hub + press B to watch the Quartet perform it!', 3600);
+      },
       knowsVisitor: state.earnedStamps.has('time_traveler'),
     knowsMaestro: state.earnedStamps.has('midnight_maestro'),
     onHighFive: handleGapHighFiveRewards,
@@ -6742,6 +6746,15 @@ function triggerSquishBoing(opts = {}) {
 
 function triggerPrimaryExhibitAction() {
   if (state.mode === 'hub') { toggleHubRecollect(); return; }
+  if (state.mode === 'gap' && state.gapChamber) {
+    if (state.gapChamber.isWhaleMigrationActive?.()) {
+      state.gapChamber.cancelWhaleMigration();
+      hud.showToast('100 mm Whale closed — stems returned to orbit.', 2200);
+    } else {
+      state.gapChamber.triggerWhaleMigration(camera);
+    }
+    return;
+  }
   if (state.exhibitId === 'squisher') triggerSquishBoing();
   else if (state.exhibitId === 'castle') cycleCastleMood();
   else if (state.exhibitId === 'temple') {
@@ -8568,6 +8581,8 @@ window.__ZIPPIELAND__ = {
     return r;
   },
   getQuartetState: () => state.hub?.getQuartetState?.() ?? null,
+  getMigrationScore: () => state.gapMigrationScore ?? null,
+  clearMigrationScore: () => { state.gapMigrationScore = null; },
   getArchivalNodeDigest: () => computeArchivalNodeDigest(),
   getHubReactiveYield: () => state.hub?.getReactiveYield?.() ?? null,
   getGapReactiveYield: () => state.gapChamber?.getReactiveYield?.() ?? null,
@@ -9155,6 +9170,7 @@ async function boot() {
   state.hub = await buildFestivalHub(catalog, state.gapEnvMap, {
     sound: megatripolisSound,
     getHouseBandCaptures: () => houseBand.getCapturedPoses(),
+    getMigrationScore: () => state.gapMigrationScore ?? null,
     isQuartetEligible: () => {
       if (state.mode !== 'hub') return { ok: false, reason: 'notHub' };
       if (!state.audioEnabled) return { ok: false, reason: 'audioOff' };

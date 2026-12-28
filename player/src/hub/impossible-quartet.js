@@ -50,7 +50,11 @@ function makeLabelTexture(topText, bottomText, accent) {
   return tex;
 }
 
-function makePlaybillTexture(count, eraSpan) {
+const PRELUDE_DUR = 1.0;
+const WRITE_DUR = 8.0;
+const RIBBON_HALF_W = 0.055;
+
+function makePlaybillTexture(count, eraSpan, hasScore = false) {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 160;
@@ -64,10 +68,16 @@ function makePlaybillTexture(count, eraSpan) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 46px system-ui, sans-serif';
-  ctx.fillText('THE IMPOSSIBLE QUARTET', 512, 60);
+  ctx.fillText(hasScore ? 'THE FIFTH PLAYER' : 'THE IMPOSSIBLE QUARTET', 512, 60);
   ctx.fillStyle = '#ffcf56';
-  ctx.font = '600 27px system-ui, sans-serif';
-  ctx.fillText(`${eraSpan}  ·  ${count} LIVE SPATIAL ${count === 1 ? 'SCULPTURE' : 'SCULPTURES'}  ·  WALK AROUND`, 512, 112);
+  ctx.font = '600 26px system-ui, sans-serif';
+  ctx.fillText(
+    hasScore
+      ? `COMPOSED IN THE GAP  ·  PERFORMED BY ${eraSpan}  ·  CONDUCTED BY YOU`
+      : `${eraSpan}  ·  ${count} LIVE SPATIAL ${count === 1 ? 'SCULPTURE' : 'SCULPTURES'}  ·  WALK AROUND`,
+    512,
+    112
+  );
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -89,6 +99,7 @@ export function createImpossibleQuartet({
   hubGroup,
   sound = null,
   getCaptures = null,
+  getMigrationScore = null,
   isEligible = null,
   onToast = null,
   onChime = null,
@@ -166,6 +177,14 @@ export function createImpossibleQuartet({
   let dynMats = [];
   let dynTexs = [];
   let performers = []; // { role, exhibitId, hostId, label, era, wrap, mesh, mat, basePos, baseScale, triCount, plinthMat }
+  let activeScore = null; // { points: [[x,y]...], roleOrder: [...], worldPts: Vector3[], writers: [], segRanges: [] }
+  let ribbonMesh = null;
+  let ribbonGeo = null;
+  let ribbonMat = null;
+  let scorePhase = 'NONE';
+  let writerRole = null;
+  let scoreProgress = 0;
+  let visibleSegments = 0;
 
   let state = QUARTET_STATES.IDLE;
   let phaseTime = 0;
@@ -189,6 +208,14 @@ export function createImpossibleQuartet({
     dynMats = [];
     dynTexs = [];
     performers = [];
+    activeScore = null;
+    ribbonMesh = null;
+    ribbonGeo = null;
+    ribbonMat = null;
+    scorePhase = 'NONE';
+    writerRole = null;
+    scoreProgress = 0;
+    visibleSegments = 0;
     if (playbillTex) {
       playbillTex.dispose();
       playbillTex = null;
@@ -379,7 +406,87 @@ export function createImpossibleQuartet({
 
     const uniqYears = [...new Set(years)].sort();
     const eraSpan = uniqYears.length > 1 ? `${uniqYears[0]} ↔ ${uniqYears[uniqYears.length - 1]}` : (uniqYears[0] || '1992–1997');
-    playbillTex = makePlaybillTexture(count, eraSpan);
+
+    // Sprint 53: THE FIFTH PLAYER — load completed Gap migration signature if available!
+    const rawScore = getMigrationScore?.();
+    if (rawScore && Array.isArray(rawScore.points) && rawScore.points.length >= 2) {
+      const worldPts = rawScore.points.map(([nx, ny], i) => {
+        const u = i / Math.max(1, rawScore.points.length - 1);
+        return new THREE.Vector3(
+          nx * 1.95,
+          2.25 + ny * 0.85,
+          -0.25 + Math.sin(u * Math.PI * 2) * 0.35
+        );
+      });
+      const availSet = new Set(performers.map((p) => p.role));
+      const orderFromGap = (Array.isArray(rawScore.roleOrder) ? rawScore.roleOrder : ROLE_ORDER).filter((r) => availSet.has(r));
+      const writers = [...orderFromGap];
+      for (const p of performers) {
+        if (!writers.includes(p.role)) writers.push(p.role);
+      }
+      const segCount = worldPts.length - 1;
+      const posArr = new Float32Array(segCount * 6 * 3);
+      const colArr = new Float32Array(segCount * 6 * 3);
+      const wCount = Math.max(1, writers.length);
+      const _cTmp = new THREE.Color();
+      const _dTmp = new THREE.Vector3();
+      const _nTmp = new THREE.Vector3();
+      for (let s = 0; s < segCount; s++) {
+        const wIdx = Math.min(wCount - 1, Math.floor((s / segCount) * wCount));
+        const role = writers[wIdx];
+        _cTmp.set(ROLE_COLORS[role] || '#2cf0ff');
+        const p0 = worldPts[s];
+        const p1 = worldPts[s + 1];
+        _dTmp.subVectors(p1, p0);
+        _nTmp.set(-_dTmp.y, _dTmp.x, 0);
+        if (_nTmp.lengthSq() < 1e-8) _nTmp.set(0, 1, 0);
+        _nTmp.normalize().multiplyScalar(RIBBON_HALF_W);
+        const o = s * 18;
+        // Triangle 1
+        posArr[o + 0] = p0.x + _nTmp.x; posArr[o + 1] = p0.y + _nTmp.y; posArr[o + 2] = p0.z;
+        posArr[o + 3] = p0.x - _nTmp.x; posArr[o + 4] = p0.y - _nTmp.y; posArr[o + 5] = p0.z;
+        posArr[o + 6] = p1.x + _nTmp.x; posArr[o + 7] = p1.y + _nTmp.y; posArr[o + 8] = p1.z;
+        // Triangle 2
+        posArr[o + 9] = p1.x + _nTmp.x; posArr[o + 10] = p1.y + _nTmp.y; posArr[o + 11] = p1.z;
+        posArr[o + 12] = p0.x - _nTmp.x; posArr[o + 13] = p0.y - _nTmp.y; posArr[o + 14] = p0.z;
+        posArr[o + 15] = p1.x - _nTmp.x; posArr[o + 16] = p1.y - _nTmp.y; posArr[o + 17] = p1.z;
+        for (let v = 0; v < 6; v++) {
+          colArr[o + v * 3 + 0] = _cTmp.r;
+          colArr[o + v * 3 + 1] = _cTmp.g;
+          colArr[o + v * 3 + 2] = _cTmp.b;
+        }
+      }
+      ribbonGeo = new THREE.BufferGeometry();
+      ribbonGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      ribbonGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+      ribbonGeo.setDrawRange(0, 0);
+      ribbonMat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.94,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
+      dynGeos.push(ribbonGeo);
+      dynMats.push(ribbonMat);
+      ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+      ribbonMesh.frustumCulled = false;
+      performersGroup.add(ribbonMesh);
+      activeScore = {
+        worldPts,
+        segCount,
+        writers,
+        roleOrder: writers,
+      };
+      scorePhase = 'PRELUDE';
+      writerRole = writers[0] || null;
+      scoreProgress = 0;
+      visibleSegments = 0;
+    }
+
+    playbillTex = makePlaybillTexture(count, eraSpan, Boolean(activeScore));
     playbillMat.map = playbillTex;
     playbillMat.needsUpdate = true;
 
@@ -391,9 +498,14 @@ export function createImpossibleQuartet({
     stageRoot.updateMatrixWorld(true);
 
     onChime?.(293.66);
-    onToast?.(`The Impossible Quartet · ${count} cross-era ${count === 1 ? 'sculpture' : 'sculptures'} playing live!`, 3200);
+    onToast?.(
+      activeScore
+        ? `The Fifth Player · ${count} sculptures performing your Gap signature!`
+        : `The Impossible Quartet · ${count} cross-era ${count === 1 ? 'sculpture' : 'sculptures'} playing live!`,
+      3400
+    );
     onStateChange?.(getState());
-    return { ok: true, count, eraSpan };
+    return { ok: true, count, eraSpan, hasScore: Boolean(activeScore), scoreOrder: activeScore ? [...activeScore.roleOrder] : null };
   }
 
   function cancel() {
@@ -465,6 +577,37 @@ export function createImpossibleQuartet({
       playbillMesh.lookAt(_tmpPos);
     }
 
+    // Sprint 53: evaluate THE FIFTH PLAYER drawing relay state during PERFORM!
+    let tipPos = null;
+    if (activeScore && state === QUARTET_STATES.PERFORM) {
+      if (phaseTime < PRELUDE_DUR) {
+        scorePhase = 'PRELUDE';
+        scoreProgress = 0;
+        visibleSegments = 0;
+        writerRole = activeScore.writers[0] || null;
+      } else if (phaseTime < PRELUDE_DUR + WRITE_DUR) {
+        scorePhase = 'WRITE';
+        const u = Math.max(0, Math.min(1, (phaseTime - PRELUDE_DUR) / WRITE_DUR));
+        scoreProgress = u;
+        const floatSeg = u * activeScore.segCount;
+        visibleSegments = Math.min(activeScore.segCount, Math.max(1, Math.ceil(floatSeg)));
+        const idx0 = Math.min(activeScore.worldPts.length - 2, Math.floor(floatSeg));
+        const frac = floatSeg - idx0;
+        const wIdx = Math.min(activeScore.writers.length - 1, Math.floor(u * activeScore.writers.length));
+        writerRole = activeScore.writers[wIdx] || null;
+        tipPos = _tmpDir.lerpVectors(activeScore.worldPts[idx0], activeScore.worldPts[idx0 + 1], frac);
+      } else {
+        scorePhase = 'SIGNED';
+        scoreProgress = 1;
+        visibleSegments = activeScore.segCount;
+        writerRole = null;
+      }
+      if (ribbonGeo) ribbonGeo.setDrawRange(0, visibleSegments * 6);
+      if (ribbonMat) ribbonMat.opacity = 0.94;
+    } else if (activeScore && state === QUARTET_STATES.BOW) {
+      if (ribbonMat) ribbonMat.opacity = 0.94 * stageAlpha;
+    }
+
     const useAudio = Boolean(sound?._studioPlaying && sound?.spatialMode === '3d');
 
     for (let i = 0; i < performers.length; i++) {
@@ -499,12 +642,19 @@ export function createImpossibleQuartet({
       }
 
       p.wrap.position.set(p.basePos.x, yBase + bobY * (1 - bow), p.basePos.z);
+      // Sprint 53: active writer lifts off its plinth to draw your signature across the sky!
+      const isPreludeLeader = activeScore && state === QUARTET_STATES.PERFORM && scorePhase === 'PRELUDE' && writerRole === p.role;
+      const isActiveWriter = activeScore && state === QUARTET_STATES.PERFORM && scorePhase === 'WRITE' && writerRole === p.role && tipPos;
+      if (isActiveWriter) {
+        p.wrap.position.set(tipPos.x, tipPos.y, tipPos.z + 0.12);
+        scaleBoost *= 1.12;
+      }
       p.wrap.rotation.set(rotX, rotY, 0);
       p.mesh.scale.setScalar(Math.max(0.05, p.baseScale * (0.25 + 0.75 * ease) * scaleBoost * (1 - bow * 0.45)));
       p.mat.opacity = 0.88 * ease * stageAlpha;
-      p.mat.emissiveIntensity = 0.22 + v * 0.85;
+      p.mat.emissiveIntensity = isActiveWriter ? 0.95 : (0.22 + v * 0.85);
       p.edgeMat.opacity = 0.62 * ease * stageAlpha;
-      p.plinthMat.opacity = (0.24 + v * 0.45) * ease * stageAlpha;
+      p.plinthMat.opacity = (isPreludeLeader ? 0.88 : (0.24 + v * 0.45)) * ease * stageAlpha;
       p.lblMat.opacity = 0.94 * ease * stageAlpha;
       if (camera && p.lbl) p.lbl.lookAt(_tmpPos);
 
@@ -548,6 +698,12 @@ export function createImpossibleQuartet({
       performerCount: performers.length,
       totalTriangles: totalTris,
       audioOverrideActive,
+      hasScore: Boolean(activeScore),
+      scorePhase,
+      writerRole,
+      scoreProgress: Number(scoreProgress.toFixed(3)),
+      visibleSegments,
+      scoreOrder: activeScore ? [...activeScore.roleOrder] : null,
       members,
     };
   }

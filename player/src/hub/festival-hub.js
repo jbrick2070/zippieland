@@ -3251,6 +3251,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     hubGroup: group,
     sound: opts.sound || null,
     getCaptures: opts.getHouseBandCaptures || null,
+    getMigrationScore: opts.getMigrationScore || null,
     isEligible: opts.isQuartetEligible || null,
     onToast: opts.onToast || null,
     onChime: opts.onChime || null,

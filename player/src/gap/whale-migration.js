@@ -103,7 +103,55 @@ function segmentToCircle2D(ax, ay, bx, by, cx, cy, r) {
   return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
 }
 
-export function createWhaleMigration({ parentGroup, sound = null, onToast = null, onChime = null, onStateChange = null }) {
+const APERTURE_TO_ROLE = {
+  heartbeat: 'drums',
+  depth: 'bass',
+  sunlight: 'synths',
+  bubbles: 'fx',
+};
+
+function resampleStrokeByArcLength(rawPts, sampleCount = 49) {
+  const src = rawPts && rawPts.length >= 4
+    ? rawPts
+    : [
+        new THREE.Vector3(-1.2, 0.25, 0),
+        new THREE.Vector3(-0.6, -0.35, 0),
+        new THREE.Vector3(0.0, 0.15, 0),
+        new THREE.Vector3(0.6, 0.45, 0),
+        new THREE.Vector3(1.2, -0.2, 0),
+      ];
+  const cumLen = [0];
+  let totalLen = 0;
+  for (let i = 1; i < src.length; i++) {
+    totalLen += Math.hypot(src[i].x - src[i - 1].x, src[i].y - src[i - 1].y);
+    cumLen.push(totalLen);
+  }
+  const sampled = [];
+  if (totalLen < 1e-5) {
+    for (let i = 0; i < sampleCount; i++) sampled.push([i / (sampleCount - 1) - 0.5, 0]);
+    return sampled;
+  }
+  let seg = 0;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < sampleCount; i++) {
+    const target = (i / (sampleCount - 1)) * totalLen;
+    while (seg < cumLen.length - 2 && cumLen[seg + 1] < target) seg++;
+    const segLen = Math.max(1e-6, cumLen[seg + 1] - cumLen[seg]);
+    const t = Math.max(0, Math.min(1, (target - cumLen[seg]) / segLen));
+    const x = src[seg].x + (src[seg + 1].x - src[seg].x) * t;
+    const y = src[seg].y + (src[seg + 1].y - src[seg].y) * t;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    sampled.push([x, y]);
+  }
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const span = Math.max(0.5, maxX - minX, maxY - minY);
+  const inv = 2.0 / span; // preserves aspect ratio inside [-1, 1] x [-1, 1]
+  return sampled.map(([x, y]) => [Number(((x - cx) * inv).toFixed(4)), Number(((y - cy) * inv).toFixed(4))]);
+}
+
+export function createWhaleMigration({ parentGroup, sound = null, onToast = null, onChime = null, onStateChange = null, onScoreComplete = null }) {
   const root = new THREE.Group();
   root.name = 'WhaleMigration100mm';
   root.visible = false;
@@ -313,6 +361,7 @@ export function createWhaleMigration({ parentGroup, sound = null, onToast = null
   let farewellTouchCount = 0;
   let bubbleTimer = 0;
   let audioOverrideActive = false;
+  let lastCompletedScore = null;
   let stemPosOut = {
     drums: new THREE.Vector3(),
     bass: new THREE.Vector3(),
@@ -729,8 +778,16 @@ export function createWhaleMigration({ parentGroup, sound = null, onToast = null
       if (replayT >= 1) {
         state = MIGRATION_STATES.FAREWELL;
         stateTime = 0;
+        const roleOrder = collected.map((id) => APERTURE_TO_ROLE[id]).filter(Boolean);
+        lastCompletedScore = {
+          points: resampleStrokeByArcLength(strokePts, 49),
+          roleOrder: roleOrder.length > 0 ? roleOrder : ['drums', 'bass', 'synths', 'fx'],
+          pointCount: 49,
+          completedAt: Math.round(performance.now()),
+        };
         setBanner('FAREWELL');
         onChime?.(523.25);
+        onScoreComplete?.(lastCompletedScore);
       }
     } else if (state === MIGRATION_STATES.FAREWELL) {
       giantWhaleWrap.position.y += Math.sin(time * 1.4) * safeDt * 0.08;
@@ -795,6 +852,7 @@ export function createWhaleMigration({ parentGroup, sound = null, onToast = null
       audioOverrideActive,
       farewellTouchCount,
       whaleNativeReady,
+      hasCompletedScore: Boolean(lastCompletedScore),
     };
   }
 
@@ -817,6 +875,7 @@ export function createWhaleMigration({ parentGroup, sound = null, onToast = null
     cancel,
     dispose,
     getDebugState,
+    getLastScore: () => lastCompletedScore,
     isActive: () => state !== MIGRATION_STATES.IDLE,
     seamTarget,
   };
