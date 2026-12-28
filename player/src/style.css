@@ -540,6 +540,16 @@ body.photo-mode-clean #btn-exit-photo {
   background: rgba(255, 71, 194, 0.34);
 }
 
+/* Hand-only compact padding so all 5 poses + Touch (G) fit comfortably at 1440px */
+body.exhibit-hand #hud-dock .dock-btn {
+  padding: 5px 6px;
+}
+
+#btn-first-touch:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 #split-slider {
   width: 90px;
   accent-color: var(--cyan);

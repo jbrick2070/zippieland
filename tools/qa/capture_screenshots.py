@@ -583,13 +583,247 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "11_ogre_gallery.png"))
             print("Captured 11_ogre_gallery.png")
 
-            # 12. 1992 Virtual Hand (HANDSM.FIG, Dave Stampe) in live interactive pinch pose!
+            # 12. 1992 Virtual Hand (HANDSM.FIG, Dave Stampe) — preserve committed baseline byte-for-byte (40B)!
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('hand', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'hand'")
             page.evaluate("() => { window.__ZIPPIELAND__.setHandPose('peace'); window.__ZIPPIELAND__.stepSim(1.2); }")
             wait_frames(page, 10)
-            page.screenshot(path=str(OUT_DIR / "12_virtual_hand_1992.png"))
-            print("Captured 12_virtual_hand_1992.png")
+            p12_path = OUT_DIR / "12_virtual_hand_1992.png"
+            if not p12_path.exists():
+                page.screenshot(path=str(p12_path))
+                print("Captured 12_virtual_hand_1992.png")
+            else:
+                print("Preserved existing archival baseline 12_virtual_hand_1992.png")
+
+            # 12b-12d. MILESTONE SPRINT 40: 1992 VIRTUAL HAND — "THE FIRST TOUCH" (0 cr, zero AI meshes!)
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            ft_orig_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerFirstTouch()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            ft_split_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerFirstTouch()")
+            hand_dock_split = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                const vr = document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999;
+                return { vrRight: vr, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            ft_tl_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerFirstTouch()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            ft_xray_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerFirstTouch()")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            hand_dock_enh = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                const vr = document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999;
+                return { vrRight: vr, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+
+            # Baseline isolation snapshot (settled 'peace' pose)
+            page.evaluate("() => { window.__ZIPPIELAND__.setHandPose('peace'); window.__ZIPPIELAND__.stepSim(1.2); }")
+            ft_iso_before = page.evaluate("() => window.__ZIPPIELAND__.getHandIsolationSnapshot()")
+            chimes_before = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+
+            # Warm up renderer.info.memory baseline after one normal frame
+            wait_frames(page, 2)
+            ft_mem_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+
+            # Real DOM 'g' trigger!
+            page.keyboard.press("g")
+            ft_awake = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+
+            # t = 1.65s: trails check (>= 20 samples, head error <= 0.001m)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.65)")
+            ft_trails = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+
+            # t = 3.85s -> 12b HERO SHOT: Pinch Universe!
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.20)")
+            ft_12b = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+            ft_12b_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            ft_12b_iso = page.evaluate("() => window.__ZIPPIELAND__.getHandIsolationSnapshot()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "12b_hand_pinch_universe.png"))
+            print("Captured 12b_hand_pinch_universe.png")
+
+            # t = 6.60s -> 12c POSTER SHOT: Palm Constellation (6 landmarks)!
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.75)")
+            ft_12c = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+            ft_12c_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "12c_hand_palm_constellation.png"))
+            print("Captured 12c_hand_palm_constellation.png")
+
+            # t = 9.65s -> 12d CLOSING SHOT: 1992 11-segment Silhouette Echo!
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.05)")
+            ft_12d = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+            ft_12d_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "12d_hand_1992_silhouette.png"))
+            print("Captured 12d_hand_1992_silhouette.png")
+
+            # t = 11.30s -> idle completion & restoration check!
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.65)")
+            ft_done = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+            ft_iso_after = page.evaluate("() => window.__ZIPPIELAND__.getHandIsolationSnapshot()")
+            chimes_after = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+            wait_frames(page, 2)
+            ft_mem_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+
+            # Real dock button start & cancel
+            page.click('#btn-first-touch')
+            ft_dock_started = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()?.phase")
+            page.click('#btn-first-touch')
+            ft_dock_cancelled = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+
+            # Mid-universe cancellations: Original, Split, Time Lens, X-Ray, pose click, exhibit exit
+            ft_mid_cancels = {}
+            for label, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+                ("pose", "document.getElementById('btn-hand-open').click()"),
+                ("exit", "window.__ZIPPIELAND__.enterHub()"),
+            ]:
+                page.evaluate("""async () => {
+                    window.__ZIPPIELAND__.setTimeLens(false);
+                    window.__ZIPPIELAND__.setXRay(false);
+                    await window.__ZIPPIELAND__.enterExhibit('hand', { edition: 'enhanced', viewpoint: 0 });
+                    window.__ZIPPIELAND__.setEdition('enhanced', false);
+                }""")
+                page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'hand'")
+                page.evaluate("() => { window.__ZIPPIELAND__.triggerFirstTouch(); window.__ZIPPIELAND__.stepSim(3.4); }")
+                mid_ok = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()?.rootPresent === true")
+                page.evaluate(f"() => {{ {js}; }}")
+                after_st = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+                ft_mid_cancels[label] = bool(mid_ok and after_st and after_st.get("phase") == "idle" and after_st.get("rootPresent") is False)
+
+            def _max_quat_diff(m1, m2):
+                best = 0.0
+                for k, q1 in m1.items():
+                    q2 = m2.get(k)
+                    if not q2:
+                        continue
+                    d = max(abs(q1[i] - q2[i]) for i in range(4))
+                    if d > best:
+                        best = d
+                return round(best, 6)
+
+            # Re-enter hand for animated Wave 20 FPS isolation test (40C!) + 10-cycle stress test
+            page.evaluate("async () => { await window.__ZIPPIELAND__.enterExhibit('hand', { edition: 'enhanced', viewpoint: 0 }); }")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'hand'")
+            page.evaluate("() => { window.__ZIPPIELAND__.setHandPose('wave'); for (let i = 0; i < 12; i++) window.__ZIPPIELAND__.stepSim(0.05); }")
+            wave_base = page.evaluate("() => window.__ZIPPIELAND__.getHandIsolationSnapshot()")
+            page.evaluate("async () => { await window.__ZIPPIELAND__.enterExhibit('hand', { edition: 'enhanced', viewpoint: 0 }); window.__ZIPPIELAND__.setHandPose('wave'); window.__ZIPPIELAND__.triggerFirstTouch(); for (let i = 0; i < 12; i++) window.__ZIPPIELAND__.stepSim(0.05); }")
+            wave_ft = page.evaluate("() => window.__ZIPPIELAND__.getHandIsolationSnapshot()")
+            ft_wave_orig_diff = _max_quat_diff(wave_base["orig"], wave_ft["orig"])
+            ft_wave_xray_diff = _max_quat_diff(wave_base["xray"], wave_ft["xray"])
+            page.evaluate("() => window.__ZIPPIELAND__.cancelFirstTouch()")
+
+            # 10-cycle mixed completion/cancel stress test + memory check
+            wait_frames(page, 2)
+            ft_mem_stress_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("""() => {
+                for (let c = 0; c < 10; c++) {
+                    window.__ZIPPIELAND__.triggerFirstTouch();
+                    if (c % 2 === 0) window.__ZIPPIELAND__.stepSim(11.35);
+                    else { window.__ZIPPIELAND__.stepSim(3.5); window.__ZIPPIELAND__.cancelFirstTouch(); }
+                }
+            }""")
+            wait_frames(page, 2)
+            ft_stress = page.evaluate("() => window.__ZIPPIELAND__.getFirstTouchState()")
+            ft_mem_stress_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
+
+            ft_orig_max_diff = _max_quat_diff(ft_iso_before["orig"], ft_12b_iso["orig"])
+            ft_xray_max_diff = _max_quat_diff(ft_iso_before["xray"], ft_12b_iso["xray"])
+            ft_enh_restore_diff = _max_quat_diff(ft_iso_before["enh"], ft_iso_after["enh"])
+
+            expected_lm_ids = ['whale','monolith','prism','stairway','keyboard','castle']
+            assertions["first_touch_state"] = {
+                "orig_rej": ft_orig_rej,
+                "split_rej": ft_split_rej,
+                "tl_rej": ft_tl_rej,
+                "xray_rej": ft_xray_rej,
+                "dock_enh": hand_dock_enh,
+                "dock_split": hand_dock_split,
+                "awake": ft_awake,
+                "trails": ft_trails,
+                "p12b": ft_12b,
+                "p12b_toast_hidden": ft_12b_toast_hidden,
+                "p12c": ft_12c,
+                "p12c_toast_hidden": ft_12c_toast_hidden,
+                "p12d": ft_12d,
+                "p12d_toast_hidden": ft_12d_toast_hidden,
+                "done": ft_done,
+                "dock_started": ft_dock_started,
+                "dock_cancelled": ft_dock_cancelled,
+                "mid_cancels": ft_mid_cancels,
+                "chimes_delta": chimes_after - chimes_before,
+                "orig_max_diff": ft_orig_max_diff,
+                "xray_max_diff": ft_xray_max_diff,
+                "wave_orig_diff_20fps": ft_wave_orig_diff,
+                "wave_xray_diff_20fps": ft_wave_xray_diff,
+                "enh_restore_diff": ft_enh_restore_diff,
+                "mem_base": ft_mem_base,
+                "mem_after": ft_mem_after,
+                "mem_stress_base": ft_mem_stress_base,
+                "mem_stress_after": ft_mem_stress_after,
+                "stress_10": ft_stress,
+            }
+            assertions["first_touch_proven"] = bool(
+                ft_orig_rej is False
+                and ft_split_rej is False
+                and ft_tl_rej is False
+                and ft_xray_rej is False
+                and hand_dock_enh["vrRight"] <= 1438
+                and hand_dock_enh["scrollW"] <= hand_dock_enh["clientW"] + 1
+                and hand_dock_split["vrRight"] <= 1438
+                and hand_dock_split["scrollW"] <= hand_dock_split["clientW"] + 1
+                and ft_awake and ft_awake.get("anchorCount") == 5
+                and ft_trails and ft_trails.get("phase") == "trails"
+                and ft_trails.get("trailsVisible") is True
+                and ft_trails.get("minTrailSamples", 0) >= 20
+                and ft_trails.get("maxTrailHeadError", 99) <= 0.001
+                and ft_12b and ft_12b.get("phase") == "pinch_universe"
+                and ft_12b.get("ringCount") == 3
+                and ft_12b.get("polyhedraCount") == 2
+                and ft_12b.get("starCount") == 24
+                and ft_12b.get("pinchMidErr", 99) <= 0.001
+                and 0.24 <= ft_12b.get("pinchGapMeters", 0) <= 0.33
+                and ft_12b_toast_hidden is True
+                and ft_12c and ft_12c.get("phase") == "palm_constellation"
+                and ft_12c.get("landmarkIds") == expected_lm_ids
+                and ft_12c.get("allLandmarksInViewport") is True
+                and ft_12c.get("minCenterSepPx", 0) >= 100
+                and ft_12c_toast_hidden is True
+                and ft_12d and ft_12d.get("phase") == "silhouette"
+                and ft_12d.get("echoVisible") is True
+                and ft_12d.get("echoUniqueSegs") == 11
+                and ft_12d.get("constellationVisible") is False
+                and ft_12d.get("universeVisible") is False
+                and ft_12d.get("trailsVisible") is False
+                and ft_12d_toast_hidden is True
+                and ft_orig_max_diff <= 0.001
+                and ft_xray_max_diff <= 0.001
+                and ft_wave_orig_diff <= 0.0001
+                and ft_wave_xray_diff <= 0.0001
+                and ft_enh_restore_diff <= 0.001
+                and ft_done and ft_done.get("phase") == "idle"
+                and ft_done.get("completedCount") == 1
+                and ft_done.get("ownedGeoCount") == 0
+                and ft_done.get("ownedMatCount") == 0
+                and ft_done.get("ownedTexCount") == 0
+                and ft_done.get("rootPresent") is False
+                and ft_dock_started == "awakening"
+                and ft_dock_cancelled and ft_dock_cancelled.get("phase") == "idle"
+                and all(ft_mid_cancels.values())
+                and chimes_after == chimes_before
+                and ft_stress and ft_stress.get("ownedGeoCount") == 0
+                and ft_stress.get("ownedMatCount") == 0
+                and ft_stress.get("ownedTexCount") == 0
+                and ft_mem_stress_after["geometries"] == ft_mem_stress_base["geometries"]
+                and ft_mem_stress_after["textures"] == ft_mem_stress_base["textures"]
+            )
 
             # 13. 1996 Slab World (slabs.wrl, David R. Nadeau — diffuse/emissive/transparency regression!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('slabs', { edition: 'enhanced', viewpoint: 0 })")
@@ -598,7 +832,8 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "13_slab_world_1996.png"))
             print("Captured 13_slab_world_1996.png")
 
-            # 13b-13d. SPRINT 39: 1996 SLAB WORLD — "THE SEVEN WAYS LIGHT REMEMBERS" (0 cr!)
+            # 13b-13d. SPRINT 39 + SPRINT 40 CARRYOVER: 1996 SLAB WORLD — "THE SEVEN WAYS LIGHT REMEMBERS" (0 cr!)
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
             page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
             sl_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSlabLightMemory()")
             page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
@@ -610,7 +845,41 @@ def main() -> int:
             page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
 
             slabs_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
-            # Real DOM 'g' trigger -> 13b at t=2.6s (Green arrived at 2.0s!)
+
+            # Deterministic carryover run: monotonic 0.39/0.40/0.41 + exact 7 contact errors + beam base Y!
+            import math as _math
+            page.keyboard.press("g")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.39)")
+            sl_u39 = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()?.drawU")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.01)")
+            sl_40 = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.01)")
+            sl_u41 = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()?.drawU")
+
+            expected_slab_order = ['slab_white','slab_red','slab_green','slab_blue','slab_yellow','slab_cyan','slab_magenta']
+            def _pt_dist(a, b):
+                return _math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
+
+            contact_errs = {}
+            contact_errs["slab_white"] = round(_pt_dist(sl_40["sparkPos"], sl_40["contactPositions"]["slab_white"]), 5)
+            prev_t = 0.41
+            sl_green = None
+            sl_cyan_st = None
+            sl_magenta_st = None
+            for idx, sid in enumerate(expected_slab_order[1:], start=1):
+                target_t = 0.4 + idx * 0.8
+                page.evaluate(f"() => window.__ZIPPIELAND__.stepSim({target_t - prev_t:.6f})")
+                prev_t = target_t
+                st = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+                contact_errs[sid] = round(_pt_dist(st["sparkPos"], st["contactPositions"][sid]), 5)
+                if sid == "slab_cyan":
+                    sl_cyan_st = st
+                elif sid == "slab_magenta":
+                    sl_magenta_st = st
+            page.evaluate(f"() => window.__ZIPPIELAND__.stepSim({2.6 - 5.2:.6f})")  # no-op clamp (0)
+            page.evaluate("() => window.__ZIPPIELAND__.cancelSlabLightMemory()")
+
+            # Main visual capture run from t=0 -> 13b (2.6s), 13c (6.9s), beam checks (7.45/7.60/7.80), 13d (8.0s)!
             page.keyboard.press("g")
             page.evaluate("() => { for (let i = 0; i < 26; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             sl_green = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
@@ -618,15 +887,23 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "13b_slabs_green_transmission.png"))
             print("Captured 13b_slabs_green_transmission.png")
 
-            # Continue to t=6.9s -> 13c (all 7 arrived & gathering to prism!)
+            # Continue to t=6.9s -> 13c (all 7 arrived & gathering to prism — ZERO white ribbon/spark!)
             page.evaluate("() => { for (let i = 0; i < 43; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             sl_gather = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
             wait_frames(page, 2)
             page.screenshot(path=str(OUT_DIR / "13c_slabs_seven_gathering.png"))
             print("Captured 13c_slabs_seven_gathering.png")
 
+            # Base-anchored beam Y checks at 7.45, 7.60, 7.80s
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.55)")
+            sl_b745 = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.15)")
+            sl_b760 = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.20)")
+            sl_b780 = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+
             # Continue to t=8.0s -> 13d HERO SHOT (pure white unity shaft!)
-            page.evaluate("() => { for (let i = 0; i < 11; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.20)")
             sl_unity = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
             wait_frames(page, 2)
             page.screenshot(path=str(OUT_DIR / "13d_slabs_white_unity.png"))
@@ -651,8 +928,40 @@ def main() -> int:
             sl_stress = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
             sl_hl_off = page.evaluate("() => { window.__ZIPPIELAND__.setSlabsHeadlight(false); return window.__ZIPPIELAND__.getSlabLightMemoryState()?.headlightOn; }")
             sl_hl_on = page.evaluate("() => { window.__ZIPPIELAND__.setSlabsHeadlight(true); return window.__ZIPPIELAND__.getSlabLightMemoryState()?.headlightOn; }")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
 
-            expected_slab_order = ['slab_white','slab_red','slab_green','slab_blue','slab_yellow','slab_cyan','slab_magenta']
+            beam_base_errs = [
+                round(abs(s["beamBaseY"] - s["prismY"]), 5)
+                for s in (sl_b745, sl_b760, sl_b780)
+            ] + [
+                round(abs(s["haloBaseY"] - s["prismY"]), 5)
+                for s in (sl_b745, sl_b760, sl_b780)
+            ]
+            assertions["slab_carryover_state"] = {
+                "drawU_39_40_41": [sl_u39, sl_40.get("drawU"), sl_u41],
+                "contact_errs": contact_errs,
+                "cyan_arrived_len": len(sl_cyan_st["arrivedIds"]) if sl_cyan_st else 0,
+                "cyan_shadow_active": sl_cyan_st["reactions"]["slab_cyan"]["shadow"] if sl_cyan_st else False,
+                "magenta_arrived_len": len(sl_magenta_st["arrivedIds"]) if sl_magenta_st else 0,
+                "magenta_emissive_active": sl_magenta_st["reactions"]["slab_magenta"]["emissive"] if sl_magenta_st else False,
+                "gather_ribbon_core_op": sl_gather.get("ribbonCoreOpacity"),
+                "gather_ribbon_halo_op": sl_gather.get("ribbonHaloOpacity"),
+                "gather_spark_op": sl_gather.get("sparkOpacity"),
+                "beam_base_errs": beam_base_errs,
+            }
+            assertions["slab_carryover_proven"] = bool(
+                sl_u39 < sl_40["drawU"] < sl_u41
+                and all(err <= 0.01 for err in contact_errs.values())
+                and sl_cyan_st and sl_cyan_st["arrivedIds"][-1] == "slab_cyan" and len(sl_cyan_st["arrivedIds"]) == 6
+                and sl_cyan_st["reactions"]["slab_cyan"]["shadow"] is True
+                and sl_magenta_st and sl_magenta_st["arrivedIds"][-1] == "slab_magenta" and len(sl_magenta_st["arrivedIds"]) == 7
+                and sl_magenta_st["reactions"]["slab_magenta"]["emissive"] is True
+                and sl_gather.get("ribbonCoreOpacity") == 0
+                and sl_gather.get("ribbonHaloOpacity") == 0
+                and sl_gather.get("sparkOpacity") == 0
+                and all(r["filamentOpacity"] > 0 and r["filamentDrawCount"] > 0 for r in sl_gather["reactions"].values())
+                and all(err <= 0.001 for err in beam_base_errs)
+            )
             assertions["slab_light_memory_state"] = {
                 "orig_rejected": sl_orig_rejected,
                 "split_rejected": sl_split_rejected,
@@ -2237,6 +2546,12 @@ def main() -> int:
         failed = True
     if not assertions.get("slab_light_memory_proven"):
         print(f"FAIL: Sprint 39 Slab World Light Remembers failed: {assertions.get('slab_light_memory_state')}")
+        failed = True
+    if not assertions.get("slab_carryover_proven"):
+        print(f"FAIL: Sprint 39 Slab World Carryover failed: {assertions.get('slab_carryover_state')}")
+        failed = True
+    if not assertions.get("first_touch_proven"):
+        print(f"FAIL: Sprint 40 First Touch failed: {assertions.get('first_touch_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

@@ -14,6 +14,7 @@ export class SpatialAudioEngine {
     this.exhibitId = null;
     this.masterGain = null;
     this.emitters = new Map(); // id -> { panner, gain, oscs[], stop() }
+    this.chimeStarts = 0;
     this._fwd = new THREE.Vector3();
     this._up = new THREE.Vector3();
   }
@@ -145,6 +146,7 @@ export class SpatialAudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
     o.connect(g).connect(p);
     o.start();
+    this.chimeStarts += 1;
     o.stop(ctx.currentTime + duration + 0.02);
     o.onended = () => {
       try { p.disconnect(); g.disconnect(); } catch {}

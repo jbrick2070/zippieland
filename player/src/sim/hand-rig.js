@@ -73,6 +73,14 @@ const POSES = {
   },
 };
 
+export const FIRST_TOUCH_PINCH = {
+  palm: [0, 0, 0],
+  thumb_proximal: [-30, 5, -8],
+  thumb_distal: [-18, 12, -5],
+  index_proximal: [-20, 16, 18],
+  index_distal: [-90, 0, 0],
+};
+
 function degToQuat(rx, ry, rz) {
   const e = new THREE.Euler(
     THREE.MathUtils.degToRad(rx),
@@ -106,6 +114,54 @@ export class VirtualHandSim {
     this.xrActive = false;
     this._setTargetsFromPose(name);
     return true;
+  }
+
+  copyStateFrom(other) {
+    if (!other) return;
+    this.poseName = other.poseName;
+    this.time = other.time;
+    this.xrActive = other.xrActive;
+    for (let i = 0; i < this.segments.length; i++) {
+      const src = other.segments[i];
+      if (!src) continue;
+      this.segments[i].curDeg = [...src.curDeg];
+      this.segments[i].targetDeg = [...src.targetDeg];
+    }
+  }
+
+  setCustomTargets(overrideMap, basePoseName = 'pinch') {
+    const base = POSES[basePoseName] || POSES.open;
+    this.poseName = 'custom';
+    this.xrActive = false;
+    for (const seg of this.segments) {
+      const target = overrideMap?.[seg.role] || base[seg.role] || seg.restRotDeg || [0, 0, 0];
+      seg.targetDeg = [...target];
+    }
+  }
+
+  blendToward(other, alpha) {
+    if (!other) return;
+    const a = THREE.MathUtils.clamp(alpha, 0, 1);
+    for (let i = 0; i < this.segments.length; i++) {
+      const dst = this.segments[i];
+      const src = other.segments[i];
+      if (!src) continue;
+      dst.curDeg[0] += (src.curDeg[0] - dst.curDeg[0]) * a;
+      dst.curDeg[1] += (src.curDeg[1] - dst.curDeg[1]) * a;
+      dst.curDeg[2] += (src.curDeg[2] - dst.curDeg[2]) * a;
+    }
+  }
+
+  getSegmentAnglesSnapshot() {
+    const out = {};
+    for (const seg of this.segments) {
+      out[seg.placementId] = [
+        Number(seg.curDeg[0].toFixed(4)),
+        Number(seg.curDeg[1].toFixed(4)),
+        Number(seg.curDeg[2].toFixed(4)),
+      ];
+    }
+    return out;
   }
 
   _setTargetsFromPose(name) {

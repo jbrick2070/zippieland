@@ -18,6 +18,7 @@ import { VirtualHandSim } from './sim/hand-rig.js';
 import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
+import { FirstTouchController } from './visuals/first-touch.js';
 import { buildProceduralEnvMap } from './visuals/procedural-pbr.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
 import { XrRig } from './xr/xr-rig.js';
@@ -158,6 +159,7 @@ const state = {
   gapHousingVisible: true,
   gapDescentTimer: 0,
   photoMode: false,
+  qaManualClock: false,
   whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
   whaleWelcome: { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null },
   lookingGlass: {
@@ -303,7 +305,10 @@ const state = {
     ribbonHalo: null,
     ribbonSpark: null,
     ribbonCurve: null,
+    ribbonKeys: [],
     ribbonCurves: [],   // 6 Bezier arch segments between the 7 contact X coords
+    shaftH: 2.45,
+    lastDrawU: 0,
     prismGroup: null,
     unityShaft: null,
     unityHalo: null,
@@ -397,6 +402,84 @@ const xrRig = new XrRig(renderer, scene, camera, {
   onExhibitAction: () => triggerPrimaryExhibitAction(),
   onRaySelect: (rc) => handleRayInteraction(rc, 'click'),
 });
+
+const firstTouch = new FirstTouchController({
+  spatialAudio,
+  hud,
+  onStateChange: () => syncFirstTouchBtn(),
+});
+
+function isFirstTouchEligible() {
+  return (
+    state.mode === 'exhibit' &&
+    state.exhibitId === 'hand' &&
+    state.edition === 'enhanced' &&
+    !state.splitActive &&
+    !state.timeLensActive &&
+    !state.xrayActive &&
+    Boolean(state.bound)
+  );
+}
+
+function syncFirstTouchBtn() {
+  const btn = document.getElementById('btn-first-touch');
+  if (!btn) return;
+  btn.disabled = !isFirstTouchEligible();
+  btn.classList.toggle('active', firstTouch.isActive());
+}
+
+function triggerFirstTouch() {
+  if (!isFirstTouchEligible() || !state.handSim) return false;
+  const ok = firstTouch.trigger(state.bound, state.handSim);
+  syncFirstTouchBtn();
+  return ok;
+}
+
+function cancelFirstTouch() {
+  if (!firstTouch.isActive()) return false;
+  const ok = firstTouch.cancel(state.bound, state.handSim);
+  syncFirstTouchBtn();
+  return ok;
+}
+
+function stepHandSimulation(dt, xrFrame = null) {
+  if (!state.handSim || !state.bound) return;
+  const refSpace = xrFrame ? renderer.xr.getReferenceSpace?.() : null;
+  const inputSources = xrFrame ? renderer.xr.getSession?.()?.inputSources : null;
+
+  // 40A: Poll XRHand gestures both while idle AND during active playback (tracks pinch-to-open & tracking loss)
+  if (xrFrame && refSpace && inputSources && (isFirstTouchEligible() || firstTouch.isActive())) {
+    firstTouch.pollXrGestures(xrFrame, refSpace, inputSources, dt, () => triggerFirstTouch());
+  } else if (firstTouch.xrTrackingActive) {
+    firstTouch.pollXrGestures(null, null, null, dt, null);
+  }
+
+  // 40C: Step the underlying simulation identically with full dt whether First Touch is active or idle!
+  state.handSim.step(dt);
+  state.handSim.applyToNodeMap(state.bound.origNodes);
+  state.handSim.applyToNodeMap(state.bound.xrayNodes);
+
+  if (!firstTouch.isActive()) {
+    state.handSim.applyToNodeMap(state.bound.enhNodes);
+    return;
+  }
+
+  let rem = Math.max(0, dt);
+  if (rem === 0) {
+    firstTouch.sim?.applyToNodeMap(state.bound.enhNodes);
+    state.bound.enhancedRoot?.updateWorldMatrix(true, true);
+    return;
+  }
+  while (rem > 1e-6) {
+    const d = Math.min(1 / 60, rem);
+    rem -= d;
+    if (firstTouch.isActive()) {
+      firstTouch.stepSubstep(d, state.handSim, xrFrame, refSpace, inputSources);
+    } else {
+      state.handSim.applyToNodeMap(state.bound.enhNodes);
+    }
+  }
+}
 
 function clearGroup(g) {
   while (g.children.length > 0) g.remove(g.children[0]);
@@ -712,7 +795,9 @@ function setXRay(enabled) {
     cancelSquisherFreeze();
     cancelStairwayMemory();
     cancelSlabLightMemory();
+    cancelFirstTouch();
   }
+  syncFirstTouchBtn();
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -764,6 +849,9 @@ function setEdition(mode, splitActive = false) {
   if (state.slabLightMemory.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelSlabLightMemory();
   }
+  if (firstTouch.isActive() && (mode !== 'enhanced' || splitActive)) {
+    cancelFirstTouch();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -771,6 +859,7 @@ function setEdition(mode, splitActive = false) {
   state.bound.setEditionMode(state.edition, state.splitActive);
   syncLightingAndBg();
   hud.updateEditionUI(state.edition, state.splitActive, state.splitRatio);
+  syncFirstTouchBtn();
   updateAudioRouting();
   state.lastToggleElapsedMs = performance.now() - t0;
   if (state.inspectorOpen) refreshInspector();
@@ -832,6 +921,8 @@ function clearExhibit() {
   disposeSquisherFreeze();
   disposeStairwayMemory();
   disposeSlabLightMemory();
+  firstTouch.dispose(state.bound, state.handSim);
+  document.body.classList.remove('exhibit-hand');
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1164,12 +1255,14 @@ async function enterExhibit(exhibitId, opts = {}) {
   // Set up exhibit-specific decoupled simulation
   const actionButtons = [];
   if (exhibitId === 'hand') {
+    document.body.classList.add('exhibit-hand');
     state.handSim = new VirtualHandSim(bound.sceneData);
     for (const poseName of state.handSim.getPoseNames()) {
       actionButtons.push({
         id: `btn-hand-${poseName}`,
         label: poseName[0].toUpperCase() + poseName.slice(1),
         onClick: () => {
+          cancelFirstTouch();
           state.handSim?.setPose(poseName);
           document.querySelectorAll('[id^="btn-hand-"]').forEach((el) => {
             el.classList.toggle('active', el.id === `btn-hand-${poseName}`);
@@ -1179,6 +1272,11 @@ async function enterExhibit(exhibitId, opts = {}) {
         },
       });
     }
+    actionButtons.push({
+      id: 'btn-first-touch',
+      label: 'Touch (G)',
+      onClick: () => triggerFirstTouch(),
+    });
   } else if (bound.manifest.format === 'rend386') {
     state.vm = new Vr386VM(bound.sceneData, { enableSensors: true });
     if (exhibitId === 'scuba') {
@@ -1421,6 +1519,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   bound.setEditionMode(state.edition, state.splitActive);
   syncLightingAndBg();
   hud.setExhibitMode(bound.manifest, bound.sceneData.viewpoints || [], state.edition, state.splitActive, state.splitRatio, actionButtons);
+  syncFirstTouchBtn();
   if (state.xrayActive) setXRay(true);
   else hud.updateArchaeologyUI(false, state.crtActive, '');
   applyViewpoint(opts.viewpoint ?? 0);
@@ -1764,7 +1863,9 @@ function disposeSlabLightMemory() {
   sl.ribbonHalo = null;
   sl.ribbonSpark = null;
   sl.ribbonCurve = null;
+  sl.ribbonKeys = [];
   sl.ribbonCurves = [];
+  sl.lastDrawU = 0;
   sl.prismGroup = null;
   sl.unityShaft = null;
   sl.unityHalo = null;
@@ -1859,6 +1960,16 @@ function buildSlabLightMemoryFx(bound) {
     ribbonWaypoints.push(hitPt);
   }
   const fullCurve = new THREE.CatmullRomCurve3(ribbonWaypoints);
+  fullCurve.arcLengthDivisions = 1300;
+  const lengths = fullCurve.getLengths();
+  const totalLen = lengths[lengths.length - 1] || 1;
+  sl.ribbonKeys = [
+    { t: 0, u: 0 },
+    ...SLAB_LIGHT_SPECS.map((sp, i) => ({
+      t: 0.4 + i * 0.8,
+      u: lengths[(2 * i + 1) * 100] / totalLen,
+    })),
+  ];
   const coreGeo = new THREE.TubeGeometry(fullCurve, 140, 0.028, 8, false);
   const haloGeo = new THREE.TubeGeometry(fullCurve, 140, 0.078, 8, false);
   const coreMat = new THREE.MeshBasicMaterial({
@@ -2076,6 +2187,7 @@ function buildSlabLightMemoryFx(bound) {
   const beamTex = _makeSlabBeamTex();
   sl.ownedTexs.push(beamTex);
   const shaftH = 2.45;
+  sl.shaftH = shaftH;
   const shaftGeo = new THREE.CylinderGeometry(0.18, 0.045, shaftH, 16, 1, true);
   const shaftMat = new THREE.MeshBasicMaterial({
     map: beamTex,
@@ -2196,22 +2308,57 @@ function stepSlabLightMemory(dt = 0) {
 
   const fadeMul = sl.phase === 'fade' ? Math.max(0.0, 1.0 - (t - 8.8) / 0.8) : 1.0;
 
-  // Sweep progress across main white travelling ribbon (0..1 over 0.4..6.0s), softly dissolving as filaments gather!
-  const sweepU = THREE.MathUtils.clamp((t - 0.4) / 5.6, 0, 1);
+  // Fix 39A: Piecewise-linear timed contact waypoints (0.4, 1.2, 2.0, 2.8, 3.6, 4.4, 5.2s) — zero reset!
+  let drawU = 1.0;
+  const keys = sl.ribbonKeys;
+  if (keys && keys.length >= 2) {
+    if (t <= keys[0].t) {
+      drawU = keys[0].u;
+    } else if (t >= keys[keys.length - 1].t) {
+      drawU = keys[keys.length - 1].u;
+    } else {
+      for (let k = 0; k < keys.length - 1; k++) {
+        if (t >= keys[k].t && t <= keys[k + 1].t) {
+          const span = Math.max(1e-6, keys[k + 1].t - keys[k].t);
+          const f = (t - keys[k].t) / span;
+          drawU = THREE.MathUtils.lerp(keys[k].u, keys[k + 1].u, f);
+          break;
+        }
+      }
+    }
+  } else {
+    drawU = THREE.MathUtils.clamp(t / 5.2, 0, 1);
+  }
+  drawU = THREE.MathUtils.clamp(drawU, 0, 1);
+  sl.lastDrawU = drawU;
+
+  // Fix 39B: Complete ribbon & spark dissolve cleanly BEFORE 13c (6.9s)!
   const gatherU = THREE.MathUtils.clamp((t - 6.0) / 1.4, 0, 1);
-  const ribbonFade = sl.phase === 'unity' || sl.phase === 'fade' ? 0.0 : (1.0 - gatherU * 0.86);
+  const ribbonFade = 1 - THREE.MathUtils.smoothstep(t, 5.85, 6.45);
+  const sparkFade = 1 - THREE.MathUtils.smoothstep(t, 5.35, 5.95);
   if (t >= 6.0) hud.hideToast?.();
   if (sl.ribbonCore && sl.ribbonHalo) {
     const cCount = sl.ribbonCore.geometry.index?.count ?? 0;
     const hCount = sl.ribbonHalo.geometry.index?.count ?? 0;
-    const drawU = sl.phase === 'ignite' ? (t / 0.4) * 0.05 : sweepU;
-    sl.ribbonCore.geometry.setDrawRange(0, Math.floor((cCount * drawU) / 3) * 3);
-    sl.ribbonHalo.geometry.setDrawRange(0, Math.floor((hCount * drawU) / 3) * 3);
-    sl.ribbonCore.material.opacity = 0.90 * fadeMul * ribbonFade;
-    sl.ribbonHalo.material.opacity = 0.28 * fadeMul * ribbonFade;
+    const showRibbon = t < 6.45 && ribbonFade > 0.0005;
+    sl.ribbonCore.visible = showRibbon;
+    sl.ribbonHalo.visible = showRibbon;
+    if (showRibbon) {
+      sl.ribbonCore.geometry.setDrawRange(0, Math.floor((cCount * drawU) / 3) * 3);
+      sl.ribbonHalo.geometry.setDrawRange(0, Math.floor((hCount * drawU) / 3) * 3);
+      sl.ribbonCore.material.opacity = 0.90 * fadeMul * ribbonFade;
+      sl.ribbonHalo.material.opacity = 0.28 * fadeMul * ribbonFade;
+    } else {
+      sl.ribbonCore.geometry.setDrawRange(0, 0);
+      sl.ribbonHalo.geometry.setDrawRange(0, 0);
+      sl.ribbonCore.material.opacity = 0;
+      sl.ribbonHalo.material.opacity = 0;
+    }
     if (sl.ribbonSpark && sl.ribbonCurve) {
-      sl.ribbonCurve.getPointAt(THREE.MathUtils.clamp(drawU, 0, 1), sl.ribbonSpark.position);
-      sl.ribbonSpark.material.opacity = (t < 6.0 ? 0.95 : Math.max(0, 1 - (t - 6.0) / 0.4)) * fadeMul;
+      sl.ribbonCurve.getPointAt(drawU, sl.ribbonSpark.position);
+      const showSpark = sparkFade > 0.0005;
+      sl.ribbonSpark.visible = showSpark;
+      sl.ribbonSpark.material.opacity = showSpark ? 0.95 * sparkFade * fadeMul : 0;
       sl.ribbonSpark.scale.setScalar(1.0 + Math.sin(t * 14.0) * 0.18);
     }
   }
@@ -2219,14 +2366,14 @@ function stepSlabLightMemory(dt = 0) {
   // Per-slab optical reactions & return filaments
   for (const node of sl.slabNodes) {
     const dtA = t - node.arriveAt;
-    if (dtA >= 0) {
+    if (dtA >= -1e-6) {
       if (!sl.arrivedIds.includes(node.id)) {
         sl.arrivedIds.push(node.id);
         if (node.hasEmissive) sl.emissiveReactionCount += 1;
         if (node.trans > 0) sl.transparentReactionCount += 1;
         spatialAudio.playChime(node.hz, [node.hitPos.x, node.hitPos.y, node.hitPos.z], 0.16);
       }
-      const bloom = Math.min(1.0, dtA / 0.35);
+      const bloom = Math.min(1.0, Math.max(0.08, Math.max(0, dtA) / 0.35));
       const decay = sl.phase === 'unity' ? 0.85 : (dtA < 1.2 ? 1.0 : 0.62);
       node.markMat.opacity = bloom * decay * fadeMul;
       node.mark.scale.setScalar(1.0 + Math.sin(dtA * 5.0) * 0.15 * Math.exp(-dtA));
@@ -2266,9 +2413,15 @@ function stepSlabLightMemory(dt = 0) {
     if (core) core.material.opacity = THREE.MathUtils.clamp((t - 7.1) / 0.4, 0, 1) * fadeMul;
   }
   if (sl.unityShaft && sl.unityHalo) {
-    const uShow = THREE.MathUtils.clamp((t - 7.3) / 0.45, 0, 1);
-    sl.unityShaft.scale.y = Math.max(0.01, uShow);
-    sl.unityHalo.scale.y = Math.max(0.01, uShow);
+    // Fix 39C: Base-anchored beam growth from prism apex (y = SLAB_PRISM_POS.y)!
+    const uShow = THREE.MathUtils.smoothstep(t, 7.4, 7.85);
+    const sy = Math.max(0.001, uShow);
+    const baseY = SLAB_PRISM_POS.y;
+    const beamH = sl.shaftH || 2.45;
+    for (const beam of [sl.unityShaft, sl.unityHalo]) {
+      beam.scale.y = sy;
+      beam.position.y = baseY + beamH * sy * 0.5;
+    }
     sl.unityShaft.material.opacity = uShow * fadeMul;
     sl.unityHalo.material.opacity = uShow * 0.45 * fadeMul;
   }
@@ -5435,6 +5588,7 @@ function triggerPrimaryExhibitAction() {
   else if (state.exhibitId === 'slabs') setSlabsHeadlight(!state.slabsHeadlightOn);
   else if (state.exhibitId === 'monolith') state.monolithSim?.resetAll();
   else if (state.exhibitId === 'stairway') triggerStairwayMemory();
+  else if (state.exhibitId === 'hand') triggerFirstTouch();
 }
 
 // 1992 Handheld Time Lens: renders Original 1990s pass into offscreen linear target,
@@ -5571,7 +5725,9 @@ function setTimeLens(active) {
     cancelSquisherFreeze();
     cancelStairwayMemory();
     cancelSlabLightMemory();
+    cancelFirstTouch();
   }
+  syncFirstTouchBtn();
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
@@ -6156,6 +6312,8 @@ window.addEventListener('keydown', (e) => {
     triggerStairwayMemory();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'slabs') {
     triggerSlabLightMemory();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'hand') {
+    triggerFirstTouch();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -6218,9 +6376,9 @@ function refreshInspector() {
 
 // Animation Loop
 let lastTime = performance.now();
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop((_timestamp, xrFrame) => {
   const now = performance.now();
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const dt = state.qaManualClock ? 0 : Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   state.simTime += dt;
 
@@ -6310,10 +6468,7 @@ renderer.setAnimationLoop(() => {
       applyKeyboardToVisuals();
     }
     if (state.handSim) {
-      state.handSim.step(dt);
-      state.handSim.applyToNodeMap(state.bound.origNodes);
-      state.handSim.applyToNodeMap(state.bound.enhNodes);
-      state.handSim.applyToNodeMap(state.bound.xrayNodes);
+      stepHandSimulation(dt, xrFrame);
     }
     if (state.templeOrbSim) {
       state.templeOrbSim.step(dt);
@@ -6693,7 +6848,7 @@ window.__ZIPPIELAND__ = {
         state.keyboardSim.step(d);
         stepKeyboardMemory(d);
       }
-      if (state.handSim) state.handSim.step(d);
+      if (state.handSim) stepHandSimulation(d, null);
       if (state.templeOrbSim) state.templeOrbSim.step(d);
       if (state.squisherSim) {
         state.squisherSim.step(d);
@@ -6724,7 +6879,7 @@ window.__ZIPPIELAND__ = {
     if (state.keyboardSim) applyKeyboardToVisuals();
     if (state.templeOrbSim) applyTempleOrbToVisuals();
     if (state.squisherSim) applySquisherToVisuals();
-    if (state.handSim && state.bound) {
+    if (state.handSim && state.bound && !firstTouch.isActive()) {
       state.handSim.applyToNodeMap(state.bound.origNodes);
       state.handSim.applyToNodeMap(state.bound.enhNodes);
       state.handSim.applyToNodeMap(state.bound.xrayNodes);
@@ -6767,7 +6922,43 @@ window.__ZIPPIELAND__ = {
   },
   setXRay: (v) => setXRay(v),
   setCRT: (v) => setCRT(v),
+  setQaManualClock: (on) => {
+    state.qaManualClock = Boolean(on);
+    lastTime = performance.now();
+  },
+  getRendererMemoryInfo: () => ({
+    geometries: renderer.info.memory.geometries,
+    textures: renderer.info.memory.textures,
+    calls: renderer.info.render.calls,
+  }),
+  getChimeStarts: () => spatialAudio.chimeStarts,
+  triggerFirstTouch: () => triggerFirstTouch(),
+  cancelFirstTouch: () => cancelFirstTouch(),
+  getFirstTouchState: () => firstTouch.getDebugState(camera, window.innerWidth, window.innerHeight),
+  getHandIsolationSnapshot: () => {
+    const pick = (map) => {
+      const out = {};
+      if (!map) return out;
+      for (const [id, obj] of map.entries()) {
+        out[id] = [
+          Number(obj.quaternion.x.toFixed(6)),
+          Number(obj.quaternion.y.toFixed(6)),
+          Number(obj.quaternion.z.toFixed(6)),
+          Number(obj.quaternion.w.toFixed(6)),
+        ];
+      }
+      return out;
+    };
+    return {
+      poseName: state.handSim?.poseName ?? null,
+      angles: state.handSim?.getSegmentAnglesSnapshot?.() ?? {},
+      orig: pick(state.bound?.origNodes),
+      xray: pick(state.bound?.xrayNodes),
+      enh: pick(state.bound?.enhNodes),
+    };
+  },
   setHandPose: (pose) => {
+    cancelFirstTouch();
     const ok = state.handSim?.setPose(pose) ?? false;
     if (ok) {
       document.querySelectorAll('[id^="btn-hand-"]').forEach((el) => {
@@ -6781,8 +6972,40 @@ window.__ZIPPIELAND__ = {
   cancelSlabLightMemory: () => cancelSlabLightMemory(),
   getSlabLightMemoryState: () => {
     const sl = state.slabLightMemory;
+    const beamH = sl.shaftH || 2.45;
+    const beamBaseY = sl.unityShaft ? sl.unityShaft.position.y - beamH * sl.unityShaft.scale.y * 0.5 : null;
+    const haloBaseY = sl.unityHalo ? sl.unityHalo.position.y - beamH * sl.unityHalo.scale.y * 0.5 : null;
+    const reactions = {};
+    for (const node of sl.slabNodes) {
+      reactions[node.id] = {
+        shadow: Boolean(node.shadowMat && node.shadowMat.opacity > 0),
+        emissive: Boolean(node.poolMat && node.poolMat.opacity > 0),
+        transparent: Boolean(node.exitMat && node.exitMat.opacity > 0),
+        filamentOpacity: Number((node.fMat?.opacity ?? 0).toFixed(4)),
+        filamentDrawCount: node.fGeo?.drawRange?.count ?? 0,
+      };
+    }
     return {
       phase: sl.phase,
+      t: sl.phase === 'idle' ? 0 : Number((state.simTime - sl.startSimTime).toFixed(4)),
+      drawU: Number((sl.lastDrawU ?? 0).toFixed(6)),
+      sparkPos: sl.ribbonSpark ? [
+        Number(sl.ribbonSpark.position.x.toFixed(4)),
+        Number(sl.ribbonSpark.position.y.toFixed(4)),
+        Number(sl.ribbonSpark.position.z.toFixed(4)),
+      ] : null,
+      contactPositions: Object.fromEntries(sl.slabNodes.map((n) => [n.id, [
+        Number(n.hitPos.x.toFixed(4)),
+        Number(n.hitPos.y.toFixed(4)),
+        Number(n.hitPos.z.toFixed(4)),
+      ]])),
+      ribbonCoreOpacity: Number((sl.ribbonCore?.material?.opacity ?? 0).toFixed(4)),
+      ribbonHaloOpacity: Number((sl.ribbonHalo?.material?.opacity ?? 0).toFixed(4)),
+      sparkOpacity: Number((sl.ribbonSpark?.material?.opacity ?? 0).toFixed(4)),
+      beamBaseY: beamBaseY !== null ? Number(beamBaseY.toFixed(5)) : null,
+      haloBaseY: haloBaseY !== null ? Number(haloBaseY.toFixed(5)) : null,
+      prismY: SLAB_PRISM_POS.y,
+      reactions,
       arrivedIds: [...sl.arrivedIds],
       uniqueArrivals: new Set(sl.arrivedIds).size,
       emissiveReactionCount: sl.emissiveReactionCount,
