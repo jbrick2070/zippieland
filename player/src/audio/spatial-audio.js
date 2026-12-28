@@ -15,6 +15,7 @@ export class SpatialAudioEngine {
     this.masterGain = null;
     this.emitters = new Map(); // id -> { panner, gain, oscs[], stop() }
     this.chimeStarts = 0;
+    this._carRevActive = false;
     this._fwd = new THREE.Vector3();
     this._up = new THREE.Vector3();
     this._pos = new THREE.Vector3();
@@ -51,13 +52,17 @@ export class SpatialAudioEngine {
   }
 
   setExhibit(exhibitId) {
+    if (exhibitId === this.exhibitId) return;
     this.clearEmitters();
     this.exhibitId = exhibitId;
+    if (this.exhibitId !== 'car') this._carRevActive = false;
     if (this.enabled) this._spawnForExhibit(exhibitId);
   }
 
   setEnabled(on) {
-    this.enabled = Boolean(on);
+    const next = Boolean(on);
+    if (next === this.enabled) return;
+    this.enabled = next;
     if (!this.enabled) {
       if (this.masterGain && this.ctx) {
         this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.08);
@@ -131,6 +136,7 @@ export class SpatialAudioEngine {
       co.connect(cf).connect(cg).connect(cp);
       co.start();
       this.emitters.set('car', { panner: cp, gain: cg, osc: co, filter: cf, nodes: [co] });
+      if (this._carRevActive) this.setCarRev(true);
     }
   }
 
@@ -165,11 +171,12 @@ export class SpatialAudioEngine {
   }
 
   setCarRev(revActive) {
+    this._carRevActive = Boolean(revActive);
     const em = this.emitters.get('car');
     if (!em || !em.osc || !this.ctx) return;
     const t = this.ctx.currentTime;
-    em.osc.frequency.setTargetAtTime(revActive ? 92 : 46, t, 0.25);
-    em.filter.frequency.setTargetAtTime(revActive ? 540 : 260, t, 0.25);
+    em.osc.frequency.setTargetAtTime(this._carRevActive ? 92 : 46, t, 0.25);
+    em.filter.frequency.setTargetAtTime(this._carRevActive ? 540 : 260, t, 0.25);
   }
 
   updateListener(camera) {

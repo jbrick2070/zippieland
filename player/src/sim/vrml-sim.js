@@ -130,8 +130,9 @@ export class KeyboardSim {
         this.audioBuffer = decoded;
         this.rawSamples = decoded.getChannelData(0);
       } catch (err) {
-        this.audioLoadPromise = null;
         console.warn('Keyboard audio load skipped:', err);
+      } finally {
+        if (!this.audioBuffer) this.audioLoadPromise = null;
       }
     })();
     return this.audioLoadPromise;
@@ -139,7 +140,9 @@ export class KeyboardSim {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
-    if (!this.muted) {
+    if (this.muted) {
+      this.stopAllVoices?.();
+    } else {
       this.ensureAudioLoaded().then(() => {
         if (this.audioCtx && this.audioCtx.state === 'suspended') {
           this.audioCtx.resume().catch(() => {});
@@ -276,35 +279,67 @@ export class TempleOrbSim {
     this.muted = true;
     this.audioCtx = null;
     this.audioBuffer = null;
+    this._activeSource = null;
+    this._activeGain = null;
+    this._audioGen = 0;
+  }
+
+  _stopAudio() {
+    this._audioGen += 1;
+    if (this._activeSource) {
+      try { this._activeSource.stop(); } catch {}
+      try { this._activeSource.disconnect(); } catch {}
+      this._activeSource = null;
+    }
+    if (this._activeGain) {
+      try { this._activeGain.disconnect(); } catch {}
+      this._activeGain = null;
+    }
   }
 
   setMuted(m) {
     this.muted = Boolean(m);
+    if (this.muted) this._stopAudio();
   }
 
   async _playAudio() {
     if (this.muted || !this.audioUrl) return;
+    const gen = ++this._audioGen;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       if (!this.audioCtx) this.audioCtx = new AC();
       if (!this.audioBuffer) {
         const res = await fetch(this.audioUrl);
-        if (!res.ok) return;
-        this.audioBuffer = await this.audioCtx.decodeAudioData(await res.arrayBuffer());
+        if (!res.ok || this.muted || gen !== this._audioGen) return;
+        const arr = await res.arrayBuffer();
+        if (this.muted || gen !== this._audioGen || !this.audioCtx) return;
+        this.audioBuffer = await this.audioCtx.decodeAudioData(arr);
       }
+      if (this.muted || gen !== this._audioGen || !this.audioCtx) return;
       if (this.audioCtx.state === 'suspended') await this.audioCtx.resume();
+      if (this.muted || gen !== this._audioGen || !this.audioCtx) return;
       const src = this.audioCtx.createBufferSource();
       src.buffer = this.audioBuffer;
       const g = this.audioCtx.createGain();
       g.gain.value = 0.35;
       src.connect(g).connect(this.audioCtx.destination);
+      this._activeSource = src;
+      this._activeGain = g;
+      src.onended = () => {
+        if (this._activeSource === src) {
+          this._activeSource = null;
+          this._activeGain = null;
+        }
+        try { src.disconnect(); g.disconnect(); } catch {}
+      };
       src.start();
     } catch {}
   }
 
   trigger() {
     if (this.active) return false;
+    this._stopAudio();
     this.active = true;
     this.startTime = this.time;
     this._playAudio();
@@ -325,6 +360,7 @@ export class TempleOrbSim {
     this.ring2Angle = ((elapsed / this.ring2Cycle) % 1) * Math.PI * 2;
 
     if (elapsed >= this.orbScaleCycle) {
+      this._stopAudio();
       this.active = false;
       this.scale = 0.01;
       this.lightIntensity = 0.0;
@@ -343,6 +379,7 @@ export class TempleOrbSim {
   }
 
   dispose() {
+    this._stopAudio();
     this.active = false;
     if (this.audioCtx) {
       this.audioCtx.close().catch(() => {});

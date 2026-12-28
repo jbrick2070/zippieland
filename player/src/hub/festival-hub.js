@@ -129,19 +129,22 @@ function makePlaqueTexture(manifest, credits, accentHex) {
 
   ctx.fillStyle = accentHex;
   ctx.font = 'bold 18px system-ui, sans-serif';
-  ctx.fillText(`${manifest.era}  ·  ${manifest.format.toUpperCase()}`, 28, 38);
+  const safeEra = manifest?.era || '1990s';
+  const safeFmt = typeof manifest?.format === 'string' ? manifest.format.toUpperCase() : 'ARCHIVE';
+  ctx.fillText(`${safeEra}  ·  ${safeFmt}`, 28, 38);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 34px system-ui, sans-serif';
-  ctx.fillText(manifest.title.length > 26 ? manifest.title.slice(0, 24) + '…' : manifest.title, 28, 70);
+  const safeTitle = String(manifest?.title || manifest?.exhibitId || 'Exhibit');
+  ctx.fillText(safeTitle.length > 26 ? safeTitle.slice(0, 24) + '…' : safeTitle, 28, 70);
 
   ctx.fillStyle = '#ffcf56';
   ctx.font = '600 20px system-ui, sans-serif';
-  ctx.fillText(`Creator: ${manifest.creator}`, 28, 112);
+  ctx.fillText(`Creator: ${manifest?.creator || 'Archival'}`, 28, 112);
 
   ctx.fillStyle = '#c8d9ee';
   ctx.font = '18px system-ui, sans-serif';
-  wrapText(ctx, manifest.description, 28, 146, 584, 24, 3);
+  wrapText(ctx, manifest?.description || '', 28, 146, 584, 24, 3);
 
   // Ledger summary
   const lic = credits?.ledgerEntry?.license_summary || 'See ASSET_LEDGER.csv';
@@ -651,7 +654,12 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           fetch(assetUrl(`exhibits/${id}/manifest.json`)),
           fetch(assetUrl(`exhibits/${id}/credits/credits.json`)),
         ]);
-        if (mRes.ok) manifest = await mRes.json();
+        if (mRes.ok) {
+          const parsedM = await mRes.json();
+          if (parsedM && typeof parsedM.title === 'string' && typeof parsedM.era === 'string' && typeof parsedM.format === 'string') {
+            manifest = parsedM;
+          }
+        }
         if (cRes.ok) credits = await cRes.json();
       } catch (err) {
         console.warn(`Hub plaque fetch fallback for ${id}:`, err);
@@ -1560,7 +1568,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     mSpark.visible = false;
     while (maestroStarsGroup.children.length > 0) {
       const child = maestroStarsGroup.children[0];
-      if (child.geometry) child.geometry.dispose();
+      if (child.geometry && !child.isSprite) child.geometry.dispose();
       if (child.material && child.material.dispose) child.material.dispose(); // preserves shared sparkTex!
       maestroStarsGroup.remove(child);
     }
@@ -1694,7 +1702,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   function clearDuetDynamic() {
     while (duetDynamicGroup.children.length > 0) {
       const ch = duetDynamicGroup.children[0];
-      if (ch.geometry) ch.geometry.dispose();
+      if (ch.geometry && !ch.isSprite) ch.geometry.dispose();
       if (ch.material && ch.material.dispose) ch.material.dispose(); // preserves shared sparkTex!
       duetDynamicGroup.remove(ch);
     }
@@ -1754,6 +1762,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     dream.idleSeconds = 0;
     dream.active = false;
     maestro.active = false;
+    mSpark.visible = false;
     clearDuetDynamic();
     duet.phase = 'curator_answering';
     duet.elapsed = 0;
@@ -1967,6 +1976,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     dream.idleSeconds = 0;
     dream.active = false;
     maestro.active = false;
+    mSpark.visible = false;
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
     restoreAllPortals();
 
@@ -2241,6 +2251,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecoming.active = false;
     homecomingSpark.visible = false;
     maestro.active = false;
+    mSpark.visible = false;
     if (constellation.ceremonyActive) cancelConstellationCeremony();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
@@ -2490,7 +2501,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   function clearLivingScoreStars() {
     while (livingScoreStarsGroup.children.length > 0) {
       const ch = livingScoreStarsGroup.children[0];
-      if (ch.geometry) ch.geometry.dispose();
+      if (ch.geometry && !ch.isSprite) ch.geometry.dispose();
       if (ch.material && ch.material.dispose) ch.material.dispose(); // preserves shared sparkTex
       livingScoreStarsGroup.remove(ch);
     }
@@ -2619,6 +2630,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecoming.active = false;
     homecomingSpark.visible = false;
     maestro.active = false;
+    mSpark.visible = false;
     focusPassportStamp(null, true);
     restoreLivingScorePortals();
 
@@ -2712,7 +2724,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       const ch = g.children[0];
       ch.traverse((o) => {
         if (o.isInstancedMesh && typeof o.dispose === 'function') o.dispose(); // Astra #30 polish: release instance buffers!
-        if (o.geometry) o.geometry.dispose();
+        if (o.geometry && !o.isSprite) o.geometry.dispose();
         if (o.material) {
           if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose?.());
           else o.material.dispose?.();
@@ -2864,6 +2876,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecoming.active = false;
     homecomingSpark.visible = false;
     maestro.active = false;
+    mSpark.visible = false;
     if (constellation.ceremonyActive) cancelConstellationCeremony();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
@@ -3029,6 +3042,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecoming.active = false;
     homecomingSpark.visible = false;
     maestro.active = false;
+    mSpark.visible = false;
     if (constellation.ceremonyActive) cancelConstellationCeremony();
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
     if (orchestra.active) cancelPortalOrchestra();

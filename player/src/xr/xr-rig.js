@@ -139,12 +139,16 @@ export class XrRig {
   }
 
   _rebindHandedness() {
-    const left = this.controllers.find((c) => c.userData.handedness === 'left') || this.controllers[1];
-    const right = this.controllers.find((c) => c.userData.handedness === 'right') || this.controllers[0];
-    this.leftController = left;
-    this.rightController = right;
-    if (this.wristPanel && this.wristPanel.parent !== left) left.add(this.wristPanel);
-    if (this.xrTimeLensGroup && this.xrTimeLensGroup.parent !== left) left.add(this.xrTimeLensGroup);
+    const left = this.controllers.find((c) => c.userData.handedness === 'left') || null;
+    const right = this.controllers.find((c) => c !== left && c.userData.handedness === 'right') || null;
+    this.leftController = left || this.controllers.find((c) => c !== right) || this.controllers[1];
+    this.rightController = right || this.controllers.find((c) => c !== this.leftController) || this.controllers[0];
+    if (this.wristPanel && this.leftController && this.wristPanel.parent !== this.leftController) {
+      this.leftController.add(this.wristPanel);
+    }
+    if (this.xrTimeLensGroup && this.leftController && this.xrTimeLensGroup.parent !== this.leftController) {
+      this.leftController.add(this.xrTimeLensGroup);
+    }
   }
 
   setTimeLensVisible(active) {
@@ -175,8 +179,8 @@ export class XrRig {
     if (!this.inVR || !this.controllers) return this._rays;
     for (let i = 0; i < this.controllers.length; i++) {
       const c = this.controllers[i];
-      if (!c.userData.inputSource) continue;
-      c.updateMatrixWorld(true);
+      if (!c.userData.inputSource || !c.visible) continue;
+      c.updateWorldMatrix(true, false);
       const rc = this._raycasterPool[i] || (this._raycasterPool[i] = new THREE.Raycaster());
       const entry = this._rayEntryPool[i] || (this._rayEntryPool[i] = { id: '', raycaster: rc });
       this._rotMat.identity().extractRotation(c.matrixWorld);
@@ -192,10 +196,11 @@ export class XrRig {
   getControllerSpan() {
     this._spanOut.valid = false;
     this._spanOut.spanMeters = 0;
-    if (!this.inVR || !this.leftController || !this.rightController) return this._spanOut;
+    if (!this.inVR || !this.leftController || !this.rightController || this.leftController === this.rightController) return this._spanOut;
     if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) return this._spanOut;
-    this.leftController.updateMatrixWorld(true);
-    this.rightController.updateMatrixWorld(true);
+    if (!this.leftController.visible || !this.rightController.visible) return this._spanOut;
+    this.leftController.updateWorldMatrix(true, false);
+    this.rightController.updateWorldMatrix(true, false);
     this._vCtrl0.setFromMatrixPosition(this.leftController.matrixWorld);
     this._vCtrl1.setFromMatrixPosition(this.rightController.matrixWorld);
     this._spanOut.spanMeters = this._vCtrl0.distanceTo(this._vCtrl1);
@@ -207,13 +212,13 @@ export class XrRig {
   getConductPoseState(headCam) {
     this._conductPose.bothRaisedAboveHead = false;
     this._conductPose.leftRelY = 0;
-    if (!this.inVR || !this.leftController || !this.rightController) return this._conductPose;
+    if (!this.inVR || !this.leftController || !this.rightController || this.leftController === this.rightController) return this._conductPose;
     if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) return this._conductPose;
     if (!this.leftController.visible || !this.rightController.visible) return this._conductPose;
     const cam = headCam || this.camera;
-    cam.updateMatrixWorld(true);
-    this.leftController.updateMatrixWorld(true);
-    this.rightController.updateMatrixWorld(true);
+    cam.updateWorldMatrix(true, false);
+    this.leftController.updateWorldMatrix(true, false);
+    this.rightController.updateWorldMatrix(true, false);
     cam.getWorldPosition(this._vHead);
     this._vCtrl0.setFromMatrixPosition(this.leftController.matrixWorld);
     this._vCtrl1.setFromMatrixPosition(this.rightController.matrixWorld);
@@ -225,7 +230,7 @@ export class XrRig {
   }
 
   getTwoHandedAimState(targetWorldPos) {
-    if (!this.inVR || !this.leftController || !this.rightController) {
+    if (!this.inVR || !this.leftController || !this.rightController || this.leftController === this.rightController) {
       return { bothAiming: false, separationMeters: 0 };
     }
     if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) {
@@ -320,12 +325,14 @@ export class XrRig {
   }
 
   _onSelect(ctrl) {
+    ctrl.updateWorldMatrix(true, false);
     this.tempMatrix.identity().extractRotation(ctrl.matrixWorld);
     this.raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
-    this.raycaster.ray.direction.set(0, 0, -1).applyMatrix4(this.tempMatrix);
+    this.raycaster.ray.direction.set(0, 0, -1).applyMatrix4(this.tempMatrix).normalize();
 
     // Check wrist HUD first
     if (this.wristPanel.visible) {
+      this.wristPanel.updateWorldMatrix(true, true);
       const hits = this.raycaster.intersectObjects(this.wristButtons, false);
       if (hits.length > 0) {
         const act = hits[0].object.userData.wristAction;

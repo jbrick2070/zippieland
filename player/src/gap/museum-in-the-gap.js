@@ -1088,232 +1088,254 @@ export async function buildGapChamber(opts = {}) {
     w2DemoTex.needsUpdate = true;
   }
 
-  // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
-  try {
-    const [roomGltf, handGltf, templeGltf, scubaGltf, carGltf, squisherGltf] = await Promise.all([
-      gltfLoader.loadAsync(assetUrl('exhibits/room/original/scene.glb')),
-      gltfLoader.loadAsync(assetUrl('exhibits/hand/original/scene.glb')),
-      gltfLoader.loadAsync(assetUrl('exhibits/temple/original/scene.glb')),
-      gltfLoader.loadAsync(assetUrl('exhibits/scuba/original/scene.glb')),
-      gltfLoader.loadAsync(assetUrl('exhibits/car/original/scene.glb')),
-      gltfLoader.loadAsync(assetUrl('exhibits/squisher/original/scene.glb')),
-    ]);
+  // Load the REAL untouched archival relics independently so one failed GLB never clears the sanctuary (Astra 6.3 P2-B)!
+  const [roomRes, handRes, templeRes, scubaRes, carRes, squisherRes] = await Promise.allSettled([
+    gltfLoader.loadAsync(assetUrl('exhibits/room/original/scene.glb')),
+    gltfLoader.loadAsync(assetUrl('exhibits/hand/original/scene.glb')),
+    gltfLoader.loadAsync(assetUrl('exhibits/temple/original/scene.glb')),
+    gltfLoader.loadAsync(assetUrl('exhibits/scuba/original/scene.glb')),
+    gltfLoader.loadAsync(assetUrl('exhibits/car/original/scene.glb')),
+    gltfLoader.loadAsync(assetUrl('exhibits/squisher/original/scene.glb')),
+  ]);
+  const roomGltf = roomRes.status === 'fulfilled' ? roomRes.value : null;
+  const handGltf = handRes.status === 'fulfilled' ? handRes.value : null;
+  const templeGltf = templeRes.status === 'fulfilled' ? templeRes.value : null;
+  const scubaGltf = scubaRes.status === 'fulfilled' ? scubaRes.value : null;
+  const carGltf = carRes.status === 'fulfilled' ? carRes.value : null;
+  const squisherGltf = squisherRes.status === 'fulfilled' ? squisherRes.value : null;
+  for (const [label, res] of [['room', roomRes], ['hand', handRes], ['temple', templeRes], ['scuba', scubaRes], ['car', carRes], ['squisher', squisherRes]]) {
+    if (res.status === 'rejected') console.warn(`Gap relic load skipped (${label}):`, res.reason);
+  }
 
+  try {
     // 1. METHEAD.PLG (20 verts, 26 tris) — Center Relic AND colossal overhead canopy moon!
-    roomGltf.scene.updateMatrixWorld(true);
-    const metWrap = new THREE.Group();
-    roomGltf.scene.traverse((o) => {
-      if (o.isMesh && findPlgOnAncestors(o).includes('METHEAD')) {
-        const mat = o.material.clone();
-        mat.flatShading = true;
-        mat.side = THREE.DoubleSide;
-        const m = new THREE.Mesh(o.geometry, mat);
-        m.applyMatrix4(o.matrixWorld);
-        metWrap.add(m);
+    if (roomGltf) {
+      roomGltf.scene.updateMatrixWorld(true);
+      const metWrap = new THREE.Group();
+      roomGltf.scene.traverse((o) => {
+        if (o.isMesh && findPlgOnAncestors(o).includes('METHEAD')) {
+          const mat = o.material.clone();
+          mat.flatShading = true;
+          mat.side = THREE.DoubleSide;
+          const m = new THREE.Mesh(o.geometry, mat);
+          m.applyMatrix4(o.matrixWorld);
+          metWrap.add(m);
+        }
+      });
+      if (metWrap.children.length > 0) {
+        const relicHead = centerAndScale(metWrap.clone(true), 1.05);
+        slots.get('crown').relicAnchor.add(relicHead);
+        canopyMoon = centerAndScale(metWrap.clone(true), 3.3);
+        canopyMoon.position.set(0, 9.95, -6.5);
+        group.add(canopyMoon);
       }
-    });
-    if (metWrap.children.length > 0) {
-      const relicHead = centerAndScale(metWrap.clone(true), 1.05);
-      slots.get('crown').relicAnchor.add(relicHead);
-      canopyMoon = centerAndScale(metWrap.clone(true), 3.3);
-      canopyMoon.position.set(0, 9.95, -6.5);
-      group.add(canopyMoon);
     }
 
     // 2. HANDSM.FIG (July 1992, Dave Stampe) — Left Relic (palm-facing opening pose!)
-    const handClone = handGltf.scene.clone(true);
-    handClone.traverse((o) => {
-      if (o.isMesh) {
-        const mat = o.material.clone();
-        mat.flatShading = true;
-        mat.side = THREE.DoubleSide;
-        o.material = mat;
-      }
-    });
-    handRelicObj = centerAndScale(handClone, 1.15);
-    handRelicObj.rotation.y = 0.25;
-    slots.get('hand').relicAnchor.add(handRelicObj);
+    if (handGltf) {
+      const handClone = handGltf.scene.clone(true);
+      handClone.traverse((o) => {
+        if (o.isMesh) {
+          const mat = o.material.clone();
+          mat.flatShading = true;
+          mat.side = THREE.DoubleSide;
+          o.material = mat;
+        }
+      });
+      handRelicObj = centerAndScale(handClone, 1.15);
+      handRelicObj.rotation.y = 0.25;
+      slots.get('hand').relicAnchor.add(handRelicObj);
 
-    // Translucent polygonal echo of untouched HANDSM.FIG for "High Five Across Time" (never mutates original!)
-    const echoSolid = handGltf.scene.clone(true);
-    const echoSolidMats = [];
-    echoSolid.traverse((o) => {
-      if (o.isMesh) {
-        const em = new THREE.MeshBasicMaterial({
-          color: '#ff5ce1',
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-          toneMapped: false,
-        });
-        echoSolidMats.push(em);
-        o.material = em;
-      }
-    });
-    const echoWire = handGltf.scene.clone(true);
-    const echoWireMats = [];
-    echoWire.traverse((o) => {
-      if (o.isMesh) {
-        const wm = new THREE.MeshBasicMaterial({
-          color: '#2cf0ff',
-          transparent: true,
-          opacity: 0,
-          wireframe: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          toneMapped: false,
-        });
-        echoWireMats.push(wm);
-        o.material = wm;
-      }
-    });
-    const echoWrap = new THREE.Group();
-    echoWrap.add(echoSolid);
-    echoWrap.add(echoWire);
-    handEchoObj = centerAndScale(echoWrap, 1.15);
-    handEchoObj.rotation.y = 0.25;
-    handEchoObj.visible = false;
-    handEchoMats = { solid: echoSolidMats, wire: echoWireMats };
-    slots.get('hand').relicAnchor.add(handEchoObj);
+      // Translucent polygonal echo of untouched HANDSM.FIG for "High Five Across Time" (never mutates original!)
+      const echoSolid = handGltf.scene.clone(true);
+      const echoSolidMats = [];
+      echoSolid.traverse((o) => {
+        if (o.isMesh) {
+          const em = new THREE.MeshBasicMaterial({
+            color: '#ff5ce1',
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            toneMapped: false,
+          });
+          echoSolidMats.push(em);
+          o.material = em;
+        }
+      });
+      const echoWire = handGltf.scene.clone(true);
+      const echoWireMats = [];
+      echoWire.traverse((o) => {
+        if (o.isMesh) {
+          const wm = new THREE.MeshBasicMaterial({
+            color: '#2cf0ff',
+            transparent: true,
+            opacity: 0,
+            wireframe: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+          });
+          echoWireMats.push(wm);
+          o.material = wm;
+        }
+      });
+      const echoWrap = new THREE.Group();
+      echoWrap.add(echoSolid);
+      echoWrap.add(echoWire);
+      handEchoObj = centerAndScale(echoWrap, 1.15);
+      handEchoObj.rotation.y = 0.25;
+      handEchoObj.visible = false;
+      handEchoMats = { solid: echoSolidMats, wire: echoWireMats };
+      slots.get('hand').relicAnchor.add(handEchoObj);
+    }
 
     // 3. temple.wrl OrbAll (1997, David R. Nadeau) — Right Relic (100% untouched original emissives!)
-    templeGltf.scene.updateMatrixWorld(true);
-    const orbWrap = new THREE.Group();
-    templeGltf.scene.traverse((o) => {
-      if (o.isMesh && findVrmlDefOnAncestors(o, 'OrbAll')) {
-        const mat = o.material.clone();
-        mat.side = THREE.DoubleSide;
-        const m = new THREE.Mesh(o.geometry, mat);
-        m.applyMatrix4(o.matrixWorld);
-        orbWrap.add(m);
+    if (templeGltf) {
+      templeGltf.scene.updateMatrixWorld(true);
+      const orbWrap = new THREE.Group();
+      templeGltf.scene.traverse((o) => {
+        if (o.isMesh && findVrmlDefOnAncestors(o, 'OrbAll')) {
+          const mat = o.material.clone();
+          mat.side = THREE.DoubleSide;
+          const m = new THREE.Mesh(o.geometry, mat);
+          m.applyMatrix4(o.matrixWorld);
+          orbWrap.add(m);
+        }
+      });
+      if (orbWrap.children.length > 0) {
+        const orbFitted = centerAndScale(orbWrap, 1.25);
+        orbFitted.rotation.x = 0.22;
+        slots.get('eye').relicAnchor.add(orbFitted);
       }
-    });
-    if (orbWrap.children.length > 0) {
-      const orbFitted = centerAndScale(orbWrap, 1.25);
-      orbFitted.rotation.x = 0.22;
-      slots.get('eye').relicAnchor.add(orbFitted);
     }
 
     // --- WING 2: UNTOUCHED 1992–1997 MOTION ARTIFACTS ---
     // 4. WHALE.PLG (c.1995, SCUBA) -> The Leviathan
-    scubaGltf.scene.updateMatrixWorld(true);
-    const whaleWrap = new THREE.Group();
-    scubaGltf.scene.traverse((o) => {
-      if (o.isMesh && findPlgOnAncestors(o).includes('WHALE')) {
-        const mat = o.material.clone();
-        mat.flatShading = true;
-        mat.side = THREE.DoubleSide;
-        const m = new THREE.Mesh(o.geometry, mat);
-        m.applyMatrix4(o.matrixWorld);
-        whaleWrap.add(m);
+    if (scubaGltf) {
+      scubaGltf.scene.updateMatrixWorld(true);
+      const whaleWrap = new THREE.Group();
+      scubaGltf.scene.traverse((o) => {
+        if (o.isMesh && findPlgOnAncestors(o).includes('WHALE')) {
+          const mat = o.material.clone();
+          mat.flatShading = true;
+          mat.side = THREE.DoubleSide;
+          const m = new THREE.Mesh(o.geometry, mat);
+          m.applyMatrix4(o.matrixWorld);
+          whaleWrap.add(m);
+        }
+      });
+      if (whaleWrap.children.length > 0) {
+        const wf = centerAndScale(whaleWrap, 1.78);
+        wf.rotation.y = Math.PI * 0.08;
+        leviathanRelic = wf;
+        leviathanBasePos.copy(wf.position);
+        leviathanBaseRot.copy(wf.rotation);
+        slots.get('leviathan').relicAnchor.add(wf);
       }
-    });
-    if (whaleWrap.children.length > 0) {
-      const wf = centerAndScale(whaleWrap, 1.78);
-      wf.rotation.y = Math.PI * 0.08;
-      leviathanRelic = wf;
-      leviathanBasePos.copy(wf.position);
-      leviathanBaseRot.copy(wf.rotation);
-      slots.get('leviathan').relicAnchor.add(wf);
     }
 
     // 5. METALMAN.FIG (June 1992, ROOM5.WLD#50) -> The First Body
-    roomGltf.scene.updateMatrixWorld(true);
-    let metalRoot = null;
-    roomGltf.scene.traverse((o) => {
-      if (!metalRoot && o.userData?.placementId === 'ROOM5.WLD#50') metalRoot = o;
-    });
-    if (metalRoot) {
-      const mc = metalRoot.clone(true);
-      mc.traverse((o) => {
-        if (o.isMesh && o.material) {
-          const mat = o.material.clone();
-          mat.flatShading = true;
-          mat.side = THREE.DoubleSide;
-          o.material = mat;
-        }
-        const pid = String(o.userData?.placementId || o.name || '');
-        const segMap = {
-          'ROOM5.WLD#50.pelvis': 'pelvis',
-          'ROOM5.WLD#50.pelvis.chest': 'chest',
-          'ROOM5.WLD#50.pelvis.chest.head': 'head',
-          'ROOM5.WLD#50.pelvis.chest.left upper arm': 'lUpperArm',
-          'ROOM5.WLD#50.pelvis.chest.left upper arm.left forearm': 'lForearm',
-          'ROOM5.WLD#50.pelvis.chest.right upper arm': 'rUpperArm',
-          'ROOM5.WLD#50.pelvis.chest.right upper arm.right forearm': 'rForearm',
-          'ROOM5.WLD#50.pelvis.left thigh': 'lThigh',
-          'ROOM5.WLD#50.pelvis.left thigh.left calf': 'lCalf',
-          'ROOM5.WLD#50.pelvis.right thigh': 'rThigh',
-          'ROOM5.WLD#50.pelvis.right thigh.right calf': 'rCalf',
-        };
-        const jKey = segMap[pid];
-        if (jKey && !metalJoints[jKey]) {
-          metalJoints[jKey] = { obj: o, baseRot: o.rotation.clone(), basePos: o.position.clone() };
-        }
+    if (roomGltf) {
+      let metalRoot = null;
+      roomGltf.scene.traverse((o) => {
+        if (!metalRoot && o.userData?.placementId === 'ROOM5.WLD#50') metalRoot = o;
       });
-      const mf = centerAndScale(mc, 1.46);
-      slots.get('first_body').relicAnchor.add(mf);
+      if (metalRoot) {
+        const mc = metalRoot.clone(true);
+        mc.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const mat = o.material.clone();
+            mat.flatShading = true;
+            mat.side = THREE.DoubleSide;
+            o.material = mat;
+          }
+          const pid = String(o.userData?.placementId || o.name || '');
+          const segMap = {
+            'ROOM5.WLD#50.pelvis': 'pelvis',
+            'ROOM5.WLD#50.pelvis.chest': 'chest',
+            'ROOM5.WLD#50.pelvis.chest.head': 'head',
+            'ROOM5.WLD#50.pelvis.chest.left upper arm': 'lUpperArm',
+            'ROOM5.WLD#50.pelvis.chest.left upper arm.left forearm': 'lForearm',
+            'ROOM5.WLD#50.pelvis.chest.right upper arm': 'rUpperArm',
+            'ROOM5.WLD#50.pelvis.chest.right upper arm.right forearm': 'rForearm',
+            'ROOM5.WLD#50.pelvis.left thigh': 'lThigh',
+            'ROOM5.WLD#50.pelvis.left thigh.left calf': 'lCalf',
+            'ROOM5.WLD#50.pelvis.right thigh': 'rThigh',
+            'ROOM5.WLD#50.pelvis.right thigh.right calf': 'rCalf',
+          };
+          const jKey = segMap[pid];
+          if (jKey && !metalJoints[jKey]) {
+            metalJoints[jKey] = { obj: o, baseRot: o.rotation.clone(), basePos: o.position.clone() };
+          }
+        });
+        const mf = centerAndScale(mc, 1.46);
+        slots.get('first_body').relicAnchor.add(mf);
+      }
     }
 
     // 6. CAR.WLD roadster (c.1994, CAR.WLD#2) -> The Sunday Machine
-    carGltf.scene.updateMatrixWorld(true);
-    let carRoot = null;
-    carGltf.scene.traverse((o) => {
-      if (!carRoot && o.userData?.placementId === 'CAR.WLD#2') carRoot = o;
-    });
-    if (carRoot) {
-      const cc = carRoot.clone(true);
-      cc.traverse((o) => {
-        if (o.isMesh && o.material) {
-          const mat = o.material.clone();
-          mat.flatShading = true;
-          mat.side = THREE.DoubleSide;
-          o.material = mat;
-        }
-        const pid = String(o.userData?.placementId || o.name || '');
-        if (pid === 'CAR.WLD#4' && !carAxles.rear) {
-          carAxles.rear = o;
-          carAxles.rearBaseRot = o.rotation.clone();
-        } else if (pid === 'CAR.WLD#7' && !carAxles.front) {
-          carAxles.front = o;
-          carAxles.frontBaseRot = o.rotation.clone();
-        }
+    if (carGltf) {
+      carGltf.scene.updateMatrixWorld(true);
+      let carRoot = null;
+      carGltf.scene.traverse((o) => {
+        if (!carRoot && o.userData?.placementId === 'CAR.WLD#2') carRoot = o;
       });
-      const cf = centerAndScale(cc, 1.72);
-      cf.rotation.set(0.14, Math.PI * 0.30, 0);
-      carRelic = cf;
-      carBasePos.copy(cf.position);
-      carBaseRot.copy(cf.rotation);
-      slots.get('sunday_machine').relicAnchor.add(cf);
+      if (carRoot) {
+        const cc = carRoot.clone(true);
+        cc.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const mat = o.material.clone();
+            mat.flatShading = true;
+            mat.side = THREE.DoubleSide;
+            o.material = mat;
+          }
+          const pid = String(o.userData?.placementId || o.name || '');
+          if (pid === 'CAR.WLD#4' && !carAxles.rear) {
+            carAxles.rear = o;
+            carAxles.rearBaseRot = o.rotation.clone();
+          } else if (pid === 'CAR.WLD#7' && !carAxles.front) {
+            carAxles.front = o;
+            carAxles.frontBaseRot = o.rotation.clone();
+          }
+        });
+        const cf = centerAndScale(cc, 1.72);
+        cf.rotation.set(0.14, Math.PI * 0.30, 0);
+        carRelic = cf;
+        carBasePos.copy(cf.position);
+        carBaseRot.copy(cf.rotation);
+        slots.get('sunday_machine').relicAnchor.add(cf);
+      }
     }
 
     // 7. squisher.wrl Squishee (1997) -> The Heartbeat (authentic VRML resting splay!)
-    const sqClone = squisherGltf.scene.clone(true);
-    sqClone.traverse((o) => {
-      if (o.isMesh && o.material) {
-        const mat = o.material.clone();
-        mat.side = THREE.DoubleSide;
-        o.material = mat;
-      }
-      if (o.userData?.vrmlDef === 'Swingee1') sqNodes.swing1 = o;
-      else if (o.userData?.vrmlDef === 'Swingee2') sqNodes.swing2 = o;
-      else if (o.userData?.vrmlDef === 'Squishee') sqNodes.squishee = o;
-    });
-    if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5;
-    if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5;
-    if (sqNodes.squishee) {
-      sqNodes.squishee.traverse((o) => {
-        if (o.isMesh && o.material?.color) {
-          sqDiffuseMats.push({ mat: o.material, baseColor: o.material.color.clone() });
+    if (squisherGltf) {
+      const sqClone = squisherGltf.scene.clone(true);
+      sqClone.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mat = o.material.clone();
+          mat.side = THREE.DoubleSide;
+          o.material = mat;
         }
+        if (o.userData?.vrmlDef === 'Swingee1') sqNodes.swing1 = o;
+        else if (o.userData?.vrmlDef === 'Swingee2') sqNodes.swing2 = o;
+        else if (o.userData?.vrmlDef === 'Squishee') sqNodes.squishee = o;
       });
+      if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5;
+      if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5;
+      if (sqNodes.squishee) {
+        sqNodes.squishee.traverse((o) => {
+          if (o.isMesh && o.material?.color) {
+            sqDiffuseMats.push({ mat: o.material, baseColor: o.material.color.clone() });
+          }
+        });
+      }
+      const sf = centerAndScale(sqClone, 1.54);
+      slots.get('heartbeat').relicAnchor.add(sf);
     }
-    const sf = centerAndScale(sqClone, 1.54);
-    slots.get('heartbeat').relicAnchor.add(sf);
   } catch (err) {
-    console.warn('Gap chamber relic load warning:', err);
+    console.warn('Gap chamber relic mount warning:', err);
   }
 
   async function loadCommissionGlb(slotKey, url, mountCfg = null) {
@@ -2660,7 +2682,7 @@ export async function buildGapChamber(opts = {}) {
         if (t) texs.add(t);
       }
       group.traverse((o) => {
-        if (o.geometry) geos.add(o.geometry);
+        if (o.geometry && !o.isSprite) geos.add(o.geometry);
         if (o.material) {
           const arr = Array.isArray(o.material) ? o.material : [o.material];
           for (const m of arr) {

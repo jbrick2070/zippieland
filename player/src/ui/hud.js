@@ -92,8 +92,12 @@ export class MuseumHUD {
   }
 
   setExhibitMode(manifest, viewpoints, edition, splitActive, splitRatio, actionButtons = []) {
-    this.elTitle.textContent = manifest.title;
-    this.elSubtitle.textContent = `${manifest.creator} · ${manifest.era} · ${manifest.format.toUpperCase()}`;
+    const safeTitle = manifest?.title || manifest?.exhibitId || 'Exhibit';
+    const safeCreator = manifest?.creator || 'Archival';
+    const safeEra = manifest?.era || '1990s';
+    const safeFormat = typeof manifest?.format === 'string' ? manifest.format.toUpperCase() : 'ARCHIVE';
+    this.elTitle.textContent = safeTitle;
+    this.elSubtitle.textContent = `${safeCreator} · ${safeEra} · ${safeFormat}`;
     this.elBtnHub.classList.remove('active');
     if (manifest.badgeOverride) {
       this.elBadge.className = 'badge badge-hub';

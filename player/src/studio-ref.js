@@ -34,6 +34,31 @@ const loader = new GLTFLoader();
 let activePivot = null;
 let fittedRadius = 1.0;
 
+function disposePivot(pivot) {
+  if (!pivot) return;
+  const geos = new Set();
+  const mats = new Set();
+  const texs = new Set();
+  pivot.traverse((o) => {
+    if (o.geometry && !o.isSprite) geos.add(o.geometry);
+    if (o.material) {
+      const arr = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of arr) {
+        if (!m || mats.has(m)) continue;
+        mats.add(m);
+        for (const [k, v] of Object.entries(m)) {
+          if (k === 'envMap') continue;
+          if (v?.isTexture) texs.add(v);
+        }
+      }
+    }
+  });
+  for (const g of geos) g.dispose();
+  for (const m of mats) m.dispose();
+  for (const t of texs) t.dispose();
+  scene.remove(pivot);
+}
+
 function ancestorMatches(obj, fn) {
   let cur = obj;
   while (cur) {
@@ -50,7 +75,7 @@ function renderNow() {
 window.__STUDIO__ = {
   async loadAsset(exhibitId, filterObj = {}) {
     if (activePivot) {
-      scene.remove(activePivot);
+      disposePivot(activePivot);
       activePivot = null;
     }
     const gltf = await loader.loadAsync(assetUrl(`exhibits/${exhibitId}/original/scene.glb`));
@@ -121,7 +146,7 @@ window.__STUDIO__ = {
   },
   async loadGlbUrl(url, whiteClay = true) {
     if (activePivot) {
-      scene.remove(activePivot);
+      disposePivot(activePivot);
       activePivot = null;
     }
     const gltf = await loader.loadAsync(url);

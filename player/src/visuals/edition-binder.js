@@ -1454,7 +1454,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       for (const r of [originalRoot, enhancedRoot, xrayRoot, originalExtrasGroup, enhancedExtrasGroup]) {
         if (!r) continue;
         r.traverse((o) => {
-          if (o.geometry) geos.add(o.geometry);
+          if (o.geometry && !o.isSprite) geos.add(o.geometry);
           if (o.material) {
             const arr = Array.isArray(o.material) ? o.material : [o.material];
             for (const m of arr) collectMat(m);

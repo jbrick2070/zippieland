@@ -458,7 +458,40 @@ const xrRig = new XrRig(renderer, scene, camera, {
   onReturnHub: () => enterHub(),
   onExhibitAction: () => triggerPrimaryExhibitAction(),
   onRaySelect: (rc) => handleRayInteraction(rc, 'click'),
+  onSessionChange: (inVR) => {
+    if (inVR) {
+      state.savedDesktopCamPos = camera.position.clone();
+      state.savedDesktopTarget = controls.target.clone();
+      xrRig.setRigPosition(camera.position.x, Math.max(0, camera.position.y - 1.55), camera.position.z);
+      xrRig.setTimeLensVisible(state.timeLensActive && state.mode === 'exhibit');
+    } else if (state.savedDesktopCamPos && state.savedDesktopTarget) {
+      camera.position.copy(state.savedDesktopCamPos);
+      controls.target.copy(state.savedDesktopTarget);
+      controls.update();
+      state.savedDesktopCamPos = null;
+      state.savedDesktopTarget = null;
+    }
+  },
 });
+
+// Stencil-tested fullscreen background quad for stereo WebXR Time Lens (prevents WebGLBackground clearing stencil!)
+const xrLensBgScene = new THREE.Scene();
+const xrLensBgMat = new THREE.ShaderMaterial({
+  uniforms: { uBg: { value: new THREE.Color('#000000') } },
+  vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.99999, 1.0); }',
+  fragmentShader: 'uniform vec3 uBg; void main(){ gl_FragColor = vec4(uBg, 1.0); }',
+  depthTest: false,
+  depthWrite: false,
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFunc: THREE.EqualStencilFunc,
+  stencilFail: THREE.KeepStencilOp,
+  stencilZFail: THREE.KeepStencilOp,
+  stencilZPass: THREE.KeepStencilOp,
+});
+const xrLensBgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), xrLensBgMat);
+xrLensBgQuad.frustumCulled = false;
+xrLensBgScene.add(xrLensBgQuad);
 
 const firstTouch = new FirstTouchController({
   spatialAudio,
@@ -725,11 +758,18 @@ function clearGroup(g) {
   while (g.children.length > 0) g.remove(g.children[0]);
 }
 
+function clearMonolithWakeTimers() {
+  if (Array.isArray(state.monolithWakeTimers)) {
+    for (const id of state.monolithWakeTimers) window.clearTimeout(id);
+  }
+  state.monolithWakeTimers = [];
+}
+
 function disposeGroup(g) {
   const geos = new Set();
   const mats = new Set();
   g.traverse((o) => {
-    if (o.geometry) geos.add(o.geometry);
+    if (o.geometry && !o.isSprite) geos.add(o.geometry);
     if (o.material) {
       const arr = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of arr) mats.add(m);
@@ -1191,6 +1231,7 @@ function applyViewpoint(index) {
 }
 
 function clearExhibit() {
+  clearMonolithWakeTimers();
   hud.hideToast?.();
   clearGroup(exhibitStage);
   disposeGroup(state.highlightGroup);
@@ -1467,8 +1508,8 @@ async function enterGapChamber(opts = {}) {
   });
   } catch (err) {
     if (seq === navSeq) {
-      hud.showToast(`Load error: ${err?.message || err}`, 5000);
       enterHub();
+      hud.showToast(`Load error: ${err?.message || err}`, 5000);
     }
     return;
   }
@@ -1568,8 +1609,8 @@ async function enterExhibit(exhibitId, opts = {}) {
     bound = await loadBoundExhibit(exhibitId, renderer);
   } catch (err) {
     if (seq === navSeq) {
-      hud.showToast(`Load error: ${err?.message || err}`, 5000);
       enterHub();
+      hud.showToast(`Load error: ${err?.message || err}`, 5000);
     }
     return;
   }
@@ -1701,15 +1742,23 @@ async function enterExhibit(exhibitId, opts = {}) {
     actionButtons.push({
       label: 'Wake Slabs',
       onClick: () => {
-        state.monolithSim.trigger('Monolith1');
-        setTimeout(() => state.monolithSim?.trigger('Monolith2'), 450);
-        setTimeout(() => state.monolithSim?.trigger('Monolith4'), 950);
+        clearMonolithWakeTimers();
+        const targetSim = state.monolithSim;
+        if (!targetSim) return;
+        targetSim.trigger('Monolith1');
+        state.monolithWakeTimers.push(window.setTimeout(() => {
+          if (state.monolithSim === targetSim) targetSim.trigger('Monolith2');
+        }, 450));
+        state.monolithWakeTimers.push(window.setTimeout(() => {
+          if (state.monolithSim === targetSim) targetSim.trigger('Monolith4');
+        }, 950));
         hud.showToast('Waking Monolith 1, 2, 4 staggered…');
       },
     });
     actionButtons.push({
       label: 'Reset',
       onClick: () => {
+        clearMonolithWakeTimers();
         cancelMonolithBlink();
         state.monolithSim?.resetAll();
       },
@@ -4538,7 +4587,7 @@ function disposeCarWind() {
   for (const g of [cw.ribbonGroup, cw.planeGroup]) {
     if (!g) continue;
     g.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && !o.isSprite) o.geometry.dispose();
       if (o.material) {
         o.material.map?.dispose?.();
         o.material.dispose?.();
@@ -4903,7 +4952,7 @@ function disposeDragonPuppets() {
   if (!dp) return;
   if (dp.fireflyGroup) {
     dp.fireflyGroup.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && !o.isSprite) o.geometry.dispose();
       if (o.material) {
         o.material.map?.dispose?.();
         o.material.dispose?.();
@@ -6855,8 +6904,10 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     }
   }
 
-  controls.update();
+  if (!renderer.xr.isPresenting) controls.update();
   xrRig.update(dt);
+  const activeFrameCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+  if (state.audioEnabled) spatialAudio.updateListener(activeFrameCam);
 
   if (state.mode === 'hub' && state.hub) {
     const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
@@ -6913,7 +6964,8 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     const ctrlPositions = [];
     if (xrRig.inVR && xrRig.controllers) {
       for (const c of xrRig.controllers) {
-        c.updateMatrixWorld(true);
+        if (!c.visible || !c.userData?.inputSource) continue;
+        c.updateWorldMatrix(true, false);
         ctrlPositions.push(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld));
       }
     }
@@ -7010,9 +7062,8 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
         }
       }
     }
-    // Update 3D spatial HRTF listener + moving emitter positions
+    // Update moving spatial HRTF emitter positions (listener already updated for all modes above)
     if (state.audioEnabled) {
-      spatialAudio.updateListener(camera);
       if (state.exhibitId === 'scuba' && state.bound) {
         const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));
         const wNode = whaleP ? state.bound.enhNodes.get(whaleP.id) : null;
@@ -7057,7 +7108,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
 
     state.bound.updateFx(dt, state.simTime);
     if (state.splitActive) {
-      state.bound.updateSplitPlanes(camera, state.splitRatio);
+      state.bound.updateSplitPlanes(activeFrameCam, state.splitRatio);
     }
   }
 
@@ -7168,11 +7219,13 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     renderer.clearStencil();
     xrRig.renderLensMask(renderer, camera);
 
-    // Pass 3: Render Original scene strictly inside stencil == 1
+    // Pass 3: Render Original background + scene strictly inside stencil == 1 (keep scene.background null so WebGLBackground doesn't clear stencil!)
     renderer.clearDepth();
-    scene.background = new THREE.Color(origEnv.bgHex);
+    scene.background = null;
     scene.fog = null;
     renderer.toneMappingExposure = origEnv.exposure;
+    xrLensBgMat.uniforms.uBg.value.set(origEnv.bgHex);
+    renderer.render(xrLensBgScene, camera);
     state.bound.originalRoot.visible = true;
     state.bound.originalExtrasGroup.visible = true;
     state.bound.enhancedRoot.visible = false;
