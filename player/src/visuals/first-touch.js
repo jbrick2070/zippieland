@@ -243,10 +243,11 @@ function makeRibbonGeometry(sampleCount) {
 }
 
 export class FirstTouchController {
-  constructor({ spatialAudio, hud, onStateChange }) {
+  constructor({ spatialAudio, hud, onStateChange, onShowcaseComplete }) {
     this.spatialAudio = spatialAudio;
     this.hud = hud;
     this.onStateChange = onStateChange;
+    this.onShowcaseComplete = onShowcaseComplete;
 
     this.phase = 'idle'; // idle | awakening | trails | pinch_universe | palm_constellation | recollection | silhouette | fade
     this.elapsed = 0;
@@ -910,6 +911,7 @@ export class FirstTouchController {
     // Complete cleanly at 11.20s
     if (t >= PHASE_DURATION) {
       this.completedCount += 1;
+      this.onShowcaseComplete?.('hand');
       this.dispose(this.bound, baseHandSim);
       this.onStateChange?.('idle');
       return;

@@ -58,52 +58,63 @@ const uwAmbience = new UnderwaterAmbience();
 const spatialAudio = new SpatialAudioEngine();
 
 const STAIRWAY_SEALS_TARGETS = ['temple', 'ogre_gallery', 'castle', 'monolith', 'slabs', 'figures'];
+const VALID_SHOWCASE_IDS = new Set([
+  'scuba', 'monolith', 'keyboard', 'figures', 'car', 'room',
+  'ogre_gallery', 'hand', 'slabs', 'castle', 'temple', 'stairway', 'squisher',
+]);
+
+function sanitizeShowcaseIds(arr) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const x of arr) {
+    if (typeof x === 'string' && VALID_SHOWCASE_IDS.has(x) && !seen.has(x)) {
+      seen.add(x);
+      out.push(x);
+    }
+  }
+  return out;
+}
 
 function loadPassport() {
+  const readJsonKey = (key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
   let discovered = new Set();
   let stamps = new Set();
   let maestroSong = [];
   let livingScore = [];
   let eternalEncore = [];
-  try {
-    const rawP = localStorage.getItem('zippieland_passport');
-    if (rawP) {
-      const arr = JSON.parse(rawP);
-      if (Array.isArray(arr)) discovered = new Set(arr.filter((x) => typeof x === 'string'));
-    }
-    const rawS = localStorage.getItem('zippieland_stamps');
-    if (rawS) {
-      const arr = JSON.parse(rawS);
-      if (Array.isArray(arr)) stamps = new Set(arr.filter((x) => typeof x === 'string'));
-    }
-    const rawM = localStorage.getItem('zippieland_maestro_song');
-    if (rawM) {
-      const arr = JSON.parse(rawM);
-      if (Array.isArray(arr)) {
-        maestroSong = arr
-          .filter((n) => n && typeof n.key === 'string' && Number.isFinite(Number(n.t)))
-          .slice(0, 32);
-      }
-    }
-    const rawL = localStorage.getItem('zippieland_living_score');
-    if (rawL) {
-      const arr = JSON.parse(rawL);
-      if (Array.isArray(arr)) {
-        livingScore = arr
-          .filter((n) => n && typeof n.id === 'string' && Number.isFinite(Number(n.t)))
-          .slice(0, 32);
-      }
-    }
-    const rawE = localStorage.getItem('zippieland_eternal_encore');
-    if (rawE) {
-      const arr = JSON.parse(rawE);
-      // Astra #33 polish: validate strict === 30 on reload instead of silently slicing!
-      if (Array.isArray(arr) && arr.length === 30 && arr.every((x) => typeof x === 'string')) {
-        eternalEncore = [...arr];
-      }
-    }
-  } catch {}
-  return { discovered, stamps, maestroSong, livingScore, eternalEncore };
+  let completedShowcases = [];
+  const arrP = readJsonKey('zippieland_passport');
+  if (Array.isArray(arrP)) discovered = new Set(arrP.filter((x) => typeof x === 'string'));
+  const arrS = readJsonKey('zippieland_stamps');
+  if (Array.isArray(arrS)) stamps = new Set(arrS.filter((x) => typeof x === 'string'));
+  const arrM = readJsonKey('zippieland_maestro_song');
+  if (Array.isArray(arrM)) {
+    maestroSong = arrM
+      .filter((n) => n && typeof n.key === 'string' && Number.isFinite(Number(n.t)))
+      .slice(0, 32);
+  }
+  const arrL = readJsonKey('zippieland_living_score');
+  if (Array.isArray(arrL)) {
+    livingScore = arrL
+      .filter((n) => n && typeof n.id === 'string' && Number.isFinite(Number(n.t)))
+      .slice(0, 32);
+  }
+  const arrE = readJsonKey('zippieland_eternal_encore');
+  // Astra #33 polish: validate strict === 30 on reload instead of silently slicing!
+  if (Array.isArray(arrE) && arrE.length === 30 && arrE.every((x) => typeof x === 'string')) {
+    eternalEncore = [...arrE];
+  }
+  const arrSC = readJsonKey('zippieland_showcases');
+  completedShowcases = sanitizeShowcaseIds(arrSC);
+  return { discovered, stamps, maestroSong, livingScore, eternalEncore, completedShowcases };
 }
 
 function savePassport() {
@@ -113,7 +124,43 @@ function savePassport() {
     localStorage.setItem('zippieland_maestro_song', JSON.stringify(state.maestroSong || []));
     localStorage.setItem('zippieland_living_score', JSON.stringify(state.livingScore || []));
     localStorage.setItem('zippieland_eternal_encore', JSON.stringify(state.eternalEncore || []));
+    localStorage.setItem('zippieland_showcases', JSON.stringify(state.completedShowcases || []));
   } catch {}
+}
+
+function recordShowcaseCompletion(exhibitId) {
+  if (!VALID_SHOWCASE_IDS.has(exhibitId)) return false;
+  if (!Array.isArray(state.completedShowcases)) state.completedShowcases = [];
+  if (state.completedShowcases.includes(exhibitId)) return false;
+  state.completedShowcases.push(exhibitId);
+  savePassport();
+  state.hub?.syncShowcases?.(state.completedShowcases);
+  return true;
+}
+
+function syncHubRecollectBtn() {
+  const btn = document.getElementById('btn-hub-recollect');
+  if (btn) {
+    const active = Boolean(state.hub?.getJourneyRecollectionState?.()?.active);
+    btn.classList.toggle('active', active);
+  }
+}
+
+function toggleHubRecollect() {
+  if (state.mode !== 'hub' || !state.hub) return { active: false, wrongMode: true };
+  const res = state.hub.triggerJourneyRecollection?.() || { active: false };
+  if (res.empty) {
+    hud.showToast('Complete an Enhanced showcase to leave your first memory.', 3000);
+  } else if (res.active) {
+    hud.showToast(
+      res.count === 13
+        ? 'The Living Miniature Museum — all 13 memories united! (Click any to return · R to close)'
+        : `The Museum Remembers Your Journey — ${res.count}/13 memories (R to close)`,
+      3200
+    );
+  }
+  syncHubRecollectBtn();
+  return res;
 }
 
 const initialPassport = loadPassport();
@@ -154,6 +201,7 @@ const state = {
   maestroSong: initialPassport.maestroSong,
   livingScore: initialPassport.livingScore,
   eternalEncore: initialPassport.eternalEncore,
+  completedShowcases: initialPassport.completedShowcases,
   symphonyVrHold: 0,
   symphonyVrLatched: false,
   pendingHomecomingStamp: null,
@@ -411,17 +459,20 @@ const firstTouch = new FirstTouchController({
   spatialAudio,
   hud,
   onStateChange: () => syncFirstTouchBtn(),
+  onShowcaseComplete: (id) => recordShowcaseCompletion(id),
 });
 
 const castleAwakens = new CastleAwakensController({
   spatialAudio,
   hud,
   onStateChange: () => syncCastleDrawBtn(),
+  onShowcaseComplete: (id) => recordShowcaseCompletion(id),
 });
 
 const cathedralLight = new CathedralOfLightController({
   hud,
   onStateChange: () => syncCathedralLightBtn(),
+  onShowcaseComplete: (id) => recordShowcaseCompletion(id),
 });
 
 function isCathedralLightModeAllowed() {
@@ -472,6 +523,7 @@ function cancelCathedralLight() {
 const sculpturesRemember = new SculpturesRememberController({
   hud,
   onStateChange: () => syncOgreMakeBtn(),
+  onShowcaseComplete: (id) => recordShowcaseCompletion(id),
 });
 
 function isOgreMakeModeAllowed() {
@@ -516,6 +568,7 @@ function cancelOgreMake() {
 const roomRemembers = new RoomRemembersController({
   hud,
   onStateChange: () => syncRoomVisitBtn(),
+  onShowcaseComplete: (id) => recordShowcaseCompletion(id),
 });
 
 function isRoomVisitModeAllowed() {
@@ -1196,8 +1249,10 @@ function enterHub() {
   state.timeLensActive = false;
   if (state.hub) {
     state.hub.group.visible = true;
+    state.hub.cancelJourneyRecollection?.();
     state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
     state.hub.syncMaestroSong?.(state.maestroSong);
+    state.hub.syncShowcases?.(state.completedShowcases);
     if (state.pendingHomecomingStamp) {
       const hs = state.pendingHomecomingStamp;
       state.pendingHomecomingStamp = null;
@@ -1226,7 +1281,12 @@ function enterHub() {
   if (xrRig.inVR) xrRig.setRigPosition(0, 4.2, 28.6);
   syncLightingAndBg();
   updateAudioRouting();
-  hud.setHubMode();
+  hud.setHubMode([{
+    id: 'btn-hub-recollect',
+    label: 'Recollect (R)',
+    onClick: () => toggleHubRecollect(),
+  }]);
+  syncHubRecollectBtn();
   hud.updateArchaeologyUI(false, state.crtActive, '');
   if (state.inspectorOpen) refreshInspector();
 }
@@ -1285,7 +1345,10 @@ async function enterGapChamber(opts = {}) {
   const useDescent = Boolean(opts.descent) && !renderer.xr.isPresenting;
   if (useDescent) playGapDescentCurtain();
   clearExhibit();
-  if (state.hub) state.hub.group.visible = false;
+  if (state.hub) {
+    state.hub.cancelJourneyRecollection?.();
+    state.hub.group.visible = false;
+  }
   state.mode = 'gap';
   state.exhibitId = 'gap';
   state.edition = 'enhanced';
@@ -1441,7 +1504,10 @@ async function enterGapChamber(opts = {}) {
 
 async function enterExhibit(exhibitId, opts = {}) {
   clearExhibit();
-  if (state.hub) state.hub.group.visible = false;
+  if (state.hub) {
+    state.hub.cancelJourneyRecollection?.();
+    state.hub.group.visible = false;
+  }
   state.mode = 'exhibit';
   state.exhibitId = exhibitId;
   state.edition = opts.edition || 'enhanced';
@@ -2541,6 +2607,7 @@ function stepSlabLightMemory(dt = 0) {
   const t = state.simTime - sl.startSimTime;
   if (t >= 9.6) {
     sl.memoriesCompleted += 1;
+    recordShowcaseCompletion('slabs');
     disposeSlabLightMemory();
     return;
   }
@@ -3084,6 +3151,7 @@ function stepStairwayMemory() {
   const t = state.simTime - sm.startSimTime;
   if (t >= 9.2) {
     sm.memoriesCompleted += 1;
+    recordShowcaseCompletion('stairway');
     disposeStairwayMemory();
     return;
   }
@@ -3479,6 +3547,7 @@ function stepSquisherFreeze() {
     sf.lastConvergencePhaseError = Number(Math.abs(state.squisherSim.phase - 0.5).toFixed(4));
     sf.freezesCompleted += 1;
     sf.chimeFiredCount += 1;
+    recordShowcaseCompletion('squisher');
     spatialAudio.playChime(1320.0, [0, 0.8, 0], 0.20);
     xrRig.pulseHaptic?.('both', 0.20, 32);
     disposeSquisherFreeze();
@@ -3816,6 +3885,7 @@ function stepKeyboardMemory(dt) {
     }
   } else if (km.phase === 'folding' && km.phaseElapsed >= 1.15) {
     km.memoriesCompleted += 1;
+    recordShowcaseCompletion('keyboard');
     disposeKeyboardMemory();
     hud.showToast('The Keys Remember — press Shift+G to compose another memory.', 2600);
     return;
@@ -4293,6 +4363,7 @@ function stepMonolithBlink(dt) {
     }
   } else if (mb.phase === 'dissolving' && mb.phaseElapsed >= 0.85) {
     mb.blinksCompleted += 1;
+    recordShowcaseCompletion('monolith');
     disposeMonolithBlink();
     return;
   }
@@ -4742,6 +4813,7 @@ function stepCarWind(dt) {
     }
   } else {
     cw.flightsCompleted += 1;
+    recordShowcaseCompletion('car');
     cancelCarWind();
     hud.showToast('The Wind Remembers — press G to fold another airplane!', 2800);
     return;
@@ -5053,6 +5125,7 @@ function applyDragonPuppets(dt) {
     }
   } else {
     dp.puppetsCompleted += 1;
+    recordShowcaseCompletion('figures');
     cancelDragonPuppets();
     hud.showToast('Shadow Puppet finale complete — press G to play again!', 3000);
     return;
@@ -5418,6 +5491,7 @@ function stepLookingGlass(dt) {
     lg.worldRadius = THREE.MathUtils.lerp(12.2, 1.5, e);
     if (lg.elapsed >= 2.4) {
       lg.encountersCompleted += 1;
+      recordShowcaseCompletion('scuba');
       cancelWhaleLookingGlass();
       hud.showToast('The Whale nudged the Looking Glass back across time!', 3200);
       return;
@@ -5826,6 +5900,7 @@ function triggerSquishBoing(opts = {}) {
 }
 
 function triggerPrimaryExhibitAction() {
+  if (state.mode === 'hub') { toggleHubRecollect(); return; }
   if (state.exhibitId === 'squisher') triggerSquishBoing();
   else if (state.exhibitId === 'castle') cycleCastleMood();
   else if (state.exhibitId === 'temple') {
@@ -6273,6 +6348,18 @@ function findHitUserData(hits, key) {
 
 function handleRayInteraction(rc, phase = 'click') {
   if (state.mode === 'hub' && state.hub && phase === 'click') {
+    const jrState = state.hub.getJourneyRecollectionState?.();
+    if (jrState?.active) {
+      const jrHit = state.hub.selectJourneyRay?.(rc.ray);
+      if (jrHit) {
+        state.hub.cancelJourneyRecollection?.();
+        syncHubRecollectBtn();
+        setXRay(false);
+        setTimeLens(false);
+        enterExhibit(jrHit, { edition: 'enhanced', viewpoint: 0, split: false });
+        return;
+      }
+    }
     const pHits = rc.intersectObjects(state.hub.passportTargets || [], false);
     const stampHit = findHitUserData(pHits, 'passportStampId');
     if (stampHit && state.earnedStamps.has(stampHit.value)) {
@@ -6440,6 +6527,11 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
+    const jrActive = Boolean(state.hub.getJourneyRecollectionState?.()?.active);
+    if (jrActive) {
+      state.hub.hoverJourneyRay?.(raycaster.ray, 'desktop');
+      return;
+    }
     const symPhase = state.hub.getSymphonyPhase?.();
     if (symPhase === 'conducting_30') {
       const portalHits = raycaster.intersectObjects(state.hub.portalTargets, false);
@@ -6518,6 +6610,8 @@ window.addEventListener('keydown', (e) => {
     state.hub.triggerSymphonyOfThirty?.();
   } else if (k === 'k' && !e.repeat && state.mode === 'hub' && state.hub) {
     state.hub.triggerEternalEncore?.();
+  } else if (k === 'r' && !e.repeat && state.mode === 'hub' && state.hub) {
+    toggleHubRecollect();
   } else if (e.key === 'ArrowUp' && state.mode === 'hub' && state.hub?.getSymphonyPhase?.() === 'conducting_30') {
     e.preventDefault();
     state.hub.nudgeSymphonyTempo?.(0.15);
@@ -6715,6 +6809,22 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
           const pFound = findHitUserData(portalHits, 'portalExhibitId');
           state.hub.handleConductorRay?.(id, pFound ? pFound.value : null);
         }
+      }
+      if (state.hub.getJourneyRecollectionState?.()?.active) {
+        const rays = xrRig.getControllerRays();
+        const rayCandidates = rays.map(({ id, raycaster: xrRc }) => ({ sourceId: `xr_${id}`, ray: xrRc.ray }));
+        const proxCandidates = [];
+        if (xrRig.controllers) {
+          xrRig.controllers.forEach((ctrl, idx) => {
+            if (!ctrl.visible) return;
+            ctrl.updateMatrixWorld(true);
+            proxCandidates.push({
+              sourceId: `xr_prox_${idx}`,
+              pos: new THREE.Vector3().setFromMatrixPosition(ctrl.matrixWorld),
+            });
+          });
+        }
+        state.hub.resolveJourneyXrHover?.(rayCandidates, proxCandidates);
       }
     }
   } else if (state.mode === 'gap' && state.gapChamber) {
@@ -7353,6 +7463,91 @@ window.__ZIPPIELAND__ = {
     btnDisabled: Boolean(document.getElementById('btn-room-visit')?.disabled),
     btnActive: Boolean(document.getElementById('btn-room-visit')?.classList.contains('active')),
   }),
+  setCompletedShowcases: (ids) => {
+    state.completedShowcases = sanitizeShowcaseIds(ids);
+    savePassport();
+    state.hub?.syncShowcases?.(state.completedShowcases);
+    return [...state.completedShowcases];
+  },
+  getCompletedShowcases: () => [...(state.completedShowcases || [])],
+  triggerJourneyRecollection: () => toggleHubRecollect(),
+  cancelJourneyRecollection: () => {
+    const ok = Boolean(state.hub?.cancelJourneyRecollection?.());
+    syncHubRecollectBtn();
+    return ok;
+  },
+  getJourneyRecollectionState: () => ({
+    ...(state.hub?.getJourneyRecollectionState?.() || {}),
+    btnActive: Boolean(document.getElementById('btn-hub-recollect')?.classList.contains('active')),
+  }),
+  hoverJourneySlot: (id) => {
+    const st = state.hub?.getJourneyRecollectionState?.();
+    const slot = st?.activeSlots?.find((s) => s.id === id);
+    if (!slot) return null;
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((slot.sx / 1440) * 2 - 1, 1 - (slot.sy / 900) * 2), camera);
+    return state.hub?.hoverJourneyRay?.(rc.ray, 'desktop') ?? null;
+  },
+  selectJourneySlot: (id) => {
+    const st = state.hub?.getJourneyRecollectionState?.();
+    const slot = st?.activeSlots?.find((s) => s.id === id);
+    if (!slot) return null;
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((slot.sx / 1440) * 2 - 1, 1 - (slot.sy / 900) * 2), camera);
+    const hitId = state.hub?.selectJourneyRay?.(rc.ray);
+    if (hitId) {
+      state.hub.cancelJourneyRecollection?.();
+      syncHubRecollectBtn();
+      setXRay(false);
+      setTimeLens(false);
+      enterExhibit(hitId, { edition: 'enhanced', viewpoint: 0, split: false });
+    }
+    return hitId;
+  },
+  testJourneyXrRay: (hand, targetId) => {
+    const st = state.hub?.getJourneyRecollectionState?.();
+    const slot = st?.activeSlots?.find((s) => s.id === targetId);
+    if (!slot) return null;
+    const origin = new THREE.Vector3(hand === 'left' ? -1.2 : 1.2, 4.2, 16.0);
+    const dir = new THREE.Vector3(slot.wx, slot.wy, slot.wz).sub(origin).normalize();
+    const rc = new THREE.Raycaster(origin, dir);
+    return state.hub?.hoverJourneyRay?.(rc.ray, `xr_${hand}`) ?? null;
+  },
+  testJourneyXrProximity: (worldPos, sourceId = 'xr_prox_0') => {
+    if (!Array.isArray(worldPos) || worldPos.length !== 3) return null;
+    return state.hub?.hoverJourneyProximity?.(new THREE.Vector3(worldPos[0], worldPos[1], worldPos[2]), sourceId) ?? null;
+  },
+  testJourneyXrSimultaneous: (leftTargetId, rightTargetId, proxPos = null, proxSource = 'xr_prox_0') => {
+    const st = state.hub?.getJourneyRecollectionState?.();
+    const mkRay = (hand, targetId) => {
+      const origin = new THREE.Vector3(hand === 'left' ? -1.2 : 1.2, 4.2, 16.0);
+      const slot = targetId ? st?.activeSlots?.find((s) => s.id === targetId) : null;
+      const dir = slot
+        ? new THREE.Vector3(slot.wx, slot.wy, slot.wz).sub(origin).normalize()
+        : new THREE.Vector3(hand === 'left' ? -0.9 : 0.9, 0.7, -0.5).normalize();
+      return { sourceId: `xr_${hand}`, ray: new THREE.Ray(origin, dir) };
+    };
+    const rays = [mkRay('left', leftTargetId), mkRay('right', rightTargetId)];
+    const prox = Array.isArray(proxPos) && proxPos.length === 3
+      ? [{ sourceId: proxSource, pos: new THREE.Vector3(proxPos[0], proxPos[1], proxPos[2]) }]
+      : [];
+    return state.hub?.resolveJourneyXrHover?.(rays, prox) ?? null;
+  },
+  testPassportGazeDwell: (dt = 0.75) => {
+    if (!state.hub) return null;
+    const prevPos = camera.position.clone();
+    const prevQuat = camera.quaternion.clone();
+    // Aim straight at the Living Passport badge row (y=6.85, z=-8.6)
+    camera.position.set(0, 6.85, 8.0);
+    camera.lookAt(-2.6, 6.85, -8.6);
+    camera.updateMatrixWorld(true);
+    state.hub.update(state.simTime, dt, camera);
+    const activeAfter = Boolean(state.hub.getJourneyRecollectionState?.()?.active);
+    camera.position.copy(prevPos);
+    camera.quaternion.copy(prevQuat);
+    camera.updateMatrixWorld(true);
+    return { activeAfter };
+  },
   getSquisherState: () => state.squisherSim?.getState() ?? null,
   attemptSquishBoing: (opts) => triggerSquishBoing(opts),
   triggerSquisherFreeze: (opts) => triggerSquisherFreeze(opts),
@@ -7518,6 +7713,7 @@ window.__ZIPPIELAND__ = {
   cancelCuratorsDuet: (hide = true) => state.hub?.cancelCuratorsDuet?.(hide),
   getCuratorsDuetState: () => state.hub?.getCuratorsDuetState?.() ?? null,
   triggerPortalOrchestra: () => state.hub?.triggerPortalOrchestra?.() ?? false,
+  cancelPortalOrchestra: () => state.hub?.cancelPortalOrchestra?.() ?? false,
   getPortalOrchestraState: () => state.hub?.getPortalOrchestraState?.() ?? null,
   triggerPortalConductor: () => state.hub?.triggerPortalConductor?.() ?? false,
   cancelPortalConductor: () => state.hub?.cancelPortalConductor?.() ?? false,
@@ -7804,6 +8000,7 @@ async function boot() {
   state.catalog = catalog;
   if (!state.gapEnvMap) state.gapEnvMap = buildProceduralEnvMap(renderer, 'studio');
   state.hub = await buildFestivalHub(catalog, state.gapEnvMap, {
+    onJourneyStateChange: () => syncHubRecollectBtn(),
     onMaestroNote: (note) => {
       spatialAudio.playChime(note.hz || 440, note.position || [0, 12, -5], 0.26);
       if (note.harmonicHz) {

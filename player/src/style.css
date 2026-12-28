@@ -627,3 +627,10 @@ body.exhibit-ogre_gallery #hud-dock .dock-btn {
   border-color: #68F6FF;
   box-shadow: 0 0 14px rgba(104, 246, 255, 0.72), inset 0 0 6px rgba(104, 246, 255, 0.35);
 }
+
+/* Sprint 45: Festival Hub Recollect (R) */
+#btn-hub-recollect.active {
+  border-color: #ffd88a;
+  color: #fff5e0;
+  box-shadow: 0 0 14px rgba(255, 216, 138, 0.55);
+}

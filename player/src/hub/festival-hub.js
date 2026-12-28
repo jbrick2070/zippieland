@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { createHubKaleidoscopeFloor, createPortalVeilMaterial } from './../visuals/advanced-shaders.js';
+import { JourneyRecollectionController } from './journey-recollection.js';
 
 const PORTAL_META = {
   scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', short: 'SCUBA', author: 'McKenzie', order: 0 },
@@ -688,6 +689,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         const fitted = extractHeroPreview(mini, id);
         fitted.position.set(0, 2.52, 0.0);
         pGroup.add(fitted);
+        const cardEntry = portalCards.get(id);
+        if (cardEntry) cardEntry.previewObj = fitted;
         animatedPreviews.push({ obj: fitted, speed: 0.42 + idx * 0.08, bobPhase: idx * 1.4 });
       } catch (err) {
         console.warn(`Hub mini-preview skipped for ${id}:`, err);
@@ -1005,6 +1008,9 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   drawLivingPassport(new Set(), new Set());
 
   function focusPassportStamp(stampId, fromHomecoming = false) {
+    if (stampId && journeyRecollect?.active) {
+      cancelJourneyRecollection();
+    }
     if (stampId && constellation.ceremonyActive) {
       cancelConstellationCeremony();
     }
@@ -1594,6 +1600,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerMaestroReplay() {
     if (maestro.song.length === 0) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
@@ -1715,6 +1722,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerCuratorsDuet() {
     if (maestro.stars.length === 0 || duet.phase !== 'idle') return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
@@ -1928,6 +1936,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerPortalOrchestra() {
     if (orchestra.active || sortedExhibits.length === 0) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
@@ -2203,6 +2212,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       return false;
     }
     if (sortedExhibits.length === 0) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     dream.idleSeconds = 0;
     dream.active = false;
     homecoming.active = false;
@@ -2574,6 +2584,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       cancelLivingScoreReplay();
       return false;
     }
+    if (journeyRecollect.active) cancelJourneyRecollection();
     if (conductor.phase !== 'idle') cancelPortalConductor();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
@@ -2824,6 +2835,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       return false;
     }
     if (sortedExhibits.length === 0) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     dream.idleSeconds = 0;
     dream.active = false;
     homecoming.active = false;
@@ -2988,6 +3000,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       return false;
     }
     if (eternalEncore.savedSequence.length !== SYMPHONY_TOTAL_BEATS) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     dream.idleSeconds = 0;
     dream.active = false;
     homecoming.active = false;
@@ -3114,6 +3127,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   function triggerConstellationCeremony() {
     const unlocked = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => lastStampsSet.has(id));
     if (!unlocked) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
@@ -3131,8 +3145,74 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     return true;
   }
 
+  const journeyRecollect = new JourneyRecollectionController({
+    parentGroup: group,
+    catalog: sortedExhibits,
+    onCompleteCrown: () => { if (curatorLoaded) playCuratorAction('bow'); },
+    onStateChange: (p) => opts.onJourneyStateChange?.(p),
+  });
+
+  function cancelMaestroReplay() {
+    maestro.active = false;
+    maestro.elapsed = 0;
+    maestro.replayIdx = 0;
+    paintMaestroCaption(false, maestro.stars.length);
+  }
+
+  function cancelOtherHubPerformances(except = '') {
+    if (except !== 'eternal' && eternalEncore.phase !== 'idle') cancelEternalEncore();
+    if (except !== 'symphony' && symphony.phase !== 'idle') cancelSymphonyOfThirty();
+    if (except !== 'living' && livingScore.replaying) cancelLivingScoreReplay();
+    if (except !== 'conductor' && conductor.phase !== 'idle') cancelPortalConductor();
+    if (except !== 'orchestra' && orchestra.active) cancelPortalOrchestra();
+    if (except !== 'duet') {
+      cancelCuratorsDuet(true);
+      clearDuetDynamic();
+      curatorDuetGroup.visible = false;
+    }
+    if (except !== 'maestro') cancelMaestroReplay();
+    if (except !== 'constellation' && constellation.ceremonyActive) cancelConstellationCeremony();
+    homecoming.active = false;
+    homecomingSpark.visible = false;
+    dream.active = false;
+    dream.idleSeconds = 0;
+    focusedStampId = null;
+    gazeStampId = null;
+    gazeHold = 0;
+    memCard.userData.passportStampId = null;
+    memCardAlpha = 0;
+    memCard.visible = false;
+    tetherLine.visible = false;
+    archGroup.scale.setScalar(1.0);
+    for (const card of portalCards.values()) {
+      if (card.pFill) card.pFill.intensity = 1.65;
+    }
+    if (except !== 'recollect' && journeyRecollect.active) journeyRecollect.cancel();
+  }
+
+  function syncShowcases(completedIds = []) {
+    journeyRecollect.sync(completedIds);
+  }
+
+  function triggerJourneyRecollection() {
+    if (journeyRecollect.active) {
+      journeyRecollect.cancel();
+      return { active: false, cancelled: true, empty: false };
+    }
+    if (journeyRecollect.completedIds.length === 0) {
+      return { active: false, empty: true };
+    }
+    cancelOtherHubPerformances('recollect');
+    return journeyRecollect.trigger();
+  }
+
+  function cancelJourneyRecollection() {
+    return journeyRecollect.cancel();
+  }
+
   function triggerHomecoming(stampId) {
     if (!stampId || !STAMP_MEMORIES[stampId] || !lastStampsSet.has(stampId)) return false;
+    if (journeyRecollect.active) cancelJourneyRecollection();
     homecoming.active = true;
     homecoming.elapsed = 0;
     homecoming.stampId = stampId;
@@ -3187,6 +3267,15 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     cancelEternalEncore,
     getEternalEncorePhase,
     getEternalEncoreState,
+    cancelMaestroReplay,
+    syncShowcases,
+    triggerJourneyRecollection,
+    cancelJourneyRecollection,
+    hoverJourneyRay: (ray, sourceId) => journeyRecollect.hoverRay(ray, sourceId),
+    hoverJourneyProximity: (worldPos, sourceId) => journeyRecollect.hoverProximity(worldPos, sourceId),
+    resolveJourneyXrHover: (rays, proxPoints) => journeyRecollect.resolveXrHover(rays, proxPoints),
+    selectJourneyRay: (ray, sourceId) => journeyRecollect.select(ray, sourceId),
+    getJourneyRecollectionState: () => journeyRecollect.getDebugState(),
     getHubCommissionState() {
       return {
         astrolabeLoaded,
@@ -4025,8 +4114,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         tr.mat.opacity = constellation.unlocked ? Math.max(co * 0.18, constTrailSurge * 0.82) : 0;
       }
 
-      // WebXR gaze dwell auto-focus (0.45 s looking straight at a passport badge)
-      if (activeCamera && lastStampsSet.size > 0 && activeCamera.isPerspectiveCamera) {
+      // WebXR gaze dwell auto-focus (0.45 s looking straight at a passport badge; suppressed during Recollect)
+      if (!journeyRecollect.active && activeCamera && lastStampsSet.size > 0 && activeCamera.isPerspectiveCamera) {
         gazeRay.setFromCamera(gazeCenter, activeCamera);
         const pillHits = gazeRay.intersectObjects(passportTargets.slice(0, 4), false);
         const hitId = pillHits[0]?.object?.userData?.passportStampId || null;
@@ -4042,6 +4131,9 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           gazeStampId = null;
           gazeHold = 0;
         }
+      } else {
+        gazeStampId = null;
+        gazeHold = 0;
       }
 
       // "The Museum Awakens" homecoming spark + synchronized orbital ring pulse (5.15 s)
@@ -4067,7 +4159,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
-      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle' && (!focusedStampId || dream.active)) {
+      } else if (lastStampsSet.size > 0 && !journeyRecollect.active && !maestro.active && duet.phase === 'idle' && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle' && (!focusedStampId || dream.active)) {
         // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
         dream.idleSeconds += safeDt;
         if (!dream.active && dream.idleSeconds >= dream.nextAt) {
@@ -4137,7 +4229,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
-      if (!orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle') {
+      if (!journeyRecollect.active && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle') {
         const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
         const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
         for (const card of portalCards.values()) {
@@ -4147,6 +4239,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
             : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
         }
       }
+      journeyRecollect.step(safeDt, time, activeCamera);
     },
   };
 }

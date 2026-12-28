@@ -146,10 +146,11 @@ function makeRectPerimeterGeo(w, d, y = 0, width = 0.65) {
 }
 
 export class CastleAwakensController {
-  constructor({ spatialAudio, hud, onStateChange }) {
+  constructor({ spatialAudio, hud, onStateChange, onShowcaseComplete }) {
     this.spatialAudio = spatialAudio;
     this.hud = hud;
     this.onStateChange = onStateChange;
+    this.onShowcaseComplete = onShowcaseComplete;
 
     this.bound = null;
     this.topo = null; // { meshCount, cylinders[], roofs[], supports[], boxes[], meadow, gatehouse, door, windows[] }
@@ -1090,6 +1091,7 @@ export class CastleAwakensController {
 
     if (t >= TOTAL_DURATION) {
       this.completedCount += 1;
+      this.onShowcaseComplete?.('castle');
       this.groundCommitted = true;
       this.groundAlpha = 1.0;
       this._applyGroundAlpha();

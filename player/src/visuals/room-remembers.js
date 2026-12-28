@@ -146,9 +146,10 @@ function pushQuadFlat(posArr, uvArr, kindArr, idxArr, cx, cz, tx, tz, nx, nz, le
 }
 
 export class RoomRemembersController {
-  constructor({ hud, onStateChange } = {}) {
+  constructor({ hud, onStateChange, onShowcaseComplete } = {}) {
     this.hud = hud;
     this.onStateChange = onStateChange;
+    this.onShowcaseComplete = onShowcaseComplete;
 
     this.bound = null;
     this.topo = null;
@@ -209,6 +210,7 @@ export class RoomRemembersController {
     this.seamCoreMats = [];
     this.seamHaloMat = null;
     this.seamEndMat = null;
+    this.seamEndLines = null;
     this.gapBtnPulsing = false;
   }
 
@@ -594,19 +596,19 @@ export class RoomRemembersController {
     const stepIdx = [];
 
     for (const s of this.footstepSamples) {
-      // Heel (behind center along walking direction)
+      // Heel (behind center along walking direction) — y=0.010 clears grazing floor stippling
       pushQuadFlat(
         pos, uv, kind, stepIdx,
         s.x - s.tx * 0.068, s.z - s.tz * 0.068,
         s.tx, s.tz, s.nx, s.nz,
-        0.090, 0.074, 0.006, 0, s.idx
+        0.090, 0.074, 0.010, 0, s.idx
       );
       // Forefoot (ahead of center)
       pushQuadFlat(
         pos, uv, kind, stepIdx,
         s.x + s.tx * 0.055, s.z + s.tz * 0.055,
         s.tx, s.tz, s.nx, s.nz,
-        0.135, 0.095, 0.006, 1, s.idx
+        0.135, 0.095, 0.010, 1, s.idx
       );
     }
     const geo = this._regG(new THREE.BufferGeometry());
@@ -1038,7 +1040,8 @@ export class RoomRemembersController {
     this.seamEndMat = this._regM(new THREE.LineBasicMaterial({
       color: '#00B8FF', transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
     }));
-    sg.add(new THREE.LineSegments(endGeo, this.seamEndMat));
+    this.seamEndLines = new THREE.LineSegments(endGeo, this.seamEndMat);
+    sg.add(this.seamEndLines);
   }
 
   step(dt, eligible = true) {
@@ -1069,6 +1072,7 @@ export class RoomRemembersController {
     else if (t < TOTAL_DURATION) this.phase = 'departure';
     else {
       this.completedCount += 1;
+      this.onShowcaseComplete?.('room');
       this.polishUnlocked = true;
       this._disposeTransient();
       this.syncPersistentPolish(true);
@@ -1219,6 +1223,7 @@ export class RoomRemembersController {
     this.seamCoreMats = [];
     this.seamHaloMat = null;
     this.seamEndMat = null;
+    this.seamEndLines = null;
     this.phase = 'idle';
     this.elapsed = 0;
 
@@ -1229,6 +1234,8 @@ export class RoomRemembersController {
   dispose() {
     this._disposeTransient();
     this._disposePersistentPolish();
+    this.footstepSamples = [];
+    this.polishUnlocked = false;
     this.bound = null;
     this.topo = null;
   }
@@ -1281,13 +1288,20 @@ export class RoomRemembersController {
       own43Count: this.topo?.own43Count ?? 0,
       workMeshCount: this.topo?.workMeshCount ?? 0,
       metalmanMeshCount: this.topo?.metalmanMeshCount ?? 0,
-      footstepCount: this.footstepSamples.length || 16,
+      footstepCount: this.footstepSamples.length,
       footstepTotalTris,
       footstepUpwardTris,
       activeFootsteps,
       workVisibleMeshes,
       presenceVisible: Boolean(this.presenceWallMesh?.visible),
       seamVisible: Boolean(this.seamGroup?.visible),
+      seamBracketSegs: this.seamEndLines
+        ? Math.floor((this.seamEndLines.geometry?.getAttribute('position')?.count ?? 0) / 2)
+        : 0,
+      seamBracketVisible: Boolean(
+        this.seamGroup?.visible && this.seamEndLines?.visible && (this.seamEndMat?.opacity ?? 0) > 0.05
+      ),
+      seamBracketOpacity: Number((this.seamEndMat?.opacity ?? 0).toFixed(4)),
       gapHeight: Number((this.topo?.gapHeight ?? 0).toFixed(5)),
       seamCenter: this.topo?.seamCenter
         ? [

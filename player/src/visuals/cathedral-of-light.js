@@ -102,9 +102,10 @@ function buildDiagSeamPts(bayX, bayZ, rotY) {
 }
 
 export class CathedralOfLightController {
-  constructor({ hud, onStateChange }) {
+  constructor({ hud, onStateChange, onShowcaseComplete }) {
     this.hud = hud;
     this.onStateChange = onStateChange;
+    this.onShowcaseComplete = onShowcaseComplete;
 
     this.bound = null;
     this.topo = null;
@@ -768,6 +769,7 @@ export class CathedralOfLightController {
 
     if (t >= TOTAL_DURATION) {
       this.completedCount += 1;
+      this.onShowcaseComplete?.('temple');
       this._disposeTransient();
       this.onStateChange?.('idle');
       return;

@@ -258,9 +258,10 @@ function extractSculptureData(sourceNode) {
 }
 
 export class SculpturesRememberController {
-  constructor({ hud, onStateChange } = {}) {
+  constructor({ hud, onStateChange, onShowcaseComplete } = {}) {
     this.hud = hud;
     this.onStateChange = onStateChange;
+    this.onShowcaseComplete = onShowcaseComplete;
 
     this.bound = null;
     this.topo = null;
@@ -904,6 +905,7 @@ export class SculpturesRememberController {
     else if (t < TOTAL_DURATION) this.phase = 'exhibition';
     else {
       this.completedCount += 1;
+      this.onShowcaseComplete?.('ogre_gallery');
       this.polishUnlocked = true;
       this._disposeTransient();
       this.syncPersistentPolish(true);

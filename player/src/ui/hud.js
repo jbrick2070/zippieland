@@ -61,7 +61,7 @@ export class MuseumHUD {
     });
   }
 
-  setHubMode() {
+  setHubMode(actionButtons = []) {
     this.elTitle.textContent = 'Festival Hub';
     this.elBadge.className = 'badge badge-hub';
     this.elBadge.textContent = 'HUB · Cyberdelic Projection Booth (NEW)';
@@ -69,11 +69,25 @@ export class MuseumHUD {
     this.elBtnHub.classList.add('active');
     this.elEditionControls.classList.add('hidden');
     this.elViewControls.classList.add('hidden');
-    this.elActionControls.classList.add('hidden');
     this.elArchControls.classList.add('hidden');
     this.elXrayPill.classList.add('hidden');
     this.elSplitBar.classList.add('hidden');
     this.elKbdHud.classList.add('hidden');
+
+    this.elActionControls.innerHTML = '';
+    if (actionButtons.length > 0) {
+      this.elActionControls.classList.remove('hidden');
+      for (const act of actionButtons) {
+        const b = document.createElement('button');
+        b.className = 'dock-btn';
+        b.id = act.id || '';
+        b.textContent = act.label;
+        b.addEventListener('click', act.onClick);
+        this.elActionControls.appendChild(b);
+      }
+    } else {
+      this.elActionControls.classList.add('hidden');
+    }
   }
 
   setExhibitMode(manifest, viewpoints, edition, splitActive, splitRatio, actionButtons = []) {

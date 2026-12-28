@@ -703,6 +703,15 @@ def main() -> int:
             wait_frames(page, 2)
             page.screenshot(path=str(OUT_DIR / "10e_room_100mm_seam.png"))
             print("Captured 10e_room_100mm_seam.png")
+            # Carryover 4 (Astra #44/#44b): rendered cyan seam-bracket pixel check around (1150..1215, 495..535)
+            from PIL import Image as _PILImg
+            _im10e = _PILImg.open(OUT_DIR / "10e_room_100mm_seam.png").convert("RGB")
+            rm_seam_cyan_px = 0
+            for _py in range(495, 536):
+                for _px in range(1145, 1220):
+                    _r, _g, _b = _im10e.getpixel((_px, _py))
+                    if _g > 170 and _b > 170 and _r < 140:
+                        rm_seam_cyan_px += 1
 
             # Natural completion @ 13.30s
             page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.85)")
@@ -823,6 +832,8 @@ def main() -> int:
                 and rm_970.get("phase") == "presence" and rm_970.get("presenceVisible") is True
                 and rm_970.get("camPos") == rm_init_cam["p"] and rm_970.get("camTarget") == rm_init_cam["t"]
                 and rm_1245.get("phase") == "departure" and rm_1245.get("seamVisible") is True and rm_1245.get("gapBtnPulsing") is True
+                and rm_1245.get("seamBracketSegs") == 4 and rm_1245.get("seamBracketVisible") is True and rm_1245.get("seamBracketOpacity", 0) > 0.5
+                and rm_seam_cyan_px >= 12
                 and rm_done.get("phase") == "idle" and rm_done.get("completedCount") == 1 and rm_done.get("gapBtnPulsing") is False
                 and rm_done.get("rootPresent") is False and rm_done.get("ownedGeos") == 0 and rm_done.get("ownedMats") == 0
                 and rm_done.get("ownedTexs") == 0 and rm_done.get("duplicateDisposals") == 0 and rm_done.get("disposals", 0) > 0
@@ -843,7 +854,9 @@ def main() -> int:
                 and rm_mem_after["textures"] == rm_mem_base["textures"]
                 and rm_gap_mode == "gap" and rm_after_gap.get("rootPresent") is False
                 and rm_after_gap.get("polishResourceCount") == 0 and rm_after_gap.get("duplicateDisposals") == 0
+                and rm_after_gap.get("footstepCount") == 0 and rm_after_gap.get("polishUnlocked") is False
             )
+            assertions["rm_seam_cyan_px"] = rm_seam_cyan_px
 
             # 11. OGRE 5.0 & PRISM Classical Sculpture Garden (+ Domestic VR Cabinet!)
             # Archival baseline protected via pinned SHA-256 (never overwritten).
@@ -976,8 +989,9 @@ def main() -> int:
                 page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
                 page.evaluate(f"() => {{ {js}; }}")
                 og_polish_modes[lbl] = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getOgreMakeState()?.polishVisible)")
-            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
-            og_polish_restored = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getOgreMakeState()?.polishVisible)")
+            # Isolate OGRE X-Ray polish restoration BEFORE calling setEdition() (Astra #44 carryover 2)
+            og_polish_restored = page.evaluate("() => { window.__ZIPPIELAND__.setXRay(false); return Boolean(window.__ZIPPIELAND__.getOgreMakeState()?.polishVisible); }")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
 
             # Real dock button toggle + mode interruptions
             page.click('#btn-ogre-make')
@@ -3260,6 +3274,188 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "01f_curator_closeup.png"))
             print("Captured 01f_curator_closeup.png")
 
+            # 01n-01p. MILESTONE SPRINT 45: "THE MUSEUM REMEMBERS YOUR JOURNEY" — Hub Recollect (R) (0 cr, 84 -> 87 PNGs!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterHub()")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().mode === 'hub'")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            wait_frames(page, 4)
+
+            # Check natural showcase completions recorded during this QA run + storage corruption isolation (Astra #45 P1.3)
+            jr_natural = page.evaluate("() => window.__ZIPPIELAND__.getCompletedShowcases()")
+            page.evaluate("""() => {
+                localStorage.setItem('zippieland_showcases', JSON.stringify(['scuba', 'BAD_ID', 42, 'scuba', 'room', 'castle', null]));
+                localStorage.setItem('zippieland_maestro_song', '{broken json');
+            }""")
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_function("() => window.__ZIPPIELAND__ && window.__ZIPPIELAND__.getState().mode === 'hub' && window.__ZIPPIELAND__.getHubCommissionState()?.curatorLoaded === true", timeout=25000)
+            jr_sanitized_after_corrupt = page.evaluate("() => window.__ZIPPIELAND__.getCompletedShowcases()")
+            # Reload clean partial list to prove persistence across page reload
+            page.evaluate("() => window.__ZIPPIELAND__.setCompletedShowcases(['scuba', 'room', 'castle', 'temple', 'hand'])")
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_function("() => window.__ZIPPIELAND__ && window.__ZIPPIELAND__.getState().mode === 'hub' && window.__ZIPPIELAND__.getHubCommissionState()?.curatorLoaded === true", timeout=25000)
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            jr_reloaded = page.evaluate("() => window.__ZIPPIELAND__.getCompletedShowcases()")
+
+            # Hub dock fit check with Recollect (R) button
+            jr_dock = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return {
+                    vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999,
+                    scrollW: dock?.scrollWidth ?? 0,
+                    clientW: dock?.clientWidth ?? 0,
+                    hasRecollect: Boolean(document.getElementById('btn-hub-recollect')),
+                };
+            }""")
+
+            # 0/13 empty state returns empty=true and creates zero geometry
+            page.evaluate("() => window.__ZIPPIELAND__.setCompletedShowcases([])")
+            jr_empty_res = page.evaluate("() => window.__ZIPPIELAND__.triggerJourneyRecollection()")
+            jr_empty_st = page.evaluate("() => window.__ZIPPIELAND__.getJourneyRecollectionState()")
+
+            # 01n: 5-memory partial arc @ 3.0 s
+            jr_partial_ids = ['scuba', 'room', 'castle', 'temple', 'hand']
+            page.evaluate(f"() => window.__ZIPPIELAND__.setCompletedShowcases({json.dumps(jr_partial_ids)})")
+            page.keyboard.press("r")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.0)")
+            jr_partial = page.evaluate("() => window.__ZIPPIELAND__.getJourneyRecollectionState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "01n_hub_journey_partial.png"))
+            print("Captured 01n_hub_journey_partial.png")
+
+            # Mutual exclusion: competing Hub performances cancel Recollect cleanly
+            jr_mutex = {}
+            for lbl, trigger_js in [
+                ("orchestra", "window.__ZIPPIELAND__.triggerPortalOrchestra()"),
+                ("conductor", "window.__ZIPPIELAND__.triggerPortalConductor()"),
+                ("symphony", "window.__ZIPPIELAND__.triggerSymphonyOfThirty()"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.cancelPortalOrchestra(); window.__ZIPPIELAND__.cancelPortalConductor(); window.__ZIPPIELAND__.cancelSymphonyOfThirty(); window.__ZIPPIELAND__.triggerJourneyRecollection(); window.__ZIPPIELAND__.stepSim(0.5); }")
+                page.evaluate(f"() => {{ {trigger_js}; }}")
+                jr_mutex[lbl] = page.evaluate("() => window.__ZIPPIELAND__.getJourneyRecollectionState()?.active === false")
+            # Reverse: Recollect cancels Orchestra!
+            page.evaluate("() => { window.__ZIPPIELAND__.cancelPortalOrchestra(); window.__ZIPPIELAND__.cancelPortalConductor(); window.__ZIPPIELAND__.cancelSymphonyOfThirty(); window.__ZIPPIELAND__.triggerPortalOrchestra(); window.__ZIPPIELAND__.stepSim(0.5); }")
+            page.evaluate("() => window.__ZIPPIELAND__.triggerJourneyRecollection()")
+            jr_mutex["recollect_cancels_orch"] = page.evaluate("() => !window.__ZIPPIELAND__.getPortalOrchestraState()?.active && window.__ZIPPIELAND__.getJourneyRecollectionState()?.active === true")
+
+            # 01o: All 13 memories united in custom personal order @ 6.2 s!
+            jr_full_ids = ['room', 'scuba', 'hand', 'ogre_gallery', 'castle', 'temple', 'stairway', 'squisher', 'slabs', 'monolith', 'keyboard', 'figures', 'car']
+            page.evaluate(f"() => {{ window.__ZIPPIELAND__.cancelJourneyRecollection(); window.__ZIPPIELAND__.setCompletedShowcases({json.dumps(jr_full_ids)}); }}")
+            page.click('#btn-hub-recollect')
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(6.2)")
+            jr_full = page.evaluate("() => window.__ZIPPIELAND__.getJourneyRecollectionState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "01o_hub_journey_complete.png"))
+            print("Captured 01o_hub_journey_complete.png")
+
+            # 01p: Hover/focus Room miniature -> cyan 100mm seam + provenance caption visible!
+            jr_hover_room = page.evaluate("() => window.__ZIPPIELAND__.hoverJourneySlot('room')")
+            jr_select_st = page.evaluate("() => window.__ZIPPIELAND__.getJourneyRecollectionState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "01p_hub_journey_select.png"))
+            print("Captured 01p_hub_journey_select.png")
+
+            # All 13 desktop hover resolutions + synthetic left/right XR rays + simultaneous multi-controller hover + proximity hysteresis + Passport gaze suppression
+            jr_hover_all = page.evaluate(f"() => {json.dumps(jr_full_ids)}.map(id => window.__ZIPPIELAND__.hoverJourneySlot(id)?.id)")
+            jr_xr_left = page.evaluate("() => window.__ZIPPIELAND__.testJourneyXrRay('left', 'castle')?.id")
+            jr_xr_right = page.evaluate("() => window.__ZIPPIELAND__.testJourneyXrRay('right', 'temple')?.id")
+            jr_xr_multi_keep = page.evaluate("() => window.__ZIPPIELAND__.testJourneyXrSimultaneous('castle', null)?.id")
+            jr_prox = page.evaluate("""() => {
+                const st = window.__ZIPPIELAND__.getJourneyRecollectionState();
+                const s = st.activeSlots.find(x => x.id === 'hand');
+                const hit = window.__ZIPPIELAND__.testJourneyXrSimultaneous(null, null, [s.wx + 0.25, s.wy, s.wz], 'xr_prox_0')?.id;
+                const keep = window.__ZIPPIELAND__.testJourneyXrSimultaneous(null, null, [s.wx + 0.35, s.wy, s.wz], 'xr_prox_0')?.id;
+                const rel = window.__ZIPPIELAND__.testJourneyXrSimultaneous(null, null, [s.wx + 0.45, s.wy, s.wz], 'xr_prox_0');
+                return { hit, keep, rel };
+            }""")
+            jr_gaze_suppressed = page.evaluate("() => window.__ZIPPIELAND__.testPassportGazeDwell(0.75)?.activeAfter")
+
+            # 50 warmed-up trigger/cancel cycles return renderer memory cleanly with 0 duplicate disposals
+            page.evaluate("() => { window.__ZIPPIELAND__.cancelJourneyRecollection(); window.__ZIPPIELAND__.triggerJourneyRecollection(); window.__ZIPPIELAND__.stepSim(1.0); window.__ZIPPIELAND__.cancelJourneyRecollection(); }")
+            wait_frames(page, 2)
+            jr_mem_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("""() => {
+                const z = window.__ZIPPIELAND__;
+                for (let i = 0; i < 50; i++) {
+                    z.triggerJourneyRecollection();
+                    z.stepSim(0.6);
+                    z.cancelJourneyRecollection();
+                }
+            }""")
+            wait_frames(page, 2)
+            jr_mem_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            jr_after_stress = page.evaluate("() => window.__ZIPPIELAND__.getJourneyRecollectionState()")
+
+            # Selection flow: click 'room' miniature -> enters Enhanced vp 0 with split/xray/timelens off -> return Hub preserves order
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerJourneyRecollection(); window.__ZIPPIELAND__.stepSim(6.2); }")
+            jr_selected_id = page.evaluate("() => window.__ZIPPIELAND__.selectJourneySlot('room')")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().mode === 'exhibit' && window.__ZIPPIELAND__.getState().exhibitId === 'room'")
+            jr_entered_state = page.evaluate("() => window.__ZIPPIELAND__.getState()")
+            page.evaluate("() => window.__ZIPPIELAND__.enterHub()")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().mode === 'hub'")
+            jr_after_return = page.evaluate("() => ({ ids: window.__ZIPPIELAND__.getCompletedShowcases(), jr: window.__ZIPPIELAND__.getJourneyRecollectionState() })")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
+
+            assertions["sprint44_carryovers_proven"] = bool(
+                rm_360.get("footstepTotalTris") == 64 and rm_360.get("footstepUpwardTris") == 64
+                and og_polish_restored is True
+                and rm_after_gap.get("footstepCount") == 0 and rm_after_gap.get("polishUnlocked") is False
+                and rm_1245.get("seamBracketSegs") == 4 and rm_1245.get("seamBracketVisible") is True
+                and rm_1245.get("seamBracketOpacity", 0) > 0.5 and rm_seam_cyan_px >= 12
+            )
+            assertions["journey_recollect_state"] = {
+                "natural_count": len(jr_natural), "natural": jr_natural,
+                "sanitized_after_corrupt": jr_sanitized_after_corrupt,
+                "reloaded": jr_reloaded, "dock": jr_dock,
+                "empty_res": jr_empty_res, "empty_owned": jr_empty_st.get("ownedGeos"),
+                "partial": {k: v for k, v in jr_partial.items() if k not in ("slotScreens", "activeSlots")},
+                "full": {k: v for k, v in jr_full.items() if k not in ("slotScreens", "activeSlots")},
+                "mutex": jr_mutex,
+                "mem_base": jr_mem_base, "mem_after": jr_mem_after,
+                "after_stress_dupes": jr_after_stress.get("duplicateDisposals"),
+                "after_stress_owned": jr_after_stress.get("ownedGeos"),
+            }
+            assertions["journey_recollect_proven"] = bool(
+                len(jr_natural) == 13
+                and jr_sanitized_after_corrupt == ['scuba', 'room', 'castle']
+                and jr_reloaded == jr_partial_ids
+                and jr_dock["vrRight"] <= 1438 and jr_dock["scrollW"] == jr_dock["clientW"] and jr_dock["hasRecollect"]
+                and jr_empty_res.get("empty") is True and jr_empty_st.get("ownedGeos") == 0
+                and jr_partial.get("active") is True and jr_partial.get("count") == 5 and jr_partial.get("isFullCrown") is False
+                and jr_full.get("active") is True and jr_full.get("count") == 13 and jr_full.get("isFullCrown") is True
+                and jr_full.get("phase") == "complete" and jr_full.get("crownBowed") is True
+                and jr_full.get("minCenterSepPx", 0) >= 40 and jr_full.get("minAstrolabeClearanceM", 0) >= 0.70
+                and jr_full.get("duplicateDisposals") == 0
+                and all(jr_mutex.values())
+                and jr_after_stress.get("ownedGeos") == 0 and jr_after_stress.get("ownedMats") == 0
+                and jr_after_stress.get("ownedTexs") == 0 and jr_after_stress.get("duplicateDisposals") == 0
+                and jr_mem_after["geometries"] == jr_mem_base["geometries"]
+                and jr_mem_after["textures"] == jr_mem_base["textures"]
+            )
+            assertions["journey_selection_state"] = {
+                "hover_room": jr_hover_room,
+                "caption_visible": jr_select_st.get("captionVisible"),
+                "caption_text": jr_select_st.get("captionText"),
+                "hover_all_ok": jr_hover_all == jr_full_ids,
+                "xr_left": jr_xr_left, "xr_right": jr_xr_right, "xr_multi_keep": jr_xr_multi_keep, "prox": jr_prox,
+                "gaze_suppressed": jr_gaze_suppressed,
+                "selected_id": jr_selected_id,
+                "entered_mode": jr_entered_state.get("edition"),
+                "entered_split": jr_entered_state.get("splitActive"),
+                "after_return_count": len(jr_after_return["ids"]),
+                "after_return_active": jr_after_return["jr"].get("active"),
+            }
+            assertions["journey_selection_proven"] = bool(
+                jr_hover_room and jr_hover_room.get("id") == "room"
+                and jr_select_st.get("captionVisible") is True and "Demo Room" in jr_select_st.get("captionText", "")
+                and jr_hover_all == jr_full_ids
+                and jr_xr_left == "castle" and jr_xr_right == "temple" and jr_xr_multi_keep == "castle"
+                and jr_prox["hit"] == "hand" and jr_prox["keep"] == "hand" and jr_prox["rel"] is None
+                and jr_gaze_suppressed is True
+                and jr_selected_id == "room"
+                and jr_entered_state.get("edition") == "enhanced" and not jr_entered_state.get("splitActive")
+                and jr_after_return["ids"] == jr_full_ids and jr_after_return["jr"].get("active") is False
+            )
+
             browser.close()
     finally:
         kill_proc_tree(proc)
@@ -3472,6 +3668,15 @@ def main() -> int:
         failed = True
     if not assertions.get("room_regression_proven"):
         print(f"FAIL: Sprint 44 Room Regression failed: {assertions.get('room_visit_state')}")
+        failed = True
+    if not assertions.get("sprint44_carryovers_proven"):
+        print(f"FAIL: Sprint 44 Carryovers failed: seam_px={assertions.get('rm_seam_cyan_px')}")
+        failed = True
+    if not assertions.get("journey_recollect_proven"):
+        print(f"FAIL: Sprint 45 Journey Recollect failed: {assertions.get('journey_recollect_state')}")
+        failed = True
+    if not assertions.get("journey_selection_proven"):
+        print(f"FAIL: Sprint 45 Journey Selection failed: {assertions.get('journey_selection_state')}")
         failed = True
     if not assertions.get("archival_hashes_ok"):
         print(f"FAIL: Carryover A Archival SHA-256 verification failed: {assertions.get('archival_sha256')}")
