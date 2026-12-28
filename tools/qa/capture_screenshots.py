@@ -872,6 +872,35 @@ def main() -> int:
                 and bool(song_before and song_before == song_after)
             )
 
+            # 01i. THE PORTAL ORCHESTRA — real DOM 'o' trigger, all 13 portals + curtain call + clean restore! (Sprint 27!)
+            page.keyboard.press("o")
+            orch_start = page.evaluate("() => window.__ZIPPIELAND__.getPortalOrchestraState()")
+            page.evaluate("() => { for (let i = 0; i < 20; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.keyboard.press("o")  # mid-orchestra guard: must NOT restart!
+            page.evaluate("() => { for (let i = 0; i < 76; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            orch_curtain = page.evaluate("() => window.__ZIPPIELAND__.getPortalOrchestraState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01i_hub_portal_orchestra.png"))
+            print("Captured 01i_hub_portal_orchestra.png")
+            page.evaluate("() => { for (let i = 0; i < 30; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            orch_done = page.evaluate("() => window.__ZIPPIELAND__.getPortalOrchestraState()")
+            assertions["portal_orchestra_state"] = {
+                "start": orch_start,
+                "curtain": orch_curtain,
+                "done": orch_done,
+            }
+            assertions["portal_orchestra_proven"] = bool(
+                orch_start and orch_start.get("active") is True and orch_start.get("phase") == "wave"
+                and orch_curtain and orch_curtain.get("phase") == "curtain_call"
+                and orch_curtain.get("litCount") == 13
+                and orch_curtain.get("ringScale", 1.0) > 1.01
+                and orch_curtain.get("peakFillIntensity", 0) > 6.5
+                and orch_curtain.get("curatorAction") == "bow"
+                and orch_done and orch_done.get("active") is False
+                and orch_done.get("orchestrasCompleted", 0) >= 1
+                and orch_done.get("allPortalsRestored") is True
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -1114,6 +1143,9 @@ def main() -> int:
         failed = True
     if not assertions.get("curators_duet_proven"):
         print(f"FAIL: Sprint 26 Curator's Duet failed: {assertions.get('curators_duet_state')}")
+        failed = True
+    if not assertions.get("portal_orchestra_proven"):
+        print(f"FAIL: Sprint 27 Portal Orchestra failed: {assertions.get('portal_orchestra_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

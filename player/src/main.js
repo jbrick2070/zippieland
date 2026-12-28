@@ -2384,7 +2384,11 @@ window.addEventListener('keydown', (e) => {
   }
   pressedKeys.add(k);
   if (k === 'h') enterHub();
-  else if (k === 'j' && !e.repeat && state.mode === 'hub' && state.hub) {
+  else if (k === 'o' && !e.repeat && state.mode === 'hub' && state.hub) {
+    if (state.hub.triggerPortalOrchestra?.()) {
+      hud.showToast('The Portal Orchestra · All 13 worlds in concert!', 3400);
+    }
+  } else if (k === 'j' && !e.repeat && state.mode === 'hub' && state.hub) {
     if (state.hub.triggerCuratorsDuet?.()) {
       hud.showToast("The Curator's Duet · Golden counterpoint awakened!", 3400);
     }
@@ -3017,6 +3021,8 @@ window.__ZIPPIELAND__ = {
   playDuetNote: (k) => state.hub?.playDuetNote?.(k) ?? { accepted: false },
   cancelCuratorsDuet: (hide = true) => state.hub?.cancelCuratorsDuet?.(hide),
   getCuratorsDuetState: () => state.hub?.getCuratorsDuetState?.() ?? null,
+  triggerPortalOrchestra: () => state.hub?.triggerPortalOrchestra?.() ?? false,
+  getPortalOrchestraState: () => state.hub?.getPortalOrchestraState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

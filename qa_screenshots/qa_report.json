@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 481,
+    "scuba_vm_ticks_after": 479,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.1,
-    "scuba_whale_moved_m": 59.674,
-    "scuba_wheel_quat_delta": 0.1717,
+    "scuba_swap_ms": 0.4,
+    "scuba_whale_moved_m": 58.591,
+    "scuba_wheel_quat_delta": 0.1684,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2121,
-      0.4774,
-      0.7542
+      0.2287,
+      0.4922,
+      0.7663
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -90,9 +90,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.254,
+      "elapsed": 2.25,
       "eyeAlignment": 1,
-      "orbScale": 2.9109,
+      "orbScale": 2.9074,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +103,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.415,
+      "elapsed": 5.402,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.639,
-      "swing1Z": -0.2834,
-      "swing2Z": 0.2834,
+      "phase": 0.6635,
+      "swing1Z": -0.2981,
+      "swing2Z": 0.2981,
       "squishScale": [
-        0.639,
-        1.2888,
-        1.2888
+        0.6635,
+        1.2692,
+        1.2692
       ],
       "squishColor": [
-        0.722,
-        0.139,
-        0.278
+        0.673,
+        0.1635,
+        0.327
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.438,
+      "elapsed": 1.435,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -292,7 +292,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.705,
+        "elapsed": 22.709,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -494,10 +494,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.253,
-      "cooldown": 6.797,
-      "echoOpacity": 0.396,
-      "shockwaveRadius": 8.52,
+      "elapsed": 1.254,
+      "cooldown": 6.796,
+      "echoOpacity": 0.3959,
+      "shockwaveRadius": 8.524,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -507,7 +507,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.233
+      "waveAngle": 0.2332
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -608,6 +608,45 @@
       "songImmutable": true
     },
     "curators_duet_proven": true,
+    "portal_orchestra_state": {
+      "start": {
+        "active": true,
+        "phase": "wave",
+        "elapsed": 0,
+        "totalPortals": 13,
+        "litCount": 0,
+        "orchestrasCompleted": 0,
+        "ringScale": 1,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "curatorAction": "wave"
+      },
+      "curtain": {
+        "active": true,
+        "phase": "curtain_call",
+        "elapsed": 9.6,
+        "totalPortals": 13,
+        "litCount": 13,
+        "orchestrasCompleted": 0,
+        "ringScale": 1.0495,
+        "peakFillIntensity": 7.812,
+        "allPortalsRestored": false,
+        "curatorAction": "bow"
+      },
+      "done": {
+        "active": false,
+        "phase": "idle",
+        "elapsed": 0,
+        "totalPortals": 13,
+        "litCount": 13,
+        "orchestrasCompleted": 1,
+        "ringScale": 1,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "curatorAction": "bow"
+      }
+    },
+    "portal_orchestra_proven": true,
     "hub_passport_focus_state": {
       "focusedStampId": "time_traveler",
       "cardOpacity": 1,
@@ -643,7 +682,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.6,
+      "elapsed": 1.555,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"

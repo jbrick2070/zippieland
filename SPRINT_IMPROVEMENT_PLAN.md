@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–26 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation & Curator's Duet**, 13/13 automated tests, **45 verified screenshots**, 0 console/page errors, 26 CLI Astra read-only reviews — **`10/10` Archival Purity × 2**, Playfulness **`9.8/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–27 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet & Portal Orchestra**, 13/13 automated tests, **46 verified screenshots**, 0 console/page errors, 27 CLI Astra read-only reviews — **`10/10` Archival Purity × 3**, Spectacle & Joy **`9.5/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -163,8 +163,13 @@
 - Press **`J`** (Jam — moved off WASD `D` with `phase !== 'idle'` guard!) inside Festival Hub to launch a 3-phase musical conversation keeping the visitor's original persisted constellation untouched (`songImmutable: true`): golden 4-note counterpoint constellation (`wave`) → `5.5 s` live **`1–4`** reply turn (12 non-overlapping slots) → **intertwined finale** weaving 4 Bezier bridge filaments, pulsing orbital rings (`ringScale: 1.047`), enlarged `11.6×1.28` banner, and Curator formal bow.
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 27 — *The Portal Orchestra* (`0` Meshy credits — from Astra #26!)
-- Let visitors conduct all **13 Hub portals** after completing a duet: each portal becomes a spatial instrument inspired by its recovered world, rims pulse on beat, luminous trails race between participating worlds, and all 13 illuminate together for a curtain call before returning to their archival state!
+### ✅ Sprint 27 — *The Portal Orchestra* (`0` Meshy credits, Astra #27: **Spectacle & Joy `9.5/10` · **Archival Purity `10/10` (3rd straight!)** · `01i` `9.2/10`**)
+- Press **`O`** inside Festival Hub (non-repeat guarded, dream-safe) to sweep a glowing additive **`TubeGeometry` ribbon** across all **13 Hub portals** on a **`C4–A5` (`261.63–880 Hz`)** spatial chime scale harmonized in fifths (`wave` `0–8 s` → `curtain_call` `8–12 s` with blazing portal fill lights, `ringScale: 1.0495`, Curator formal bow, C-major chord, and golden banner) before clean 100% archival restoration (`peakFillIntensity: 1.65`, `allPortalsRestored: true`) and GPU ribbon disposal.
+- **Astra #27 fixes applied:** Guarded the bottom-of-`update()` passport fill-light loop with `if (!orchestra.active)` so orchestral pulses render (measured **`peakFillIntensity: 7.812`** > `6.5` assertion), upgraded the connecting ribbon from a 1 px `THREE.Line` to a glowing additive `TubeGeometry`, and verified `C4–A5` (`261.63–880 Hz`) documentation accuracy.
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 28 — *The Portal Conductor* (`0` Meshy credits — from Astra #27!)
+- Let visitors conduct all **13 Hub portals** themselves by sweeping mouse or VR controller ray across portal arches to play spatial chimes and leave luminous trails during an **`8 s` live performance**, then have the Curator replay the visitor's portal sweep **in reverse** as a magical call-and-response finale before cleanly restoring all 13 portals to their archival state!
 
 ---
 

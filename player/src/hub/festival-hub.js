@@ -669,6 +669,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         bannerCanvas: bannerBundle.canvas,
         bannerCtx: bannerBundle.ctx,
         bannerTex: bannerBundle.tex,
+        arch,
         archMat,
         pGroup,
         pFill,
@@ -1829,6 +1830,158 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     };
   }
 
+  // Sprint 27: "The Portal Orchestra" — conduct all 13 portals as spatial instruments (0 cr!)
+  const ORCH_NOTES = [261.63, 293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99, 880.00];
+  const orchGroup = new THREE.Group();
+  orchGroup.name = 'PortalOrchestraGroup';
+  orchGroup.visible = false;
+  group.add(orchGroup);
+
+  const orchSpark = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: sparkTex,
+      color: '#ffffff',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  orchSpark.scale.set(2.8, 2.8, 1);
+  orchSpark.visible = false;
+  orchGroup.add(orchSpark);
+
+  const orchRibbonGroup = new THREE.Group();
+  orchGroup.add(orchRibbonGroup);
+
+  const orchestra = {
+    active: false,
+    phase: 'idle', // 'idle' | 'wave' | 'curtain_call'
+    elapsed: 0,
+    duration: 12.0,
+    nextIdx: 0,
+    litPortals: new Set(),
+    pulses: new Map(),
+    portalOrder: [],
+    portalPositions: [],
+    ribbonMat: null,
+    curtainBowFired: false,
+    curtainChordFired: false,
+    orchestrasCompleted: 0,
+    ringBoost: 0,
+    hadMaestroVisible: false,
+  };
+
+  function clearOrchRibbon() {
+    while (orchRibbonGroup.children.length > 0) {
+      const ch = orchRibbonGroup.children[0];
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material && ch.material.dispose) ch.material.dispose();
+      orchRibbonGroup.remove(ch);
+    }
+    orchestra.ribbonMat = null;
+  }
+
+  function restoreAllPortals() {
+    for (const card of portalCards.values()) {
+      const disc = Boolean(lastDiscoveredSet.has(card.id));
+      card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
+      card.arch.scale.setScalar(1.0);
+      card.pFill.color.set(card.accent);
+      card.pFill.intensity = 1.65;
+    }
+    clearOrchRibbon();
+    orchSpark.visible = false;
+    orchGroup.visible = false;
+  }
+
+  function paintOrchBanner(line, accent = '#2cf0ff') {
+    mCapCtx.clearRect(0, 0, 1024, 112);
+    mCapCtx.fillStyle = 'rgba(8, 10, 26, 0.98)';
+    mCapCtx.fillRect(6, 6, 1012, 100);
+    mCapCtx.strokeStyle = accent;
+    mCapCtx.lineWidth = 6;
+    mCapCtx.strokeRect(9, 9, 1006, 94);
+    mCapCtx.textAlign = 'center';
+    mCapCtx.textBaseline = 'middle';
+    mCapCtx.fillStyle = accent;
+    mCapCtx.font = 'bold 34px system-ui, sans-serif';
+    mCapCtx.fillText(line, 512, 56);
+    mCapTex.needsUpdate = true;
+  }
+
+  function triggerPortalOrchestra() {
+    if (orchestra.active || sortedExhibits.length === 0) return false;
+    dream.idleSeconds = 0;
+    dream.active = false;
+    maestro.active = false;
+    if (duet.phase !== 'idle') cancelCuratorsDuet(true);
+    restoreAllPortals();
+
+    orchestra.portalOrder = sortedExhibits.map((e) => e.exhibitId).filter((id) => portalCards.has(id));
+    orchestra.portalPositions = orchestra.portalOrder.map((id) => {
+      const c = portalCards.get(id);
+      const p = new THREE.Vector3(0, 4.1, 0);
+      c.pGroup.localToWorld(p);
+      group.worldToLocal(p);
+      return p;
+    });
+    if (orchestra.portalPositions.length >= 2) {
+      const curve = new THREE.CatmullRomCurve3(orchestra.portalPositions);
+      const rMat = new THREE.MeshBasicMaterial({
+        color: '#2cf0ff',
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const rMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.085, 8, false), rMat);
+      orchRibbonGroup.add(rMesh);
+      orchestra.ribbonMat = rMat;
+    }
+
+    orchestra.active = true;
+    orchestra.phase = 'wave';
+    orchestra.elapsed = 0;
+    orchestra.nextIdx = 0;
+    orchestra.litPortals.clear();
+    orchestra.pulses.clear();
+    orchestra.curtainBowFired = false;
+    orchestra.curtainChordFired = false;
+    orchestra.ringBoost = 0;
+    orchestra.hadMaestroVisible = maestroGroup.visible;
+    maestroGroup.visible = true;
+    orchGroup.visible = true;
+    paintOrchBanner(`♪ PORTAL ORCHESTRA · 0 / ${orchestra.portalOrder.length} WORLDS ♪`, '#2cf0ff');
+    if (curatorLoaded) playCuratorAction('wave');
+    return true;
+  }
+
+  function getPortalOrchestraState() {
+    let allPortalsRestored = true;
+    let peakFillIntensity = 0;
+    for (const card of portalCards.values()) {
+      const fi = card.pFill?.intensity ?? 0;
+      if (fi > peakFillIntensity) peakFillIntensity = fi;
+      if (Math.abs(fi - 1.65) > 0.01 || Math.abs(card.arch.scale.x - 1.0) > 0.005) {
+        allPortalsRestored = false;
+      }
+    }
+    return {
+      active: orchestra.active,
+      phase: orchestra.phase,
+      elapsed: Number(orchestra.elapsed.toFixed(3)),
+      totalPortals: orchestra.portalOrder.length || portalCards.size,
+      litCount: orchestra.litPortals.size,
+      orchestrasCompleted: orchestra.orchestrasCompleted,
+      ringScale: Number(archGroup.scale.x.toFixed(4)),
+      peakFillIntensity: Number(peakFillIntensity.toFixed(3)),
+      allPortalsRestored,
+      curatorAction,
+    };
+  }
+
   // Ceremony inscription plaque
   const constCanvas = document.createElement('canvas');
   constCanvas.width = 1024;
@@ -1928,6 +2081,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     playDuetNote,
     cancelCuratorsDuet,
     getCuratorsDuetState,
+    triggerPortalOrchestra,
+    getPortalOrchestraState,
     getHubCommissionState() {
       return {
         astrolabeLoaded,
@@ -2140,6 +2295,105 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         }
       }
 
+      // Sprint 27: The Portal Orchestra — 13-portal wave sweep + curtain call + clean restore!
+      let orchRingBoost = 0;
+      if (orchestra.active) {
+        orchestra.elapsed += safeDt;
+        const ot = orchestra.elapsed;
+        const count = orchestra.portalOrder.length;
+        if (ot < 8.0) {
+          orchestra.phase = 'wave';
+          const stepSec = 7.4 / Math.max(1, count);
+          while (orchestra.nextIdx < count && orchestra.nextIdx * stepSec <= ot) {
+            const idx = orchestra.nextIdx;
+            const id = orchestra.portalOrder[idx];
+            const card = portalCards.get(id);
+            const pos = orchestra.portalPositions[idx];
+            orchestra.nextIdx += 1;
+            orchestra.litPortals.add(id);
+            orchestra.pulses.set(id, 1.4);
+            if (card && pos) {
+              onMaestroNoteCallback?.({
+                key: id,
+                hz: ORCH_NOTES[idx % ORCH_NOTES.length],
+                harmonicHz: ORCH_NOTES[idx % ORCH_NOTES.length] * 1.498,
+                position: [pos.x, pos.y, pos.z],
+              });
+              orchSpark.visible = true;
+              orchSpark.position.copy(pos);
+              orchSpark.material.color.set(card.accent);
+              orchSpark.material.opacity = 1.0;
+            }
+            paintOrchBanner(`♪ PORTAL ORCHESTRA · ${orchestra.litPortals.size} / ${count} WORLDS ♪`, card?.accent || '#2cf0ff');
+          }
+          // Glide comet spark cleanly between active portal arches
+          if (count >= 2 && orchestra.nextIdx > 0) {
+            const pA = orchestra.portalPositions[Math.min(count - 1, orchestra.nextIdx - 1)];
+            const pB = orchestra.portalPositions[Math.min(count - 1, orchestra.nextIdx)];
+            const frac = Math.max(0, Math.min(1, (ot - (orchestra.nextIdx - 1) * stepSec) / stepSec));
+            orchSpark.position.lerpVectors(pA, pB, frac);
+          }
+          if (orchestra.ribbonMat) {
+            orchestra.ribbonMat.color.set('#2cf0ff');
+            orchestra.ribbonMat.opacity = 0.42 + Math.sin(ot * 4.5) * 0.16;
+          }
+        } else if (ot < orchestra.duration) {
+          orchestra.phase = 'curtain_call';
+          const u = (ot - 8.0) / 4.0;
+          const env = Math.sin(Math.PI * Math.min(1, u));
+          orchRingBoost = 0.052 * env;
+          orchestra.ringBoost = orchRingBoost;
+          orchSpark.visible = false;
+          if (!orchestra.curtainBowFired) {
+            orchestra.curtainBowFired = true;
+            if (curatorLoaded) playCuratorAction('bow');
+            paintOrchBanner(`★ CURTAIN CALL · ${count} WORLDS · 1992 – 1998 ★`, '#ffcf56');
+          }
+          if (!orchestra.curtainChordFired) {
+            orchestra.curtainChordFired = true;
+            onMaestroNoteCallback?.({ key: 'curtain', hz: 261.63, harmonicHz: 392.0, position: [0, 6, -10] });
+            onMaestroNoteCallback?.({ key: 'curtain2', hz: 523.25, harmonicHz: 659.25, position: [0, 6, -10] });
+          }
+          if (orchestra.ribbonMat) {
+            orchestra.ribbonMat.color.set('#ffcf56');
+            orchestra.ribbonMat.opacity = 0.92 * Math.max(0.25, env);
+          }
+        } else {
+          orchestra.active = false;
+          orchestra.phase = 'idle';
+          orchestra.elapsed = 0;
+          orchestra.ringBoost = 0;
+          orchestra.orchestrasCompleted += 1;
+          restoreAllPortals();
+          if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
+          else maestroGroup.visible = orchestra.hadMaestroVisible;
+        }
+
+        // Update per-portal rim & fill light pulses
+        if (orchestra.active) {
+          orchestra.portalOrder.forEach((id, idx) => {
+            const card = portalCards.get(id);
+            if (!card) return;
+            let pVal = 0;
+            if (orchestra.phase === 'curtain_call') {
+              const u = (ot - 8.0) / 4.0;
+              pVal = Math.sin(Math.PI * Math.min(1, u)) * (0.78 + 0.22 * Math.sin(ot * 8 + idx * 0.5));
+              card.archMat.color.set('#ffcf56').lerp(new THREE.Color(card.accent), 0.45);
+            } else {
+              const rem = orchestra.pulses.get(id) || 0;
+              if (rem > 0) {
+                const next = Math.max(0, rem - safeDt);
+                orchestra.pulses.set(id, next);
+                pVal = Math.sin(Math.PI * (1 - next / 1.4));
+                card.archMat.color.set('#ffffff').lerp(new THREE.Color(card.accent), 1 - pVal * 0.72);
+              }
+            }
+            card.arch.scale.setScalar(1.0 + pVal * 0.14);
+            card.pFill.intensity = 1.65 + pVal * 6.5;
+          });
+        }
+      }
+
       // Sprint 19: Constellation of Memory animation & ceremony
       let constTrailSurge = 0;
       let constRingBoost = 0;
@@ -2230,7 +2484,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
-      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && (!focusedStampId || dream.active)) {
+      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && !orchestra.active && (!focusedStampId || dream.active)) {
         // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
         dream.idleSeconds += safeDt;
         if (!dream.active && dream.idleSeconds >= dream.nextAt) {
@@ -2271,6 +2525,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         archGroup.scale.setScalar(1.0 + constRingBoost);
       } else if (duet.phase === 'intertwined') {
         archGroup.scale.setScalar(1.0 + duetRingBoost);
+      } else if (orchestra.phase === 'curtain_call') {
+        archGroup.scale.setScalar(1.0 + orchRingBoost);
       } else {
         archGroup.scale.setScalar(1.0);
       }
@@ -2290,13 +2546,15 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
-      const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
-      const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
-      for (const card of portalCards.values()) {
-        if (!card.pFill) continue;
-        card.pFill.intensity = linkedSet.has(card.id)
-          ? 4.2 + Math.sin(time * 5.0) * 1.1
-          : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
+      if (!orchestra.active) {
+        const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
+        const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
+        for (const card of portalCards.values()) {
+          if (!card.pFill) continue;
+          card.pFill.intensity = linkedSet.has(card.id)
+            ? 4.2 + Math.sin(time * 5.0) * 1.1
+            : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
+        }
       }
     },
   };
