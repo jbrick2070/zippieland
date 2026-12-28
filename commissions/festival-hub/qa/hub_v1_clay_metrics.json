@@ -1,0 +1,36 @@
+{
+  "CURATOR": {
+    "label": "CURATOR \u00b7 Meshy 7.5 (20 cr, T-pose)",
+    "url": "/commissions/festival-hub/masters/curator_clay.glb",
+    "verts": 13787,
+    "tris": 18000,
+    "sizeMeters": [
+      1.9024,
+      1.7688,
+      0.3479
+    ],
+    "centerMeters": [
+      0.0001,
+      0.0005,
+      -0.0003
+    ],
+    "fileSizeBytes": 879088
+  },
+  "ASTROLABE": {
+    "label": "ASTROLABE \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/festival-hub/masters/astrolabe_clay.glb",
+    "verts": 17123,
+    "tris": 24000,
+    "sizeMeters": [
+      1.5381,
+      1.9059,
+      1.5081
+    ],
+    "centerMeters": [
+      -0.0003,
+      -0.0015,
+      0.0001
+    ],
+    "fileSizeBytes": 1111216
+  }
+}

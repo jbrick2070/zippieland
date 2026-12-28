@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "collection": "festival-hub",
+  "label": "CONTEMPORARY COMMISSION",
+  "archivalNote": "Commissioned contemporary sculptures placed strictly in the Festival Hub pavilion. All 13 archival exhibits remain 100% zero-AI source-faithful geometry.",
+  "assets": {
+    "astrolabe": {
+      "file": "hub-astrolabe-centerpiece.glb",
+      "title": "Archival Astrolabe Centerpiece",
+      "concept": "cyberdelic_archival_astrolabe_ref_v2 (0 cr built-in Nano Banana)",
+      "geoTaskId": "01a2ba71-ea2e-7470-90c8-d609ca48ab15",
+      "geoModel": "meshy-7.5 (2k, tri, 24000t; rerolled after rejecting t3-preview clay)",
+      "textureTaskId": "01a2ba73-2ce6-7148-87da-9439d3a74f25",
+      "textureModel": "meshy-7 (2k PBR)",
+      "position": [0, 0.02, -2.6],
+      "targetHeightMeters": 2.35
+    },
+    "curator": {
+      "files": {
+        "idle": "curator-idle.glb",
+        "wave": "curator-wave.glb",
+        "bow": "curator-bow.glb"
+      },
+      "title": "Museum Curator Automaton",
+      "concept": "curator_concept.png (4 cr Meshy nano-banana-3)",
+      "geoTaskId": "01a2ba6f-f3f1-7502-8c49-21c56a4af7d3",
+      "geoModel": "meshy-7.5 (T-pose, tri, 18000t)",
+      "textureTaskId": "01a2ba71-e6a4-718d-9911-4e5c99d90e27",
+      "textureModel": "meshy-7 (2k PBR)",
+      "rigCheckTaskId": "01a2ba70-9a68-7338-8097-e8ba9a121a4d",
+      "rigTaskId": "01a2ba72-9e0b-761e-8410-0d76d9c65ae0",
+      "skeleton": "mixamo (biped, include_fingers: true)",
+      "animations": {
+        "idle": { "taskId": "01a2ba73-2f3a-739c-8350-3cc0e5e95cbc", "actionId": 0 },
+        "wave": { "taskId": "01a2ba73-311a-7438-9e95-5493b8f92e82", "actionId": 28 },
+        "bow": { "taskId": "01a2ba73-3265-7080-828b-9a88b3d73d12", "actionId": 41 }
+      },
+      "position": [6.6, 0, 2.2],
+      "targetHeightMeters": 2.15
+    }
+  },
+  "sprint19MeshyCredits": 94,
+  "cumulativeMeshyCredits": 182,
+  "authorizedBudget": 3000
+}

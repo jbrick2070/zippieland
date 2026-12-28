@@ -668,8 +668,16 @@ function enterHub() {
     if (state.pendingHomecomingStamp) {
       const hs = state.pendingHomecomingStamp;
       state.pendingHomecomingStamp = null;
-      state.hub.triggerHomecoming?.(hs);
-      spatialAudio.playChime(523.25, [0, 7, -8], 0.32);
+      const allThree = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => state.earnedStamps.has(id));
+      if (allThree && state.hub.triggerConstellationCeremony?.()) {
+        spatialAudio.playChime(261.63, [-6, 9, -9], 0.28);
+        setTimeout(() => spatialAudio.playChime(329.63, [0, 11, -9], 0.28), 140);
+        setTimeout(() => spatialAudio.playChime(392.0, [6, 9, -9], 0.28), 280);
+        setTimeout(() => spatialAudio.playChime(523.25, [0, 12, -9], 0.34), 440);
+      } else {
+        state.hub.triggerHomecoming?.(hs);
+        spatialAudio.playChime(523.25, [0, 7, -8], 0.32);
+      }
     }
   }
   camera.position.set(0, 5.8, 28.6);
@@ -2084,6 +2092,19 @@ function handleRayInteraction(rc, phase = 'click') {
       else if (stampHit.value === 'time_traveler') enterGapChamber({ descent: true });
       return;
     }
+    const cHits = rc.intersectObjects(state.hub.hubCommissionTargets || [], false);
+    const commHit = findHitUserData(cHits, 'hubCommissionId');
+    if (commHit) {
+      if (commHit.value === 'curator') {
+        state.hub.playCuratorAction?.('wave');
+        spatialAudio.playChime(440.0, [6.6, 1.8, 2.2], 0.30);
+        hud.showToast('Museum Curator Automaton welcomes you! (Contemporary Commission)', 3000);
+      } else if (commHit.value === 'astrolabe') {
+        spatialAudio.playChime(523.25, [0, 1.5, -2.2], 0.28);
+        hud.showToast('Archival Astrolabe Centerpiece (Contemporary Commission)', 2800);
+      }
+      return;
+    }
     const hits = rc.intersectObjects(state.hub.portalTargets, false);
     const found = findHitUserData(hits, 'portalExhibitId');
     if (found) enterExhibit(found.value);
@@ -2792,6 +2813,11 @@ window.__ZIPPIELAND__ = {
   getHubHomecomingState: () => state.hub?.getHomecomingState?.() ?? null,
   notifyHubActivity: () => { state.hub?.notifyUserActivity?.(); return state.hub?.getDreamState?.() ?? null; },
   getHubDreamState: () => state.hub?.getDreamState?.() ?? null,
+  getHubCommissionState: () => state.hub?.getHubCommissionState?.() ?? null,
+  playCuratorAction: (name) => state.hub?.playCuratorAction?.(name) ?? false,
+  triggerHubConstellation: () => state.hub?.triggerConstellationCeremony?.() ?? false,
+  cancelHubConstellation: () => state.hub?.cancelConstellationCeremony?.(),
+  getHubConstellationState: () => state.hub?.getConstellationState?.() ?? null,
   cancelHubHomecoming: () => {
     state.hubStampLocked = false;
     state.hub?.focusPassportStamp?.(null);
@@ -2942,7 +2968,8 @@ window.__ZIPPIELAND__ = {
 async function boot() {
   const catalog = await fetch('/exhibits/catalog.json').then((r) => r.json());
   state.catalog = catalog;
-  state.hub = await buildFestivalHub(catalog);
+  if (!state.gapEnvMap) state.gapEnvMap = buildProceduralEnvMap(renderer, 'studio');
+  state.hub = await buildFestivalHub(catalog, state.gapEnvMap);
   state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
   scene.add(state.hub.group);
 

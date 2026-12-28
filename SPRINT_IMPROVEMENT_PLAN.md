@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–18 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + Hub homecoming & dreaming + completed 3-stamp Sacred Memory Trilogy, 13/13 automated tests, **32 verified screenshots**, 0 console/page errors, 18 CLI Astra read-only sign-offs — latest **`15b` `9.3/10` · Sacred Memory Trilogy `9.6/10` · 32-shot arc `9.4/10` · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–19 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **34 verified screenshots**, 0 console/page errors, 19 CLI Astra read-only sign-offs — latest **`🟢 GO — 9.2/10` · `01e` `9.5/10` · Archival Separation `9.6/10`**, **`182 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -123,8 +123,18 @@
 - Once-per-return-visit recognition in `temple` (`temple.wrl`) for **`★ ORB KEEPER`** holders (Enhanced-only, Original orb strictly untouched at `0.01`): sequential cyan ripple & rising collar rings across 12 marble columns (`columnsLit: 10`), orbital rings rotated face-on into a luminous iris (`eyeAlignment: 1.0`), double-beat orb heartbeat (`orbScale: 2.9048`) with spatial chimes, and unoccluded inscription **`THE ORB REMEMBERS YOUR TOUCH. / 1997 · The keeper has returned.`** (`bannerOpacity: 1.0`, `hud.hideToast()` clears stale Shot 15 toast).
 - Independently verified by Astra #18: delayed eligibility, interruption by Original/Split/manual activation, no replay after interruption, clean settlement (`settled: true`), re-entry reset, `32` screenshots, `0` errors. Total Meshy spend unchanged: **`88 / 3,000 cr`** (`97.07%` remaining).
 
-### 🔜 Sprint 19 — *The Constellation of Memory* (`0` Meshy credits — from Astra #18!)
-- Once all 3 stamps are earned, their Hub portals project three luminous trails overhead converging into a living procedural constellation shaped by whale, hand, and orb, synchronizing their recognition motifs into one homecoming ceremony.
+### ✅ Sprint 19 — *Hub Meshy Commissions & The Constellation of Memory* (`94 cr`, Astra #19: **`🟢 GO — 9.2/10` · `01e` `9.5/10` · Archival Separation `9.6/10`**)
+- **Strict 4-View Clay QA Reroll Honored:** Rejected flat/duplicated `astrolabe_clay_v1_rejected.glb` (`t3-preview`, 10 cr) → rerolled on `meshy-7.5 2k` (`25 cr`, 24,000t) with crisp 3D faceted octagram core + `meshy-7` 2K PBR (`hub-astrolabe-centerpiece.glb`, 10 cr).
+- **Rigged & Animated Museum Curator Automaton:** `curator_concept.png` (`4 cr`) → `meshy-7.5` T-pose (`20 cr`, `18,000t`) → `check_rigging` (`1 cr`, `biped`, `riggable: true`) → `meshy-7` 2K PBR (`10 cr`) → Mixamo `rig_model` (`5 cr`, `include_fingers: true`, `2.15 m`) → 3 clips (`Idle`, `Big_Wave_Hello`, `Formal_Bow`, `9 cr`). Fixed `curatorMixer` `'finished'` event guard so `bow` cannot clobber `wave` back to `idle`.
+- ***The Constellation of Memory* (`0 cr`):** 3 radiant curved trails + traveling comet flares launching from `scuba`, `hand`, and `temple` into procedural **Whale, Hand & Orb** star motifs linked by golden ley-lines + **`THE MUSEUM REMEMBERS YOU.`** ceremony banner + synchronized Curator bow (`hub_constellation_proven: true`, `hub_constellation_settled: true`, `hub_curator_wave_proven: true`).
+- **Cumulative Meshy Spend:** **`182 / 3,000 cr`** (`6.07%` of cap).
+
+### 🔜 Sprint 20 — *Gap Sanctuary Architecture Upgrade* (Meshy + Local Tatami PBR, authorized!)
+1. **Monumental ribbed sanctuary arches** (framing the triptych with sacred architectural scale)
+2. **Suspended celestial oculus** (framing the 26-triangle moon while keeping sky unobstructed)
+3. **Stepped marble ceremonial dais** (unifying the three reliquaries & grounding pedestals)
+- All architecture remains contemporary and independently hideable during Archival Revelation (`20e`).
+- **Sprint 21 queued:** Gap Wing 2 (4–6 new contemporary reliquaries for `SCUBA`, `METALMAN`, `CAR`, `SQUISHER`!).
 
 ---
 

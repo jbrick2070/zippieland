@@ -548,6 +548,15 @@ def main() -> int:
             # Verify localStorage Discovery Passport & Stamps restore across reload + re-capture live Hub!
             page.goto(URL, wait_until="networkidle", timeout=30000)
             page.wait_for_function("() => Boolean(window.__ZIPPIELAND__)", timeout=20000)
+            page.wait_for_function(
+                "() => { const c = window.__ZIPPIELAND__.getHubCommissionState(); return Boolean(c && c.astrolabeLoaded && c.curatorLoaded); }",
+                timeout=20000,
+            )
+            comm_state = page.evaluate("() => window.__ZIPPIELAND__.getHubCommissionState()")
+            assertions["hub_commissions_state"] = comm_state
+            assertions["hub_commissions_loaded"] = bool(
+                comm_state and comm_state.get("astrolabeLoaded") and comm_state.get("curatorLoaded") and len(comm_state.get("curatorClips", [])) >= 3
+            )
             wait_frames(page, 10)
             restored_count = page.evaluate("() => window.__ZIPPIELAND__.getPassportCount()")
             restored_stamps = page.evaluate("() => window.__ZIPPIELAND__.getEarnedStamps()")
@@ -621,6 +630,39 @@ def main() -> int:
             assertions["hub_dream_interrupted"] = bool(
                 assertions["hub_dream_keydown_interrupted"] and assertions["hub_dream_pointerdown_interrupted"]
             )
+
+            # 01e. THE CONSTELLATION OF MEMORY — all 3 stamps converge overhead + Curator bows!
+            c_ok = page.evaluate("() => window.__ZIPPIELAND__.triggerHubConstellation()")
+            page.evaluate("() => { for (let i = 0; i < 15; i++) window.__ZIPPIELAND__.stepSim(0.095); }")
+            wait_frames(page, 4)
+            c_state = page.evaluate("() => window.__ZIPPIELAND__.getHubConstellationState()")
+            assertions["hub_constellation_state"] = c_state
+            assertions["hub_constellation_proven"] = bool(
+                c_ok is True
+                and c_state
+                and c_state.get("unlocked") is True
+                and c_state.get("ceremonyActive") is True
+                and c_state.get("cometsVisible") is True
+                and c_state.get("bannerOpacity", 0) > 0.7
+                and c_state.get("curatorAction") == "bow"
+            )
+            page.screenshot(path=str(OUT_DIR / "01e_hub_constellation_of_memory.png"))
+            print("Captured 01e_hub_constellation_of_memory.png")
+            page.evaluate("() => { for (let i = 0; i < 56; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            c_end = page.evaluate("() => window.__ZIPPIELAND__.getHubConstellationState()")
+            assertions["hub_constellation_end_state"] = c_end
+            assertions["hub_constellation_settled"] = bool(
+                c_end and c_end.get("ceremonyActive") is False and c_end.get("bannerOpacity", 1) == 0
+            )
+
+            # 01f. MUSEUM CURATOR AUTOMATON & ASTROLABE CLOSE-UP (waving hello!)
+            page.evaluate("() => { window.__ZIPPIELAND__.cancelHubHomecoming(); window.__ZIPPIELAND__.setCamera([4.2, 1.65, 9.6], [3.5, 1.15, -0.2]); window.__ZIPPIELAND__.playCuratorAction('wave'); window.__ZIPPIELAND__.stepSim(0.65); }")
+            wait_frames(page, 3)
+            cur_after = page.evaluate("() => window.__ZIPPIELAND__.getHubCommissionState()")
+            assertions["hub_curator_wave_state"] = cur_after
+            assertions["hub_curator_wave_proven"] = bool(cur_after and cur_after.get("curatorAction") == "wave")
+            page.screenshot(path=str(OUT_DIR / "01f_curator_closeup.png"))
+            print("Captured 01f_curator_closeup.png")
 
             browser.close()
     finally:
@@ -764,6 +806,20 @@ def main() -> int:
             f"key_int={assertions.get('hub_dream_keydown_interrupted')} "
             f"pd_int={assertions.get('hub_dream_pointerdown_interrupted')} "
             f"no_repeat={assertions.get('hub_dream_no_repeat_multi')}"
+        )
+        failed = True
+    if (
+        not assertions.get("hub_commissions_loaded")
+        or not assertions.get("hub_constellation_proven")
+        or not assertions.get("hub_constellation_settled")
+        or not assertions.get("hub_curator_wave_proven")
+    ):
+        print(
+            f"FAIL: Sprint 19 Hub commissions / Constellation failed: "
+            f"comm={assertions.get('hub_commissions_state')} "
+            f"const={assertions.get('hub_constellation_state')} "
+            f"end={assertions.get('hub_constellation_end_state')} "
+            f"wave={assertions.get('hub_curator_wave_state')}"
         )
         failed = True
 

@@ -469,7 +469,7 @@ function fitPreviewObject(obj, maxDim = 1.95) {
   return spin;
 }
 
-export async function buildFestivalHub(catalog) {
+export async function buildFestivalHub(catalog, envMap = null) {
   const group = new THREE.Group();
   group.name = 'ZippielandFestivalHub';
   const gltfLoader = new GLTFLoader();
@@ -575,6 +575,7 @@ export async function buildFestivalHub(catalog) {
   );
 
   const portalTargets = [];
+  const hubCommissionTargets = [];
   const animatedPreviews = [];
   const veilMaterials = [];
   const portalCards = new Map();
@@ -904,6 +905,9 @@ export async function buildFestivalHub(catalog) {
       archGroup.scale.setScalar(1.0);
       focusPassportStamp(null, true);
     }
+    if (constellation.ceremonyActive) {
+      cancelConstellationCeremony();
+    }
   }
 
   function pickNextDreamStamp() {
@@ -975,6 +979,9 @@ export async function buildFestivalHub(catalog) {
   drawLivingPassport(new Set(), new Set());
 
   function focusPassportStamp(stampId, fromHomecoming = false) {
+    if (stampId && constellation.ceremonyActive) {
+      cancelConstellationCeremony();
+    }
     if (!fromHomecoming && homecoming.active && homecoming.stampId !== stampId) {
       homecoming.active = false;
       homecomingSpark.visible = false;
@@ -1014,6 +1021,432 @@ export async function buildFestivalHub(catalog) {
   const gazeRay = new THREE.Raycaster();
   const gazeCenter = new THREE.Vector2(0, 0);
 
+  // --- Sprint 19 Contemporary Commissions (strictly separated under commissions/festival-hub/) ---
+  let astrolabeLoaded = false;
+  let astrolabePivot = null;
+  let curatorLoaded = false;
+  let curatorMixer = null;
+  let curatorActions = {};
+  let curatorAction = 'idle';
+  let curatorClips = [];
+
+  function playCuratorAction(name = 'idle') {
+    const target = curatorActions[name];
+    if (!target || !curatorMixer) return false;
+    if (curatorAction === name && name === 'idle') return true;
+    const prev = curatorActions[curatorAction];
+    if (prev && prev !== target) prev.fadeOut(0.32);
+    target.reset().setEffectiveWeight(1.0).fadeIn(0.28).play();
+    curatorAction = name;
+    return true;
+  }
+
+  // Soft commission gallery lighting (warm key + cool cyan rim)
+  const astroLightWarm = new THREE.PointLight('#ffdca0', 2.6, 8.5, 1.5);
+  astroLightWarm.position.set(0, 1.85, -0.5);
+  group.add(astroLightWarm);
+  const astroLightRim = new THREE.PointLight('#5ef6ff', 1.6, 7.5, 1.5);
+  astroLightRim.position.set(0, 1.5, -3.6);
+  group.add(astroLightRim);
+
+  const curatorKey = new THREE.PointLight('#fff4df', 3.4, 9.5, 1.4);
+  curatorKey.position.set(5.4, 2.7, 4.3);
+  group.add(curatorKey);
+  const curatorRim = new THREE.PointLight('#38e8ff', 1.8, 7.5, 1.5);
+  curatorRim.position.set(7.9, 2.2, 0.7);
+  group.add(curatorRim);
+
+  // Low Museum Curator plaque
+  const curPlaqueCanvas = document.createElement('canvas');
+  curPlaqueCanvas.width = 512;
+  curPlaqueCanvas.height = 160;
+  const cpCtx = curPlaqueCanvas.getContext('2d');
+  cpCtx.fillStyle = 'rgba(8, 12, 26, 0.92)';
+  cpCtx.fillRect(6, 6, 500, 148);
+  cpCtx.strokeStyle = '#ffcf56';
+  cpCtx.lineWidth = 5;
+  cpCtx.strokeRect(8, 8, 496, 144);
+  cpCtx.textAlign = 'center';
+  cpCtx.textBaseline = 'middle';
+  cpCtx.fillStyle = '#ffcf56';
+  cpCtx.font = 'bold 24px system-ui, sans-serif';
+  cpCtx.fillText('CONTEMPORARY COMMISSION', 256, 48);
+  cpCtx.fillStyle = '#f8fafc';
+  cpCtx.font = 'bold 34px system-ui, sans-serif';
+  cpCtx.fillText('MUSEUM CURATOR', 256, 94);
+  cpCtx.fillStyle = '#8ef0ff';
+  cpCtx.font = 'bold 19px system-ui, sans-serif';
+  cpCtx.fillText('Click to greet · Meshy 7.5 + Mixamo', 256, 130);
+  const curPlaqueTex = new THREE.CanvasTexture(curPlaqueCanvas);
+  curPlaqueTex.colorSpace = THREE.SRGBColorSpace;
+  curPlaqueTex.anisotropy = 8;
+  const curPlaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.55, 0.46),
+    new THREE.MeshBasicMaterial({ map: curPlaqueTex, side: THREE.DoubleSide })
+  );
+  curPlaque.position.set(6.6, 0.20, 3.55);
+  curPlaque.rotation.x = -0.78;
+  curPlaque.userData.hubCommissionId = 'curator';
+  group.add(curPlaque);
+  hubCommissionTargets.push(curPlaque);
+
+  // Low Astrolabe plaque
+  const astPlaqueCanvas = document.createElement('canvas');
+  astPlaqueCanvas.width = 512;
+  astPlaqueCanvas.height = 140;
+  const apCtx = astPlaqueCanvas.getContext('2d');
+  apCtx.fillStyle = 'rgba(8, 12, 26, 0.90)';
+  apCtx.fillRect(6, 6, 500, 128);
+  apCtx.strokeStyle = '#5ef6ff';
+  apCtx.lineWidth = 4;
+  apCtx.strokeRect(8, 8, 496, 124);
+  apCtx.textAlign = 'center';
+  apCtx.textBaseline = 'middle';
+  apCtx.fillStyle = '#ffcf56';
+  apCtx.font = 'bold 21px system-ui, sans-serif';
+  apCtx.fillText('CONTEMPORARY COMMISSION', 256, 42);
+  apCtx.fillStyle = '#f8fafc';
+  apCtx.font = 'bold 31px system-ui, sans-serif';
+  apCtx.fillText('ARCHIVAL ASTROLABE', 256, 86);
+  apCtx.fillStyle = '#8ef0ff';
+  apCtx.font = 'bold 17px system-ui, sans-serif';
+  apCtx.fillText('Centerpiece · Meshy 7.5 2K PBR', 256, 114);
+  const astPlaqueTex = new THREE.CanvasTexture(astPlaqueCanvas);
+  astPlaqueTex.colorSpace = THREE.SRGBColorSpace;
+  astPlaqueTex.anisotropy = 8;
+  const astPlaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 0.48),
+    new THREE.MeshBasicMaterial({ map: astPlaqueTex, side: THREE.DoubleSide })
+  );
+  astPlaque.position.set(0, 0.28, -0.72);
+  astPlaque.rotation.x = -0.52;
+  astPlaque.userData.hubCommissionId = 'astrolabe';
+  group.add(astPlaque);
+  hubCommissionTargets.push(astPlaque);
+
+  // Load Astrolabe Centerpiece asynchronously (never blocks boot!)
+  gltfLoader.loadAsync('/commissions/festival-hub/runtime/hub-astrolabe-centerpiece.glb').then((gltf) => {
+    const model = gltf.scene;
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 2.75 / Math.max(size.y, 0.01);
+    model.scale.setScalar(scale);
+    model.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(model);
+    const center = box2.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -box2.min.y + 0.02, -center.z);
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.userData.hubCommissionId = 'astrolabe';
+        hubCommissionTargets.push(o);
+        if (o.material) {
+          o.material.envMap = envMap || null;
+          o.material.envMapIntensity = 1.25;
+          o.material.needsUpdate = true;
+        }
+      }
+    });
+    astrolabePivot = new THREE.Group();
+    astrolabePivot.position.set(0, 0, -2.2);
+    astrolabePivot.add(model);
+    group.add(astrolabePivot);
+    astrolabeLoaded = true;
+  }).catch((err) => console.warn('Hub Astrolabe commission skipped:', err));
+
+  // Load Rigged & Animated Museum Curator Automaton (Idle, Big_Wave_Hello, Formal_Bow)
+  Promise.all([
+    gltfLoader.loadAsync('/commissions/festival-hub/runtime/curator-idle.glb'),
+    gltfLoader.loadAsync('/commissions/festival-hub/runtime/curator-wave.glb'),
+    gltfLoader.loadAsync('/commissions/festival-hub/runtime/curator-bow.glb'),
+  ]).then(([idleGltf, waveGltf, bowGltf]) => {
+    const model = idleGltf.scene;
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 2.25 / Math.max(size.y, 0.01);
+    model.scale.setScalar(scale);
+    model.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(model);
+    const center = box2.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -box2.min.y, -center.z);
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.userData.hubCommissionId = 'curator';
+        if (o.material) {
+          o.material.envMap = envMap || null;
+          o.material.envMapIntensity = 1.2;
+          o.material.needsUpdate = true;
+        }
+      }
+    });
+    const curatorGroup = new THREE.Group();
+    curatorGroup.position.set(6.6, 0, 2.2);
+    curatorGroup.lookAt(0.8, 0, 18.0);
+    curatorGroup.add(model);
+
+    // Generous invisible hitbox cylinder so raycast click always hits cleanly mid-animation
+    const hitMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 0.72, 2.3, 12),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitMesh.position.y = 1.15;
+    hitMesh.userData.hubCommissionId = 'curator';
+    curatorGroup.add(hitMesh);
+    hubCommissionTargets.push(hitMesh);
+
+    group.add(curatorGroup);
+
+    curatorMixer = new THREE.AnimationMixer(model);
+    const idleClip = idleGltf.animations[0];
+    const waveClip = waveGltf.animations[0];
+    const bowClip = bowGltf.animations[0];
+    if (idleClip) {
+      curatorActions.idle = curatorMixer.clipAction(idleClip);
+      curatorActions.idle.setLoop(THREE.LoopRepeat, Infinity);
+      curatorActions.idle.play();
+      curatorClips.push(idleClip.name || 'Idle');
+    }
+    if (waveClip) {
+      curatorActions.wave = curatorMixer.clipAction(waveClip);
+      curatorActions.wave.setLoop(THREE.LoopOnce, 1);
+      curatorActions.wave.clampWhenFinished = false;
+      curatorClips.push(waveClip.name || 'Big_Wave_Hello');
+    }
+    if (bowClip) {
+      curatorActions.bow = curatorMixer.clipAction(bowClip);
+      curatorActions.bow.setLoop(THREE.LoopOnce, 1);
+      curatorActions.bow.clampWhenFinished = false;
+      curatorClips.push(bowClip.name || 'Formal_Bow');
+    }
+    curatorMixer.addEventListener('finished', (e) => {
+      if (e.action !== curatorActions.idle && e.action === curatorActions[curatorAction]) {
+        playCuratorAction('idle');
+      }
+    });
+    curatorLoaded = true;
+  }).catch((err) => console.warn('Hub Curator commission skipped:', err));
+
+  // --- Sprint 19: The Constellation of Memory (0 cr, Astra #18) ---
+  const constellationGroup = new THREE.Group();
+  constellationGroup.name = 'ConstellationOfMemory';
+  group.add(constellationGroup);
+  const starTex = makeSoftMoteTexture();
+
+  function buildConstellationMotif(centerVec, ptsLocal, edges, colorHex, starSize = 0.42) {
+    const g = new THREE.Group();
+    g.position.copy(centerVec);
+    const pArr = new Float32Array(ptsLocal.length * 3);
+    ptsLocal.forEach((p, i) => {
+      pArr[i * 3] = p[0];
+      pArr[i * 3 + 1] = p[1];
+      pArr[i * 3 + 2] = p[2];
+    });
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+    const pMat = new THREE.PointsMaterial({
+      map: starTex,
+      color: colorHex,
+      size: starSize,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    g.add(new THREE.Points(pGeo, pMat));
+
+    const lArr = [];
+    for (const [a, b] of edges) {
+      lArr.push(...ptsLocal[a], ...ptsLocal[b]);
+    }
+    const lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute('position', new THREE.Float32BufferAttribute(lArr, 3));
+    const lMat = new THREE.LineBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    g.add(new THREE.LineSegments(lGeo, lMat));
+    constellationGroup.add(g);
+    return { g, pMat, lMat };
+  }
+
+  const whaleCenter = new THREE.Vector3(-10.8, 10.6, -10.5);
+  const handCenter = new THREE.Vector3(0.0, 12.6, -10.5);
+  const orbCenter = new THREE.Vector3(10.8, 10.6, -10.5);
+
+  const whaleMotif = buildConstellationMotif(
+    whaleCenter,
+    [
+      [-2.1, 0.7, 0], [-1.5, 0.1, 0], [-2.2, -0.5, 0], // tail fluke
+      [-1.0, 0.25, 0], [-0.1, 0.85, 0], [1.1, 0.9, 0], [2.1, 0.2, 0], // dorsal arch
+      [1.7, -0.45, 0], [0.5, -0.55, 0], [-0.6, -0.3, 0], // belly
+      [0.35, -1.05, 0], [0.75, -0.5, 0], // pectoral fin
+      [2.55, 0.55, 0], [2.85, 0.2, 0], [2.55, -0.15, 0], // sonar arc
+    ],
+    [[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,3],[8,10],[10,11],[12,13],[13,14]],
+    '#38f6ff',
+    0.78
+  );
+
+  const handMotif = buildConstellationMotif(
+    handCenter,
+    [
+      [-0.5, -1.0, 0], [0.5, -1.0, 0], [0.7, -0.2, 0], [0.0, 0.0, 0], [-0.7, -0.2, 0], // wrist & palm
+      [-1.25, 0.45, 0], // thumb tip
+      [-0.65, 1.15, 0], // index tip
+      [0.0, 1.38, 0], // middle tip
+      [0.62, 1.12, 0], // ring tip
+      [1.12, 0.65, 0], // pinky tip
+    ],
+    [[0,1],[1,2],[2,3],[3,4],[4,0],[4,5],[4,6],[3,7],[2,8],[2,9]],
+    '#ff7ae0',
+    0.76
+  );
+
+  const orbPts = [[0, 0, 0]];
+  const orbEdges = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    orbPts.push([Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0]);
+    orbEdges.push([i + 1, ((i + 1) % 8) + 1]);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    orbPts.push([Math.cos(a) * 1.75, Math.sin(a) * 0.85, 0.15]);
+    orbEdges.push([i + 9, ((i + 1) % 8) + 9]);
+  }
+  const orbMotif = buildConstellationMotif(orbCenter, orbPts, orbEdges, '#ffcf56', 0.76);
+
+  // Golden ley-lines linking Whale <-> Hand <-> Orb across the upper vault
+  const leyMat = new THREE.LineBasicMaterial({
+    color: '#ffcf56',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const leyCurveL = new THREE.QuadraticBezierCurve3(whaleCenter, new THREE.Vector3(-5.4, 12.8, -11.2), handCenter);
+  const leyCurveR = new THREE.QuadraticBezierCurve3(handCenter, new THREE.Vector3(5.4, 12.8, -11.2), orbCenter);
+  const leyLineL = new THREE.Line(new THREE.BufferGeometry().setFromPoints(leyCurveL.getPoints(24)), leyMat);
+  const leyLineR = new THREE.Line(new THREE.BufferGeometry().setFromPoints(leyCurveR.getPoints(24)), leyMat);
+  constellationGroup.add(leyLineL, leyLineR);
+
+  // 3 Portal-to-Constellation luminous trails & traveling comet sprites
+  const trailDefs = [
+    { portalId: 'scuba', target: whaleCenter, color: '#2cf0ff' },
+    { portalId: 'hand', target: handCenter, color: '#ff6ad5' },
+    { portalId: 'temple', target: orbCenter, color: '#ffcf56' },
+  ];
+  const constellationTrails = [];
+  group.updateMatrixWorld(true);
+  for (const td of trailDefs) {
+    const card = portalCards.get(td.portalId);
+    const start = new THREE.Vector3(0, 3.2, 0.25);
+    if (card?.pGroup) {
+      card.pGroup.localToWorld(start);
+      group.worldToLocal(start);
+    }
+    const mid = start.clone().lerp(td.target, 0.5);
+    mid.y = Math.max(start.y, td.target.y) + 1.8;
+    const curve = new THREE.QuadraticBezierCurve3(start, mid, td.target);
+    const mat = new THREE.LineBasicMaterial({
+      color: td.color,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(28)), mat);
+    constellationGroup.add(line);
+    const comet = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: sparkTex,
+        color: td.color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    comet.scale.set(2.4, 2.4, 1);
+    comet.visible = false;
+    constellationGroup.add(comet);
+    constellationTrails.push({ portalId: td.portalId, curve, mat, comet });
+  }
+
+  // Ceremony inscription plaque
+  const constCanvas = document.createElement('canvas');
+  constCanvas.width = 1024;
+  constCanvas.height = 180;
+  const cctx = constCanvas.getContext('2d');
+  cctx.fillStyle = 'rgba(6, 10, 26, 0.90)';
+  cctx.fillRect(14, 12, 996, 156);
+  cctx.strokeStyle = '#ffcf56';
+  cctx.lineWidth = 6;
+  cctx.strokeRect(18, 16, 988, 148);
+  cctx.strokeStyle = '#2cf0ff';
+  cctx.lineWidth = 2;
+  cctx.strokeRect(28, 26, 968, 128);
+  cctx.textAlign = 'center';
+  cctx.textBaseline = 'middle';
+  cctx.fillStyle = '#ffcf56';
+  cctx.font = 'bold 52px system-ui, sans-serif';
+  cctx.fillText('THE MUSEUM REMEMBERS YOU.', 512, 68);
+  cctx.fillStyle = '#eef8ff';
+  cctx.font = 'bold 26px system-ui, sans-serif';
+  cctx.fillText('1992 – 1997 · WHALE · HAND · ORB · CONSTELLATION COMPLETE', 512, 128);
+  const constTex = new THREE.CanvasTexture(constCanvas);
+  constTex.colorSpace = THREE.SRGBColorSpace;
+  constTex.anisotropy = 16;
+  const constBannerMat = new THREE.MeshBasicMaterial({
+    map: constTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const constBanner = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 1.52), constBannerMat);
+  constBanner.position.set(0, 9.75, -7.8);
+  constBanner.lookAt(0, 5.8, 28.6);
+  constBanner.visible = false;
+  constellationGroup.add(constBanner);
+
+  const constellation = { unlocked: false, ceremonyActive: false, elapsed: 0, opacity: 0 };
+
+  function cancelConstellationCeremony() {
+    if (!constellation.ceremonyActive) return;
+    constellation.ceremonyActive = false;
+    constellation.elapsed = 0;
+    constBanner.visible = false;
+    constBannerMat.opacity = 0;
+    for (const tr of constellationTrails) {
+      tr.comet.visible = false;
+      tr.comet.material.opacity = 0;
+    }
+    archGroup.scale.setScalar(1.0);
+  }
+
+  function triggerConstellationCeremony() {
+    const unlocked = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => lastStampsSet.has(id));
+    if (!unlocked) return false;
+    constellation.unlocked = true;
+    constellation.ceremonyActive = true;
+    constellation.elapsed = 0;
+    homecoming.active = false;
+    homecomingSpark.visible = false;
+    dream.active = false;
+    dream.idleSeconds = 0;
+    focusPassportStamp(null, true);
+    if (curatorLoaded) playCuratorAction('bow');
+    return true;
+  }
+
   function triggerHomecoming(stampId) {
     if (!stampId || !STAMP_MEMORIES[stampId] || !lastStampsSet.has(stampId)) return false;
     homecoming.active = true;
@@ -1028,9 +1461,31 @@ export async function buildFestivalHub(catalog) {
     group,
     portalTargets,
     passportTargets,
+    hubCommissionTargets,
     focusPassportStamp,
     triggerHomecoming,
     notifyUserActivity,
+    playCuratorAction,
+    triggerConstellationCeremony,
+    cancelConstellationCeremony,
+    getHubCommissionState() {
+      return {
+        astrolabeLoaded,
+        curatorLoaded,
+        curatorAction,
+        curatorClips: [...curatorClips],
+      };
+    },
+    getConstellationState() {
+      return {
+        unlocked: constellation.unlocked,
+        ceremonyActive: constellation.ceremonyActive,
+        elapsed: Number(constellation.elapsed.toFixed(3)),
+        cometsVisible: constellationTrails.some((t) => t.comet.visible),
+        bannerOpacity: Number(constBannerMat.opacity.toFixed(4)),
+        curatorAction,
+      };
+    },
     getDreamState() {
       return {
         active: dream.active,
@@ -1063,6 +1518,8 @@ export async function buildFestivalHub(catalog) {
       lastDiscoveredSet = new Set(discoveredSet || []);
       lastStampsSet = new Set(stampsSet || []);
       if (lastStampsSet.size === 0) dream.lastStampId = null;
+      constellation.unlocked = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => lastStampsSet.has(id));
+      if (!constellation.unlocked && constellation.ceremonyActive) cancelConstellationCeremony();
       if (focusedStampId && !lastStampsSet.has(focusedStampId)) focusedStampId = null;
       drawLivingPassport(lastDiscoveredSet, lastStampsSet);
       for (const card of portalCards.values()) {
@@ -1082,6 +1539,56 @@ export async function buildFestivalHub(catalog) {
       for (const p of animatedPreviews) {
         p.obj.rotation.y = 0.42 + time * p.speed;
         p.obj.position.y = 2.52 + Math.sin(time * 1.4 + p.bobPhase) * 0.08;
+      }
+      if (astrolabePivot) astrolabePivot.rotation.y = time * 0.14;
+      if (curatorMixer) curatorMixer.update(safeDt);
+
+      // Sprint 19: Constellation of Memory animation & ceremony
+      let constTrailSurge = 0;
+      let constRingBoost = 0;
+      if (constellation.ceremonyActive) {
+        constellation.elapsed += safeDt;
+        const ct = constellation.elapsed;
+        constTrailSurge = ct < 2.2 ? 1.0 : Math.max(0, 1.0 - (ct - 2.2) / 2.4);
+        constRingBoost = ct < 2.6 ? Math.sin((ct / 2.6) * Math.PI) * 0.055 : 0;
+        for (const tr of constellationTrails) {
+          if (ct <= 2.40) {
+            const u = Math.min(1, ct / 2.40);
+            tr.comet.visible = true;
+            tr.comet.position.copy(tr.curve.getPoint(u));
+            tr.comet.material.opacity = 1.0;
+            tr.comet.scale.setScalar(2.3 + Math.sin(ct * 16.0) * 0.42);
+          } else {
+            tr.comet.visible = false;
+            tr.comet.material.opacity = 0;
+          }
+        }
+        let bAlpha = 0;
+        if (ct >= 0.9 && ct < 1.35) bAlpha = (ct - 0.9) / 0.45;
+        else if (ct >= 1.35 && ct < 5.5) bAlpha = 1.0;
+        else if (ct >= 5.5 && ct < 6.2) bAlpha = 1.0 - (ct - 5.5) / 0.7;
+        constBannerMat.opacity = Math.max(0, Math.min(1, bAlpha));
+        constBanner.visible = bAlpha > 0.01;
+        if (ct >= 6.2) {
+          cancelConstellationCeremony();
+        }
+      }
+      const targetConstO = constellation.unlocked
+        ? (constellation.ceremonyActive ? 1.0 : (focusedStampId ? 0.18 : 0.48))
+        : 0;
+      constellation.opacity += (targetConstO - constellation.opacity) * Math.min(1, safeDt * 4.0);
+      const co = constellation.opacity;
+      const breath = 0.88 + 0.12 * Math.sin(time * 1.4);
+      for (const m of [whaleMotif, handMotif, orbMotif]) {
+        m.pMat.opacity = co * breath;
+        m.lMat.opacity = co * 0.62 * breath;
+      }
+      whaleMotif.g.position.y = 10.6 + Math.sin(time * 0.9) * 0.16;
+      handMotif.g.position.y = 12.6 + Math.sin(time * 0.9 + 1.8) * 0.16;
+      orbMotif.g.position.y = 10.6 + Math.sin(time * 0.9 + 3.6) * 0.16;
+      leyMat.opacity = co * (0.36 + constTrailSurge * 0.64);
+      for (const tr of constellationTrails) {
+        tr.mat.opacity = constellation.unlocked ? Math.max(co * 0.18, constTrailSurge * 0.82) : 0;
       }
 
       // WebXR gaze dwell auto-focus (0.45 s looking straight at a passport badge)
@@ -1163,6 +1670,8 @@ export async function buildFestivalHub(catalog) {
         } else {
           archGroup.scale.setScalar(1.0);
         }
+      } else if (constellation.ceremonyActive) {
+        archGroup.scale.setScalar(1.0 + constRingBoost);
       } else {
         archGroup.scale.setScalar(1.0);
       }
@@ -1183,11 +1692,12 @@ export async function buildFestivalHub(catalog) {
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
       const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
+      const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
       for (const card of portalCards.values()) {
         if (!card.pFill) continue;
         card.pFill.intensity = linkedSet.has(card.id)
           ? 4.2 + Math.sin(time * 5.0) * 1.1
-          : 1.65;
+          : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
       }
     },
   };

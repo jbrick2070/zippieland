@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–18 Report
+# Zippieland — Vertical Slice & Sprints A–19 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (32 PNGs incl. The Temple Remembers!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (34 PNGs incl. Hub Commissions & Constellation!)
 npm run qa:screenshots
 ```
 
@@ -48,7 +48,8 @@ npm run qa:screenshots
   - Geometry: **`meshy-t3-preview` quad** won 3-for-3 (`15,066`t Crown, `14,722`t Hand, `13,794`t Eye; all 100% open unsealed circular apertures, `10 cr` each).
   - Texturing: **`meshy-7` 2K PBR** (`10 cr` each) → `crown-methead.glb` (`8.62 MB`), `hand-oracle.glb` (`8.58 MB`), `orbital-eye.glb` (`8.56 MB`).
   - Sanctuary Environment PBR: **Local ComfyUI Tatami** (`tools/assembly/run_tatami_pbr.py`, **0 cr**, RTX 5080, 56.7s) → seamless `1024×1024` `gap_marble_{basecolor,normal,roughness,ao}.png`.
-  - **Total Meshy Credit Spend (Entire Triptych + A/B Pilot):** **`88 / 3,000 cr`** (`2.9%` of authorized budget; **`1,775 cr` remaining** in live balance!).
+  - **Total Meshy Credit Spend (Gap Triptych + A/B Pilot + Sprint 19 Hub Commissions):** **`182 / 3,000 cr`** (`6.07%` of authorized budget; **2,818 cr headroom under cap!**).
+  - **Sprint 19 Hub Commissions (`94 cr`, under `commissions/festival-hub/`):** **Archival Astrolabe Centerpiece** (`meshy-7.5 2k` reroll after rejecting flat `t3-preview` v1 clay + `meshy-7` 2K PBR) + rigged/animated **Museum Curator Automaton** (`curator_concept.png` 4 cr + `meshy-7.5` T-pose 20 cr + `check_rigging` 1 cr + `meshy-7` 2K PBR 10 cr + `rig_model` Mixamo w/ fingers 5 cr + 3 clips: `Idle`, `Big_Wave_Hello`, `Formal_Bow`, 9 cr).
 - WebXR Wrist HUD: 6 buttons including **Time Lens** (stereo stencil aperture mounted on real `left` controller!) + **Action** button wired to `triggerPrimaryExhibitAction()`!
 
 ---
@@ -97,18 +98,20 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych & Sprints 11–18:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `temple_welcome_proven: true` (`eyeAlignment: 1`, `orbScale: 2.9048`, `columnsLit: 10`, `bannerOpacity: 1`), `temple_welcome_orig_untouched: true` (`origOrbScale: 0.01`), `temple_welcome_settled: true`, `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `hub_homecoming_proven: true` (`sparkVisible: true`, `ringScale: 1.0441`), `hub_dream_proven: true`, `hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`, `hub_dream_interrupted: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
+- **Museum in the Gap Triptych & Sprints 11–19:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `temple_welcome_proven: true` (`eyeAlignment: 1`, `orbScale: 2.9071`, `columnsLit: 10`, `bannerOpacity: 1`), `temple_welcome_orig_untouched: true` (`origOrbScale: 0.01`), `temple_welcome_settled: true`, `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `hub_homecoming_proven: true` (`sparkVisible: true`, `ringScale: 1.0441`), `hub_dream_proven: true`, `hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`, `hub_dream_interrupted: true`, `hub_commissions_loaded: true` (`astrolabeLoaded: true`, `curatorLoaded: true`, 3 Mixamo clips), `hub_constellation_proven: true` (`cometsVisible: true`, `bannerOpacity: 1`, `curatorAction: "bow"`), `hub_constellation_settled: true`, `hub_curator_wave_proven: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 32 Verified Screenshots (`1440 × 900`)
+## 4. All 34 Verified Screenshots (`1440 × 900`)
 
-1. [01_hub.png](qa_screenshots/01_hub.png) — 13-Portal Festival Hub (**`9.4/10`**) w/ crisp pill-badged 3-stamp Living Passport banner
+1. [01_hub.png](qa_screenshots/01_hub.png) — 13-Portal Festival Hub (**`9.0/10`** w/ Astrolabe Centerpiece, Curator Automaton, pill-badged 3-stamp Living Passport banner!)
    - [01b_hub_passport_alive.png](qa_screenshots/01b_hub_passport_alive.png) — **The Passport Comes Alive** (**`9.3/10`**, enlarged VR memory-card typography inside orbital rings + curved portal tether!)
    - [01c_hub_museum_awakens.png](qa_screenshots/01c_hub_museum_awakens.png) — **The Museum Awakens** (**`9.6/10`**, luminous gold homecoming comet traveling from SCUBA portal + synchronized orbital ring pulse!)
    - [01d_hub_museum_dreams.png](qa_screenshots/01d_hub_museum_dreams.png) — **The Museum Dreams** (**`9.6/10`**, autonomous idle reminiscence after `8 s`, `12 s` cadence, real `keydown`/`pointerdown`/`wheel` interrupts & strict no-repeat verified!)
+   - [01e_hub_constellation_of_memory.png](qa_screenshots/01e_hub_constellation_of_memory.png) — **The Constellation of Memory** (**`9.5/10`**, 3 radiant portal comets converging on Whale, Hand & Orb star motifs + golden ley-lines + Curator bowing!)
+   - [01f_curator_closeup.png](qa_screenshots/01f_curator_closeup.png) — **Museum Curator & Astrolabe Close-Up** (**`9.2/10`**, mid-wave greeting + gleaming 3D brass armillary rings & faceted crystal star core!)
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
 3. [03_scuba_enhanced.png](qa_screenshots/03_scuba_enhanced.png) — Virtual SCUBA Enhanced-Lite (Snell's Window, Beer-Lambert RGB fog, chromatic caustics, god-rays)
    - [03b_scuba_whale_remembers.png](qa_screenshots/03b_scuba_whale_remembers.png) — **The Whale That Knows You** (**`9.5/10`**, returning-visitor greeting, luminous cyan bubbles, `THE OCEAN REMEMBERS YOU.`)
@@ -159,7 +162,8 @@ npm run qa:screenshots
 15. **Consult #15 (Sprint 15 *The Passport Comes Alive* QA):** [research/Astra_Sprint15_PassportAlive_QA.md](research/Astra_Sprint15_PassportAlive_QA.md) — **`9.5/10` OVERALL · `9.6/10` `01b` · `9.5/10` `03b` · `9.4/10` Hub (+0.6!) — 🟢 GO!**
 16. **Consult #16 (Sprint 16 *The Museum Awakens* QA):** [research/Astra_Sprint16_Homecoming_QA.md](research/Astra_Sprint16_Homecoming_QA.md) — **`9.7/10` OVERALL MILESTONE · `9.6/10` `01c` · `9.3/10` `01b` — 🟢 GO!** Verified personalized homecoming comet from SCUBA portal, synchronized orbital ring pulse (`ringScale: 1.0441`), bumped VR memory-card fonts, `30` screenshots, `0` errors, `88/3,000 cr` (**97.07% budget remaining**).
 17. **Consult #17 (Sprint 17 *The Museum Dreams* QA):** [research/Astra_Sprint17_Dreams_QA.md](research/Astra_Sprint17_Dreams_QA.md) — **`01d`: `9.6/10` · COMPLETE 31-SHOT MUSEUM ARC: `9.8/10`!!** All Astra #17 technical items closed (`keydown`, stationary `pointerdown`, and passive `wheel` interrupts wired & verified via real Playwright DOM events; single-stamp & multi-stamp no-repeat enforced; `31` screenshots, `0` errors, `88/3,000 cr`).
-18. **Consult #18 (Sprint 18 *The Temple Remembers* QA):** [research/Astra_Sprint18_TempleRemembers_QA.md](research/Astra_Sprint18_TempleRemembers_QA.md) — **`15b`: `9.3/10` · 3-STAMP SACRED MEMORY TRILOGY: `9.6/10` · 32-SHOT ARC: `9.4/10` — 🟢 GO!** Verified 10-column cyan ripple, eye alignment (`1.0`), double heartbeat (`orbScale: 2.9048`), Original orb untouched (`0.01`), clean settlement (`settled: true`), stale toast cleared, `32` screenshots, `0` errors, `88/3,000 cr`. Next zero-credit sprint queued: **Sprint 19 — *The Constellation of Memory***!
+18. **Consult #18 (Sprint 18 *The Temple Remembers* QA):** [research/Astra_Sprint18_TempleRemembers_QA.md](research/Astra_Sprint18_TempleRemembers_QA.md) — **`15b`: `9.3/10` · 3-STAMP SACRED MEMORY TRILOGY: `9.6/10` · 32-SHOT ARC: `9.4/10` — 🟢 GO!** Verified 10-column cyan ripple, eye alignment (`1.0`), double heartbeat (`orbScale: 2.9048`), Original orb untouched (`0.01`), clean settlement (`settled: true`), stale toast cleared, `32` screenshots, `0` errors, `88/3,000 cr`.
+19. **Consult #19 (Sprint 19 *Hub Commissions & Constellation of Memory* QA):** [research/Astra_Sprint19_HubCommissions_QA.md](research/Astra_Sprint19_HubCommissions_QA.md) — **`🟢 GO — 9.2/10` (`01e`: `9.5/10`, `01f`: `9.2/10`, `01`: `9.0/10`, Cohesion: `9.3/10`, Archival Separation: `9.6/10`)!** Rejected flat Astrolabe v1 `t3-preview` clay and rerolled cleanly on `meshy-7.5 2k` (`94 cr` spent; `182/3,000 cr` total). Rigged/animated Museum Curator Automaton (`Idle`, `Big_Wave_Hello`, `Formal_Bow`) + fixed `curatorMixer` `'finished'` clobber bug. Next: **Sprint 20 — Gap Sanctuary Architecture Upgrade** (Monumental ribbed arches, suspended celestial oculus, stepped marble dais)!
 
 ---
 

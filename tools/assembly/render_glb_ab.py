@@ -24,6 +24,14 @@ if PRESET == "hand_eye":
     ]
     SHEET_NAME = "hand_eye_clay_sheet.png"
     METRICS_NAME = "hand_eye_clay_metrics.json"
+elif PRESET == "hub_v1":
+    QA_DIR = REPO_ROOT / "commissions" / "festival-hub" / "qa"
+    MODELS = [
+        ("CURATOR", "CURATOR · Meshy 7.5 (20 cr, T-pose)", "/commissions/festival-hub/masters/curator_clay.glb"),
+        ("ASTROLABE", "ASTROLABE v2 · Meshy 7.5 2K (25 cr, tri)", "/commissions/festival-hub/masters/astrolabe_clay.glb"),
+    ]
+    SHEET_NAME = "hub_v1_clay_sheet.png"
+    METRICS_NAME = "hub_v1_clay_metrics.json"
 else:
     MODELS = [
         ("A", "A · Meshy 7.5 (20 cr, tri)", "/commissions/museum-in-the-gap/masters/crown_A_meshy75_clay.glb"),

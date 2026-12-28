@@ -65,6 +65,10 @@ function serveCanonicalExhibits() {
       if (fs.existsSync(gapRuntime)) {
         copyDirRecursive(gapRuntime, path.join(__dirname, 'dist', 'commissions', 'museum-in-the-gap', 'runtime'));
       }
+      const hubRuntime = path.join(commissionsRoot, 'festival-hub', 'runtime');
+      if (fs.existsSync(hubRuntime)) {
+        copyDirRecursive(hubRuntime, path.join(__dirname, 'dist', 'commissions', 'festival-hub', 'runtime'));
+      }
     },
   };
 }
