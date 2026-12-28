@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–33 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore** + **Enhanced SCUBA Whale's Looking Glass** + **1995 Figures Dragon's Shadow Puppets**, 13/13 automated tests, **52 verified screenshots**, 0 console/page errors, 33 CLI Astra read-only reviews — **`10/10` Archival Purity × 9**, **Charm & Puppetry `9.7/10`**, `08b` **`9.4/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–34 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore** + **Enhanced SCUBA Whale's Looking Glass** + **1995 Figures Dragon's Shadow Puppets** + **1994 Car Ride: The Wind Remembers**, 13/13 automated tests, **53 verified screenshots**, 0 console/page errors, 34 CLI Astra read-only reviews — **`10/10` Archival Purity × 10**, **Overall Sprint 34 `9.7/10`**, `09b` **`9.5/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -200,9 +200,16 @@
 - Both Astra #32 polish items resolved (`Whale ★` / `Call: N/3` dock label persistence & strict `=== 30` validation rejecting overlength Eternal Encore arrays, `overlength_rejected: false`).
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 34 — *1994 Car Ride: "The Wind Remembers"* (`0` Meshy credits — from Astra #33!)
-- Reach outside the moving **1994 Car Ride** roadster (or press desktop hotkey) to sculpt a streaming ribbon of polygonal wind! Draw a loop and a tiny **paper airplane** folds from the ribbon, races alongside you, then lands gently on the dashboard (procedural geometry, spatial wind, fingertip haptics).
-- **Fold in Astra #33 minor polish items:** (1) remove `.slice(0, 30)` in `main.js:96` `loadPassport` before strict validation, (2) preserve hero firefly's trajectory into `catching` without jump-back, (3) count effective firefly visibility (`fireflyGroup.visible`), and (4) assert `catching` phase explicitly in QA.
+### ✅ Sprint 34 — *1994 Car Ride: "The Wind Remembers"* (`0` Meshy credits, Enhanced Car Ride `c. 1994`, Astra #34: **`🟢 GO` · `09b` `9.5/10` · Craft & Motion `9.6/10` · Overall `9.7/10` · **Archival Purity `10/10` (10th straight!)**`**)
+- Press **`G`** / click **`Wind (G)`** inside Enhanced **1994 Car Ride** (shortened `Start Ignition Key` → `Ignition`, `Enter VR` right edge `1239.09 px ≤ 1438 px`). Verified true `CAR.WLD#2` local axes (`-X` forward, `+Z` driver side, `+Y` up): bold translucent cyan polygonal wind ribbon (`TubeGeometry`, `r = 0.24`, `NormalBlending`) sweeps alongside the roadster flank, folding into a forward-pointing origami **Paper Airplane** (`rotateY(-Math.PI/2)`, cyan crease lines, tail spark, `scale 2.15`) racing above the cockpit (`y = 5.65 ± 0.45`) and swooping gently onto the dashboard (`x = 0.6, y = 3.85, z = 0.8`, eased pitch/roll/scale, `THE WIND REMEMBERS` banner, `disposeCarWind()` GPU cleanup, Original & Split Lens rejected).
+- **All 4 Astra #33 polish items verified:** strict `=== 30` `loadPassport()` without `.slice(0, 30)`, smooth `heroCatchStart`/`heroLastPos` firefly handoff, effective `fireflyCount` (`fireflyGroup?.visible`), and explicit `catching` QA assertion.
+- **Verified Telemetry:** `car_wind_proven: true`, `planeInFrustum: true` in `09b_car_wind_airplane.png` (true 3/4 driver-side profile!), `origUntouched: true`, `car_vr_right_px: 1239.09`, `53/53` screenshots, `0` console/page errors.
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Milestone Sprint 35 — *1997 Monolith: "The Monolith Blinks"* (`0` Meshy credits — from Astra #34!)
+- Inside Enhanced **1997 Monolith** (`exhibits/monolith`), pressing **`G`** / dock button (or touching with both VR hands) fractures the outer facade conceptually into **35 floating polygonal mirrors** (`enhancedExtrasGroup` ONLY — Original 1997 `monolith.wrl` untouched!), each reflecting a delayed silhouette/echo of your VR hands (or animated desktop wave trail).
+- Bringing palms together (or automatic finale at `t ≈ 6 s`) collapses all 35 mirrors into a luminous **`35`** glyph with a synchronized double-tap haptic heartbeat & spatial chime, then cleans up with full GPU disposal.
+- **Fold in Astra #34 tiny non-blocking polish items:** (1) smooth Car Ride racing→landing angular handoff (`roll: 0, pitch: -0.16` endpoints), (2) add a landing QA capture (`planeInFrustum: true` at dashboard touchdown), and (3) brighten paper airplane face slightly against mint-green trees.
 
 ---
 

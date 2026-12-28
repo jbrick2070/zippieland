@@ -92,8 +92,9 @@ function loadPassport() {
     const rawE = localStorage.getItem('zippieland_eternal_encore');
     if (rawE) {
       const arr = JSON.parse(rawE);
-      if (Array.isArray(arr)) {
-        eternalEncore = arr.filter((x) => typeof x === 'string').slice(0, 30);
+      // Astra #33 polish: validate strict === 30 on reload instead of silently slicing!
+      if (Array.isArray(arr) && arr.length === 30 && arr.every((x) => typeof x === 'string')) {
+        eternalEncore = [...arr];
       }
     }
   } catch {}
@@ -198,6 +199,26 @@ const state = {
     vrLatched: false,
     origExtrasBaseline: 0,
     cachedNodes: null,
+    heroCatchStart: new THREE.Vector3(),
+    heroLastPos: new THREE.Vector3(),
+  },
+  carWind: {
+    phase: 'idle', // 'idle' | 'sculpting' | 'racing' | 'landing'
+    elapsed: 0,
+    ribbonGroup: null,
+    ribbonMesh: null,
+    ribbonMat: null,
+    planeGroup: null,
+    planeSpark: null,
+    banner: null,
+    bannerMat: null,
+    bannerOpacity: 0,
+    flightsCompleted: 0,
+    planeVisible: false,
+    ribbonVisible: false,
+    raceChimeFired: false,
+    landChimeFired: false,
+    origExtrasBaseline: 0,
   },
   templeWelcome: {
     knowsVisitor: false,
@@ -625,6 +646,9 @@ function setEdition(mode, splitActive = false) {
   if (state.dragonPuppet.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelDragonPuppets();
   }
+  if (state.carWind.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelCarWind();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -686,6 +710,7 @@ function clearExhibit() {
   clearGroup(state.highlightGroup);
   disposeLookingGlass();
   disposeDragonPuppets();
+  disposeCarWind();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1070,9 +1095,15 @@ async function enterExhibit(exhibitId, opts = {}) {
       initDragonPuppetsFx(bound);
     } else if (exhibitId === 'car') {
       actionButtons.push({
-        label: 'Start Ignition Key',
+        label: 'Ignition',
         onClick: () => startCarIgnition(),
       });
+      actionButtons.push({
+        id: 'btn-car-wind',
+        label: 'Wind (G)',
+        onClick: () => triggerCarWind(),
+      });
+      initCarWindFx(bound);
     } else if (exhibitId === 'room') {
       actionButtons.push({
         id: 'btn-enter-gap',
@@ -1551,6 +1582,371 @@ function stepWhaleWelcome(dt) {
   }
 }
 
+// Sprint 34: "The Wind Remembers" — 1994 Car Ride polygonal wind ribbon & origami paper airplane! (Enhanced only, 0 cr!)
+function disposeCarWind() {
+  const cw = state.carWind;
+  if (!cw) return;
+  for (const g of [cw.ribbonGroup, cw.planeGroup]) {
+    if (!g) continue;
+    g.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        o.material.map?.dispose?.();
+        o.material.dispose?.();
+      }
+    });
+    g.parent?.remove(g);
+  }
+  if (cw.banner) {
+    cw.banner.geometry?.dispose();
+    cw.bannerMat?.map?.dispose?.();
+    cw.bannerMat?.dispose();
+    cw.banner.parent?.remove(cw.banner);
+  }
+  cw.ribbonGroup = null;
+  cw.ribbonMesh = null;
+  cw.ribbonMat = null;
+  cw.planeGroup = null;
+  cw.planeSpark = null;
+  cw.banner = null;
+  cw.bannerMat = null;
+  cw.phase = 'idle';
+  cw.elapsed = 0;
+  cw.bannerOpacity = 0;
+  cw.planeVisible = false;
+  cw.ribbonVisible = false;
+  cw.raceChimeFired = false;
+  cw.landChimeFired = false;
+  const btn = document.getElementById('btn-car-wind');
+  if (btn) btn.classList.remove('active');
+}
+
+function getCarFrameNode() {
+  if (!state.bound || state.exhibitId !== 'car') return null;
+  const frameP = state.bound.sceneData.placements.find((p) => p.alias === 'frame');
+  return frameP ? state.bound.enhNodes.get(frameP.id) : null;
+}
+
+function buildOrigamiPlaneGroup() {
+  const g = new THREE.Group();
+  g.name = 'OrigamiPaperAirplane';
+  // Crisp faceted low-poly paper airplane aligned along +Z forward (honoring 1994 REND386!)
+  const wingVerts = new Float32Array([
+    // Left wing (nose -> left wingtip -> back center)
+    0, 0.04, 0.78,  -0.58, 0.14, -0.46,  -0.06, 0.02, -0.44,
+    // Right wing
+    0, 0.04, 0.78,   0.06, 0.02, -0.44,   0.58, 0.14, -0.46,
+    // Left keel fold
+    0, 0.04, 0.78,  -0.06, 0.02, -0.44,   0, -0.22, -0.38,
+    // Right keel fold
+    0, 0.04, 0.78,   0, -0.22, -0.38,     0.06, 0.02, -0.44,
+  ]);
+  const wGeo = new THREE.BufferGeometry();
+  wGeo.setAttribute('position', new THREE.BufferAttribute(wingVerts, 3));
+  wGeo.computeVertexNormals();
+  const wMat = new THREE.MeshStandardMaterial({
+    color: '#f8fafc',
+    emissive: '#38e8ff',
+    emissiveIntensity: 0.24,
+    roughness: 0.42,
+    metalness: 0.08,
+    flatShading: true,
+    side: THREE.DoubleSide,
+  });
+  const body = new THREE.Mesh(wGeo, wMat);
+  g.add(body);
+
+  // Cyan crease accent stripe down centerline & wing edges for sky contrast
+  const keelEdges = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.06, 0.80), new THREE.Vector3(0, -0.22, -0.38),
+      new THREE.Vector3(0, 0.04, 0.78), new THREE.Vector3(-0.58, 0.14, -0.46),
+      new THREE.Vector3(0, 0.04, 0.78), new THREE.Vector3(0.58, 0.14, -0.46),
+      new THREE.Vector3(-0.58, 0.14, -0.46), new THREE.Vector3(0.58, 0.14, -0.46),
+    ]),
+    new THREE.LineBasicMaterial({ color: '#00d9ff' })
+  );
+  g.add(keelEdges);
+
+  // Soft gold spark at tail
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = 48;
+  const sctx = sc.getContext('2d');
+  const sg = sctx.createRadialGradient(24, 24, 1, 24, 24, 22);
+  sg.addColorStop(0.0, 'rgba(255,244,185,1.0)');
+  sg.addColorStop(0.45, 'rgba(94,246,255,0.68)');
+  sg.addColorStop(1.0, 'rgba(0,0,0,0)');
+  sctx.fillStyle = sg;
+  sctx.fillRect(0, 0, 48, 48);
+  const spark = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(sc),
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  spark.position.set(0, 0.02, -0.52);
+  spark.scale.set(0.65, 0.65, 1);
+  g.add(spark);
+  g.scale.setScalar(1.85);
+  return { group: g, spark };
+}
+
+function initCarWindFx(bound) {
+  disposeCarWind();
+  const cw = state.carWind;
+  cw.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+
+  const rg = new THREE.Group();
+  rg.name = 'CarWindRibbonGroup';
+  rg.visible = false;
+  bound.enhancedExtrasGroup.add(rg);
+  cw.ribbonGroup = rg;
+
+  // Build looping sculptural polygonal wind ribbon alongside the 1994 roadster's driver side!
+  // Verified CAR.WLD frame local axes: -X = forward (front_axle -2.5, rear_axle +11.6), +Z = driver side (+2.9), +Y = up.
+  const pts = [];
+  for (let i = 0; i <= 28; i++) {
+    const u = i / 28;
+    const x = 13.5 - u * 20.5;
+    const loopA = u * Math.PI * 2.0;
+    const z = 5.4 + Math.sin(loopA) * 1.1;
+    const y = 2.8 + Math.cos(loopA * 1.5) * 0.75 + u * 1.3;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const rGeo = new THREE.TubeGeometry(curve, 56, 0.24, 6, false);
+  const rMat = new THREE.MeshBasicMaterial({
+    color: '#2cf0ff',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.NormalBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const rMesh = new THREE.Mesh(rGeo, rMat);
+  rg.add(rMesh);
+  cw.ribbonMesh = rMesh;
+  cw.ribbonMat = rMat;
+
+  const { group: pg, spark } = buildOrigamiPlaneGroup();
+  pg.visible = false;
+  bound.enhancedExtrasGroup.add(pg);
+  cw.planeGroup = pg;
+  cw.planeSpark = spark;
+
+  const bc = document.createElement('canvas');
+  bc.width = 1024;
+  bc.height = 196;
+  const bctx = bc.getContext('2d');
+  bctx.fillStyle = 'rgba(8, 22, 42, 0.88)';
+  bctx.fillRect(14, 14, 996, 168);
+  bctx.strokeStyle = '#5ef6ff';
+  bctx.lineWidth = 5;
+  bctx.strokeRect(16, 16, 992, 164);
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#7cf7ff';
+  bctx.font = 'bold 50px system-ui, sans-serif';
+  bctx.fillText('THE WIND REMEMBERS', 512, 74);
+  bctx.fillStyle = '#eef8ff';
+  bctx.font = 'bold 26px system-ui, sans-serif';
+  bctx.fillText('1994 · PAPER AIRPLANE FOLDED FROM MOTION', 512, 134);
+  const bTex = new THREE.CanvasTexture(bc);
+  bTex.colorSpace = THREE.SRGBColorSpace;
+  bTex.anisotropy = 8;
+  const bannerMat = new THREE.MeshBasicMaterial({
+    map: bTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.62), bannerMat);
+  banner.visible = false;
+  bound.enhancedExtrasGroup.add(banner);
+  cw.banner = banner;
+  cw.bannerMat = bannerMat;
+}
+
+function cancelCarWind() {
+  const cw = state.carWind;
+  if (!cw || cw.phase === 'idle') return false;
+  cw.phase = 'idle';
+  cw.elapsed = 0;
+  cw.bannerOpacity = 0;
+  cw.planeVisible = false;
+  cw.ribbonVisible = false;
+  cw.raceChimeFired = false;
+  cw.landChimeFired = false;
+  if (cw.ribbonGroup) cw.ribbonGroup.visible = false;
+  if (cw.planeGroup) cw.planeGroup.visible = false;
+  if (cw.banner) cw.banner.visible = false;
+  if (cw.bannerMat) cw.bannerMat.opacity = 0;
+  const btn = document.getElementById('btn-car-wind');
+  if (btn) btn.classList.remove('active');
+  return true;
+}
+
+function triggerCarWind() {
+  if (state.mode !== 'exhibit' || state.exhibitId !== 'car' || state.edition !== 'enhanced' || state.splitActive) return false;
+  const cw = state.carWind;
+  if (cw.phase !== 'idle') {
+    cancelCarWind();
+    return false;
+  }
+  cw.phase = 'sculpting';
+  cw.elapsed = 0;
+  cw.bannerOpacity = 0;
+  cw.planeVisible = false;
+  cw.ribbonVisible = true;
+  cw.raceChimeFired = false;
+  cw.landChimeFired = false;
+  if (cw.ribbonGroup) cw.ribbonGroup.visible = true;
+  const btn = document.getElementById('btn-car-wind');
+  if (btn) btn.classList.add('active');
+  spatialAudio.playChime(329.63, [0, 2.2, 0], 0.28);
+  setTimeout(() => spatialAudio.playChime(493.88, [0, 2.2, 0], 0.22), 110);
+  xrRig.pulseHaptic?.('both', 0.22, 40);
+  hud.showToast('Sculpting the wind outside the 1994 roadster! (G to cancel)', 3200);
+  return true;
+}
+
+const _cwPos = new THREE.Vector3();
+const _cwQuat = new THREE.Quaternion();
+const _cwCamPos = new THREE.Vector3();
+const _cwLocalOff = new THREE.Vector3();
+const _cwForward = new THREE.Vector3();
+const _cwSide = new THREE.Vector3();
+const _cwCenter = new THREE.Vector3();
+
+function stepCarWind(dt) {
+  const cw = state.carWind;
+  if (!cw || cw.phase === 'idle') return;
+  if (state.mode !== 'exhibit' || state.exhibitId !== 'car' || state.edition !== 'enhanced' || state.splitActive) {
+    cancelCarWind();
+    return;
+  }
+  const safeDt = Math.min(0.1, Math.max(0, dt));
+  cw.elapsed += safeDt;
+  const t = cw.elapsed;
+
+  const frame = getCarFrameNode();
+  _cwPos.set(0, 0, 0);
+  _cwQuat.identity();
+  if (frame) {
+    frame.updateMatrixWorld(true);
+    frame.getWorldPosition(_cwPos);
+    frame.getWorldQuaternion(_cwQuat);
+  }
+
+  if (cw.ribbonGroup) {
+    cw.ribbonGroup.position.copy(_cwPos);
+    cw.ribbonGroup.quaternion.copy(_cwQuat);
+  }
+
+  if (t < 2.4) {
+    cw.phase = 'sculpting';
+    const u = t / 2.4;
+    cw.ribbonVisible = true;
+    cw.planeVisible = false;
+    if (cw.ribbonGroup) cw.ribbonGroup.visible = true;
+    if (cw.ribbonMat) cw.ribbonMat.opacity = Math.sin(u * Math.PI * 0.5) * 0.78;
+    if (cw.planeGroup) cw.planeGroup.visible = false;
+  } else if (t < 5.6) {
+    if (cw.phase !== 'racing') {
+      cw.phase = 'racing';
+      if (!cw.raceChimeFired) {
+        cw.raceChimeFired = true;
+        spatialAudio.playChime(587.33, [_cwPos.x, _cwPos.y + 2.4, _cwPos.z], 0.30);
+        setTimeout(() => spatialAudio.playChime(783.99, [_cwPos.x, _cwPos.y + 2.4, _cwPos.z], 0.24), 100);
+        xrRig.pulseHaptic?.('both', 0.30, 50);
+        hud.showToast('Paper airplane folded — racing alongside the 1994 roadster!', 2800);
+      }
+    }
+    const u = (t - 2.4) / 3.2;
+    cw.ribbonVisible = true;
+    cw.planeVisible = true;
+    if (cw.ribbonGroup) cw.ribbonGroup.visible = true;
+    if (cw.ribbonMat) cw.ribbonMat.opacity = 0.65 * (1.0 - u * 0.45);
+    if (cw.planeGroup) {
+      cw.planeGroup.visible = true;
+      // Local roadster axes: -X forward, +Z driver side (outside z=+2.9 body), +Y up.
+      _cwLocalOff.set(
+        10.5 - u * 16.0,
+        5.65 + Math.sin(u * Math.PI * 3.0) * 0.45,
+        5.9 + Math.sin(u * Math.PI * 2.0) * 0.65
+      );
+      _cwLocalOff.applyQuaternion(_cwQuat);
+      cw.planeGroup.position.copy(_cwPos).add(_cwLocalOff);
+      cw.planeGroup.quaternion.copy(_cwQuat);
+      // Orient plane local +Z nose along car forward (-X), then apply local bank & pitch.
+      cw.planeGroup.rotateY(-Math.PI * 0.5);
+      cw.planeGroup.rotateZ(Math.sin(u * Math.PI * 2.0) * 0.24);
+      cw.planeGroup.rotateX(-0.08 + Math.cos(u * Math.PI * 3.0) * 0.08);
+      cw.planeGroup.scale.setScalar(2.15);
+    }
+  } else if (t < 8.2) {
+    if (cw.phase !== 'landing') {
+      cw.phase = 'landing';
+      if (!cw.landChimeFired) {
+        cw.landChimeFired = true;
+        spatialAudio.playChime(440.0, [_cwPos.x, _cwPos.y + 1.5, _cwPos.z], 0.26);
+        setTimeout(() => spatialAudio.playChime(523.25, [_cwPos.x, _cwPos.y + 1.5, _cwPos.z], 0.22), 140);
+        xrRig.pulseHaptic?.('both', 0.20, 35);
+        hud.showToast('The paper airplane lands gently on the dashboard.', 2400);
+      }
+    }
+    const u = Math.min(1, (t - 5.6) / 2.6);
+    const e = u * u * (3 - 2 * u);
+    cw.ribbonVisible = u < 0.7;
+    cw.planeVisible = true;
+    if (cw.ribbonGroup) cw.ribbonGroup.visible = cw.ribbonVisible;
+    if (cw.ribbonMat) cw.ribbonMat.opacity = Math.max(0, 0.35 * (1 - u / 0.7));
+    if (cw.planeGroup) {
+      cw.planeGroup.visible = true;
+      // Swoop gently from driver-side racing corridor (-5.5, 4.65, +5.9) onto dashboard (0.6, 3.85, +0.8).
+      _cwLocalOff.set(
+        THREE.MathUtils.lerp(-5.5, 0.6, e),
+        THREE.MathUtils.lerp(5.65, 3.85, e) + Math.sin(u * Math.PI) * 0.9,
+        THREE.MathUtils.lerp(5.9, 0.8, e)
+      );
+      _cwLocalOff.applyQuaternion(_cwQuat);
+      cw.planeGroup.position.copy(_cwPos).add(_cwLocalOff);
+      cw.planeGroup.quaternion.copy(_cwQuat);
+      cw.planeGroup.rotateY(-Math.PI * 0.5);
+      // Astra #34 polish: ease pitch & roll smoothly into dashboard landing!
+      cw.planeGroup.rotateZ(THREE.MathUtils.lerp(0.18, 0.0, e));
+      cw.planeGroup.rotateX(THREE.MathUtils.lerp(-0.08, 0.0, e));
+      cw.planeGroup.scale.setScalar(THREE.MathUtils.lerp(2.15, 0.85, e));
+    }
+  } else {
+    cw.flightsCompleted += 1;
+    cancelCarWind();
+    hud.showToast('The Wind Remembers — press G to fold another airplane!', 2800);
+    return;
+  }
+
+  if (cw.banner && cw.bannerMat) {
+    let bAlpha = 0;
+    if (t >= 2.2 && t < 2.8) bAlpha = (t - 2.2) / 0.6;
+    else if (t >= 2.8 && t < 7.2) bAlpha = 1.0;
+    else if (t >= 7.2 && t < 8.2) bAlpha = Math.max(0, 1.0 - (t - 7.2) / 1.0);
+    cw.bannerOpacity = Number(bAlpha.toFixed(4));
+    cw.bannerMat.opacity = bAlpha;
+    cw.banner.visible = bAlpha > 0.01;
+    if (cw.banner.visible) {
+      camera.getWorldPosition(_cwCamPos);
+      _cwLocalOff.set(4.2, 8.6, 0.8).applyQuaternion(_cwQuat);
+      cw.banner.position.copy(_cwPos).add(_cwLocalOff);
+      cw.banner.lookAt(_cwCamPos);
+    }
+  }
+}
+
 // Sprint 33: "The Dragon's Shadow Puppets" — 1995 Figures puppet theatre (Enhanced only, 0 cr!)
 function disposeDragonPuppets() {
   const dp = state.dragonPuppet;
@@ -1812,6 +2208,7 @@ function applyDragonPuppets(dt) {
   } else if (t < 6.4) {
     if (dp.phase !== 'catching') {
       dp.phase = 'catching';
+      dp.heroCatchStart.copy(dp.heroLastPos); // Astra #33 polish: seamless catch trajectory!
       if (!dp.catchFired) {
         dp.catchFired = true;
         spatialAudio.playChime(659.25, [-1.4, 2.0, -0.5], 0.30);
@@ -1884,13 +2281,10 @@ function applyDragonPuppets(dt) {
             THREE.MathUtils.lerp(_dpHeadPos.z, _dpHandPos.z + 0.8, su)
           );
           ff.mesh.scale.setScalar(1.35);
+          dp.heroLastPos.copy(ff.mesh.position);
         } else if (dp.phase === 'catching') {
           const cu = Math.min(1, (t - 4.0) / 1.2);
-          ff.mesh.position.lerpVectors(
-            new THREE.Vector3(_dpHeadPos.x, _dpHeadPos.y + 0.2, _dpHeadPos.z + 1.0),
-            _dpHandPos,
-            cu
-          );
+          ff.mesh.position.lerpVectors(dp.heroCatchStart, _dpHandPos, cu);
           ff.mesh.scale.setScalar(1.55 + Math.sin(t * 9.0) * 0.2);
         } else {
           const hb = 1.6 + Math.pow(Math.max(0, Math.sin(dp.heartbeatTimer * Math.PI * 1.8)), 4) * 0.65;
@@ -3316,6 +3710,8 @@ window.addEventListener('keydown', (e) => {
     triggerWhaleLookingGlass();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'figures') {
     triggerDragonPuppets();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'car') {
+    triggerCarWind();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -3557,6 +3953,9 @@ renderer.setAnimationLoop(() => {
     }
     if (state.exhibitId === 'figures') {
       applyDragonPuppets(dt);
+    }
+    if (state.exhibitId === 'car') {
+      stepCarWind(dt);
     }
     // Gentle opt-in vignetted CURRENT.WLD ride drift (keeps user head pose free!)
     if (state.currentRideActive && state.exhibitId === 'scuba') {
@@ -3847,6 +4246,7 @@ window.__ZIPPIELAND__ = {
         stepLookingGlass(d);
       }
       if (state.exhibitId === 'figures') applyDragonPuppets(d);
+      if (state.exhibitId === 'car') stepCarWind(d);
       if (state.exhibitId === 'temple') stepTempleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
@@ -4118,7 +4518,8 @@ window.__ZIPPIELAND__ = {
       wingAngleRad: Number(dp.wingAngleRad.toFixed(4)),
       liftM: Number(dp.liftM.toFixed(4)),
       firefliesVisible: Boolean(dp.fireflyGroup?.visible),
-      fireflyCount: dp.fireflies.filter((f) => f.mesh.visible).length,
+      // Astra #33 polish: count effective visibility (0 when parent group is hidden!)
+      fireflyCount: dp.fireflyGroup?.visible ? dp.fireflies.filter((f) => f.mesh.visible).length : 0,
       heroHaloVisible: Boolean(dp.heroHalo?.visible),
       bannerOpacity: dp.bannerOpacity,
       puppetsCompleted: dp.puppetsCompleted,
@@ -4127,6 +4528,44 @@ window.__ZIPPIELAND__ = {
     };
   },
   startCarIgnition: () => startCarIgnition(),
+  triggerCarWind: () => triggerCarWind(),
+  cancelCarWind: () => cancelCarWind(),
+  getCarWindState: () => {
+    const cw = state.carWind;
+    const frame = getCarFrameNode();
+    const fp = new THREE.Vector3();
+    _cwQuat.identity();
+    if (frame) {
+      frame.updateMatrixWorld(true);
+      frame.getWorldPosition(fp);
+      frame.getWorldQuaternion(_cwQuat);
+    }
+    _cwForward.set(-1, 0, 0).applyQuaternion(_cwQuat).normalize();
+    _cwSide.set(0, 0, 1).applyQuaternion(_cwQuat).normalize();
+    _cwCenter.set(4.5, 2.5, 0).applyQuaternion(_cwQuat).add(fp);
+    let planeInFrustum = false;
+    if (cw.planeGroup && cw.planeGroup.visible) {
+      camera.updateMatrixWorld(true);
+      const pm = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const fr = new THREE.Frustum().setFromProjectionMatrix(pm);
+      planeInFrustum = fr.containsPoint(cw.planeGroup.position);
+    }
+    return {
+      phase: cw.phase,
+      elapsed: Number(cw.elapsed.toFixed(3)),
+      ribbonVisible: cw.ribbonVisible,
+      planeVisible: cw.planeVisible,
+      planeInFrustum,
+      carPos: [Number(fp.x.toFixed(3)), Number(fp.y.toFixed(3)), Number(fp.z.toFixed(3))],
+      carCenter: [Number(_cwCenter.x.toFixed(3)), Number(_cwCenter.y.toFixed(3)), Number(_cwCenter.z.toFixed(3))],
+      carForward: [Number(_cwForward.x.toFixed(4)), Number(_cwForward.y.toFixed(4)), Number(_cwForward.z.toFixed(4))],
+      carSide: [Number(_cwSide.x.toFixed(4)), Number(_cwSide.y.toFixed(4)), Number(_cwSide.z.toFixed(4))],
+      planePos: cw.planeGroup ? cw.planeGroup.position.toArray().map((v) => Number(v.toFixed(3))) : [0, 0, 0],
+      bannerOpacity: cw.bannerOpacity,
+      flightsCompleted: cw.flightsCompleted,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (cw.origExtrasBaseline ?? 0)),
+    };
+  },
 };
 
 // Boot!

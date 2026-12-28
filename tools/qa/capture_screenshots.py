@@ -229,7 +229,9 @@ def main() -> int:
             dp_awake = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
             page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             dp_sneeze = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
-            page.evaluate("() => { for (let i = 0; i < 46; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            dp_catch = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
+            page.evaluate("() => { for (let i = 0; i < 22; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             dp_offer = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
             wait_frames(page, 8)
             page.screenshot(path=str(OUT_DIR / "08b_figures_dragon_puppets.png"))
@@ -240,6 +242,7 @@ def main() -> int:
                 "orig_rejected": dp_orig_rejected,
                 "awakening": dp_awake,
                 "sneezing": dp_sneeze,
+                "catching": dp_catch,
                 "offering": dp_offer,
                 "done": dp_done,
             }
@@ -247,6 +250,7 @@ def main() -> int:
                 dp_orig_rejected is False
                 and dp_awake and dp_awake.get("phase") == "awakening" and dp_awake.get("hasWingBone") is True
                 and dp_sneeze and dp_sneeze.get("phase") == "sneezing" and dp_sneeze.get("fireflyCount") == 24
+                and dp_catch and dp_catch.get("phase") == "catching" and dp_catch.get("heroHaloVisible") is True
                 and dp_offer and dp_offer.get("phase") == "offering"
                 and dp_offer.get("heroHaloVisible") is True
                 and dp_offer.get("bannerOpacity", 0) > 0.7
@@ -254,6 +258,7 @@ def main() -> int:
                 and dp_done and dp_done.get("phase") == "idle"
                 and dp_done.get("puppetsCompleted", 0) >= 1
                 and dp_done.get("firefliesVisible") is False
+                and dp_done.get("fireflyCount") == 0
             )
 
             # 9. Car Ride (z-fighting fix, Rayleigh sky dome, sunny meadow)
@@ -263,6 +268,56 @@ def main() -> int:
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "09_car_ride.png"))
             print("Captured 09_car_ride.png")
+
+            # 09b. 1994 CAR RIDE: "THE WIND REMEMBERS" — wind ribbon & origami paper airplane! (Sprint 34!)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            cw_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerCarWind()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', false)")
+            page.keyboard.press("g")
+            cw_sculpt = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
+            page.evaluate("() => { for (let i = 0; i < 38; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            # True 3/4 side-profile shot using CAR.WLD frame's real local axes (-X forward, +Z driver side)!
+            page.evaluate("""() => {
+              const s = window.__ZIPPIELAND__.getCarWindState();
+              if (s && s.carCenter && s.carForward && s.carSide) {
+                const [cx, cy, cz] = s.carCenter;
+                const [fx, fy, fz] = s.carForward;
+                const [sx, sy, sz] = s.carSide;
+                const camX = cx + sx * 24.5 + fx * 8.0;
+                const camY = cy + 1.0;
+                const camZ = cz + sz * 24.5 + fz * 8.0;
+                window.__ZIPPIELAND__.setCamera([camX, camY, camZ], [cx + sx * 1.6, cy + 2.0, cz + sz * 1.6]);
+              }
+            }""")
+            wait_frames(page, 1)
+            cw_race = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
+            car_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+            page.screenshot(path=str(OUT_DIR / "09b_car_wind_airplane.png"))
+            print("Captured 09b_car_wind_airplane.png")
+            page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            cw_land = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
+            page.evaluate("() => { for (let i = 0; i < 26; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            cw_done = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
+            assertions["car_wind_state"] = {
+                "orig_rejected": cw_orig_rejected,
+                "sculpting": cw_sculpt,
+                "racing": cw_race,
+                "landing": cw_land,
+                "done": cw_done,
+                "car_vr_right_px": car_vr_right,
+            }
+            assertions["car_wind_proven"] = bool(
+                cw_orig_rejected is False
+                and cw_sculpt and cw_sculpt.get("phase") == "sculpting" and cw_sculpt.get("ribbonVisible") is True
+                and cw_race and cw_race.get("phase") == "racing" and cw_race.get("planeVisible") is True
+                and cw_race.get("planeInFrustum") is True
+                and cw_race.get("bannerOpacity", 0) > 0.7 and cw_race.get("origUntouched") is True
+                and cw_land and cw_land.get("phase") == "landing" and cw_land.get("planeVisible") is True
+                and cw_done and cw_done.get("phase") == "idle"
+                and cw_done.get("flightsCompleted", 0) >= 1
+                and cw_done.get("planeVisible") is False
+                and car_vr_right <= 1438
+            )
 
             # 10. 1992 REND386 Demo Room (ROOM5.WLD w/ CONNECTED Metalman!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
@@ -1577,6 +1632,9 @@ def main() -> int:
         failed = True
     if not assertions.get("dragon_puppets_proven"):
         print(f"FAIL: Sprint 33 Dragon Shadow Puppets failed: {assertions.get('dragon_puppets_state')}")
+        failed = True
+    if not assertions.get("car_wind_proven"):
+        print(f"FAIL: Sprint 34 Car Wind Remembers failed: {assertions.get('car_wind_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
