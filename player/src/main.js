@@ -159,6 +159,26 @@ const state = {
   photoMode: false,
   whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
   whaleWelcome: { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null },
+  lookingGlass: {
+    phase: 'idle', // 'idle' | 'blowing' | 'drifting' | 'peering' | 'returning'
+    elapsed: 0,
+    worldPos: new THREE.Vector3(),
+    startPos: new THREE.Vector3(),
+    worldRadius: 2.0,
+    screenCenter: { x: 0.5, y: 0.5 },
+    screenRadius: 0,
+    visible: false,
+    encountersCompleted: 0,
+    peeredChimeFired: false,
+    nudgeChimeFired: false,
+    vrStretching: false,
+    ringMesh: null,
+    trailPoints: null,
+    trailSeeds: null,
+    banner: null,
+    bannerMat: null,
+    bannerOpacity: 0,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -579,6 +599,9 @@ function setEdition(mode, splitActive = false) {
   const t0 = performance.now();
   // Synchronous single-frame swap — NEVER resets simulation clocks, sail frames, or audio!
   state.timeLensActive = false;
+  if (state.lookingGlass.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelWhaleLookingGlass();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -638,6 +661,7 @@ function applyViewpoint(index) {
 function clearExhibit() {
   clearGroup(exhibitStage);
   clearGroup(state.highlightGroup);
+  disposeLookingGlass();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -989,17 +1013,23 @@ async function enterExhibit(exhibitId, opts = {}) {
     if (exhibitId === 'scuba') {
       actionButtons.push({
         id: 'btn-current-ride',
-        label: 'Current Ride: Off',
+        label: 'Current: Off',
         onClick: () => toggleCurrentRide(),
       });
       actionButtons.push({
         id: 'btn-whale-whisper',
-        label: state.earnedStamps.has('whale_whisperer') ? 'Whale Stamp ★' : 'Whale Call: 0/3',
+        label: state.earnedStamps.has('whale_whisperer') ? 'Whale ★' : 'Call: 0/3',
         onClick: () => {
           applyViewpoint(4);
           triggerWhaleAnswer();
         },
       });
+      actionButtons.push({
+        id: 'btn-looking-glass',
+        label: 'Glass (G)',
+        onClick: () => triggerWhaleLookingGlass(),
+      });
+      initLookingGlassFx(bound);
       if (state.earnedStamps.has('whale_whisperer')) {
         initWhaleWelcome(bound);
       }
@@ -1168,7 +1198,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   // Always expose the signature 1992 Handheld Time Lens on every exhibit!
   actionButtons.push({
     id: 'btn-time-lens',
-    label: 'Time Lens (O)',
+    label: 'Lens (O)',
     onClick: () => setTimeLens(!state.timeLensActive),
   });
 
@@ -1201,7 +1231,7 @@ function toggleCurrentRide() {
   state.currentRideActive = !state.currentRideActive;
   const btn = document.getElementById('btn-current-ride');
   if (btn) {
-    btn.textContent = state.currentRideActive ? `Current Ride: L${state.currentRideIndex + 1}` : 'Current Ride: Off';
+    btn.textContent = state.currentRideActive ? `Current: L${state.currentRideIndex + 1}` : 'Current: Off';
     btn.classList.toggle('active', state.currentRideActive);
   }
   if (state.currentRideActive) {
@@ -1488,6 +1518,338 @@ function stepWhaleWelcome(dt) {
     wel.active = false;
     if (wel.bubbles) wel.bubbles.visible = false;
     if (wel.banner) wel.banner.visible = false;
+  }
+}
+
+// Sprint 32: "The Whale's Looking Glass" — iridescent floating 1995 Time-Lens bubble! (Enhanced SCUBA only, 0 cr!)
+function disposeLookingGlass() {
+  const lg = state.lookingGlass;
+  if (!lg) return;
+  if (lg.ringMesh) {
+    lg.ringMesh.geometry?.dispose();
+    lg.ringMesh.material?.dispose();
+    lg.ringMesh.parent?.remove(lg.ringMesh);
+    lg.ringMesh = null;
+  }
+  if (lg.trailPoints) {
+    lg.trailPoints.geometry?.dispose();
+    lg.trailPoints.material?.map?.dispose?.();
+    lg.trailPoints.material?.dispose();
+    lg.trailPoints.parent?.remove(lg.trailPoints);
+    lg.trailPoints = null;
+  }
+  if (lg.banner) {
+    lg.banner.geometry?.dispose();
+    lg.bannerMat?.map?.dispose?.();
+    lg.bannerMat?.dispose();
+    lg.banner.parent?.remove(lg.banner);
+    lg.banner = null;
+    lg.bannerMat = null;
+  }
+  lg.phase = 'idle';
+  lg.elapsed = 0;
+  lg.screenRadius = 0;
+  lg.visible = false;
+  lg.bannerOpacity = 0;
+  lg.peeredChimeFired = false;
+  lg.nudgeChimeFired = false;
+  lg.vrStretching = false;
+  lg.trailSeeds = null;
+  const btn = document.getElementById('btn-looking-glass');
+  if (btn) btn.classList.remove('active');
+}
+
+function initLookingGlassFx(bound) {
+  disposeLookingGlass();
+  const lg = state.lookingGlass;
+  lg.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+  const ringMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(1.0, 0.011, 12, 64),
+    new THREE.MeshBasicMaterial({
+      color: '#5ef6ff',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  ringMesh.visible = false;
+  bound.enhancedExtrasGroup.add(ringMesh);
+  lg.ringMesh = ringMesh;
+
+  const tCount = 28;
+  const tPos = new Float32Array(tCount * 3);
+  const tSeed = new Float32Array(tCount);
+  for (let i = 0; i < tCount; i++) tSeed[i] = i / tCount;
+  const tGeo = new THREE.BufferGeometry();
+  tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+  const tc = document.createElement('canvas');
+  tc.width = tc.height = 32;
+  const tctx = tc.getContext('2d');
+  const tg = tctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+  tg.addColorStop(0.0, 'rgba(240,255,255,0.98)');
+  tg.addColorStop(0.45, 'rgba(94,246,255,0.58)');
+  tg.addColorStop(1.0, 'rgba(0,0,0,0)');
+  tctx.fillStyle = tg;
+  tctx.fillRect(0, 0, 32, 32);
+  const tTex = new THREE.CanvasTexture(tc);
+  const trailPoints = new THREE.Points(
+    tGeo,
+    new THREE.PointsMaterial({ map: tTex, size: 1.75, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  trailPoints.visible = false;
+  bound.enhancedExtrasGroup.add(trailPoints);
+  lg.trailPoints = trailPoints;
+  lg.trailSeeds = tSeed;
+
+  const bc = document.createElement('canvas');
+  bc.width = 1024;
+  bc.height = 196;
+  const bctx = bc.getContext('2d');
+  bctx.fillStyle = 'rgba(4, 24, 42, 0.84)';
+  bctx.fillRect(14, 14, 996, 168);
+  bctx.strokeStyle = '#5ef6ff';
+  bctx.lineWidth = 5;
+  bctx.strokeRect(16, 16, 992, 164);
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#7cf7ff';
+  bctx.font = 'bold 48px system-ui, sans-serif';
+  bctx.fillText("THE WHALE'S LOOKING GLASS", 512, 74);
+  bctx.fillStyle = '#e8f9ff';
+  bctx.font = 'bold 26px system-ui, sans-serif';
+  bctx.fillText('1995 ↔ 2026 · PEERING THROUGH ITS OWN PAST', 512, 134);
+  const bTex = new THREE.CanvasTexture(bc);
+  bTex.colorSpace = THREE.SRGBColorSpace;
+  bTex.anisotropy = 8;
+  const bannerMat = new THREE.MeshBasicMaterial({
+    map: bTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 3.06), bannerMat);
+  banner.visible = false;
+  bound.enhancedExtrasGroup.add(banner);
+  lg.banner = banner;
+  lg.bannerMat = bannerMat;
+}
+
+function cancelWhaleLookingGlass() {
+  const lg = state.lookingGlass;
+  if (!lg || lg.phase === 'idle') return false;
+  lg.phase = 'idle';
+  lg.elapsed = 0;
+  lg.screenRadius = 0;
+  lg.visible = false;
+  lg.bannerOpacity = 0;
+  lg.peeredChimeFired = false;
+  lg.nudgeChimeFired = false;
+  lg.vrStretching = false;
+  if (lg.ringMesh) lg.ringMesh.visible = false;
+  if (lg.trailPoints) lg.trailPoints.visible = false;
+  if (lg.banner) lg.banner.visible = false;
+  if (lg.bannerMat) lg.bannerMat.opacity = 0;
+  const btn = document.getElementById('btn-looking-glass');
+  if (btn) btn.classList.remove('active');
+  return true;
+}
+
+function triggerWhaleLookingGlass() {
+  if (state.mode !== 'exhibit' || state.exhibitId !== 'scuba' || state.edition !== 'enhanced') return false;
+  const lg = state.lookingGlass;
+  if (lg.phase === 'blowing') {
+    // Second press releases immediately into drifting!
+    lg.phase = 'drifting';
+    lg.elapsed = 0;
+    lg.startPos.copy(lg.worldPos);
+    const cp = new THREE.Vector3();
+    camera.getWorldPosition(cp);
+    spatialAudio.playChime(329.63, [lg.worldPos.x, lg.worldPos.y, lg.worldPos.z], 0.28);
+    setTimeout(() => spatialAudio.playChime(440.0, [lg.worldPos.x, lg.worldPos.y, lg.worldPos.z], 0.22), 90);
+    return true;
+  }
+  if (lg.phase !== 'idle') {
+    cancelWhaleLookingGlass();
+    return false;
+  }
+  if (state.timeLensActive) setTimeLens(false);
+  if (state.splitActive) setEdition('enhanced', false);
+  const cp = new THREE.Vector3();
+  const fwd = new THREE.Vector3();
+  camera.getWorldPosition(cp);
+  camera.getWorldDirection(fwd);
+  lg.worldPos.copy(cp).addScaledVector(fwd, 22);
+  lg.startPos.copy(lg.worldPos);
+  lg.worldRadius = 2.0;
+  lg.phase = 'blowing';
+  lg.elapsed = 0;
+  lg.visible = true;
+  lg.peeredChimeFired = false;
+  lg.nudgeChimeFired = false;
+  lg.bannerOpacity = 0;
+  projectLookingGlass();
+  spatialAudio.playChime(261.63, [lg.worldPos.x, lg.worldPos.y, lg.worldPos.z], 0.30);
+  setTimeout(() => spatialAudio.playChime(392.0, [lg.worldPos.x, lg.worldPos.y, lg.worldPos.z], 0.24), 110);
+  xrRig.pulseHaptic?.('both', 0.25, 45);
+  const btn = document.getElementById('btn-looking-glass');
+  if (btn) btn.classList.add('active');
+  hud.showToast('Looking Glass bubble forming — watch it drift to the 1995 Whale! (G to release/cancel)', 3600);
+  return true;
+}
+
+const _lgCp = new THREE.Vector3();
+const _lgFwd = new THREE.Vector3();
+const _lgWp = new THREE.Vector3();
+const _lgTarget = new THREE.Vector3();
+const _lgNdc = new THREE.Vector3();
+
+function projectLookingGlass() {
+  const lg = state.lookingGlass;
+  camera.getWorldPosition(_lgCp);
+  _lgNdc.copy(lg.worldPos).project(camera);
+  lg.screenCenter.x = _lgNdc.x * 0.5 + 0.5;
+  lg.screenCenter.y = _lgNdc.y * 0.5 + 0.5;
+  const dist = Math.max(1.0, _lgCp.distanceTo(lg.worldPos));
+  const halfH = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  lg.screenRadius = _lgNdc.z < 1.0
+    ? THREE.MathUtils.clamp((lg.worldRadius / Math.max(0.01, halfH)) * 0.5, 0.06, 0.28)
+    : 0;
+  lg.visible = lg.screenRadius > 0.01 && _lgNdc.z < 1.0;
+}
+
+function stepLookingGlass(dt) {
+  const lg = state.lookingGlass;
+  if (!lg || lg.phase === 'idle') return;
+  if (state.mode !== 'exhibit' || state.exhibitId !== 'scuba' || state.edition !== 'enhanced' || state.splitActive) {
+    cancelWhaleLookingGlass();
+    return;
+  }
+  const safeDt = Math.min(0.1, Math.max(0, dt));
+  lg.elapsed += safeDt;
+  camera.getWorldPosition(_lgCp);
+  camera.getWorldDirection(_lgFwd);
+  const wNode = getWhaleNode();
+  _lgWp.set(76, 8, 0);
+  if (wNode) wNode.getWorldPosition(_lgWp);
+
+  const toCam = _lgCp.clone().sub(_lgWp);
+  if (toCam.lengthSq() > 0.001) toCam.normalize();
+  else toCam.set(0, 0, 1);
+  _lgTarget.copy(_lgWp).addScaledVector(toCam, 6.0).add(new THREE.Vector3(0, 1.5, 0));
+
+  if (lg.phase === 'blowing') {
+    const u = Math.min(1, lg.elapsed / 1.4);
+    lg.worldPos.copy(_lgCp).addScaledVector(_lgFwd, 22);
+    const span = xrRig.getControllerSpan?.();
+    if (span?.valid) {
+      lg.worldRadius = THREE.MathUtils.clamp(3.0 + span.spanMeters * 7.0, 3.0, 10.0);
+    } else {
+      lg.worldRadius = THREE.MathUtils.lerp(1.8, 7.5, u * u * (3 - 2 * u));
+    }
+    if (lg.elapsed >= 1.4) {
+      lg.phase = 'drifting';
+      lg.elapsed = 0;
+      lg.startPos.copy(lg.worldPos);
+      spatialAudio.playChime(329.63, [lg.worldPos.x, lg.worldPos.y, lg.worldPos.z], 0.28);
+      setTimeout(() => spatialAudio.playChime(440.0, [lg.worldPos.x, lg.worldPos.y, lg.worldPos.z], 0.22), 90);
+    }
+  } else if (lg.phase === 'drifting') {
+    const u = Math.min(1, lg.elapsed / 2.4);
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    lg.worldPos.lerpVectors(lg.startPos, _lgTarget, e);
+    lg.worldPos.y += Math.sin(u * Math.PI * 2.0) * 1.1;
+    lg.worldRadius = THREE.MathUtils.lerp(7.5, 11.5, e);
+    if (lg.elapsed >= 2.4) {
+      lg.phase = 'peering';
+      lg.elapsed = 0;
+      if (!lg.peeredChimeFired) {
+        lg.peeredChimeFired = true;
+        spatialAudio.playChime(196.0, [_lgWp.x, _lgWp.y, _lgWp.z], 0.36);
+        setTimeout(() => spatialAudio.playChime(293.66, [_lgWp.x, _lgWp.y, _lgWp.z], 0.28), 180);
+        xrRig.pulseHaptic?.('both', 0.32, 65);
+        hud.showToast('The Whale peers through its 1995 past!', 2600);
+      }
+    }
+  } else if (lg.phase === 'peering') {
+    lg.worldPos.copy(_lgTarget);
+    lg.worldRadius = 12.2 + Math.sin(lg.elapsed * 3.0) * 0.45;
+    if (lg.elapsed >= 2.8) {
+      lg.phase = 'returning';
+      lg.elapsed = 0;
+      lg.startPos.copy(lg.worldPos);
+      if (!lg.nudgeChimeFired) {
+        lg.nudgeChimeFired = true;
+        spatialAudio.playChime(293.66, [_lgWp.x, _lgWp.y, _lgWp.z], 0.28);
+        setTimeout(() => spatialAudio.playChime(392.0, [_lgWp.x, _lgWp.y, _lgWp.z], 0.24), 120);
+        xrRig.pulseHaptic?.('both', 0.22, 45);
+      }
+    }
+  } else if (lg.phase === 'returning') {
+    const u = Math.min(1, lg.elapsed / 2.4);
+    const e = u * u * (3 - 2 * u);
+    const retPos = _lgCp.clone().addScaledVector(_lgFwd, 18);
+    lg.worldPos.lerpVectors(lg.startPos, retPos, e);
+    lg.worldRadius = THREE.MathUtils.lerp(12.2, 1.5, e);
+    if (lg.elapsed >= 2.4) {
+      lg.encountersCompleted += 1;
+      cancelWhaleLookingGlass();
+      hud.showToast('The Whale nudged the Looking Glass back across time!', 3200);
+      return;
+    }
+  }
+
+  projectLookingGlass();
+
+  // Animate Enhanced-only sonar ring, micro-bubbles, and banner
+  if (lg.ringMesh) {
+    if (lg.phase === 'peering') {
+      const pu = lg.elapsed / 2.8;
+      lg.ringMesh.visible = true;
+      lg.ringMesh.position.copy(lg.worldPos);
+      lg.ringMesh.lookAt(_lgCp);
+      lg.ringMesh.scale.setScalar(lg.worldRadius * (1.02 + pu * 0.42));
+      lg.ringMesh.material.opacity = Math.sin(Math.PI * Math.min(1, pu)) * 0.42;
+    } else {
+      lg.ringMesh.visible = false;
+      lg.ringMesh.material.opacity = 0;
+    }
+  }
+  if (lg.trailPoints && lg.trailSeeds) {
+    const activeTrail = lg.phase === 'drifting' || lg.phase === 'peering' || lg.phase === 'returning';
+    lg.trailPoints.visible = activeTrail;
+    if (activeTrail) {
+      const attr = lg.trailPoints.geometry.getAttribute('position');
+      for (let i = 0; i < attr.count; i++) {
+        const f = lg.trailSeeds[i];
+        const bx = lg.worldPos.x + Math.sin(state.simTime * 2.4 + i * 1.9) * (lg.worldRadius * 0.95);
+        const by = lg.worldPos.y + ((state.simTime * 3.2 + f * 12) % 12) - 5.5;
+        const bz = lg.worldPos.z + Math.cos(state.simTime * 1.9 + i * 2.3) * (lg.worldRadius * 0.95);
+        attr.setXYZ(i, bx, by, bz);
+      }
+      attr.needsUpdate = true;
+      lg.trailPoints.material.opacity = lg.phase === 'peering' ? 0.80 : 0.55;
+    }
+  }
+  if (lg.banner && lg.bannerMat) {
+    let bAlpha = 0;
+    if (lg.phase === 'peering') {
+      if (lg.elapsed < 0.45) bAlpha = lg.elapsed / 0.45;
+      else if (lg.elapsed < 2.2) bAlpha = 1.0;
+      else bAlpha = Math.max(0, 1.0 - (lg.elapsed - 2.2) / 0.6);
+    }
+    lg.bannerOpacity = Number(bAlpha.toFixed(4));
+    lg.bannerMat.opacity = bAlpha;
+    lg.banner.visible = bAlpha > 0.01;
+    if (lg.banner.visible) {
+      const distToCam = Math.max(12, _lgCp.distanceTo(lg.worldPos));
+      const yLift = lg.worldRadius * 1.18 + Math.min(3.5, distToCam * 0.06);
+      lg.banner.position.copy(lg.worldPos).add(new THREE.Vector3(0, yLift, 0));
+      lg.banner.lookAt(_lgCp);
+    }
   }
 }
 
@@ -1864,6 +2226,8 @@ const timeLensMat = new THREE.ShaderMaterial({
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
     uRadius: { value: 0.24 },
     uAspect: { value: 16 / 9 },
+    uBubbleMode: { value: 0.0 },
+    uTime: { value: 0.0 },
   },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
@@ -1874,6 +2238,8 @@ const timeLensMat = new THREE.ShaderMaterial({
     uniform vec2 uCenter;
     uniform float uRadius;
     uniform float uAspect;
+    uniform float uBubbleMode;
+    uniform float uTime;
     varying vec2 vUv;
 
     vec3 rrtAndOdtFit(vec3 v) {
@@ -1919,6 +2285,29 @@ const timeLensMat = new THREE.ShaderMaterial({
 
       // Pixel-aware bezel widths consistent across desktop resolutions
       float px = 1.0 / max(uResolution.y, 1.0);
+      if (uBubbleMode >= 0.5) {
+        // Sprint 32: Iridescent soap-film bubble revealing the authentic 1995 world inside!
+        float fresnel = smoothstep(uRadius * 0.70, uRadius, r);
+        float ang = atan(d.y, d.x);
+        vec3 irid = 0.5 + 0.5 * sin(ang * 3.0 + uTime * 2.4 + vec3(0.0, 2.1, 4.2));
+        vec3 filmCol = mix(vec3(0.35, 0.96, 1.0), irid, 0.55);
+        float spec = exp(-pow(length(d / max(uRadius, 0.01) - vec2(-0.36, 0.36)) / 0.24, 2.0)) * 0.52;
+        float rim = smoothstep(uRadius - px * 3.5, uRadius, r) * (1.0 - smoothstep(uRadius + px * 3.5, uRadius + px * 6.0, r));
+        float halo = exp(-pow(max(0.0, r - uRadius - px * 1.5) / (px * 13.0), 2.0)) * 0.78;
+        vec3 interiorB = mix(origSrgb, filmCol, fresnel * 0.42) + vec3(spec);
+        vec3 colB;
+        float alphaB;
+        if (r <= uRadius) {
+          colB = mix(interiorB, filmCol, clamp(rim, 0.0, 1.0));
+          alphaB = 1.0;
+        } else {
+          colB = filmCol;
+          alphaB = clamp(rim + halo, 0.0, 1.0);
+        }
+        gl_FragColor = vec4(colB, alphaB);
+        return;
+      }
+
       float edgeVig = smoothstep(uRadius - px * 20.0, uRadius, r) * 0.16;
       vec3 interior = origSrgb * (1.0 - edgeVig);
 
@@ -1944,7 +2333,10 @@ timeLensScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), timeLensMat));
 
 function setTimeLens(active) {
   state.timeLensActive = Boolean(active);
-  if (state.timeLensActive) state.splitActive = false;
+  if (state.timeLensActive) {
+    state.splitActive = false;
+    cancelWhaleLookingGlass();
+  }
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
@@ -2508,6 +2900,8 @@ window.addEventListener('keydown', (e) => {
     state.orbRitual.holdingDesktop = true;
   } else if (k === 'c' && state.exhibitId === 'scuba') {
     toggleCurrentRide();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'scuba') {
+    triggerWhaleLookingGlass();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -2684,6 +3078,7 @@ renderer.setAnimationLoop(() => {
       const ww = state.whaleWhisper;
       if (ww.cooldown > 0) ww.cooldown = Math.max(0, ww.cooldown - dt);
       stepWhaleWelcome(dt);
+      stepLookingGlass(dt);
       const wNode = getWhaleNode();
       if (wNode) {
         const wp = new THREE.Vector3();
@@ -2889,9 +3284,18 @@ renderer.setAnimationLoop(() => {
     scene.fog = savedFog;
     renderer.toneMappingExposure = savedExp;
     renderer.autoClear = true;
-  } else if (state.mode === 'exhibit' && state.timeLensActive && state.bound && !renderer.xr.isPresenting) {
-    // Desktop Time Lens: render Original meshes into linear offscreen RT with transparent sky,
-    // Enhanced-Lite to screen, then composite exact un-tonemapped sky + ACES meshes + pixel-aware bezel!
+  } else if (
+    state.mode === 'exhibit'
+    && (
+      state.timeLensActive
+      || (state.exhibitId === 'scuba' && state.edition === 'enhanced' && !state.splitActive && state.lookingGlass.phase !== 'idle' && state.lookingGlass.visible)
+    )
+    && state.bound
+    && !renderer.xr.isPresenting
+  ) {
+    const useBubble = !state.timeLensActive && state.lookingGlass.phase !== 'idle' && state.lookingGlass.visible;
+    // Desktop Time Lens / Whale's Looking Glass: render Original meshes into linear offscreen RT with transparent sky,
+    // Enhanced-Lite to screen, then composite exact un-tonemapped sky + ACES meshes + pixel-aware bezel or soap-film bubble!
     const sz = new THREE.Vector2();
     renderer.getDrawingBufferSize(sz);
     if (!timeLensRT || timeLensRT.width !== sz.x || timeLensRT.height !== sz.y) {
@@ -2948,10 +3352,17 @@ renderer.setAnimationLoop(() => {
     state.enhLightsGroup.visible = true;
     renderer.render(scene, camera);
 
-    // Pass 3: Composite circular Time Lens portal (exact sky parity + pixel-aware bezel!)
+    // Pass 3: Composite circular Time Lens portal OR iridescent Looking Glass bubble!
     timeLensMat.uniforms.uTex.value = timeLensRT.texture;
-    timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
-    timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
+    timeLensMat.uniforms.uBubbleMode.value = useBubble ? 1.0 : 0.0;
+    timeLensMat.uniforms.uTime.value = state.simTime;
+    if (useBubble) {
+      timeLensMat.uniforms.uCenter.value.set(state.lookingGlass.screenCenter.x, state.lookingGlass.screenCenter.y);
+      timeLensMat.uniforms.uRadius.value = state.lookingGlass.screenRadius;
+    } else {
+      timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
+      timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
+    }
     timeLensMat.uniforms.uAspect.value = sz.x / Math.max(1, sz.y);
     renderer.autoClear = false;
     renderer.render(timeLensScene, timeLensCam);
@@ -3014,7 +3425,10 @@ window.__ZIPPIELAND__ = {
       if (state.templeOrbSim) state.templeOrbSim.step(d);
       if (state.squisherSim) state.squisherSim.step(d);
       if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
-      if (state.exhibitId === 'scuba') stepWhaleWelcome(d);
+      if (state.exhibitId === 'scuba') {
+        stepWhaleWelcome(d);
+        stepLookingGlass(d);
+      }
       if (state.exhibitId === 'temple') stepTempleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
@@ -3198,6 +3612,26 @@ window.__ZIPPIELAND__ = {
     };
   },
   triggerWhaleWhisperCall: () => triggerWhaleAnswer(),
+  triggerWhaleLookingGlass: () => triggerWhaleLookingGlass(),
+  cancelWhaleLookingGlass: () => cancelWhaleLookingGlass(),
+  getWhaleLookingGlassState: () => {
+    const lg = state.lookingGlass;
+    const wNode = getWhaleNode();
+    const wp = new THREE.Vector3(76, 8, 0);
+    if (wNode) wNode.getWorldPosition(wp);
+    return {
+      phase: lg.phase,
+      elapsed: Number(lg.elapsed.toFixed(3)),
+      visible: lg.visible,
+      screenCenter: { x: Number(lg.screenCenter.x.toFixed(4)), y: Number(lg.screenCenter.y.toFixed(4)) },
+      screenRadius: Number(lg.screenRadius.toFixed(4)),
+      worldRadius: Number(lg.worldRadius.toFixed(3)),
+      whaleDistanceM: Number(lg.worldPos.distanceTo(wp).toFixed(3)),
+      bannerOpacity: lg.bannerOpacity,
+      encountersCompleted: lg.encountersCompleted,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (lg.origExtrasBaseline ?? 0)),
+    };
+  },
   getWhaleWelcomeState: () => ({
     knowsVisitor: state.whaleWelcome.knowsVisitor,
     fired: state.whaleWelcome.fired,
@@ -3294,7 +3728,7 @@ async function boot() {
       } else if (phase === 'crown_finale') {
         hud.showToast('★ Beat 30 · The Golden Crown awakens in harmony! ★', 4000);
       } else if (phase === 'idle' && info?.reason === 'completed') {
-        hud.showToast('Symphony of Thirty complete — all 13 portals restored.', 3000);
+        hud.showToast('Symphony of Thirty complete — press K to replay your Eternal Encore!', 3800);
       } else if (phase === 'idle' && info?.reason === 'cancelled') {
         hud.showToast('The Symphony of Thirty cancelled.', 2000);
       }

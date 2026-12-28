@@ -39,6 +39,7 @@ export class XrRig {
     this._vCtrl0 = new THREE.Vector3();
     this._vCtrl1 = new THREE.Vector3();
     this._conductPose = { bothRaisedAboveHead: false, leftRelY: 0 };
+    this._spanOut = { valid: false, spanMeters: 0, midpoint: new THREE.Vector3() };
 
     // Controllers — dynamically track real inputSource.handedness!
     this.controllers = [];
@@ -183,6 +184,21 @@ export class XrRig {
       this._rays.push(entry);
     }
     return this._rays;
+  }
+
+  getControllerSpan() {
+    this._spanOut.valid = false;
+    this._spanOut.spanMeters = 0;
+    if (!this.inVR || !this.leftController || !this.rightController) return this._spanOut;
+    if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) return this._spanOut;
+    this.leftController.updateMatrixWorld(true);
+    this.rightController.updateMatrixWorld(true);
+    this._vCtrl0.setFromMatrixPosition(this.leftController.matrixWorld);
+    this._vCtrl1.setFromMatrixPosition(this.rightController.matrixWorld);
+    this._spanOut.spanMeters = this._vCtrl0.distanceTo(this._vCtrl1);
+    this._spanOut.midpoint.addVectors(this._vCtrl0, this._vCtrl1).multiplyScalar(0.5);
+    this._spanOut.valid = true;
+    return this._spanOut;
   }
 
   getConductPoseState(headCam) {

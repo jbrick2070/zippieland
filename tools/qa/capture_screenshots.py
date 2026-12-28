@@ -436,6 +436,74 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "03b_scuba_whale_remembers.png"))
             print("Captured 03b_scuba_whale_remembers.png")
 
+            # 03c. THE WHALE'S LOOKING GLASS — iridescent 1995 bubble window drifting to live Whale! (Sprint 32!)
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('original', false); }")
+            lg_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerWhaleLookingGlass()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+            # Frame camera cleanly toward the live swimming Whale
+            page.evaluate("""() => {
+              const s = window.__ZIPPIELAND__.getScubaMotionSample();
+              if (s && s.whalePos) {
+                const [wx, wy, wz] = s.whalePos;
+                window.__ZIPPIELAND__.setCamera([wx + 12, wy + 5, wz + 54], [wx, wy, wz]);
+              }
+            }""")
+            page.keyboard.press("g")
+            lg_blow = page.evaluate("() => window.__ZIPPIELAND__.getWhaleLookingGlassState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.6)")
+            lg_drift = page.evaluate("() => window.__ZIPPIELAND__.getWhaleLookingGlassState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.0)")
+            # Re-aim cleanly at a dramatic 3/4 side profile of the live Whale during peering!
+            page.evaluate("""() => {
+              const s = window.__ZIPPIELAND__.getScubaMotionSample();
+              if (s && s.whalePos) {
+                const [wx, wy, wz] = s.whalePos;
+                window.__ZIPPIELAND__.setCamera([wx + 56, wy + 12, wz + 36], [wx, wy + 1.5, wz]);
+                window.__ZIPPIELAND__.stepSim(0.05);
+              }
+            }""")
+            lg_peer = page.evaluate("() => window.__ZIPPIELAND__.getWhaleLookingGlassState()")
+            scuba_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+            wait_frames(page, 8)
+            page.screenshot(path=str(OUT_DIR / "03c_scuba_looking_glass.png"))
+            print("Captured 03c_scuba_looking_glass.png")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.5)")
+            lg_ret = page.evaluate("() => window.__ZIPPIELAND__.getWhaleLookingGlassState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.0)")
+            lg_done = page.evaluate("() => window.__ZIPPIELAND__.getWhaleLookingGlassState()")
+            # Verify mutual exclusion with Time Lens
+            page.keyboard.press("g")
+            page.evaluate("() => window.__ZIPPIELAND__.setTimeLens(true)")
+            lg_cancelled_by_tl = page.evaluate("() => window.__ZIPPIELAND__.getWhaleLookingGlassState()")
+            page.evaluate("() => window.__ZIPPIELAND__.setTimeLens(false)")
+            assertions["whale_looking_glass_state"] = {
+                "orig_rejected": lg_orig_rejected,
+                "blow": lg_blow,
+                "drift": lg_drift,
+                "peer": lg_peer,
+                "returning": lg_ret,
+                "done": lg_done,
+                "cancelled_by_tl": lg_cancelled_by_tl,
+                "scuba_vr_right_px": scuba_vr_right,
+            }
+            assertions["scuba_dock_fits_1440"] = bool(scuba_vr_right <= 1438)
+            assertions["whale_looking_glass_proven"] = bool(
+                lg_orig_rejected is False
+                and lg_blow and lg_blow.get("phase") == "blowing" and lg_blow.get("visible") is True
+                and lg_drift and lg_drift.get("phase") == "drifting"
+                and lg_peer and lg_peer.get("phase") == "peering" and lg_peer.get("visible") is True
+                and lg_peer.get("screenRadius", 0) > 0.08
+                and lg_peer.get("whaleDistanceM", 999) < 18
+                and lg_peer.get("bannerOpacity", 0) > 0.7
+                and lg_peer.get("origUntouched") is True
+                and lg_ret and lg_ret.get("phase") == "returning"
+                and lg_done and lg_done.get("phase") == "idle"
+                and lg_done.get("encountersCompleted", 0) >= 1
+                and lg_done.get("visible") is False
+                and lg_done.get("bannerOpacity", 1) == 0
+                and lg_cancelled_by_tl and lg_cancelled_by_tl.get("phase") == "idle"
+            )
+
             # 19. Castle "Paint the Sunset" — True Electric Aurora Night Sky w/ Warm Doorway Glow!
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
@@ -1157,6 +1225,12 @@ def main() -> int:
             page.wait_for_function("() => window.__ZIPPIELAND__ && window.__ZIPPIELAND__.getEternalEncoreState()?.savedCount === 30")
             ee_reloaded = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
 
+            # Astra #31 validation check: incomplete sequence must be rejected!
+            ee_orig_seq = page.evaluate("() => JSON.parse(localStorage.getItem('zippieland_eternal_encore') || '[]')")
+            page.evaluate("() => window.__ZIPPIELAND__.syncEternalEncore(['scuba'])")
+            ee_partial_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerEternalEncore()")
+            page.evaluate("(seq) => window.__ZIPPIELAND__.syncEternalEncore(seq)", ee_orig_seq)
+
             # 5-cycle GPU teardown check
             for _ in range(5):
                 page.keyboard.press("k")
@@ -1171,6 +1245,7 @@ def main() -> int:
                 "done": ee_done,
                 "cancelled_by_o": ee_cancelled_by_o,
                 "reloaded": ee_reloaded,
+                "partial_rejected": ee_partial_rejected,
                 "after_5_cycles": ee_after_5,
                 "persisted": bool(ee_raw and len(ee_raw) > 50),
             }
@@ -1193,6 +1268,7 @@ def main() -> int:
                 and ee_done.get("peakFillIntensity") == 1.65
                 and ee_cancelled_by_o and ee_cancelled_by_o.get("phase") == "idle"
                 and ee_reloaded and ee_reloaded.get("savedCount") == 30
+                and ee_partial_rejected is False
                 and ee_after_5 and ee_after_5.get("phase") == "idle"
                 and ee_after_5.get("haloGeometryCount") == 0
                 and ee_after_5.get("crownGeometryCount") == 0
@@ -1456,6 +1532,9 @@ def main() -> int:
         failed = True
     if not assertions.get("eternal_encore_proven"):
         print(f"FAIL: Sprint 31 Eternal Encore failed: {assertions.get('eternal_encore_state')}")
+        failed = True
+    if not assertions.get("whale_looking_glass_proven"):
+        print(f"FAIL: Sprint 32 Whale Looking Glass failed: {assertions.get('whale_looking_glass_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

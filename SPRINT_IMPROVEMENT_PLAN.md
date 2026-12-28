@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–31 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore**, 13/13 automated tests, **50 verified screenshots**, 0 console/page errors, 31 CLI Astra read-only reviews — **`10/10` Archival Purity × 7**, **Celebration & Arc `10/10`**, `01l` **`9.9/10`**, `01m` **`9.8/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–32 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore** + **Enhanced SCUBA Whale's Looking Glass**, 13/13 automated tests, **51 verified screenshots**, 0 console/page errors, 32 CLI Astra read-only reviews — **`10/10` Archival Purity × 8**, **`18` Time Lens `10/10`**, `03c` **`9.7/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -190,9 +190,14 @@
 - **All 3 Astra #30 polish items resolved & verified:** `+5%` Golden Crown headroom (`01l`: **`9.5 → 9.9/10`**), explicit `InstancedMesh.dispose()` on halo teardown, and tempo-label banner cache avoiding redundant Canvas2D uploads per VR frame. Full `page.reload()` persistence (`savedCount: 30`), `K`/`O` mutual exclusion, and 5-cycle cleanup verified across **`50/50`** screenshots!
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 32 — *The Whale's Looking Glass* (`0` Meshy credits — from Astra #31!)
-- Inside **Enhanced SCUBA** (`c. 1995`, Dennis McKenzie), blow a luminous bubble between VR controllers (or desktop hotkey), stretch it into a floating hand-held Time-Lens window revealing the **original 1995 underwater world**, then release it toward the swimming whale — the whale approaches, peers through its own past, and gently nudges it back!
-- **Fold in minor Astra #31 polish:** add `"Press K to replay"` to the Symphony completion toast & validate full 30-beat sequence length before starting Eternal Encore.
+### ✅ Sprint 32 — *The Whale's Looking Glass* (`0` Meshy credits, Enhanced SCUBA `c. 1995`, Astra #32: **`🟢 GO` (desktop) · `03c` `9.7/10` · `18` `10/10` (159,030 px identical!) · Magic & Playfulness `9.8/10` · **Archival Purity `10/10` (8th straight!)**`**)
+- Press **`G`** or click **`Glass (G)`** inside Enhanced SCUBA to blow an iridescent Fresnel soap-film bubble (`uBubbleMode` reusing `timeLensRT` — zero regression to classic Time Lens!) that drifts to the swimming 1995 `WHALE.PLG`, tracks it dead-center during **`peering`**, pulses a delicate cyan sonar ring + 28 micro-bubbles + `THE WHALE'S LOOKING GLASS · 1995 ↔ 2026` plaque, and nudges back to the visitor!
+- Both Astra #31 polish items fixed (`"Press K to replay"` Symphony toast + strict 30-beat validation in `syncEternalEncore` / `triggerEternalEncore`, `partial_rejected: false`). SCUBA dock tightened so `Enter VR` fits cleanly at `1440 px`.
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 33 — *The Dragon's Shadow Puppets* (`0` Meshy credits, 1995 Figures — from Astra #32!)
+- Raise both controllers (or desktop hotkey) inside **1995 Figures** to awaken the dragon! Spread arms to unfold wings, flap to lift it, close hands to make it sneeze **polygonal fireflies**, and watch the robot catch one and offer it back with a tiny haptic heartbeat (reuse existing geometry + procedural particles!).
+- **Also carry over Astra #32 minor items:** keep shortened SCUBA dock label after Whale Call triggers, and reject overlength (`> 30`) Eternal Encore arrays outright instead of slicing.
 
 ---
 

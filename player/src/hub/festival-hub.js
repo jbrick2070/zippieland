@@ -2954,9 +2954,11 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   };
 
   function syncEternalEncore(seq, notifySave = false) {
-    const clean = Array.isArray(seq)
+    const filtered = Array.isArray(seq)
       ? seq.filter((id) => typeof id === 'string' && portalCards.has(id)).slice(0, SYMPHONY_TOTAL_BEATS)
       : [];
+    // Astra #31 polish: reject incomplete sequences rather than starting a partial "30-beat" Encore
+    const clean = filtered.length === SYMPHONY_TOTAL_BEATS ? filtered : [];
     eternalEncore.savedSequence = clean;
     if (notifySave) onEternalEncoreSavedCallback?.([...clean]);
   }
@@ -2985,7 +2987,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       cancelEternalEncore();
       return false;
     }
-    if (eternalEncore.savedSequence.length === 0) return false;
+    if (eternalEncore.savedSequence.length !== SYMPHONY_TOTAL_BEATS) return false;
     dream.idleSeconds = 0;
     dream.active = false;
     homecoming.active = false;
