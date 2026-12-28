@@ -961,6 +961,22 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       seals.push({ targetId: tid, group: sg, ringMat, haloMat, light, baseY, index: idx });
     });
     fxRefs.stairwaySeals = seals;
+    // Sprint 38: cache read-only Stairway tread centers (GLB mesh index order 0..93) & door Box3s for "The Six Doors Remember"
+    fxRefs.stairwayDoorBoxes = doorBoxes;
+    const stairwayMeshes = [];
+    enhancedRoot.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const b = new THREE.Box3().setFromObject(obj);
+      const center = new THREE.Vector3();
+      if (!b.isEmpty()) b.getCenter(center);
+      stairwayMeshes.push({
+        meshIdx: stairwayMeshes.length,
+        vrmlDef: obj.userData?.vrmlDef || obj.parent?.userData?.vrmlDef || obj.name || '',
+        center,
+        box: b.isEmpty() ? null : b.clone(),
+      });
+    });
+    fxRefs.stairwayMeshes = stairwayMeshes;
 
     // Floating world-space Six Seals Banner facing the entry camera
     const bCanvas = document.createElement('canvas');

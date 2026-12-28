@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 488,
+    "scuba_vm_ticks_after": 492,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.3,
-    "scuba_whale_moved_m": 60.892,
-    "scuba_wheel_quat_delta": 0.1756,
+    "scuba_swap_ms": 0.2,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1753,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2238,
-      0.4878,
-      0.7627
+      0.2241,
+      0.4881,
+      0.763
     ],
     "monolith_blink_state": {
       "orig_rejected": false,
@@ -47,8 +47,8 @@
       },
       "glyph": {
         "phase": "glyph",
-        "phaseElapsed": 0.4,
-        "totalElapsed": 6.207,
+        "phaseElapsed": 0.5,
+        "totalElapsed": 6.304,
         "shardCount": 35,
         "uniqueGlyphTargetCount": 35,
         "digit3Count": 18,
@@ -175,7 +175,7 @@
       },
       "full": {
         "phase": "suspended",
-        "phaseElapsed": 0.643,
+        "phaseElapsed": 0.6,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -199,19 +199,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9442,
+            "offset": 1.9739,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2442,
+            "offset": 2.2739,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6442,
+            "offset": 2.6739,
             "col": 5
           }
         ],
@@ -226,7 +226,7 @@
       },
       "replay": {
         "phase": "replaying",
-        "phaseElapsed": 1.1,
+        "phaseElapsed": 1,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -250,19 +250,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9442,
+            "offset": 1.9739,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2442,
+            "offset": 2.2739,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6442,
+            "offset": 2.6739,
             "col": 5
           }
         ],
@@ -293,7 +293,7 @@
       },
       "fold": {
         "phase": "folding",
-        "phaseElapsed": 0.648,
+        "phaseElapsed": 0.5,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -317,19 +317,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9442,
+            "offset": 1.9739,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2442,
+            "offset": 2.2739,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6442,
+            "offset": 2.6739,
             "col": 5
           }
         ],
@@ -352,17 +352,17 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9944
+            "offset": 2.0313
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2944
+            "offset": 2.3313
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6944
+            "offset": 2.7313
           }
         ],
         "prismCount": 36,
@@ -498,24 +498,24 @@
         "planeVisible": false,
         "planeInFrustum": false,
         "carPos": [
-          -23.034,
+          -22.89,
           1.5,
-          148.221
+          148.243
         ],
         "carCenter": [
-          -18.587,
+          -18.443,
           4,
-          148.912
+          148.93
         ],
         "carForward": [
-          -0.9881,
+          -0.9883,
           0,
-          -0.1536
+          -0.1526
         ],
         "carSide": [
-          -0.1536,
+          -0.1526,
           0,
-          0.9881
+          0.9883
         ],
         "planePos": [
           0,
@@ -533,29 +533,29 @@
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -111.179,
+          -111.082,
           1.5,
-          100.693
+          100.801
         ],
         "carCenter": [
-          -108.158,
+          -108.058,
           4,
-          104.029
+          104.134
         ],
         "carForward": [
-          -0.6713,
+          -0.672,
           0,
-          -0.7412
+          -0.7405
         ],
         "carSide": [
-          -0.7412,
+          -0.7405,
           0,
-          0.6713
+          0.672
         ],
         "planePos": [
-          -113.632,
+          -113.529,
           6.719,
-          106.963
+          107.073
         ],
         "bannerOpacity": 1,
         "flightsCompleted": 0,
@@ -563,34 +563,34 @@
       },
       "landing": {
         "phase": "landing",
-        "elapsed": 8.408,
+        "elapsed": 8.405,
         "ribbonVisible": false,
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -149.802,
+          -149.817,
           1.5,
-          -7.705
+          -7.415
         ],
         "carCenter": [
-          -150.033,
+          -150.039,
           4,
-          -3.211
+          -2.92
         ],
         "carForward": [
-          0.0514,
+          0.0494,
           0,
-          -0.9987
+          -0.9988
         ],
         "carSide": [
-          -0.9987,
+          -0.9988,
           0,
-          -0.0514
+          -0.0494
         ],
         "planePos": [
-          -150.632,
+          -150.645,
           5.95,
-          -7.147
+          -6.855
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 0,
@@ -603,29 +603,29 @@
         "planeVisible": false,
         "planeInFrustum": false,
         "carPos": [
-          -145.258,
+          -145.295,
           1.5,
-          -37.416
+          -37.275
         ],
         "carCenter": [
-          -146.381,
+          -146.413,
           4,
-          -33.058
+          -32.916
         ],
         "carForward": [
-          0.2494,
+          0.2485,
           0,
-          -0.9684
+          -0.9686
         ],
         "carSide": [
-          -0.9684,
+          -0.9686,
           0,
-          -0.2494
+          -0.2485
         ],
         "planePos": [
-          -150.393,
+          -150.404,
           5.95,
-          -11.088
+          -10.942
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 1,
@@ -699,9 +699,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.248,
+      "elapsed": 2.246,
       "eyeAlignment": 1,
-      "orbScale": 2.9056,
+      "orbScale": 2.9039,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -712,7 +712,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.352,
+      "elapsed": 5.399,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -728,6 +728,170 @@
     },
     "stairway_seals_lit": 6,
     "stairway_aurora_active": true,
+    "stairway_memory_state": {
+      "orig_rejected": false,
+      "split_rejected": false,
+      "tl_rejected": false,
+      "xray_rejected": false,
+      "trails": {
+        "phase": "tracing",
+        "routeCount": 6,
+        "uniqueTreadCount": 42,
+        "impressionCount": 57,
+        "glyphSlotCount": 24,
+        "earnedSlotCount": 24,
+        "silverSlotCount": 0,
+        "doorOutlineCount": 6,
+        "breathValue": 0,
+        "memoriesCompleted": 0,
+        "geometryCount": 20,
+        "textureCount": 31,
+        "stampMask": [
+          {
+            "routeId": "temple",
+            "mask": 15
+          },
+          {
+            "routeId": "ogre_gallery",
+            "mask": 15
+          },
+          {
+            "routeId": "castle",
+            "mask": 15
+          },
+          {
+            "routeId": "monolith",
+            "mask": 15
+          },
+          {
+            "routeId": "slabs",
+            "mask": 15
+          },
+          {
+            "routeId": "figures",
+            "mask": 15
+          }
+        ],
+        "origUntouched": true
+      },
+      "silver": {
+        "phase": "tracing",
+        "routeCount": 6,
+        "uniqueTreadCount": 42,
+        "impressionCount": 57,
+        "glyphSlotCount": 24,
+        "earnedSlotCount": 0,
+        "silverSlotCount": 24,
+        "doorOutlineCount": 6,
+        "breathValue": 0,
+        "memoriesCompleted": 0,
+        "geometryCount": 20,
+        "textureCount": 31,
+        "stampMask": [
+          {
+            "routeId": "temple",
+            "mask": 0
+          },
+          {
+            "routeId": "ogre_gallery",
+            "mask": 0
+          },
+          {
+            "routeId": "castle",
+            "mask": 0
+          },
+          {
+            "routeId": "monolith",
+            "mask": 0
+          },
+          {
+            "routeId": "slabs",
+            "mask": 0
+          },
+          {
+            "routeId": "figures",
+            "mask": 0
+          }
+        ],
+        "origUntouched": true
+      },
+      "harmony": {
+        "phase": "harmony",
+        "routeCount": 6,
+        "uniqueTreadCount": 42,
+        "impressionCount": 57,
+        "glyphSlotCount": 24,
+        "earnedSlotCount": 24,
+        "silverSlotCount": 0,
+        "doorOutlineCount": 6,
+        "breathValue": 1,
+        "memoriesCompleted": 0,
+        "geometryCount": 20,
+        "textureCount": 31,
+        "stampMask": [
+          {
+            "routeId": "temple",
+            "mask": 15
+          },
+          {
+            "routeId": "ogre_gallery",
+            "mask": 15
+          },
+          {
+            "routeId": "castle",
+            "mask": 15
+          },
+          {
+            "routeId": "monolith",
+            "mask": 15
+          },
+          {
+            "routeId": "slabs",
+            "mask": 15
+          },
+          {
+            "routeId": "figures",
+            "mask": 15
+          }
+        ],
+        "origUntouched": true
+      },
+      "done": {
+        "phase": "idle",
+        "routeCount": 6,
+        "uniqueTreadCount": 0,
+        "impressionCount": 0,
+        "glyphSlotCount": 0,
+        "earnedSlotCount": 0,
+        "silverSlotCount": 0,
+        "doorOutlineCount": 0,
+        "breathValue": 0,
+        "memoriesCompleted": 1,
+        "geometryCount": 0,
+        "textureCount": 0,
+        "stampMask": [],
+        "origUntouched": true
+      },
+      "stress_10": {
+        "phase": "idle",
+        "routeCount": 6,
+        "uniqueTreadCount": 0,
+        "impressionCount": 0,
+        "glyphSlotCount": 0,
+        "earnedSlotCount": 0,
+        "silverSlotCount": 0,
+        "doorOutlineCount": 0,
+        "breathValue": 0,
+        "memoriesCompleted": 1,
+        "geometryCount": 0,
+        "textureCount": 0,
+        "stampMask": [],
+        "origUntouched": true
+      },
+      "anchors_after": 6,
+      "stairway_vr_right_px": 1271.9921875
+    },
+    "stairway_memory_proven": true,
     "squisher_boing_pair": [
       "perfect",
       "locked"
@@ -736,18 +900,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6646,
-      "swing1Z": -0.2987,
-      "swing2Z": 0.2987,
+      "phase": 0.6434,
+      "swing1Z": -0.286,
+      "swing2Z": 0.286,
       "squishScale": [
-        0.6646,
-        1.2684,
-        1.2684
+        0.6434,
+        1.2853,
+        1.2853
       ],
       "squishColor": [
-        0.6709,
-        0.1646,
-        0.3291
+        0.7133,
+        0.1434,
+        0.2867
       ],
       "score": 100,
       "combo": 1,
@@ -757,6 +921,7 @@
     },
     "squisher_compressed": true,
     "passport_count": 7,
+    "squisher_orig_emissive_zero_during_suspension": true,
     "squisher_freeze_state": {
       "orig_rejected": false,
       "split_rejected": false,
@@ -790,7 +955,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 12.68,
+        "minProjectedSepPx": 13.03,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -806,7 +971,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 14.67,
+        "minProjectedSepPx": 15.71,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -824,7 +989,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0441,
+        "lastConvergencePhaseError": 0.0363,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -844,7 +1009,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0441,
+        "lastConvergencePhaseError": 0.0363,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -860,7 +1025,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0441,
+        "lastConvergencePhaseError": 0.0363,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -904,7 +1069,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.433,
+      "elapsed": 1.327,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -935,7 +1100,7 @@
         },
         "screenRadius": 0.28,
         "worldRadius": 7.509,
-        "whaleDistanceM": 6.946,
+        "whaleDistanceM": 6.879,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -950,7 +1115,7 @@
         },
         "screenRadius": 0.1907,
         "worldRadius": 12.451,
-        "whaleDistanceM": 5.568,
+        "whaleDistanceM": 5.564,
         "bannerOpacity": 1,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -960,12 +1125,12 @@
         "elapsed": 1.1,
         "visible": true,
         "screenCenter": {
-          "x": 0.4265,
-          "y": 0.4739
+          "x": 0.4341,
+          "y": 0.4767
         },
-        "screenRadius": 0.2009,
+        "screenRadius": 0.1978,
         "worldRadius": 7.517,
-        "whaleDistanceM": 48.361,
+        "whaleDistanceM": 47.687,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -975,12 +1140,12 @@
         "elapsed": 0,
         "visible": false,
         "screenCenter": {
-          "x": 0.4987,
-          "y": 0.4995
+          "x": 0.4988,
+          "y": 0.4996
         },
         "screenRadius": 0,
         "worldRadius": 1.5,
-        "whaleDistanceM": 106.879,
+        "whaleDistanceM": 105.462,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -995,7 +1160,7 @@
         },
         "screenRadius": 0,
         "worldRadius": 2,
-        "whaleDistanceM": 110.138,
+        "whaleDistanceM": 108.728,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -1311,10 +1476,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.254,
-      "cooldown": 6.796,
-      "echoOpacity": 0.3959,
-      "shockwaveRadius": 8.526,
+      "elapsed": 1.256,
+      "cooldown": 6.794,
+      "echoOpacity": 0.3956,
+      "shockwaveRadius": 8.54,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -1322,9 +1487,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.313,
+      "elapsed": 1.314,
       "bannerOpacity": 1,
-      "waveAngle": 0.2333
+      "waveAngle": 0.2337
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -1603,9 +1768,9 @@
         "replayedTimes": [
           9.6,
           11.8,
-          13.3,
-          13.6,
-          15.1
+          13.259,
+          13.659,
+          15.159
         ],
         "conductorsCompleted": 1,
         "trailGeometryCount": 0,
@@ -1815,15 +1980,15 @@
         "beatsCompleted": 30,
         "totalBeats": 30,
         "tempo": 1.5,
-        "finaleElapsed": 0.8,
+        "finaleElapsed": 0.7,
         "crownVisible": true,
         "haloGeometryCount": 1,
         "crownGeometryCount": 27,
         "symphoniesCompleted": 0,
         "playedCount": 30,
-        "peakFillIntensity": 5.462,
+        "peakFillIntensity": 5.042,
         "allPortalsRestored": false,
-        "ringScale": 1.0323,
+        "ringScale": 1.0287,
         "curatorAction": "bow"
       },
       "done": {
@@ -1943,14 +2108,14 @@
           "keyboard",
           "figures"
         ],
-        "saluteElapsed": 1.25,
+        "saluteElapsed": 1.233,
         "eternalEncoresCompleted": 0,
         "crownVisible": true,
         "haloGeometryCount": 1,
         "crownGeometryCount": 27,
-        "peakFillIntensity": 8.343,
+        "peakFillIntensity": 8.3,
         "allPortalsRestored": false,
-        "ringScale": 1.0513,
+        "ringScale": 1.0511,
         "curatorAction": "bow"
       },
       "done": {
@@ -2084,7 +2249,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.555,
+      "elapsed": 1.559,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"

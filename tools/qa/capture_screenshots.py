@@ -662,6 +662,108 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "16_stairway_hub_1997.png"))
             print("Captured 16_stairway_hub_1997.png")
 
+            # 16b-16d. SPRINT 38: 1997 STAIRWAY — "THE SIX DOORS REMEMBER" (6 routes, 42 unique treads, 57 prints, 24 stamp slots!)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            sm_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerStairwayMemory()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            sm_split_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerStairwayMemory()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            sm_tl_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerStairwayMemory()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            sm_xray_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerStairwayMemory()")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            orig_stamps = page.evaluate("() => window.__ZIPPIELAND__.getEarnedStamps()")
+            stairway_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+
+            # 16b: Sky Panorama at t=1.8s showing branching colored footprint trails!
+            page.click('[data-vp-index="3"]')
+            page.wait_for_timeout(250)
+            page.evaluate("() => window.__ZIPPIELAND__.setEarnedStamps(['whale_whisperer','orb_keeper','time_traveler','midnight_maestro'])")
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 18; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sm_trails = page.evaluate("() => window.__ZIPPIELAND__.getStairwayMemoryState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "16b_stairway_trails.png"))
+            print("Captured 16b_stairway_trails.png")
+            page.keyboard.press("g")  # cancel cleanly
+
+            # 16c: Grand Stair Vista at t=3.8s with ZERO earned stamps -> 24 silver silhouette slots!
+            page.click('[data-vp-index="0"]')
+            page.wait_for_timeout(250)
+            page.evaluate("() => window.__ZIPPIELAND__.setEarnedStamps([])")
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 38; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sm_silver = page.evaluate("() => window.__ZIPPIELAND__.getStairwayMemoryState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "16c_stairway_silver_constellations.png"))
+            print("Captured 16c_stairway_silver_constellations.png")
+            page.keyboard.press("g")  # cancel cleanly
+
+            # 16d HERO SHOT: Grand Stair Vista at t=5.0s (peak harmony b=1.0) with 4 earned stamps & 6 Seals!
+            page.evaluate("() => window.__ZIPPIELAND__.setEarnedStamps(['whale_whisperer','orb_keeper','time_traveler','midnight_maestro'])")
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 50; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sm_harmony = page.evaluate("() => window.__ZIPPIELAND__.getStairwayMemoryState()")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "16d_stairway_six_doors_harmony.png"))
+            print("Captured 16d_stairway_six_doors_harmony.png")
+
+            # Finish through fading -> idle clean disposal
+            page.evaluate("() => { for (let i = 0; i < 45; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sm_done = page.evaluate("() => window.__ZIPPIELAND__.getStairwayMemoryState()")
+
+            # 10-cycle stress rebuild + restore original stamps
+            page.evaluate("""() => {
+                for (let c = 0; c < 10; c++) {
+                    window.__ZIPPIELAND__.triggerStairwayMemory();
+                    window.__ZIPPIELAND__.cancelStairwayMemory();
+                }
+            }""")
+            sm_stress = page.evaluate("() => window.__ZIPPIELAND__.getStairwayMemoryState()")
+            page.evaluate("(ids) => window.__ZIPPIELAND__.setEarnedStamps(ids)", orig_stamps)
+            st_anchors_after = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.length)")
+
+            assertions["stairway_memory_state"] = {
+                "orig_rejected": sm_orig_rejected,
+                "split_rejected": sm_split_rejected,
+                "tl_rejected": sm_tl_rejected,
+                "xray_rejected": sm_xray_rejected,
+                "trails": sm_trails,
+                "silver": sm_silver,
+                "harmony": sm_harmony,
+                "done": sm_done,
+                "stress_10": sm_stress,
+                "anchors_after": st_anchors_after,
+                "stairway_vr_right_px": stairway_vr_right,
+            }
+            assertions["stairway_memory_proven"] = bool(
+                sm_orig_rejected is False
+                and sm_split_rejected is False
+                and sm_tl_rejected is False
+                and sm_xray_rejected is False
+                and sm_trails and sm_trails.get("phase") == "tracing"
+                and sm_silver and sm_silver.get("earnedSlotCount") == 0 and sm_silver.get("silverSlotCount") == 24
+                and sm_harmony and sm_harmony.get("phase") == "harmony"
+                and sm_harmony.get("routeCount") == 6
+                and sm_harmony.get("uniqueTreadCount") == 42
+                and sm_harmony.get("impressionCount") == 57
+                and sm_harmony.get("glyphSlotCount") == 24
+                and sm_harmony.get("earnedSlotCount") == 24
+                and sm_harmony.get("doorOutlineCount") == 6
+                and sm_harmony.get("breathValue", 0) > 0.90
+                and sm_harmony.get("origUntouched") is True
+                and sm_done and sm_done.get("phase") == "idle"
+                and sm_done.get("memoriesCompleted", 0) >= 1
+                and sm_done.get("geometryCount") == 0
+                and sm_done.get("textureCount") == 0
+                and sm_stress and sm_stress.get("geometryCount") == 0
+                and sm_stress.get("textureCount") == 0
+                and sm_stress.get("origUntouched") is True
+                and st_anchors_after == 6
+                and stairway_vr_right <= 1438
+            )
+
             # 17. 1997 The Squish Machine (single-hit gate + stale judgement clear + ball-accurate shadows!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
@@ -713,21 +815,23 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "17b_squisher_unfolding.png"))
             print("Captured 17b_squisher_unfolding.png")
 
-            # 17c hero shot: Pendulum Angle (viewpoint 1), fully suspended!
-            page.evaluate("() => { window.__ZIPPIELAND__.setCamera([6.8, 2.8, 7.2], [0, 1.4, 0]); window.__ZIPPIELAND__.stepSim(1.2); }")
+            # 17c hero shot: select Pendulum Angle via dock button so active highlight follows camera! (Astra #37 polish)
+            page.click('[data-vp-index="1"]')
+            page.wait_for_timeout(250)
+            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.2); }")
             sf_susp = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
-            wait_frames(page, 1)
+            sf_susp_orig_em = page.evaluate("() => window.__ZIPPIELAND__.getSquisherOrigEmissives()")
+            assertions["squisher_orig_emissive_zero_during_suspension"] = bool(
+                len(sf_susp_orig_em) > 0 and all(e[0] == 0 and e[1] == 0 and e[2] == 0 for e in sf_susp_orig_em)
+            )
+            wait_frames(page, 2)
             page.screenshot(path=str(OUT_DIR / "17c_squisher_marey_37.png"))
             print("Captured 17c_squisher_marey_37.png")
 
-            # 17d mid-collapse from Squish Front right before targetImpactTime!
+            # 17d mid-collapse from Squish Front via dock button right before targetImpactTime!
+            page.click('[data-vp-index="0"]')
+            page.wait_for_timeout(250)
             page.evaluate("""() => {
-                window.__ZIPPIELAND__.setCamera([0, 2, 11.2], [0, 1.05, 0]);
-                const sf = window.__ZIPPIELAND__.getSquisherFreezeState();
-                const st = window.__ZIPPIELAND__.getSquisherState();
-                // step close to targetImpactTime - 0.18
-                let dtNeed = Math.max(0, (sf.targetImpactTime - 0.18) - (st ? st.phase : 0));
-                // safer: query targetImpactTime relative to current stepSim time via loop while phase !== 'collapsing'
                 for (let k = 0; k < 40; k++) {
                     const cur = window.__ZIPPIELAND__.getSquisherFreezeState();
                     if (cur.phase === 'collapsing') break;
@@ -808,6 +912,7 @@ def main() -> int:
                 and sf_susp.get("allEchoesInFrustum") is True
                 and sf_susp.get("minProjectedSepPx", 0) > 4.0
                 and sf_susp.get("origUntouched") is True
+                and assertions.get("squisher_orig_emissive_zero_during_suspension") is True
                 and sf_collapse and sf_collapse.get("phase") == "collapsing"
                 and sf_done and sf_done.get("phase") == "idle"
                 and sf_done.get("freezesCompleted", 0) >= 1
@@ -2017,6 +2122,9 @@ def main() -> int:
         failed = True
     if not assertions.get("squisher_freeze_proven"):
         print(f"FAIL: Sprint 37 Squisher Marey 37 failed: {assertions.get('squisher_freeze_state')}")
+        failed = True
+    if not assertions.get("stairway_memory_proven"):
+        print(f"FAIL: Sprint 38 Stairway Six Doors Remember failed: {assertions.get('stairway_memory_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

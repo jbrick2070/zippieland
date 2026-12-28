@@ -272,6 +272,25 @@ const state = {
     sharedStemGeo: null,
     origExtrasBaseline: 0,
   },
+  stairwayMemory: {
+    phase: 'idle', // 'idle' | 'tracing' | 'harmony' | 'fading'
+    startSimTime: 0,
+    memoriesCompleted: 0,
+    root: null,
+    footprints: [],      // 57 Stair tread impressions
+    doorOutlines: [],    // 6 doorway outlines
+    constellations: [],  // 6 groups x 4 stamp slots = 24
+    ownedGeos: [],
+    ownedMats: [],
+    ownedTexs: [],
+    origExtrasBaseline: 0,
+    lastBreathValue: 0,
+    stampMask: [],
+    arrivedDoors: new Set(),
+    uniqueTreadsCount: 0,
+    earnedSlotCount: 0,
+    silverSlotCount: 0,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -665,7 +684,10 @@ function buildExhibitLights(exhibitId, sceneData) {
 
 function setXRay(enabled) {
   state.xrayActive = Boolean(enabled);
-  if (state.xrayActive) cancelSquisherFreeze();
+  if (state.xrayActive) {
+    cancelSquisherFreeze();
+    cancelStairwayMemory();
+  }
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -710,6 +732,9 @@ function setEdition(mode, splitActive = false) {
   }
   if (state.squisherFreeze.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelSquisherFreeze();
+  }
+  if (state.stairwayMemory.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelStairwayMemory();
   }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
@@ -777,6 +802,7 @@ function clearExhibit() {
   disposeMonolithBlink();
   disposeKeyboardMemory();
   disposeSquisherFreeze();
+  disposeStairwayMemory();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1283,7 +1309,7 @@ async function enterExhibit(exhibitId, opts = {}) {
     const litCount = STAIRWAY_SEALS_TARGETS.filter((id) => state.discoveredWorlds.has(id)).length;
     actionButtons.push({
       id: 'btn-stairway-seals',
-      label: `Seals: ${litCount}/6`,
+      label: `Seals ${litCount}/6`,
       onClick: () => {
         const missing = STAIRWAY_SEALS_TARGETS.filter((id) => !state.discoveredWorlds.has(id));
         if (missing.length === 0) {
@@ -1293,6 +1319,11 @@ async function enterExhibit(exhibitId, opts = {}) {
           hud.showToast(`Visit remaining doorways: ${missing.join(', ')}`, 3200);
         }
       },
+    });
+    actionButtons.push({
+      id: 'btn-stairway-doors',
+      label: 'Doors (G)',
+      onClick: () => triggerStairwayMemory(),
     });
     if (bound.fxRefs?.updateStairwayBanner) bound.fxRefs.updateStairwayBanner(litCount, 6);
     if (litCount === 6) {
@@ -1668,6 +1699,505 @@ function stepWhaleWelcome(dt) {
   }
 }
 
+// Sprint 38: "The Six Doors Remember" — 1997 Stairway luminous trails & stamp constellations (Enhanced only, 0 cr!)
+const STAIRWAY_ROUTES = [
+  { id: 'temple',       color: '#38e8ff', indices: [0, 1,2,3,4,5,6, 7, 8,9,10],                     sharedCut: 7,  sharedLane: 0.0,   hz: 523.25 },
+  { id: 'ogre_gallery', color: '#fb7185', indices: [0, 1,2,3,4,5,6, 7, 13,14,15,16,17,18,19,20,21], sharedCut: 7,  sharedLane: -0.38, hz: 587.33 },
+  { id: 'castle',       color: '#f97316', indices: [0, 1,2,3,4,5,6, 7, 24,25,26,27,28,29],          sharedCut: 7,  sharedLane: 0.38,  hz: 659.25 },
+  { id: 'monolith',     color: '#ff8a34', indices: [0, 32,33,34, 35, 36,37,38],                     sharedCut: 35, sharedLane: 0.23,  hz: 698.46 },
+  { id: 'slabs',        color: '#facc15', indices: [0, 32,33,34, 35, 41,42,43,44,45,46],            sharedCut: 35, sharedLane: -0.23, hz: 783.99 },
+  { id: 'figures',      color: '#ff47c2', indices: [0, 60,61,62,63,64,65],                          sharedCut: -1, sharedLane: 0.0,   hz: 880.0 },
+];
+const STAIRWAY_STAMP_SLOTS = [
+  { id: 'whale_whisperer',  color: '#2cf0ff', ox: -0.86, oy: -0.04, kind: 'whale' },
+  { id: 'orb_keeper',       color: '#ffcf56', ox: -0.59, oy: 0.12,  kind: 'orb' },
+  { id: 'time_traveler',    color: '#ff6ad5', ox: 0.59,  oy: 0.12,  kind: 'hand' },
+  { id: 'midnight_maestro', color: '#c084fc', ox: 0.86,  oy: -0.04, kind: 'star' },
+];
+
+function disposeStairwayMemory() {
+  const sm = state.stairwayMemory;
+  if (!sm) return;
+  if (sm.root) {
+    sm.root.parent?.remove(sm.root);
+    sm.root = null;
+  }
+  for (const g of sm.ownedGeos) g.dispose?.();
+  for (const m of sm.ownedMats) m.dispose?.();
+  for (const t of sm.ownedTexs) t.dispose?.();
+  sm.ownedGeos = [];
+  sm.ownedMats = [];
+  sm.ownedTexs = [];
+  sm.footprints = [];
+  sm.doorOutlines = [];
+  sm.constellations = [];
+  sm.arrivedDoors = new Set();
+  sm.phase = 'idle';
+  sm.startSimTime = 0;
+  sm.lastBreathValue = 0;
+  sm.uniqueTreadsCount = 0;
+  sm.earnedSlotCount = 0;
+  sm.silverSlotCount = 0;
+  sm.stampMask = [];
+  const btn = document.getElementById('btn-stairway-doors');
+  if (btn) btn.classList.remove('active');
+}
+
+function cancelStairwayMemory() {
+  const sm = state.stairwayMemory;
+  if (!sm || sm.phase === 'idle') return false;
+  disposeStairwayMemory();
+  return true;
+}
+
+function _makeFootprintTex(hexColor) {
+  const c = document.createElement('canvas');
+  c.width = 96;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+  // Subtle midnight-blue under-outline for marble readability
+  ctx.fillStyle = 'rgba(6, 12, 30, 0.88)';
+  ctx.beginPath();
+  ctx.ellipse(48, 86, 30, 46, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(48, 152, 20, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Saturated signature rim
+  ctx.fillStyle = hexColor;
+  ctx.beginPath();
+  ctx.ellipse(48, 86, 25, 41, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(48, 152, 16, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Near-white luminous core
+  ctx.fillStyle = 'rgba(248, 253, 255, 0.94)';
+  ctx.beginPath();
+  ctx.ellipse(48, 86, 16, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(48, 152, 10, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // 5 graduated toe dots
+  const toes = [
+    [28, 28, 9.5], [41, 20, 8.0], [54, 22, 7.2], [65, 29, 6.2], [73, 40, 5.2],
+  ];
+  for (const [tx, ty, tr] of toes) {
+    ctx.fillStyle = hexColor;
+    ctx.beginPath(); ctx.arc(tx, ty, tr + 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fdff';
+    ctx.beginPath(); ctx.arc(tx, ty, tr * 0.72, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function _makeStampGlyphTex(kind, color, earned) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.translate(48, 48);
+  if (earned) {
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+    g.addColorStop(0.0, color);
+    g.addColorStop(0.55, color + '55');
+    g.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    if (kind === 'whale') {
+      ctx.beginPath();
+      ctx.moveTo(0, 16);
+      ctx.quadraticCurveTo(-22, -2, -26, -16);
+      ctx.quadraticCurveTo(-8, -8, 0, 2);
+      ctx.quadraticCurveTo(8, -8, 26, -16);
+      ctx.quadraticCurveTo(22, -2, 0, 16);
+      ctx.fill(); ctx.stroke();
+    } else if (kind === 'orb') {
+      ctx.beginPath(); ctx.ellipse(0, 0, 24, 10, -0.45, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (kind === 'hand') {
+      ctx.beginPath(); ctx.arc(0, 8, 12, 0, Math.PI * 2); ctx.fill();
+      for (const [fx, fy] of [[-12, -12], [-4, -18], [5, -17], [13, -10], [-18, 4]]) {
+        ctx.beginPath(); ctx.moveTo(fx * 0.4, 2); ctx.lineTo(fx, fy); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+      }
+    } else {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? 22 : 9;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  } else {
+    // Hollow silver silhouette star at 32% opacity
+    ctx.strokeStyle = 'rgba(184, 199, 222, 0.72)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const r = i % 2 === 0 ? 20 : 8.5;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildStairwayMemoryFx(bound) {
+  const sm = state.stairwayMemory;
+  disposeStairwayMemory();
+  sm.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+
+  const fx = bound.fxRefs || {};
+  const meshes = fx.stairwayMeshes || [];
+  const doorBoxes = fx.stairwayDoorBoxes || new Map();
+  const seals = fx.stairwaySeals || [];
+  const sealById = new Map(seals.map((s) => [s.targetId, s]));
+
+  const root = new THREE.Group();
+  root.name = 'StairwayMemoryRoot';
+  bound.enhancedExtrasGroup.add(root);
+  sm.root = root;
+
+  const printGeo = new THREE.PlaneGeometry(0.22, 0.40);
+  printGeo.rotateX(-Math.PI * 0.5);
+  const sparkCanvas = document.createElement('canvas');
+  sparkCanvas.width = sparkCanvas.height = 48;
+  const spCtx = sparkCanvas.getContext('2d');
+  const spGrad = spCtx.createRadialGradient(24, 24, 1, 24, 24, 22);
+  spGrad.addColorStop(0, 'rgba(255,255,255,1)');
+  spGrad.addColorStop(0.5, 'rgba(255,255,255,0.68)');
+  spGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  spCtx.fillStyle = spGrad;
+  spCtx.fillRect(0, 0, 48, 48);
+  const sparkTex = new THREE.CanvasTexture(sparkCanvas);
+  const glyphGeo = new THREE.PlaneGeometry(0.26, 0.26);
+  sm.ownedGeos.push(printGeo, glyphGeo);
+  sm.ownedTexs.push(sparkTex);
+
+  const uniqueTreads = new Set();
+  const tmpF = new THREE.Vector3();
+  const tmpR = new THREE.Vector3();
+  const upY = new THREE.Vector3(0, 1, 0);
+
+  for (const route of STAIRWAY_ROUTES) {
+    const pTex = _makeFootprintTex(route.color);
+    sm.ownedTexs.push(pTex);
+    const doorBox = doorBoxes.get(route.id);
+    const doorCenter = new THREE.Vector3();
+    if (doorBox) doorBox.getCenter(doorCenter);
+
+    let pastBranch = route.sharedCut < 0;
+    for (let stepIdx = 0; stepIdx < route.indices.length; stepIdx++) {
+      const mIdx = route.indices[stepIdx];
+      const entry = meshes[mIdx];
+      if (!entry) continue;
+      if (mIdx === route.sharedCut) pastBranch = true;
+      if (!String(entry.vrmlDef).startsWith('Stair')) continue;
+      uniqueTreads.add(mIdx);
+
+      const prevIdx = route.indices[Math.max(0, stepIdx - 1)];
+      const nextIdx = route.indices[Math.min(route.indices.length - 1, stepIdx + 1)];
+      const pPrev = meshes[prevIdx]?.center || entry.center;
+      const pNext = meshes[nextIdx]?.center || doorCenter;
+      tmpF.subVectors(pNext, pPrev);
+      tmpF.y = 0;
+      if (tmpF.lengthSq() < 1e-6) tmpF.set(0, 0, -1);
+      else tmpF.normalize();
+      tmpR.crossVectors(tmpF, upY).normalize();
+
+      const lane = pastBranch ? 0.0 : route.sharedLane;
+      const alt = stepIdx % 2 === 0 ? 1 : -1;
+      const pos = entry.center.clone();
+      pos.y += 0.062; // 0.05 half-thickness + 12 mm clearance
+      pos.addScaledVector(tmpR, lane + 0.095 * alt);
+
+      const mat = new THREE.MeshBasicMaterial({
+        map: pTex,
+        transparent: true,
+        opacity: 0,
+        depthTest: true,
+        depthWrite: false,
+        toneMapped: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(printGeo, mat);
+      mesh.position.copy(pos);
+      const yaw = Math.atan2(-tmpF.x, -tmpF.z) + THREE.MathUtils.degToRad(6 * alt);
+      mesh.rotation.y = yaw;
+      root.add(mesh);
+
+      const sparkMat = new THREE.SpriteMaterial({
+        map: sparkTex,
+        color: route.color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      });
+      const spark = new THREE.Sprite(sparkMat);
+      spark.position.copy(pos);
+      spark.position.y += 0.04;
+      spark.scale.set(0.18, 0.18, 1);
+      root.add(spark);
+      sm.ownedMats.push(mat, sparkMat);
+
+      sm.footprints.push({
+        routeId: route.id,
+        meshIdx: mIdx,
+        spawnAt: stepIdx * 0.20,
+        basePos: pos,
+        mesh,
+        mat,
+        spark,
+        sparkMat,
+      });
+    }
+
+    // Doorway outline
+    if (doorBox) {
+      const sz = new THREE.Vector3();
+      doorBox.getSize(sz);
+      const hw = Math.max(sz.x, 0.25) * 0.54;
+      const hh = Math.max(sz.y, 0.5) * 0.52;
+      const hd = Math.max(sz.z, 0.15) * 0.54;
+      const isZThin = sz.z < sz.x;
+      const pts = isZThin
+        ? [
+            new THREE.Vector3(-hw, -hh, 0), new THREE.Vector3(hw, -hh, 0),
+            new THREE.Vector3(hw, hh, 0), new THREE.Vector3(-hw, hh, 0),
+          ]
+        : [
+            new THREE.Vector3(0, -hh, -hd), new THREE.Vector3(0, -hh, hd),
+            new THREE.Vector3(0, hh, hd), new THREE.Vector3(0, hh, -hd),
+          ];
+      const outGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const outMat = new THREE.LineBasicMaterial({
+        color: route.color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const outLine = new THREE.LineLoop(outGeo, outMat);
+      outLine.position.copy(doorCenter);
+      root.add(outLine);
+      sm.ownedGeos.push(outGeo);
+      sm.ownedMats.push(outMat);
+      sm.doorOutlines.push({
+        routeId: route.id,
+        arrivalAt: (route.indices.length - 1) * 0.20,
+        hz: route.hz,
+        line: outLine,
+        mat: outMat,
+      });
+    }
+
+    // Lateral 4-slot Passport Stamp constellation around the unanimated Seal center!
+    const seal = sealById.get(route.id);
+    if (seal) {
+      const cg = new THREE.Group();
+      cg.name = `StairwayConstellation_${route.id}`;
+      cg.position.set(doorCenter.x, seal.baseY, doorCenter.z);
+      root.add(cg);
+
+      const slots = [];
+      let routeMask = 0;
+      const wingLeftPts = [];
+      const wingRightPts = [];
+      for (let k = 0; k < STAIRWAY_STAMP_SLOTS.length; k++) {
+        const sd = STAIRWAY_STAMP_SLOTS[k];
+        const earned = state.earnedStamps.has(sd.id);
+        if (earned) {
+          routeMask |= 1 << k;
+          sm.earnedSlotCount += 1;
+        } else {
+          sm.silverSlotCount += 1;
+        }
+        const gTex = _makeStampGlyphTex(sd.kind, sd.color, earned);
+        const gMat = new THREE.MeshBasicMaterial({
+          map: gTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          toneMapped: false,
+          side: THREE.DoubleSide,
+        });
+        const gMesh = new THREE.Mesh(glyphGeo, gMat);
+        gMesh.position.set(sd.ox, sd.oy, 0);
+        cg.add(gMesh);
+        sm.ownedTexs.push(gTex);
+        sm.ownedMats.push(gMat);
+        slots.push({ id: sd.id, earned, mesh: gMesh, mat: gMat });
+        const pt = new THREE.Vector3(sd.ox, sd.oy, -0.01);
+        if (sd.ox < 0) wingLeftPts.push(pt);
+        else wingRightPts.push(pt);
+      }
+      const fMats = [];
+      for (const wp of [wingLeftPts, wingRightPts]) {
+        const fGeo = new THREE.BufferGeometry().setFromPoints(wp);
+        const fMat = new THREE.LineBasicMaterial({
+          color: route.color,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        cg.add(new THREE.Line(fGeo, fMat));
+        sm.ownedGeos.push(fGeo);
+        sm.ownedMats.push(fMat);
+        fMats.push(fMat);
+      }
+      sm.stampMask.push({ routeId: route.id, mask: routeMask });
+      sm.constellations.push({
+        routeId: route.id,
+        arrivalAt: (route.indices.length - 1) * 0.20,
+        group: cg,
+        slots,
+        filamentMats: fMats,
+      });
+    }
+  }
+  sm.uniqueTreadsCount = uniqueTreads.size;
+}
+
+function triggerStairwayMemory() {
+  if (
+    state.mode !== 'exhibit' ||
+    state.exhibitId !== 'stairway' ||
+    state.edition !== 'enhanced' ||
+    state.splitActive ||
+    state.timeLensActive ||
+    state.xrayActive ||
+    !state.bound
+  ) {
+    return false;
+  }
+  const sm = state.stairwayMemory;
+  if (sm.phase !== 'idle') {
+    cancelStairwayMemory();
+    return false;
+  }
+  buildStairwayMemoryFx(state.bound);
+  sm.startSimTime = state.simTime;
+  sm.phase = 'tracing';
+  sm.arrivedDoors = new Set();
+  const btn = document.getElementById('btn-stairway-doors');
+  if (btn) btn.classList.add('active');
+  return true;
+}
+
+const _smCamPos = new THREE.Vector3();
+
+function stepStairwayMemory() {
+  const sm = state.stairwayMemory;
+  if (!sm || state.exhibitId !== 'stairway' || sm.phase === 'idle') return;
+  if (state.edition !== 'enhanced' || state.splitActive || state.timeLensActive || state.xrayActive || !sm.root) {
+    cancelStairwayMemory();
+    return;
+  }
+
+  const t = state.simTime - sm.startSimTime;
+  if (t >= 9.2) {
+    sm.memoriesCompleted += 1;
+    disposeStairwayMemory();
+    return;
+  }
+
+  if (t >= 8.6) sm.phase = 'fading';
+  else if (t >= 3.8) sm.phase = 'harmony';
+  else sm.phase = 'tracing';
+
+  let fadeMul = 1.0;
+  let breath = 0.0;
+  if (sm.phase === 'harmony') {
+    breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (t - 3.8)) / 2.4);
+  } else if (sm.phase === 'fading') {
+    fadeMul = Math.max(0.0, 1.0 - (t - 8.6) / 0.6);
+  }
+  sm.lastBreathValue = Number(breath.toFixed(4));
+
+  // Footprint trails (persistent 48% afterglow + rising sparkle on newest print!)
+  const latestByRoute = new Map();
+  for (const fp of sm.footprints) {
+    if (t >= fp.spawnAt) {
+      const prev = latestByRoute.get(fp.routeId);
+      if (!prev || fp.spawnAt > prev.spawnAt) latestByRoute.set(fp.routeId, fp);
+    }
+  }
+  for (const fp of sm.footprints) {
+    const dtSpawn = t - fp.spawnAt;
+    if (dtSpawn < 0) {
+      fp.mat.opacity = 0;
+      fp.sparkMat.opacity = 0;
+      continue;
+    }
+    const u = Math.min(1.0, dtSpawn / 0.12);
+    const pop = 1.0 - Math.pow(1.0 - u, 3);
+    const glow = dtSpawn < 0.45 ? THREE.MathUtils.lerp(1.0, 0.88, Math.max(0, (dtSpawn - 0.12) / 0.33)) : 0.88;
+    fp.mat.opacity = pop * glow * fadeMul;
+    fp.mesh.scale.setScalar(THREE.MathUtils.lerp(0.65, 1.0, pop));
+    const isNewest = latestByRoute.get(fp.routeId) === fp && sm.phase === 'tracing';
+    fp.spark.position.copy(fp.basePos);
+    fp.spark.position.y += isNewest ? (0.06 + Math.min(1, dtSpawn / 0.25) * 0.12) : 0.05;
+    fp.spark.scale.setScalar(isNewest ? 0.30 : 0.16);
+    fp.sparkMat.opacity = (isNewest ? (1.0 - Math.min(1, dtSpawn / 0.35)) * 0.95 : 0.38) * fadeMul;
+  }
+
+  // Door outlines & harmonic breathing
+  for (const d of sm.doorOutlines) {
+    if (t < d.arrivalAt) {
+      d.mat.opacity = 0;
+      continue;
+    }
+    if (!sm.arrivedDoors.has(d.routeId)) {
+      sm.arrivedDoors.add(d.routeId);
+      spatialAudio.playChime(d.hz, [d.line.position.x, d.line.position.y, d.line.position.z], 0.18);
+    }
+    if (sm.phase === 'harmony') {
+      d.line.scale.setScalar(1.0 + 0.035 * breath);
+      d.mat.opacity = (0.35 + 0.53 * breath) * fadeMul;
+    } else {
+      const bloom = Math.min(1.0, (t - d.arrivalAt) / 0.60);
+      d.line.scale.setScalar(1.0);
+      d.mat.opacity = bloom * 0.62 * fadeMul;
+    }
+  }
+
+  // Lateral stamp constellations facing active camera
+  camera.getWorldPosition(_smCamPos);
+  for (const c of sm.constellations) {
+    c.group.lookAt(_smCamPos);
+    if (t < c.arrivalAt) {
+      for (const s of c.slots) s.mat.opacity = 0;
+      for (const fm of c.filamentMats) fm.opacity = 0;
+      continue;
+    }
+    const bloom = Math.min(1.0, (t - c.arrivalAt) / 0.60);
+    const e = 1.0 - Math.pow(1.0 - bloom, 3);
+    const hMul = sm.phase === 'harmony' ? (0.60 + 0.40 * breath) : 1.0;
+    for (const s of c.slots) {
+      const baseA = s.earned ? 1.0 : 0.48;
+      s.mat.opacity = e * baseA * hMul * fadeMul;
+      s.mesh.scale.setScalar(THREE.MathUtils.lerp(0.45, 1.0 + 0.08 * breath, e));
+    }
+    for (const fm of c.filamentMats) {
+      fm.opacity = e * 0.85 * hMul * fadeMul;
+    }
+  }
+}
+
 // Sprint 37: "The Moment Before Impact" — 1997 Squisher 37-slice Marey chronophotograph (Enhanced only, 0 cr!)
 const SF_PIVOT_Y = 4.0;
 const SF_ARM_LEN = 4.0;
@@ -2015,7 +2545,9 @@ function stepSquisherFreeze() {
     }
     ec.mesh.scale.copy(ec.targetScale).multiplyScalar(scaleMul);
     ec.mat.uniforms.uAlpha.value = alphaMul * (ec.isPeak ? 1.24 : 1.0);
-    ec.contourMat.opacity = alphaMul * (ec.isPeak ? 0.92 : 0.66);
+    ec.contourMat.opacity = sf.phase === 'collapsing'
+      ? 0.78 * Math.pow(alphaMul, 0.70)
+      : alphaMul * (ec.isPeak ? 0.92 : 0.66);
     if (ec.stem && ec.stemMat && ec.pivot) {
       ec.stem.position.copy(ec.mesh.position);
       _sfStemDir.subVectors(ec.pivot, ec.mesh.position);
@@ -4327,6 +4859,7 @@ function triggerPrimaryExhibitAction() {
   } else if (state.exhibitId === 'scuba') triggerWhaleAnswer();
   else if (state.exhibitId === 'slabs') setSlabsHeadlight(!state.slabsHeadlightOn);
   else if (state.exhibitId === 'monolith') state.monolithSim?.resetAll();
+  else if (state.exhibitId === 'stairway') triggerStairwayMemory();
 }
 
 // 1992 Handheld Time Lens: renders Original 1990s pass into offscreen linear target,
@@ -4461,6 +4994,7 @@ function setTimeLens(active) {
     cancelMonolithBlink();
     cancelKeyboardMemory();
     cancelSquisherFreeze();
+    cancelStairwayMemory();
   }
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
@@ -4471,6 +5005,8 @@ function setTimeLens(active) {
     xrRig.pulseHaptic('left', 0.35, 45);
     const era = state.bound?.manifest?.era || '1990s';
     hud.showToast(`Time Lens (${era}) active — sweep to peel back to the original!`);
+  } else {
+    hud.hideToast?.();
   }
 }
 
@@ -5040,6 +5576,8 @@ window.addEventListener('keydown', (e) => {
     triggerMonolithBlink();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'squisher') {
     triggerSquisherFreeze({ manual: true });
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'stairway') {
+    triggerStairwayMemory();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -5213,6 +5751,7 @@ renderer.setAnimationLoop(() => {
     }
     if (state.exhibitId === 'stairway') {
       updateStairwaySeals();
+      stepStairwayMemory();
     }
     if (state.exhibitId === 'scuba') {
       const ww = state.whaleWhisper;
@@ -5588,7 +6127,10 @@ window.__ZIPPIELAND__ = {
       if (state.exhibitId === 'car') stepCarWind(d);
       if (state.exhibitId === 'monolith') stepMonolithBlink(d);
       if (state.exhibitId === 'temple') stepTempleWelcome(d);
-      if (state.exhibitId === 'stairway') updateStairwaySeals();
+      if (state.exhibitId === 'stairway') {
+        updateStairwaySeals();
+        stepStairwayMemory();
+      }
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
@@ -5712,6 +6254,31 @@ window.__ZIPPIELAND__ = {
   },
   getPassportCount: () => state.discoveredWorlds.size,
   getEarnedStamps: () => [...state.earnedStamps],
+  setEarnedStamps: (ids) => {
+    state.earnedStamps = new Set(Array.isArray(ids) ? ids : []);
+    return [...state.earnedStamps];
+  },
+  triggerStairwayMemory: () => triggerStairwayMemory(),
+  cancelStairwayMemory: () => cancelStairwayMemory(),
+  getStairwayMemoryState: () => {
+    const sm = state.stairwayMemory;
+    return {
+      phase: sm.phase,
+      routeCount: STAIRWAY_ROUTES.length,
+      uniqueTreadCount: sm.uniqueTreadsCount,
+      impressionCount: sm.footprints.length,
+      glyphSlotCount: sm.constellations.reduce((acc, c) => acc + c.slots.length, 0),
+      earnedSlotCount: sm.earnedSlotCount,
+      silverSlotCount: sm.silverSlotCount,
+      doorOutlineCount: sm.doorOutlines.length,
+      breathValue: sm.lastBreathValue,
+      memoriesCompleted: sm.memoriesCompleted,
+      geometryCount: sm.ownedGeos.length,
+      textureCount: sm.ownedTexs.length,
+      stampMask: sm.stampMask,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (sm.origExtrasBaseline ?? 0)),
+    };
+  },
   focusPassportStamp: (id) => {
     state.hubStampLocked = Boolean(id);
     return state.hub?.focusPassportStamp?.(id) ?? false;
