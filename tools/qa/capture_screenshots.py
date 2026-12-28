@@ -602,6 +602,50 @@ def main() -> int:
                 and assertions["gap_wing2_gaze_no_restart"]
             )
 
+            # 20m / 20n. THE MIDNIGHT PERFORMANCE — 24s synchronized Wing 2 symphony (Sprint 23!)
+            mp_trig = page.evaluate("() => window.__ZIPPIELAND__.triggerMidnightPerformance({ focusCamera: true })")
+            # Act IV Full Cathedral Crescendo at t = 16.4s (dead-on 2.0s Heartbeat peak squish!)
+            page.evaluate("() => { for (let i = 0; i < 164; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mp_act4 = page.evaluate("() => window.__ZIPPIELAND__.getMidnightPerformanceState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "20m_midnight_performance_crescendo.png"))
+            print("Captured 20m_midnight_performance_crescendo.png")
+
+            # Act V Dissolve into Archival Silence at t = 22.3s (chrome-free pure 1992-1997 relics!)
+            page.evaluate("() => window.__ZIPPIELAND__.setPhotoMode(true, { chromeFree: true })")
+            page.evaluate("() => { for (let i = 0; i < 59; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mp_act5 = page.evaluate("() => window.__ZIPPIELAND__.getMidnightPerformanceState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "20n_midnight_performance_finale.png"))
+            print("Captured 20n_midnight_performance_finale.png")
+            page.evaluate("() => window.__ZIPPIELAND__.setPhotoMode(false)")
+
+            # Clean settlement at t >= 24.5s (all relics restored, sanctuary housings back at 1.0!)
+            page.evaluate("() => { for (let i = 0; i < 30; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mp_settled = page.evaluate("() => window.__ZIPPIELAND__.getMidnightPerformanceState()")
+            mp_em_zero = bool(
+                mp_act4 and all(max(abs(c) for c in em) == 0 for em in (mp_act4.get("squisheeEmissives") or [[0, 0, 0]]))
+            )
+            assertions["midnight_performance_state"] = {
+                "accepted": bool(mp_trig and mp_trig.get("accepted")),
+                "act4": mp_act4,
+                "act5": mp_act5,
+                "settled": mp_settled,
+                "emissiveZero": mp_em_zero,
+            }
+            assertions["midnight_performance_proven"] = bool(
+                mp_trig and mp_trig.get("accepted")
+                and mp_act4 and mp_act4.get("active") is True and mp_act4.get("act") == 4
+                and all(mp_act4.get("relicsActive", {}).values())
+                and mp_act4.get("floorWaveAlpha", 0) > 0.05
+                and mp_em_zero
+                and mp_act5 and mp_act5.get("active") is True and mp_act5.get("act") == 5
+                and mp_act5.get("housingAlpha") == 0
+                and mp_act5.get("accentLightsMaxIntensity") == 0
+                and mp_settled and mp_settled.get("active") is False
+                and mp_settled.get("housingAlpha") == 1
+            )
+
             # 20e. ARCHIVAL REVELATION + CHROME-FREE PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
             page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true, { chromeFree: true }); }")
             page.evaluate("() => { for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
@@ -912,6 +956,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_wing2_demos_proven"):
         print(f"FAIL: Wing 2 motion demos failed: {assertions.get('gap_wing2_demo_metrics')} gaze={assertions.get('gap_wing2_gaze_regression')}")
+        failed = True
+    if not assertions.get("midnight_performance_proven"):
+        print(f"FAIL: Midnight Performance symphony failed: {assertions.get('midnight_performance_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

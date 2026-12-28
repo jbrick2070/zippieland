@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 491,
+    "scuba_vm_ticks_after": 475,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.3,
-    "scuba_whale_moved_m": 60.756,
-    "scuba_wheel_quat_delta": 0.1753,
+    "scuba_swap_ms": 0.2,
+    "scuba_whale_moved_m": 59.674,
+    "scuba_wheel_quat_delta": 0.1715,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2593,
-      0.5194,
-      0.7886
+      0.2295,
+      0.4929,
+      0.7669
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -92,7 +92,7 @@
       "active": true,
       "elapsed": 2.248,
       "eyeAlignment": 1,
-      "orbScale": 2.9059,
+      "orbScale": 2.9055,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +103,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.401,
+      "elapsed": 5.448,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6438,
-      "swing1Z": -0.2863,
-      "swing2Z": 0.2863,
+      "phase": 0.6681,
+      "swing1Z": -0.3009,
+      "swing2Z": 0.3009,
       "squishScale": [
-        0.6438,
-        1.285,
-        1.285
+        0.6681,
+        1.2655,
+        1.2655
       ],
       "squishColor": [
-        0.7124,
-        0.1438,
-        0.2876
+        0.6637,
+        0.1681,
+        0.3363
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.437,
+      "elapsed": 1.432,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -264,6 +264,83 @@
     },
     "gap_wing2_gaze_no_restart": true,
     "gap_wing2_demos_proven": true,
+    "midnight_performance_state": {
+      "accepted": true,
+      "act4": {
+        "active": true,
+        "elapsed": 16.4,
+        "duration": 24,
+        "act": 4,
+        "runCount": 1,
+        "relicsActive": {
+          "leviathan": true,
+          "sunday_machine": true,
+          "first_body": true,
+          "heartbeat": true
+        },
+        "floorWaveAlpha": 0.4675,
+        "bannerOpacity": 1,
+        "housingAlpha": 1,
+        "accentLightsMaxIntensity": 10.5,
+        "squisheeEmissives": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "act5": {
+        "active": true,
+        "elapsed": 22.665,
+        "duration": 24,
+        "act": 5,
+        "runCount": 1,
+        "relicsActive": {
+          "leviathan": true,
+          "sunday_machine": true,
+          "first_body": true,
+          "heartbeat": true
+        },
+        "floorWaveAlpha": 0,
+        "bannerOpacity": 0,
+        "housingAlpha": 0,
+        "accentLightsMaxIntensity": 0,
+        "squisheeEmissives": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "settled": {
+        "active": false,
+        "elapsed": 0,
+        "duration": 24,
+        "act": 0,
+        "runCount": 1,
+        "relicsActive": {
+          "leviathan": false,
+          "sunday_machine": false,
+          "first_body": false,
+          "heartbeat": false
+        },
+        "floorWaveAlpha": 0,
+        "bannerOpacity": 0,
+        "housingAlpha": 1,
+        "accentLightsMaxIntensity": 10.5,
+        "squisheeEmissives": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "emissiveZero": true
+    },
+    "midnight_performance_proven": true,
     "gap_housing_mid_alpha": 0.3333,
     "gap_housing_end_alpha": 0,
     "gap_accent_lights_end_max": 0,
@@ -283,10 +360,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.256,
-      "cooldown": 6.794,
-      "echoOpacity": 0.3956,
-      "shockwaveRadius": 8.539,
+      "elapsed": 1.253,
+      "cooldown": 6.797,
+      "echoOpacity": 0.396,
+      "shockwaveRadius": 8.518,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -296,7 +373,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2331
+      "waveAngle": 0.2333
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -335,7 +412,7 @@
     "hub_passport_cleared": true,
     "hub_homecoming_state": {
       "active": true,
-      "elapsed": 0.959,
+      "elapsed": 0.958,
       "stampId": "whale_whisperer",
       "sparkVisible": true,
       "ringScale": 1.0441
@@ -351,7 +428,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.558,
+      "elapsed": 1.554,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"

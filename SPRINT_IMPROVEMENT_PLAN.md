@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–22 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Wing 2 Motion Demos** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **39 verified screenshots**, 0 console/page errors, 22 CLI Astra read-only sign-offs — latest **`🟢 GO` · `20e` `9.8/10` · `20l` `9.7/10` · `20i` `9.6/10` · Motion & Craft `9.6/10` · Purity `9.8/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–23 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos & 24 s Midnight Performance Symphony** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **41 verified screenshots**, 0 console/page errors, 23 CLI Astra read-only sign-offs — latest **`🟢 GO` · `20m` `9.5/10` · `20n` `9.2/10` · Purity `9.7/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -145,8 +145,13 @@
 - **Astra #21 + #22 Polish & Blocker Fixes:** Reframed `20j`, `measureText()` auto-fit `w2Banner`, enlarged Wing 2 artifacts + Leviathan cyan rim/key lights in `accentPoolLights`, moved `crownGlow` into `accentPoolLights` (`accentLightsMaxIntensity === 0`), chrome-free `setPhotoMode(true, { chromeFree: true })`, brighter `METALMAN.FIG` idle/front yaw, column-clear `20k` camera, and verified **8.5 s continuous-gaze regression** (`4 → 5 → 5`, `latchedKey: "first_body"`).
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 23 — *The Midnight Performance* (`0` Meshy credits — from Astra #22!)
-- Give visitors a conductor's baton triggering a synchronized **24-second cathedral symphony** across Wing 2: *The Leviathan* sends out a sonar pulse, *The Sunday Machine* answers with headlights & spinning wheels, *The First Body* marches and salutes, *The Heartbeat* brings everything into rhythm, and the finale dissolves the entire cathedral into pure archival darkness.
+### ✅ Sprint 23 — *The Midnight Performance* (`0` Meshy credits, Astra #23: **`🟢 GO` · `20m` `9.5/10` · `20n` `9.2/10` · Choreography & Emotion `9.3/10` · Purity `9.7/10`**)
+- Synchronized **`24.0 s` 5-act Wing 2 cathedral symphony** (`Conduct (B)` dock button / `B` hotkey w/ `e.repeat` guard): **Act I** (*Leviathan* swim + dual sonar + cyan dais wave) → **Act II** (*Sunday Machine* headlights + spinning axles + gold wave) → **Act III** (*First Body* march & salute) → **Act IV** (all 4 relics locked to shared `2.0 s` Heartbeat beat, zero emissive override, synchronized *Breath Between* rings, rose-gold shockwave, progress banner) → **Act V** (full archival dissolve `housingAlpha: 0`, `accentLightsMaxIntensity: 0`, synced restore to `1.0`).
+- Tightened Gap dock labels so `Enter VR` fits cleanly at `1440 px` and synced active `Wing 2` viewpoint highlight.
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 24 — *The Midnight Encore* (`0` Meshy credits — from Astra #23!)
+- Let visitors conduct their own cathedral orchestra: each Wing 2 relic responds to a numbered key (`1–4`) or VR click/selection with its signature movement, spatial chime, and colored floor ripple. Record `8 s` of visitor gestures, then replay their composition in harmony! Award a **`MIDNIGHT MAESTRO`** passport stamp and trigger a celebratory Hub curator bow on return.
 
 ---
 

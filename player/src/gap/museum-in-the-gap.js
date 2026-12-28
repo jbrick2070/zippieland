@@ -183,6 +183,7 @@ export async function buildGapChamber(opts = {}) {
   const onHighFiveCallback = typeof opts.onHighFive === 'function' ? opts.onHighFive : null;
   const onWaveBackCallback = typeof opts.onWaveBack === 'function' ? opts.onWaveBack : null;
   const onWing2DemoCallback = typeof opts.onWing2Demo === 'function' ? opts.onWing2Demo : null;
+  const onMidnightCueCallback = typeof opts.onMidnightCue === 'function' ? opts.onMidnightCue : null;
   const knowsVisitor = Boolean(opts.knowsVisitor);
   const group = new THREE.Group();
   group.name = 'MuseumInTheGapChamber';
@@ -914,6 +915,93 @@ export async function buildGapChamber(opts = {}) {
   w2DemoBanner.visible = false;
   group.add(w2DemoBanner);
 
+  // Sprint 23: "The Midnight Performance" — synchronized 24 s Wing 2 conductor symphony (0 cr!)
+  const mpCamera = { position: [0, 2.95, 5.2], target: [0, 2.75, 19.2] };
+  const mpFloorWaveMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uOrigin: { value: new THREE.Vector2(0, 0) },
+      uRadius: { value: 0 },
+      uAlpha: { value: 0 },
+      uColorA: { value: new THREE.Color('#2cf0ff') },
+      uColorB: { value: new THREE.Color('#ffcf56') },
+    },
+    vertexShader: `varying vec2 vPos; void main(){ vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform vec2 uOrigin;
+      uniform float uRadius;
+      uniform float uAlpha;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      varying vec2 vPos;
+      void main() {
+        float d = length(vPos - uOrigin);
+        float mainR = exp(-pow((d - uRadius) / 0.55, 2.0));
+        float echoR = exp(-pow((d - max(0.0, uRadius - 2.1)) / 0.65, 2.0)) * 0.45;
+        float glow = max(mainR, echoR) * uAlpha;
+        if (glow < 0.004) discard;
+        vec3 col = mix(uColorA, uColorB, clamp(d / 14.0, 0.0, 1.0));
+        gl_FragColor = vec4(col * (1.25 + 0.55 * mainR), clamp(glow, 0.0, 1.0));
+      }
+    `,
+  });
+  const mpFloorWave = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), mpFloorWaveMat);
+  mpFloorWave.rotation.x = -Math.PI / 2;
+  mpFloorWave.position.set(0, 0.196, 17.5);
+  mpFloorWave.visible = false;
+  group.add(mpFloorWave);
+
+  const mpCanvas = document.createElement('canvas');
+  mpCanvas.width = 1024;
+  mpCanvas.height = 220;
+  const mpCtx = mpCanvas.getContext('2d');
+  const mpTex = new THREE.CanvasTexture(mpCanvas);
+  mpTex.colorSpace = THREE.SRGBColorSpace;
+  mpTex.anisotropy = 8;
+  const mpBannerMat = new THREE.MeshBasicMaterial({
+    map: mpTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const mpBanner = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.03), mpBannerMat);
+  mpBanner.position.set(0, 4.92, 19.2);
+  mpBanner.rotation.y = Math.PI;
+  mpBanner.visible = false;
+  group.add(mpBanner);
+
+  function paintMidnightBanner(actTitle, actSub, accent, progress01) {
+    const ctx = mpCtx;
+    ctx.clearRect(0, 0, 1024, 220);
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.86)';
+    ctx.fillRect(16, 12, 992, 196);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(20, 16, 984, 188);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillText('THE MIDNIGHT PERFORMANCE · 1992 – 1997', 512, 54);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 42px system-ui, sans-serif';
+    ctx.fillText(actTitle, 512, 110);
+    ctx.fillStyle = '#d4e2f4';
+    ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText(actSub, 512, 158);
+    // Subtle progress bar along the bottom edge
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(64, 184, 896, 8);
+    ctx.fillStyle = accent;
+    ctx.fillRect(64, 184, 896 * Math.max(0, Math.min(1, progress01)), 8);
+    mpTex.needsUpdate = true;
+  }
+
   function paintW2DemoBanner(meta) {
     const ctx = w2DemoCtx;
     ctx.clearRect(0, 0, 1024, 240);
@@ -1330,13 +1418,13 @@ export async function buildGapChamber(opts = {}) {
   ]);
 
   const viewpoints = [
-    { id: 'vista', label: 'Sanctuary Vista', position: [0, 3.05, 13.0], target: [0, 3.95, -4.5] },
+    { id: 'vista', label: 'Vista', position: [0, 3.05, 13.0], target: [0, 3.95, -4.5] },
     { id: 'hand', label: 'Hand Oracle', position: [-4.15, 3.05, 2.65], target: [-5.1, 1.88, -2.0] },
     { id: 'crown', label: 'First Crown', position: [0, 3.15, 0.9], target: [0, 2.02, -4.5] },
     { id: 'eye', label: 'Orbital Eye', position: [5.0, 3.15, 2.85], target: [5.1, 1.88, -2.0] },
-    { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.9, -6.2] },
-    { id: 'wing2', label: 'Wing 2: Motion', position: [0, 3.05, 4.8], target: [0, 2.55, 19.2] },
-    { id: 'wing2_close', label: 'Wing 2 Close-Up', position: [0.0, 2.22, 14.0], target: [0.0, 2.04, 19.2] },
+    { id: 'moon', label: 'Oculus', position: [0, 2.2, 5.4], target: [0, 8.9, -6.2] },
+    { id: 'wing2', label: 'Wing 2', position: [0, 3.05, 4.8], target: [0, 2.55, 19.2] },
+    { id: 'wing2_close', label: 'W2 Close', position: [0.0, 2.22, 14.0], target: [0.0, 2.04, 19.2] },
   ];
 
   // Curatorial Housing Fade Reveal state (0.9 s smooth fade between enclosures & bare 1992-1997 artifacts!)
@@ -1368,6 +1456,8 @@ export async function buildGapChamber(opts = {}) {
     for (const pl of accentPoolLights) pl.light.intensity = pl.baseIntensity * alpha;
     if (!visible) {
       w2DemoBanner.visible = false;
+      mpBanner.visible = false;
+      mpFloorWave.visible = false;
       sonarPlane.visible = false;
       carHeadlight.intensity = 0;
       heartbeatPulseLight.intensity = 0;
@@ -1458,10 +1548,107 @@ export async function buildGapChamber(opts = {}) {
     }
   }
 
+  const mp = {
+    active: false,
+    elapsed: 0,
+    duration: 24.0,
+    act: 0,
+    lastPaintedKey: '',
+    preHousingVisible: true,
+    cuesFired: new Set(),
+    relicsActive: { leviathan: false, sunday_machine: false, first_body: false, heartbeat: false },
+    floorWaveAlpha: 0,
+    bannerOpacity: 0,
+    runCount: 0,
+  };
+
+  function resetAllWing2Poses() {
+    for (const k of w2DemoKeys) resetWing2DemoPose(k);
+    for (const k of w2DemoKeys) {
+      const s = slots.get(k);
+      if (s) s.breathMat.uniforms.uIntensity.value = 0;
+    }
+    mpFloorWave.visible = false;
+    mpFloorWaveMat.uniforms.uAlpha.value = 0;
+    mpBanner.visible = false;
+    mpBannerMat.opacity = 0;
+    mp.floorWaveAlpha = 0;
+    mp.bannerOpacity = 0;
+    mp.relicsActive = { leviathan: false, sunday_machine: false, first_body: false, heartbeat: false };
+  }
+
+  function triggerMidnightPerformance(triggerOpts = {}) {
+    if (w2Demo.active && w2Demo.key) {
+      resetWing2DemoPose(w2Demo.key);
+      w2Demo.active = false;
+      w2Demo.key = null;
+      w2DemoBanner.visible = false;
+      w2DemoBannerMat.opacity = 0;
+    }
+    resetAllWing2Poses();
+    mp.active = true;
+    mp.elapsed = 0;
+    mp.act = 1;
+    mp.lastPaintedKey = '';
+    mp.preHousingVisible = housingFade.target > 0.5;
+    mp.cuesFired.clear();
+    mp.runCount += 1;
+    housingFade.target = 1;
+    if (housingFade.alpha < 0.99) {
+      housingFade.alpha = 1;
+      applyHousingAlpha(1);
+    }
+    onMidnightCueCallback?.({
+      act: 1,
+      title: 'The Midnight Performance',
+      camera: mpCamera,
+      focusCamera: triggerOpts.focusCamera !== false,
+      notes: [293.66],
+      position: [-6.4, 2.25, 17.2],
+    });
+    return { accepted: true, duration: mp.duration, camera: mpCamera };
+  }
+
+  function stopMidnightPerformance(restoreHousings = true) {
+    if (!mp.active) return false;
+    mp.active = false;
+    mp.act = 0;
+    mp.elapsed = 0;
+    resetAllWing2Poses();
+    if (restoreHousings) {
+      housingFade.target = mp.preHousingVisible ? 1 : 0;
+      housingFade.alpha = housingFade.target;
+      applyHousingAlpha(housingFade.alpha);
+    }
+    return true;
+  }
+
+  function getMidnightPerformanceState() {
+    const squisheeEmissives = sqDiffuseMats.map(({ mat }) =>
+      mat.emissive
+        ? [Number(mat.emissive.r.toFixed(4)), Number(mat.emissive.g.toFixed(4)), Number(mat.emissive.b.toFixed(4))]
+        : [0, 0, 0]
+    );
+    return {
+      active: mp.active,
+      elapsed: Number(mp.elapsed.toFixed(3)),
+      duration: mp.duration,
+      act: mp.act,
+      runCount: mp.runCount,
+      relicsActive: { ...mp.relicsActive },
+      floorWaveAlpha: Number(mp.floorWaveAlpha.toFixed(4)),
+      bannerOpacity: Number(mp.bannerOpacity.toFixed(4)),
+      housingAlpha: Number(housingFade.alpha.toFixed(4)),
+      accentLightsMaxIntensity: Number(Math.max(0, ...accentPoolLights.map((p) => p.light.intensity)).toFixed(4)),
+      squisheeEmissives,
+    };
+  }
+
   function triggerWing2Demo(key, triggerOpts = {}) {
     const meta = w2DemoMeta[key];
     const slot = slots.get(key);
     if (!meta || !slot) return { accepted: false };
+    if (mp.active) stopMidnightPerformance(true);
     if (w2Demo.active && w2Demo.key && w2Demo.key !== key) resetWing2DemoPose(w2Demo.key);
     resetWing2DemoPose(key);
     w2Demo.active = true;
@@ -1544,6 +1731,9 @@ export async function buildGapChamber(opts = {}) {
     triggerWaveBack,
     triggerWing2Demo,
     getWing2DemoState,
+    triggerMidnightPerformance,
+    stopMidnightPerformance,
+    getMidnightPerformanceState,
     wing2DemoKeys: w2DemoKeys,
     getWaveBackState() {
       return {
@@ -1614,12 +1804,12 @@ export async function buildGapChamber(opts = {}) {
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       if (oculusSpinner) oculusSpinner.rotation.z = -time * 0.06;
-      const hbActive = w2Demo.active && w2Demo.key === 'heartbeat';
+      const hbActive = (w2Demo.active && w2Demo.key === 'heartbeat') || (mp.active && mp.relicsActive.heartbeat);
       const hbAmp = hbActive ? 0.24 : 0.12;
       const hbFreq = hbActive ? 3.14159 : 1.1;
       for (const hh of wing2HeartHousings) hh.rotation.z = Math.sin(time * hbFreq) * hbAmp;
       relicSpinners.forEach(({ key: sKey, anchor: r }, i) => {
-        const isDemoOwner = w2Demo.active && w2Demo.key === sKey;
+        const isDemoOwner = (w2Demo.active && w2Demo.key === sKey) || (mp.active && mp.relicsActive[sKey]);
         if (sKey === 'hand' && handRelicObj) {
           r.rotation.y = Math.sin(time * 0.6) * 0.35;
         } else if (sKey === 'heartbeat') {
@@ -1676,8 +1866,8 @@ export async function buildGapChamber(opts = {}) {
         if (!hitKey || hitKey !== breath.gazeLatchedKey) {
           breath.gazeLatchedKey = null;
         }
-        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !w2Demo.active && hitKey !== breath.gazeLatchedKey);
-        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !breath.active && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
+        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !w2Demo.active && !mp.active && hitKey !== breath.gazeLatchedKey);
+        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !breath.active && !mp.active && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
         if (canTriggerWing2 || canTriggerBreath) {
           if (hitKey === breath.gazeKey) {
             breath.gazeHold += safeDt;
@@ -1799,6 +1989,204 @@ export async function buildGapChamber(opts = {}) {
           w2Demo.demoMetric = 0;
           w2DemoBanner.visible = false;
           w2DemoBannerMat.opacity = 0;
+        }
+      }
+
+      // Sprint 23: "The Midnight Performance" — 24.0 s synchronized Wing 2 cathedral symphony!
+      if (mp.active) {
+        mp.elapsed += safeDt;
+        const t = mp.elapsed;
+        const dur = mp.duration;
+        const sm = (v) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+        const act = t < 5.0 ? 1 : t < 10.0 ? 2 : t < 15.5 ? 3 : t < 20.5 ? 4 : 5;
+        mp.act = act;
+
+        // Fire one-shot spatial chime cues at each act transition
+        const fireCue = (id, notes, pos, title) => {
+          if (mp.cuesFired.has(id)) return;
+          mp.cuesFired.add(id);
+          onMidnightCueCallback?.({ act, title, notes, position: pos, focusCamera: false });
+        };
+        if (act === 2) fireCue('act2', [369.99, 440.0], [2.2, 2.35, 19.2], 'Act II · Ignition & Answer');
+        if (act === 3) fireCue('act3', [392.0, 493.88], [-2.2, 2.35, 19.2], 'Act III · The First Body');
+        if (act === 4) fireCue('act4', [293.66, 369.99, 440.0, 587.33], [0, 2.6, 18.2], 'Act IV · Full Cathedral Crescendo');
+        if (act === 5) fireCue('act5', [293.66], [0, 2.6, 18.2], 'Act V · Archival Silence');
+
+        // Act V smoothly dissolves contemporary sanctuary to alpha=0, then restores at t=23.7s
+        if (t >= 20.5 && t < 23.7) housingFade.target = 0;
+        else if (t >= 23.7) housingFade.target = mp.preHousingVisible ? 1 : 0;
+        const contAlpha = housingFade.alpha;
+
+        // Act banner text & visibility (strictly gated by contAlpha so Act V stays pure!)
+        const bannerInfo = {
+          1: ['ACT I · CALL OF THE DEEP', 'WHALE.PLG awakens with dual cyan sonar pings', '#2cf0ff'],
+          2: ['ACT II · IGNITION & ANSWER', 'CAR.WLD roadster answers with headlights & spinning wheels', '#ffcf56'],
+          3: ['ACT III · THE FIRST BODY', 'METALMAN.FIG marches forward and salutes the conductor', '#c084fc'],
+          4: ['ACT IV · FULL CATHEDRAL CRESCENDO', 'All 4 relics locked to the 2.0 s Heartbeat rhythm', '#ff47c2'],
+          5: ['ACT V · ARCHIVAL SILENCE', '1992 – 1997 · untouched geometry endures', '#94a3b8'],
+        }[act];
+        const bucket = Math.floor(t * 10);
+        const paintKey = `${act}:${bucket}`;
+        if (paintKey !== mp.lastPaintedKey) {
+          mp.lastPaintedKey = paintKey;
+          paintMidnightBanner(bannerInfo[0], bannerInfo[1], bannerInfo[2], t / dur);
+        }
+        const bEnv = Math.min(sm(t / 0.5), sm((20.8 - t) / 0.6));
+        mp.bannerOpacity = bEnv * contAlpha;
+        mpBannerMat.opacity = mp.bannerOpacity;
+        mpBanner.visible = mp.bannerOpacity > 0.01;
+
+        // 1. THE LEVIATHAN (active 0.0 -> 23.8 s; locked to shared 2.0 s Heartbeat rhythm in Act IV!)
+        const levEnv = Math.min(sm(t / 0.6), sm((dur - t) / 0.8));
+        mp.relicsActive.leviathan = levEnv > 0.02;
+        if (leviathanRelic) {
+          const sharedBeat = act === 4 ? (((t - 15.5) % 2.0) / 2.0) * Math.PI * 2 : (t / 6.0) * Math.PI * 2;
+          const ox = Math.sin(sharedBeat) * 0.22 * levEnv;
+          const oy = Math.sin(sharedBeat * 2) * 0.12 * levEnv;
+          const oz = Math.cos(sharedBeat) * 0.14 * levEnv;
+          const act5Yaw = act === 5 ? 0.24 : 0;
+          leviathanRelic.position.set(leviathanBasePos.x + ox, leviathanBasePos.y + oy, leviathanBasePos.z + oz);
+          leviathanRelic.rotation.set(
+            leviathanBaseRot.x + Math.cos(sharedBeat * 2) * 0.14 * levEnv,
+            leviathanBaseRot.y + Math.sin(sharedBeat) * 0.36 * levEnv + act5Yaw,
+            leviathanBaseRot.z - Math.cos(sharedBeat) * 0.12 * levEnv
+          );
+          const pingT1 = t >= 0.6 && t < 5.0 ? (t - 0.6) % 2.2 : (t >= 15.5 && t < 20.5 ? (t - 15.5) % 2.0 : -1);
+          const pingT2 = t >= 2.8 && t < 5.6 ? t - 2.8 : -1;
+          const p1a = pingT1 >= 0 && pingT1 < 1.9 ? (1 - pingT1 / 1.9) * 0.88 * contAlpha : 0;
+          const p2a = pingT2 >= 0 && pingT2 < 1.9 ? (1 - pingT2 / 1.9) * 0.72 * contAlpha : 0;
+          sonarMat.uniforms.uRadius1.value = Math.min(0.95, Math.max(0, pingT1) * 0.48);
+          sonarMat.uniforms.uAlpha1.value = p1a;
+          sonarMat.uniforms.uRadius2.value = Math.min(0.95, Math.max(0, pingT2) * 0.48);
+          sonarMat.uniforms.uAlpha2.value = p2a;
+          sonarPlane.visible = p1a > 0.008 || p2a > 0.008;
+        }
+
+        // 2. THE SUNDAY MACHINE (active 5.0 -> 23.8 s)
+        const carEnv = t >= 5.0 ? Math.min(sm((t - 5.0) / 0.6), sm((dur - t) / 0.8)) : 0;
+        mp.relicsActive.sunday_machine = carEnv > 0.02;
+        if (carEnv > 0) {
+          w2Demo.wheelAngle += safeDt * 7.8 * carEnv;
+          if (carAxles.rear && carAxles.rearBaseRot) carAxles.rear.rotation.z = carAxles.rearBaseRot.z + w2Demo.wheelAngle;
+          if (carAxles.front && carAxles.frontBaseRot) carAxles.front.rotation.z = carAxles.frontBaseRot.z + w2Demo.wheelAngle;
+          if (carRelic) {
+            const carBeat = act === 4 ? (((t - 15.5) % 2.0) / 2.0) * Math.PI * 4 : t * 8.2;
+            carRelic.position.y = carBasePos.y + Math.sin(carBeat) * 0.036 * carEnv;
+            carRelic.rotation.x = carBaseRot.x + Math.sin(carBeat * 0.5) * 0.035 * carEnv;
+          }
+          const hbPulse = act === 2 ? (0.55 + 0.45 * Math.pow(Math.sin((t - 5.0) * 2.4), 2)) : 0.85;
+          carHeadlight.intensity = 7.2 * hbPulse * carEnv * contAlpha;
+        } else {
+          carHeadlight.intensity = 0;
+        }
+
+        // 3. THE FIRST BODY (active 10.0 -> 23.8 s)
+        const fbEnv = t >= 10.0 ? Math.min(sm((t - 10.0) / 0.6), sm((dur - t) / 0.8)) : 0;
+        mp.relicsActive.first_body = fbEnv > 0.02;
+        if (fbEnv > 0) {
+          const stride = (t - 10.0) * Math.PI * 1.0; // synced to 2.0 s Heartbeat period!
+          const swing = Math.sin(stride) * fbEnv;
+          const wave = Math.sin(t * 7.4) * fbEnv;
+          if (metalJoints.lThigh) metalJoints.lThigh.obj.rotation.x = metalJoints.lThigh.baseRot.x + swing * 0.42;
+          if (metalJoints.rThigh) metalJoints.rThigh.obj.rotation.x = metalJoints.rThigh.baseRot.x - swing * 0.42;
+          if (metalJoints.lCalf) metalJoints.lCalf.obj.rotation.x = metalJoints.lCalf.baseRot.x + Math.max(0, -swing) * 0.48;
+          if (metalJoints.rCalf) metalJoints.rCalf.obj.rotation.x = metalJoints.rCalf.baseRot.x + Math.max(0, swing) * 0.48;
+          if (metalJoints.lUpperArm) metalJoints.lUpperArm.obj.rotation.x = metalJoints.lUpperArm.baseRot.x - swing * 0.36;
+          if (metalJoints.rUpperArm) {
+            metalJoints.rUpperArm.obj.rotation.z = metalJoints.rUpperArm.baseRot.z + 2.02 * fbEnv;
+            metalJoints.rUpperArm.obj.rotation.x = metalJoints.rUpperArm.baseRot.x + wave * 0.14;
+          }
+          if (metalJoints.rForearm) metalJoints.rForearm.obj.rotation.z = metalJoints.rForearm.baseRot.z + 0.55 * fbEnv + wave * 0.32;
+          if (metalJoints.head) metalJoints.head.obj.rotation.x = metalJoints.head.baseRot.x + Math.sin(t * 2.6) * 0.14 * fbEnv;
+          if (metalJoints.pelvis) metalJoints.pelvis.obj.position.y = metalJoints.pelvis.basePos.y + Math.abs(Math.sin(stride)) * 0.04 * fbEnv;
+        }
+
+        // 4. THE HEARTBEAT (exact 2.0 s VRML cycle, zero emissive override; active 15.5 -> 23.8 s)
+        const hbEnv = t >= 15.5 ? Math.min(sm((t - 15.5) / 0.5), sm((dur - t) / 0.8)) : 0;
+        mp.relicsActive.heartbeat = hbEnv > 0.02;
+        if (hbEnv > 0) {
+          const phase = ((t - 15.5) % 2.0) / 2.0;
+          const peak = phase <= 0.5 ? phase * 2 : (1.0 - phase) * 2;
+          if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5 + peak * 0.32 * hbEnv;
+          if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5 - peak * 0.32 * hbEnv;
+          if (sqNodes.squishee) {
+            sqNodes.squishee.scale.set(
+              1.0 - 0.5 * peak * hbEnv,
+              1.0 + 0.4 * peak * hbEnv,
+              1.0 + 0.4 * peak * hbEnv
+            );
+          }
+          const r = peak * hbEnv;
+          const g = 0.5 * (1 - peak * hbEnv);
+          const b = 1.0 - peak * hbEnv;
+          for (const entry of sqDiffuseMats) {
+            entry.mat.color.setRGB(
+              entry.baseColor.r * (1 - hbEnv) + r * hbEnv,
+              entry.baseColor.g * (1 - hbEnv) + g * hbEnv,
+              entry.baseColor.b * (1 - hbEnv) + b * hbEnv
+            );
+          }
+          heartbeatPulseLight.intensity = (2.0 + 9.0 * peak) * hbEnv * contAlpha;
+        } else {
+          heartbeatPulseLight.intensity = 0;
+        }
+
+        // Traveling Wing 2 Breath rings + Dais Floor Ripple Wave
+        const fwMat = mpFloorWaveMat.uniforms;
+        if (act === 1) {
+          fwMat.uOrigin.value.set(-6.4, 0.3);
+          const wt = (t - 0.6) % 2.4;
+          fwMat.uRadius.value = Math.max(0, wt) * 5.8;
+          fwMat.uAlpha.value = wt >= 0 && wt < 2.2 ? (1 - wt / 2.2) * 0.68 * contAlpha : 0;
+          fwMat.uColorA.value.set('#2cf0ff');
+          fwMat.uColorB.value.set('#a78bfa');
+        } else if (act === 2) {
+          fwMat.uOrigin.value.set(2.2, -1.7);
+          const wt = (t - 5.2) % 2.4;
+          fwMat.uRadius.value = Math.max(0, wt) * 5.5;
+          fwMat.uAlpha.value = wt >= 0 && wt < 2.2 ? (1 - wt / 2.2) * 0.68 * contAlpha : 0;
+          fwMat.uColorA.value.set('#ffcf56');
+          fwMat.uColorB.value.set('#ff47c2');
+        } else if (act === 3 || act === 4) {
+          fwMat.uOrigin.value.set(0, 0);
+          const cycle = act === 4 ? 2.0 : 2.5;
+          const wt = (t - (act === 4 ? 15.5 : 10.0)) % cycle;
+          fwMat.uRadius.value = (wt / cycle) * 10.5;
+          fwMat.uAlpha.value = (1 - wt / cycle) * (act === 4 ? 0.85 : 0.62) * contAlpha;
+          fwMat.uColorA.value.set(act === 4 ? '#ff47c2' : '#c084fc');
+          fwMat.uColorB.value.set(act === 4 ? '#ffcf56' : '#2cf0ff');
+        } else {
+          fwMat.uAlpha.value = 0;
+        }
+        mp.floorWaveAlpha = fwMat.uAlpha.value;
+        mpFloorWave.visible = fwMat.uAlpha.value > 0.008;
+
+        // Synchronized Wing 2 Breath rings during Crescendo (Act IV)
+        w2DemoKeys.forEach((k, idx) => {
+          const s = slots.get(k);
+          if (!s) return;
+          const activeNow = mp.relicsActive[k] && contAlpha > 0.02;
+          if (activeNow && act === 4) {
+            const p = ((t - 15.5) % 2.0) / 2.0;
+            const pulse = Math.sin(p * Math.PI);
+            s.breathMat.uniforms.uIntensity.value = (0.35 + 0.55 * pulse) * contAlpha;
+            s.breathMat.uniforms.uPhase.value = t * 4.5 + idx * 1.1;
+          } else if (activeNow) {
+            s.breathMat.uniforms.uIntensity.value = 0.25 * contAlpha;
+            s.breathMat.uniforms.uPhase.value = t * 2.8 + idx;
+          } else {
+            s.breathMat.uniforms.uIntensity.value = 0;
+          }
+        });
+
+        if (t >= dur) {
+          mp.active = false;
+          mp.act = 0;
+          mp.elapsed = 0;
+          resetAllWing2Poses();
+          housingFade.target = mp.preHousingVisible ? 1 : 0;
+          housingFade.alpha = housingFade.target;
+          applyHousingAlpha(housingFade.alpha);
         }
       }
       // "High Five Across Time" proximity warmth + 3.6s echo/shockwave/monument text

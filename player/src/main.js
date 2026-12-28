@@ -770,6 +770,20 @@ async function enterGapChamber(opts = {}) {
       }
       hud.showToast(`${info.title} · ${info.era} — ${info.subtitle}`, 3600);
     },
+    onMidnightCue: (cue) => {
+      const notes = cue.notes || [];
+      notes.forEach((hz, i) => {
+        setTimeout(() => spatialAudio.playChime(hz, cue.position || [0, 2.6, 18.2], 0.24), i * 110);
+      });
+      xrRig.pulseHaptic('both', cue.act === 4 ? 0.55 : 0.28, cue.act === 4 ? 110 : 65);
+      if (cue.focusCamera && !renderer.xr.isPresenting && cue.camera) {
+        camera.position.set(...cue.camera.position);
+        controls.target.set(...cue.camera.target);
+        controls.update();
+        hud.setActiveViewpointButton(5);
+      }
+      if (cue.act === 1) hud.showToast('The Midnight Performance · 24 s Cathedral Symphony begun!', 3400);
+    },
   });
   state.gapWing2TourIdx = 0;
   state.gapChamber = gc;
@@ -791,7 +805,7 @@ async function enterGapChamber(opts = {}) {
     false,
     0.5,
     [
-      { label: 'Return to 1992 Room', onClick: () => enterExhibit('room', { edition: 'enhanced', viewpoint: 0 }) },
+      { label: '1992 Room', onClick: () => enterExhibit('room', { edition: 'enhanced', viewpoint: 0 }) },
       {
         id: 'btn-gap-housing',
         label: 'Housings: On',
@@ -809,13 +823,18 @@ async function enterGapChamber(opts = {}) {
       },
       {
         id: 'btn-gap-wing2-demo',
-        label: 'Animate Wing 2',
+        label: 'Tour W2',
         onClick: () => {
           const keys = state.gapChamber?.wing2DemoKeys || ['leviathan', 'first_body', 'sunday_machine', 'heartbeat'];
           const k = keys[(state.gapWing2TourIdx || 0) % keys.length];
           state.gapWing2TourIdx = ((state.gapWing2TourIdx || 0) + 1) % keys.length;
           state.gapChamber?.triggerWing2Demo?.(k, { focusCamera: true });
         },
+      },
+      {
+        id: 'btn-gap-midnight',
+        label: 'Conduct (B)',
+        onClick: () => state.gapChamber?.triggerMidnightPerformance?.({ focusCamera: true }),
       },
       {
         id: 'btn-gap-photo',
@@ -2289,7 +2308,9 @@ window.addEventListener('keydown', (e) => {
   }
   pressedKeys.add(k);
   if (k === 'h') enterHub();
-  else if (k === 'e' || k === 'tab') {
+  else if (k === 'b' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
+    state.gapChamber.triggerMidnightPerformance?.({ focusCamera: true });
+  } else if (k === 'e' || k === 'tab') {
     if (state.mode === 'exhibit') {
       e.preventDefault();
       setEdition(state.edition === 'original' ? 'enhanced' : 'original', false);
@@ -2893,6 +2914,9 @@ window.__ZIPPIELAND__ = {
   getGapWaveBackState: () => state.gapChamber?.getWaveBackState?.() ?? null,
   triggerGapWing2Demo: (key, opts = {}) => state.gapChamber?.triggerWing2Demo?.(key, opts) ?? { accepted: false },
   getGapWing2DemoState: () => state.gapChamber?.getWing2DemoState?.() ?? null,
+  triggerMidnightPerformance: (opts = {}) => state.gapChamber?.triggerMidnightPerformance?.(opts) ?? { accepted: false },
+  stopMidnightPerformance: () => state.gapChamber?.stopMidnightPerformance?.() ?? false,
+  getMidnightPerformanceState: () => state.gapChamber?.getMidnightPerformanceState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
