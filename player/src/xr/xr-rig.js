@@ -222,7 +222,13 @@ export class XrRig {
   }
 
   getTwoHandedAimState(targetWorldPos) {
-    if (!this.inVR || this.controllers.length < 2) {
+    if (!this.inVR || !this.leftController || !this.rightController) {
+      return { bothAiming: false, separationMeters: 0 };
+    }
+    if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) {
+      return { bothAiming: false, separationMeters: 0 };
+    }
+    if (!this.leftController.visible || !this.rightController.visible) {
       return { bothAiming: false, separationMeters: 0 };
     }
     const p0 = new THREE.Vector3();
@@ -230,12 +236,12 @@ export class XrRig {
     const d0 = new THREE.Vector3(0, 0, -1);
     const d1 = new THREE.Vector3(0, 0, -1);
     const m = new THREE.Matrix4();
-    this.controllers[0].updateMatrixWorld(true);
-    this.controllers[1].updateMatrixWorld(true);
-    p0.setFromMatrixPosition(this.controllers[0].matrixWorld);
-    p1.setFromMatrixPosition(this.controllers[1].matrixWorld);
-    d0.applyMatrix4(m.identity().extractRotation(this.controllers[0].matrixWorld)).normalize();
-    d1.applyMatrix4(m.identity().extractRotation(this.controllers[1].matrixWorld)).normalize();
+    this.leftController.updateMatrixWorld(true);
+    this.rightController.updateMatrixWorld(true);
+    p0.setFromMatrixPosition(this.leftController.matrixWorld);
+    p1.setFromMatrixPosition(this.rightController.matrixWorld);
+    d0.applyMatrix4(m.identity().extractRotation(this.leftController.matrixWorld)).normalize();
+    d1.applyMatrix4(m.identity().extractRotation(this.rightController.matrixWorld)).normalize();
     const t0 = targetWorldPos.clone().sub(p0).normalize();
     const t1 = targetWorldPos.clone().sub(p1).normalize();
     return {

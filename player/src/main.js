@@ -291,6 +291,30 @@ const state = {
     earnedSlotCount: 0,
     silverSlotCount: 0,
   },
+  slabLightMemory: {
+    phase: 'idle', // 'idle' | 'ignite' | 'sweep' | 'gather' | 'unity' | 'fade'
+    startSimTime: 0,
+    memoriesCompleted: 0,
+    vrHold: 0,
+    vrLatched: false,
+    root: null,
+    slabNodes: [],      // 7 exact authored material reactions
+    ribbonCore: null,
+    ribbonHalo: null,
+    ribbonSpark: null,
+    ribbonCurve: null,
+    ribbonCurves: [],   // 6 Bezier arch segments between the 7 contact X coords
+    prismGroup: null,
+    unityShaft: null,
+    unityHalo: null,
+    ownedGeos: [],
+    ownedMats: [],
+    ownedTexs: [],
+    arrivedIds: [],
+    emissiveReactionCount: 0,
+    transparentReactionCount: 0,
+    origExtrasBaseline: 0,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -687,6 +711,7 @@ function setXRay(enabled) {
   if (state.xrayActive) {
     cancelSquisherFreeze();
     cancelStairwayMemory();
+    cancelSlabLightMemory();
   }
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
@@ -735,6 +760,9 @@ function setEdition(mode, splitActive = false) {
   }
   if (state.stairwayMemory.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelStairwayMemory();
+  }
+  if (state.slabLightMemory.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelSlabLightMemory();
   }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
@@ -803,6 +831,7 @@ function clearExhibit() {
   disposeKeyboardMemory();
   disposeSquisherFreeze();
   disposeStairwayMemory();
+  disposeSlabLightMemory();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1278,6 +1307,11 @@ async function enterExhibit(exhibitId, opts = {}) {
       label: 'Headlight: On',
       onClick: () => setSlabsHeadlight(!state.slabsHeadlightOn),
     });
+    actionButtons.push({
+      id: 'btn-slabs-light',
+      label: 'Light (G)',
+      onClick: () => triggerSlabLightMemory(),
+    });
   } else if (exhibitId === 'temple') {
     const audioUrl = bound.sceneData?.audio ? `/exhibits/temple/${bound.sceneData.audio.file}` : null;
     state.templeOrbSim = new TempleOrbSim(bound.sceneData, audioUrl);
@@ -1699,6 +1733,547 @@ function stepWhaleWelcome(dt) {
   }
 }
 
+// Sprint 39: "The Seven Ways Light Remembers" — 1996 Slab World optical ribbon & prism unity (Enhanced only, 0 cr!)
+const SLAB_LIGHT_SPECS = [
+  { id: 'slab_white',   name: 'White',   cx: 0.0,   y: 2, z: 4,  color: '#f8fafc', hasEmissive: false, trans: 0.0,  hasShadow: true,  hz: 261.63 },
+  { id: 'slab_red',     name: 'Red',     cx: 0.88,  y: 2, z: 0,  color: '#ff3b3b', hasEmissive: true,  trans: 0.0,  hasShadow: false, hz: 293.66 },
+  { id: 'slab_green',   name: 'Green',   cx: -2.25, y: 2, z: 2,  color: '#22ff66', hasEmissive: false, trans: 0.50, hasShadow: false, hz: 329.63 },
+  { id: 'slab_blue',    name: 'Blue',    cx: 3.28,  y: 2, z: -2, color: '#3b82ff', hasEmissive: true,  trans: 0.25, hasShadow: false, hz: 349.23 },
+  { id: 'slab_yellow',  name: 'Yellow',  cx: 4.95,  y: 2, z: 3,  color: '#ffe135', hasEmissive: false, trans: 0.50, hasShadow: false, hz: 392.00 },
+  { id: 'slab_cyan',    name: 'Cyan',    cx: -4.28, y: 2, z: -5, color: '#22f2ff', hasEmissive: false, trans: 0.0,  hasShadow: true,  hz: 440.00 },
+  { id: 'slab_magenta', name: 'Magenta', cx: 2.0,   y: 2, z: -6, color: '#ff42d8', hasEmissive: true,  trans: 0.0,  hasShadow: false, hz: 493.88 },
+];
+const SLAB_PRISM_POS = new THREE.Vector3(0.7, 5.5, 1.0);
+const SLAB_UNITY_TOP = new THREE.Vector3(0.7, 6.85, 1.0);
+
+function disposeSlabLightMemory() {
+  const sl = state.slabLightMemory;
+  if (!sl) return;
+  if (sl.root) {
+    sl.root.parent?.remove(sl.root);
+    sl.root = null;
+  }
+  for (const g of sl.ownedGeos) g.dispose?.();
+  for (const m of sl.ownedMats) m.dispose?.();
+  for (const t of sl.ownedTexs) t.dispose?.();
+  sl.ownedGeos = [];
+  sl.ownedMats = [];
+  sl.ownedTexs = [];
+  sl.slabNodes = [];
+  sl.ribbonCore = null;
+  sl.ribbonHalo = null;
+  sl.ribbonSpark = null;
+  sl.ribbonCurve = null;
+  sl.ribbonCurves = [];
+  sl.prismGroup = null;
+  sl.unityShaft = null;
+  sl.unityHalo = null;
+  sl.arrivedIds = [];
+  sl.emissiveReactionCount = 0;
+  sl.transparentReactionCount = 0;
+  sl.phase = 'idle';
+  sl.startSimTime = 0;
+  sl.vrHold = 0;
+  const btn = document.getElementById('btn-slabs-light');
+  if (btn) btn.classList.remove('active');
+}
+
+function cancelSlabLightMemory() {
+  const sl = state.slabLightMemory;
+  if (!sl || sl.phase === 'idle') return false;
+  disposeSlabLightMemory();
+  hud.hideToast?.();
+  return true;
+}
+
+function _makeSlabPoolTex(hexColor) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  g.addColorStop(0.0, hexColor);
+  g.addColorStop(0.42, hexColor + '99');
+  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function _makeSlabBeamTex() {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  // Top (y=0) fades to transparent; bottom (y=128) is pure white core at prism apex!
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0.0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.28, 'rgba(224,246,255,0.22)');
+  g.addColorStop(0.68, 'rgba(255,255,255,0.78)');
+  g.addColorStop(1.0, 'rgba(255,255,255,1.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 16, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildSlabLightMemoryFx(bound) {
+  const sl = state.slabLightMemory;
+  disposeSlabLightMemory();
+  sl.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+
+  const root = new THREE.Group();
+  root.name = 'SlabLightMemoryRoot';
+  bound.enhancedExtrasGroup.add(root);
+  sl.root = root;
+
+  const slabDataList = bound.sceneData?.slabs || [];
+  const slabById = new Map(slabDataList.map((s) => [s.id, s]));
+
+  // Shared geometries disposed ONCE in disposeSlabLightMemory()!
+  const markGeo = new THREE.SphereGeometry(0.11, 14, 10);
+  const poolGeo = new THREE.PlaneGeometry(2.8, 2.2);
+  poolGeo.rotateX(-Math.PI * 0.5);
+  const exitGeo = new THREE.BoxGeometry(0.42, 0.24, 1.35);
+  const glintGeo = new THREE.PlaneGeometry(1.96, 3.96);
+  const shadowGeo = new THREE.PlaneGeometry(2.3, 2.6);
+  shadowGeo.rotateX(-Math.PI * 0.5);
+  sl.ownedGeos.push(markGeo, poolGeo, exitGeo, glintGeo, shadowGeo);
+
+  // Build smooth sweeping ribbon curve across all 7 visible contact points at y=3.75 with arches above y=4.6!
+  const ribbonWaypoints = [];
+  for (let i = 0; i < SLAB_LIGHT_SPECS.length; i++) {
+    const sp = SLAB_LIGHT_SPECS[i];
+    const sd = slabById.get(sp.id);
+    const sz = sd?.translation?.[2] ?? sp.z;
+    const hitPt = new THREE.Vector3(sp.cx, 3.75, sz + 0.18);
+    if (i === 0) {
+      ribbonWaypoints.push(new THREE.Vector3(-0.9, 4.35, sz + 1.4));
+    } else {
+      const prev = SLAB_LIGHT_SPECS[i - 1];
+      const prevZ = slabById.get(prev.id)?.translation?.[2] ?? prev.z;
+      ribbonWaypoints.push(new THREE.Vector3((prev.cx + sp.cx) * 0.5, 4.82 + (i % 2) * 0.35, (prevZ + sz) * 0.5 + 0.35));
+    }
+    ribbonWaypoints.push(hitPt);
+  }
+  const fullCurve = new THREE.CatmullRomCurve3(ribbonWaypoints);
+  const coreGeo = new THREE.TubeGeometry(fullCurve, 140, 0.028, 8, false);
+  const haloGeo = new THREE.TubeGeometry(fullCurve, 140, 0.078, 8, false);
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.92,
+    depthTest: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: '#bff2ff',
+    transparent: true,
+    opacity: 0.30,
+    blending: THREE.AdditiveBlending,
+    depthTest: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+  coreGeo.setDrawRange(0, 0);
+  haloGeo.setDrawRange(0, 0);
+  root.add(haloMesh);
+  root.add(coreMesh);
+  const sparkGeo = new THREE.SphereGeometry(0.11, 12, 10);
+  const sparkMat = new THREE.MeshBasicMaterial({
+    color: '#e8fbff',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
+  root.add(sparkMesh);
+  sl.ribbonCore = coreMesh;
+  sl.ribbonHalo = haloMesh;
+  sl.ribbonSpark = sparkMesh;
+  sl.ribbonCurve = fullCurve;
+  sl.ownedGeos.push(coreGeo, haloGeo, sparkGeo);
+  sl.ownedMats.push(coreMat, haloMat, sparkMat);
+
+  // Per-slab optical reaction elements + return filaments converging to prism (0.7, 5.5, 1)!
+  for (let i = 0; i < SLAB_LIGHT_SPECS.length; i++) {
+    const sp = SLAB_LIGHT_SPECS[i];
+    const sd = slabById.get(sp.id);
+    const sx = sd?.translation?.[0] ?? sp.cx;
+    const sz = sd?.translation?.[2] ?? sp.z;
+    const hitPos = new THREE.Vector3(sp.cx, 3.75, sz + 0.18);
+    const arriveAt = 0.4 + i * 0.8;
+
+    // Dormant luminous arrival mark on front upper face
+    const markMat = new THREE.MeshBasicMaterial({
+      color: sp.color,
+      transparent: true,
+      opacity: 0,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const mark = new THREE.Mesh(markGeo, markMat);
+    mark.position.copy(hitPos);
+    root.add(mark);
+    sl.ownedMats.push(markMat);
+
+    // Thin Fresnel-like face glint overlay on Enhanced slab front
+    const glintMat = new THREE.MeshBasicMaterial({
+      color: sp.color,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthTest: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const glint = new THREE.Mesh(glintGeo, glintMat);
+    glint.position.set(sx, 2.0, sz + 0.175);
+    root.add(glint);
+    sl.ownedMats.push(glintMat);
+
+    // Expanding additive floor emission pool (for emissive slabs: Red, Blue, Magenta!)
+    let pool = null;
+    let poolMat = null;
+    if (sp.hasEmissive) {
+      const pTex = _makeSlabPoolTex(sp.color);
+      sl.ownedTexs.push(pTex);
+      poolMat = new THREE.MeshBasicMaterial({
+        map: pTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      pool = new THREE.Mesh(poolGeo, poolMat);
+      pool.position.set(sx, 0.012, sz + 0.4);
+      root.add(pool);
+      sl.ownedMats.push(poolMat);
+    }
+
+    // Tinted transmitted exit strip emerging behind transparent slabs (Green, Blue, Yellow!)
+    let exitStrip = null;
+    let exitMat = null;
+    if (sp.trans > 0) {
+      exitMat = new THREE.MeshBasicMaterial({
+        color: sp.color,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthTest: true,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      exitStrip = new THREE.Mesh(exitGeo, exitMat);
+      exitStrip.position.set(sp.cx, 3.05, sz - 0.85);
+      root.add(exitStrip);
+      sl.ownedMats.push(exitMat);
+    }
+
+    // Procedural floor shadow silhouette polygon (for opaque shaded slabs: White, Cyan!)
+    let shadowMesh = null;
+    let shadowMat = null;
+    if (sp.hasShadow) {
+      shadowMat = new THREE.MeshBasicMaterial({
+        color: '#02050f',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowMesh.position.set(sx - 0.35, 0.008, sz - 1.15);
+      root.add(shadowMesh);
+      sl.ownedMats.push(shadowMat);
+    }
+
+    // Curved colored return filament rising from mark -> triangular prism (0.7, 5.5, 1)!
+    const midPt = new THREE.Vector3(
+      THREE.MathUtils.lerp(hitPos.x, SLAB_PRISM_POS.x, 0.5) + (i === 5 ? -0.45 : 0),
+      Math.max(hitPos.y, SLAB_PRISM_POS.y) + 0.45 + (i % 3) * 0.14,
+      THREE.MathUtils.lerp(hitPos.z, SLAB_PRISM_POS.z, 0.5)
+    );
+    const fCurve = new THREE.QuadraticBezierCurve3(hitPos, midPt, SLAB_PRISM_POS);
+    const fGeo = new THREE.TubeGeometry(fCurve, 32, 0.032, 6, false);
+    const fMat = new THREE.MeshBasicMaterial({
+      color: sp.color,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const fMesh = new THREE.Mesh(fGeo, fMat);
+    fGeo.setDrawRange(0, 0);
+    root.add(fMesh);
+    sl.ownedGeos.push(fGeo);
+    sl.ownedMats.push(fMat);
+
+    sl.slabNodes.push({
+      id: sp.id,
+      color: sp.color,
+      hasEmissive: sp.hasEmissive,
+      trans: sp.trans,
+      hasShadow: sp.hasShadow,
+      hz: sp.hz,
+      arriveAt,
+      hitPos,
+      mark,
+      markMat,
+      glint,
+      glintMat,
+      pool,
+      poolMat,
+      exitStrip,
+      exitMat,
+      shadowMesh,
+      shadowMat,
+      fGeo,
+      fMat,
+    });
+  }
+
+  // Floating triangular wireframe prism at (0.7, 5.5, 1.0)
+  const prismGroup = new THREE.Group();
+  prismGroup.position.copy(SLAB_PRISM_POS);
+  const pGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.66, 3);
+  const pEdges = new THREE.EdgesGeometry(pGeo, 10);
+  pGeo.dispose();
+  const pMat = new THREE.LineBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const prismLines = new THREE.LineSegments(pEdges, pMat);
+  prismGroup.add(prismLines);
+  const pCoreGeo = new THREE.OctahedronGeometry(0.18, 0);
+  const pCoreMat = new THREE.MeshBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  prismGroup.add(new THREE.Mesh(pCoreGeo, pCoreMat));
+  root.add(prismGroup);
+  sl.prismGroup = prismGroup;
+  sl.ownedGeos.push(pEdges, pCoreGeo);
+  sl.ownedMats.push(pMat, pCoreMat);
+
+  // Feathered pure-white prism unity beam rising seamlessly from (0.7, 5.5, 1.0) into the void!
+  const beamTex = _makeSlabBeamTex();
+  sl.ownedTexs.push(beamTex);
+  const shaftH = 2.45;
+  const shaftGeo = new THREE.CylinderGeometry(0.18, 0.045, shaftH, 16, 1, true);
+  const shaftMat = new THREE.MeshBasicMaterial({
+    map: beamTex,
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+  shaftMesh.position.set(SLAB_PRISM_POS.x, SLAB_PRISM_POS.y + shaftH * 0.5, SLAB_PRISM_POS.z);
+  root.add(shaftMesh);
+
+  const uHaloGeo = new THREE.CylinderGeometry(0.46, 0.13, shaftH, 16, 1, true);
+  const uHaloMat = new THREE.MeshBasicMaterial({
+    map: beamTex,
+    color: '#d8f4ff',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const uHaloMesh = new THREE.Mesh(uHaloGeo, uHaloMat);
+  uHaloMesh.position.copy(shaftMesh.position);
+  root.add(uHaloMesh);
+
+  sl.unityShaft = shaftMesh;
+  sl.unityHalo = uHaloMesh;
+  sl.ownedGeos.push(shaftGeo, uHaloGeo);
+  sl.ownedMats.push(shaftMat, uHaloMat);
+}
+
+function triggerSlabLightMemory() {
+  if (
+    state.mode !== 'exhibit' ||
+    state.exhibitId !== 'slabs' ||
+    state.edition !== 'enhanced' ||
+    state.splitActive ||
+    state.timeLensActive ||
+    state.xrayActive ||
+    !state.bound
+  ) {
+    return false;
+  }
+  const sl = state.slabLightMemory;
+  if (sl.phase !== 'idle') {
+    cancelSlabLightMemory();
+    return false;
+  }
+  buildSlabLightMemoryFx(state.bound);
+  sl.startSimTime = state.simTime;
+  sl.phase = 'ignite';
+  sl.arrivedIds = [];
+  sl.emissiveReactionCount = 0;
+  sl.transparentReactionCount = 0;
+  const btn = document.getElementById('btn-slabs-light');
+  if (btn) btn.classList.add('active');
+  hud.showToast('The Seven Ways Light Remembers — sweeping 7 VRML materials! (G to cancel)', 3200);
+  return true;
+}
+
+function stepSlabLightMemory(dt = 0) {
+  const sl = state.slabLightMemory;
+  if (!sl || state.exhibitId !== 'slabs') return;
+  if (sl.phase === 'idle') {
+    if (
+      state.edition === 'enhanced'
+      && !state.splitActive
+      && !state.timeLensActive
+      && !state.xrayActive
+      && xrRig.inVR
+      && xrRig.leftController?.visible
+      && xrRig.rightController?.visible
+      && xrRig.leftController?.userData?.inputSource
+      && xrRig.rightController?.userData?.inputSource
+    ) {
+      const aim = xrRig.getTwoHandedAimState(SLAB_PRISM_POS);
+      if (aim.bothAiming && aim.separationMeters > 0.42) {
+        if (!sl.vrLatched) {
+          sl.vrHold += dt;
+          if (sl.vrHold >= 0.6) {
+            sl.vrHold = 0;
+            sl.vrLatched = true;
+            triggerSlabLightMemory();
+          }
+        }
+      } else {
+        sl.vrHold = 0;
+        sl.vrLatched = false;
+      }
+    } else {
+      sl.vrHold = 0;
+      sl.vrLatched = false;
+    }
+    return;
+  }
+  if (state.edition !== 'enhanced' || state.splitActive || state.timeLensActive || state.xrayActive || !sl.root) {
+    cancelSlabLightMemory();
+    return;
+  }
+
+  const t = state.simTime - sl.startSimTime;
+  if (t >= 9.6) {
+    sl.memoriesCompleted += 1;
+    disposeSlabLightMemory();
+    return;
+  }
+
+  if (t >= 8.8) sl.phase = 'fade';
+  else if (t >= 7.4) sl.phase = 'unity';
+  else if (t >= 6.0) sl.phase = 'gather';
+  else if (t >= 0.4) sl.phase = 'sweep';
+  else sl.phase = 'ignite';
+
+  const fadeMul = sl.phase === 'fade' ? Math.max(0.0, 1.0 - (t - 8.8) / 0.8) : 1.0;
+
+  // Sweep progress across main white travelling ribbon (0..1 over 0.4..6.0s), softly dissolving as filaments gather!
+  const sweepU = THREE.MathUtils.clamp((t - 0.4) / 5.6, 0, 1);
+  const gatherU = THREE.MathUtils.clamp((t - 6.0) / 1.4, 0, 1);
+  const ribbonFade = sl.phase === 'unity' || sl.phase === 'fade' ? 0.0 : (1.0 - gatherU * 0.86);
+  if (t >= 6.0) hud.hideToast?.();
+  if (sl.ribbonCore && sl.ribbonHalo) {
+    const cCount = sl.ribbonCore.geometry.index?.count ?? 0;
+    const hCount = sl.ribbonHalo.geometry.index?.count ?? 0;
+    const drawU = sl.phase === 'ignite' ? (t / 0.4) * 0.05 : sweepU;
+    sl.ribbonCore.geometry.setDrawRange(0, Math.floor((cCount * drawU) / 3) * 3);
+    sl.ribbonHalo.geometry.setDrawRange(0, Math.floor((hCount * drawU) / 3) * 3);
+    sl.ribbonCore.material.opacity = 0.90 * fadeMul * ribbonFade;
+    sl.ribbonHalo.material.opacity = 0.28 * fadeMul * ribbonFade;
+    if (sl.ribbonSpark && sl.ribbonCurve) {
+      sl.ribbonCurve.getPointAt(THREE.MathUtils.clamp(drawU, 0, 1), sl.ribbonSpark.position);
+      sl.ribbonSpark.material.opacity = (t < 6.0 ? 0.95 : Math.max(0, 1 - (t - 6.0) / 0.4)) * fadeMul;
+      sl.ribbonSpark.scale.setScalar(1.0 + Math.sin(t * 14.0) * 0.18);
+    }
+  }
+
+  // Per-slab optical reactions & return filaments
+  for (const node of sl.slabNodes) {
+    const dtA = t - node.arriveAt;
+    if (dtA >= 0) {
+      if (!sl.arrivedIds.includes(node.id)) {
+        sl.arrivedIds.push(node.id);
+        if (node.hasEmissive) sl.emissiveReactionCount += 1;
+        if (node.trans > 0) sl.transparentReactionCount += 1;
+        spatialAudio.playChime(node.hz, [node.hitPos.x, node.hitPos.y, node.hitPos.z], 0.16);
+      }
+      const bloom = Math.min(1.0, dtA / 0.35);
+      const decay = sl.phase === 'unity' ? 0.85 : (dtA < 1.2 ? 1.0 : 0.62);
+      node.markMat.opacity = bloom * decay * fadeMul;
+      node.mark.scale.setScalar(1.0 + Math.sin(dtA * 5.0) * 0.15 * Math.exp(-dtA));
+      node.glintMat.opacity = bloom * (node.trans > 0 ? 0.24 : 0.14) * decay * fadeMul;
+      if (node.poolMat && node.pool) {
+        const ps = 0.6 + bloom * 0.65;
+        node.pool.scale.set(ps, ps, 1);
+        node.poolMat.opacity = bloom * 0.52 * decay * fadeMul;
+      }
+      if (node.exitMat && node.exitStrip) {
+        node.exitMat.opacity = bloom * (0.45 + node.trans * 0.8) * fadeMul;
+        node.exitStrip.scale.z = 0.5 + bloom * 0.9;
+      }
+      if (node.shadowMat) {
+        node.shadowMat.opacity = bloom * 0.52 * fadeMul;
+      }
+    } else {
+      node.markMat.opacity = 0;
+      node.glintMat.opacity = 0;
+      if (node.poolMat) node.poolMat.opacity = 0;
+      if (node.exitMat) node.exitMat.opacity = 0;
+      if (node.shadowMat) node.shadowMat.opacity = 0;
+    }
+
+    const fCount = node.fGeo.index?.count ?? 0;
+    node.fGeo.setDrawRange(0, Math.floor((fCount * gatherU) / 3) * 3);
+    node.fMat.opacity = (gatherU > 0 ? (0.85 + 0.15 * Math.sin(t * 4.0)) : 0) * fadeMul;
+  }
+
+  // Triangular prism & pure white unity shaft!
+  if (sl.prismGroup) {
+    const pShow = THREE.MathUtils.clamp((t - 5.9) / 0.8, 0, 1);
+    sl.prismGroup.rotation.y = (t - 5.9) * 1.1;
+    sl.prismGroup.rotation.x = Math.sin(t * 1.6) * 0.18;
+    const [lines, core] = sl.prismGroup.children;
+    if (lines) lines.material.opacity = pShow * 0.95 * fadeMul;
+    if (core) core.material.opacity = THREE.MathUtils.clamp((t - 7.1) / 0.4, 0, 1) * fadeMul;
+  }
+  if (sl.unityShaft && sl.unityHalo) {
+    const uShow = THREE.MathUtils.clamp((t - 7.3) / 0.45, 0, 1);
+    sl.unityShaft.scale.y = Math.max(0.01, uShow);
+    sl.unityHalo.scale.y = Math.max(0.01, uShow);
+    sl.unityShaft.material.opacity = uShow * fadeMul;
+    sl.unityHalo.material.opacity = uShow * 0.45 * fadeMul;
+  }
+}
+
 // Sprint 38: "The Six Doors Remember" — 1997 Stairway luminous trails & stamp constellations (Enhanced only, 0 cr!)
 const STAIRWAY_ROUTES = [
   { id: 'temple',       color: '#38e8ff', indices: [0, 1,2,3,4,5,6, 7, 8,9,10],                     sharedCut: 7,  sharedLane: 0.0,   hz: 523.25 },
@@ -1836,9 +2411,9 @@ function _makeStampGlyphTex(kind, color, earned) {
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   } else {
-    // Hollow silver silhouette star at 32% opacity
-    ctx.strokeStyle = 'rgba(184, 199, 222, 0.72)';
-    ctx.lineWidth = 4;
+    // Hollow silver silhouette star (Astra #38 polish: stroke 4 -> 5.5px for distant bright aurora readability!)
+    ctx.strokeStyle = 'rgba(184, 199, 222, 0.78)';
+    ctx.lineWidth = 5.5;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
@@ -4995,6 +5570,7 @@ function setTimeLens(active) {
     cancelKeyboardMemory();
     cancelSquisherFreeze();
     cancelStairwayMemory();
+    cancelSlabLightMemory();
   }
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
@@ -5578,6 +6154,8 @@ window.addEventListener('keydown', (e) => {
     triggerSquisherFreeze({ manual: true });
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'stairway') {
     triggerStairwayMemory();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'slabs') {
+    triggerSlabLightMemory();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -5752,6 +6330,9 @@ renderer.setAnimationLoop(() => {
     if (state.exhibitId === 'stairway') {
       updateStairwaySeals();
       stepStairwayMemory();
+    }
+    if (state.exhibitId === 'slabs') {
+      stepSlabLightMemory(dt);
     }
     if (state.exhibitId === 'scuba') {
       const ww = state.whaleWhisper;
@@ -6131,6 +6712,9 @@ window.__ZIPPIELAND__ = {
         updateStairwaySeals();
         stepStairwayMemory();
       }
+      if (state.exhibitId === 'slabs') {
+        stepSlabLightMemory(d);
+      }
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
@@ -6193,6 +6777,25 @@ window.__ZIPPIELAND__ = {
     return ok;
   },
   setSlabsHeadlight: (on) => setSlabsHeadlight(on),
+  triggerSlabLightMemory: () => triggerSlabLightMemory(),
+  cancelSlabLightMemory: () => cancelSlabLightMemory(),
+  getSlabLightMemoryState: () => {
+    const sl = state.slabLightMemory;
+    return {
+      phase: sl.phase,
+      arrivedIds: [...sl.arrivedIds],
+      uniqueArrivals: new Set(sl.arrivedIds).size,
+      emissiveReactionCount: sl.emissiveReactionCount,
+      transparentReactionCount: sl.transparentReactionCount,
+      returnFilamentCount: sl.slabNodes.length,
+      unityVisible: Boolean(sl.unityShaft && sl.unityShaft.material.opacity > 0.5),
+      memoriesCompleted: sl.memoriesCompleted,
+      geometryCount: sl.ownedGeos.length,
+      textureCount: sl.ownedTexs.length,
+      headlightOn: state.slabsHeadlightOn,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (sl.origExtrasBaseline ?? 0)),
+    };
+  },
   triggerTempleOrb: () => state.templeOrbSim?.trigger() ?? false,
   getTempleOrbState: () => state.templeOrbSim?.getState() ?? null,
   getSquisherState: () => state.squisherSim?.getState() ?? null,

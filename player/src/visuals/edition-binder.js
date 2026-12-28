@@ -994,7 +994,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       clippingPlanes: [enhancedClipPlane],
     });
     const bMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.68), bMat);
-    bMesh.position.set(1.4, 5.25, -1.2);
+    bMesh.position.set(1.4, 5.08, -1.2);
     bMesh.lookAt(3.8, 2.2, 10.6);
     enhancedExtrasGroup.add(bMesh);
     fxRefs.stairwayBanner = bMesh;

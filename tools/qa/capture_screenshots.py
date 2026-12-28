@@ -598,6 +598,108 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "13_slab_world_1996.png"))
             print("Captured 13_slab_world_1996.png")
 
+            # 13b-13d. SPRINT 39: 1996 SLAB WORLD — "THE SEVEN WAYS LIGHT REMEMBERS" (0 cr!)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            sl_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSlabLightMemory()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            sl_split_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSlabLightMemory()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            sl_tl_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSlabLightMemory()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            sl_xray_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSlabLightMemory()")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            slabs_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+            # Real DOM 'g' trigger -> 13b at t=2.6s (Green arrived at 2.0s!)
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 26; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sl_green = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "13b_slabs_green_transmission.png"))
+            print("Captured 13b_slabs_green_transmission.png")
+
+            # Continue to t=6.9s -> 13c (all 7 arrived & gathering to prism!)
+            page.evaluate("() => { for (let i = 0; i < 43; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sl_gather = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "13c_slabs_seven_gathering.png"))
+            print("Captured 13c_slabs_seven_gathering.png")
+
+            # Continue to t=8.0s -> 13d HERO SHOT (pure white unity shaft!)
+            page.evaluate("() => { for (let i = 0; i < 11; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sl_unity = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "13d_slabs_white_unity.png"))
+            print("Captured 13d_slabs_white_unity.png")
+
+            # Finish past 9.6s -> clean idle disposal
+            page.evaluate("() => { for (let i = 0; i < 20; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sl_done = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+
+            # Mid-flight 'g' cancel + 10-cycle stress rebuild + Headlight toggle check
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 12; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sl_mid_phase = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()?.phase")
+            page.keyboard.press("g")
+            sl_cancelled = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            page.evaluate("""() => {
+                for (let c = 0; c < 10; c++) {
+                    window.__ZIPPIELAND__.triggerSlabLightMemory();
+                    window.__ZIPPIELAND__.cancelSlabLightMemory();
+                }
+            }""")
+            sl_stress = page.evaluate("() => window.__ZIPPIELAND__.getSlabLightMemoryState()")
+            sl_hl_off = page.evaluate("() => { window.__ZIPPIELAND__.setSlabsHeadlight(false); return window.__ZIPPIELAND__.getSlabLightMemoryState()?.headlightOn; }")
+            sl_hl_on = page.evaluate("() => { window.__ZIPPIELAND__.setSlabsHeadlight(true); return window.__ZIPPIELAND__.getSlabLightMemoryState()?.headlightOn; }")
+
+            expected_slab_order = ['slab_white','slab_red','slab_green','slab_blue','slab_yellow','slab_cyan','slab_magenta']
+            assertions["slab_light_memory_state"] = {
+                "orig_rejected": sl_orig_rejected,
+                "split_rejected": sl_split_rejected,
+                "tl_rejected": sl_tl_rejected,
+                "xray_rejected": sl_xray_rejected,
+                "green": sl_green,
+                "gather": sl_gather,
+                "unity": sl_unity,
+                "done": sl_done,
+                "mid_phase": sl_mid_phase,
+                "cancelled": sl_cancelled,
+                "stress_10": sl_stress,
+                "hl_off": sl_hl_off,
+                "hl_on": sl_hl_on,
+                "slabs_vr_right_px": slabs_vr_right,
+            }
+            assertions["slab_light_memory_proven"] = bool(
+                sl_orig_rejected is False
+                and sl_split_rejected is False
+                and sl_tl_rejected is False
+                and sl_xray_rejected is False
+                and sl_green and sl_green.get("phase") == "sweep" and 'slab_green' in sl_green.get("arrivedIds", [])
+                and sl_gather and sl_gather.get("phase") == "gather" and sl_gather.get("arrivedIds") == expected_slab_order
+                and sl_unity and sl_unity.get("phase") == "unity"
+                and sl_unity.get("arrivedIds") == expected_slab_order
+                and sl_unity.get("uniqueArrivals") == 7
+                and sl_unity.get("emissiveReactionCount") == 3
+                and sl_unity.get("transparentReactionCount") == 3
+                and sl_unity.get("returnFilamentCount") == 7
+                and sl_unity.get("unityVisible") is True
+                and sl_unity.get("headlightOn") is True
+                and sl_unity.get("origUntouched") is True
+                and sl_done and sl_done.get("phase") == "idle"
+                and sl_done.get("memoriesCompleted", 0) >= 1
+                and sl_done.get("geometryCount") == 0
+                and sl_done.get("textureCount") == 0
+                and sl_mid_phase == "sweep"
+                and sl_cancelled and sl_cancelled.get("phase") == "idle"
+                and sl_cancelled.get("geometryCount") == 0
+                and sl_stress and sl_stress.get("geometryCount") == 0
+                and sl_stress.get("textureCount") == 0
+                and sl_stress.get("origUntouched") is True
+                and sl_hl_off is False
+                and sl_hl_on is True
+                and slabs_vr_right <= 1438
+            )
+
             # 14. 1997 Fairy-tale Castle (castle.wrl, David R. Nadeau — golden hour!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
@@ -653,7 +755,8 @@ def main() -> int:
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'stairway'")
             page.evaluate("() => { window.__ZIPPIELAND__.setDiscoveredWorlds(['temple','ogre_gallery','castle','monolith','slabs','figures']); window.__ZIPPIELAND__.stepSim(3.5); }")
             wait_frames(page, 10)
-            st_anchors = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.length)")
+            st_anchor_ids_before = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.map(a => a.targetExhibitId))")
+            st_anchors = len(st_anchor_ids_before)
             st_seals = page.evaluate("() => window.__ZIPPIELAND__.getStairwaySealCount()")
             assertions["stairway_anchors_count"] = st_anchors
             assertions["stairway_seal_info"] = st_seals
@@ -722,7 +825,9 @@ def main() -> int:
             }""")
             sm_stress = page.evaluate("() => window.__ZIPPIELAND__.getStairwayMemoryState()")
             page.evaluate("(ids) => window.__ZIPPIELAND__.setEarnedStamps(ids)", orig_stamps)
-            st_anchors_after = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.length)")
+            st_anchor_ids_after = page.evaluate("() => fetch('/exhibits/stairway/scene/scene.json').then(r => r.json()).then(d => d.anchors.map(a => a.targetExhibitId))")
+            st_anchors_after = len(st_anchor_ids_after)
+            expected_stairway_anchors = ['temple','ogre_gallery','castle','monolith','slabs','figures']
 
             assertions["stairway_memory_state"] = {
                 "orig_rejected": sm_orig_rejected,
@@ -734,6 +839,8 @@ def main() -> int:
                 "harmony": sm_harmony,
                 "done": sm_done,
                 "stress_10": sm_stress,
+                "anchor_ids_before": st_anchor_ids_before,
+                "anchor_ids_after": st_anchor_ids_after,
                 "anchors_after": st_anchors_after,
                 "stairway_vr_right_px": stairway_vr_right,
             }
@@ -760,6 +867,8 @@ def main() -> int:
                 and sm_stress and sm_stress.get("geometryCount") == 0
                 and sm_stress.get("textureCount") == 0
                 and sm_stress.get("origUntouched") is True
+                and st_anchor_ids_before == expected_stairway_anchors
+                and st_anchor_ids_after == expected_stairway_anchors
                 and st_anchors_after == 6
                 and stairway_vr_right <= 1438
             )
@@ -2125,6 +2234,9 @@ def main() -> int:
         failed = True
     if not assertions.get("stairway_memory_proven"):
         print(f"FAIL: Sprint 38 Stairway Six Doors Remember failed: {assertions.get('stairway_memory_state')}")
+        failed = True
+    if not assertions.get("slab_light_memory_proven"):
+        print(f"FAIL: Sprint 39 Slab World Light Remembers failed: {assertions.get('slab_light_memory_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
