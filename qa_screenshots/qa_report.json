@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 489,
+    "scuba_vm_ticks_after": 480,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.1,
-    "scuba_whale_moved_m": 60.892,
-    "scuba_wheel_quat_delta": 0.1756,
+    "scuba_swap_ms": 0.2,
+    "scuba_whale_moved_m": 58.455,
+    "scuba_wheel_quat_delta": 0.168,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,11 +20,67 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.228,
-      0.4915,
-      0.7658
+      0.2242,
+      0.4882,
+      0.7631
     ],
     "keyboard_g4_pitch": 1.498,
+    "dragon_puppets_state": {
+      "orig_rejected": false,
+      "awakening": {
+        "phase": "awakening",
+        "elapsed": 0,
+        "wingAngleRad": 0,
+        "liftM": 0,
+        "firefliesVisible": true,
+        "fireflyCount": 0,
+        "heroHaloVisible": false,
+        "bannerOpacity": 0,
+        "puppetsCompleted": 0,
+        "origUntouched": true,
+        "hasWingBone": true
+      },
+      "sneezing": {
+        "phase": "sneezing",
+        "elapsed": 2.4,
+        "wingAngleRad": -0.1465,
+        "liftM": 1.1145,
+        "firefliesVisible": true,
+        "fireflyCount": 24,
+        "heroHaloVisible": true,
+        "bannerOpacity": 0,
+        "puppetsCompleted": 0,
+        "origUntouched": true,
+        "hasWingBone": true
+      },
+      "offering": {
+        "phase": "offering",
+        "elapsed": 7,
+        "wingAngleRad": 0.156,
+        "liftM": 0.275,
+        "firefliesVisible": true,
+        "fireflyCount": 24,
+        "heroHaloVisible": true,
+        "bannerOpacity": 1,
+        "puppetsCompleted": 0,
+        "origUntouched": true,
+        "hasWingBone": true
+      },
+      "done": {
+        "phase": "idle",
+        "elapsed": 0,
+        "wingAngleRad": 0,
+        "liftM": 0,
+        "firefliesVisible": false,
+        "fireflyCount": 24,
+        "heroHaloVisible": false,
+        "bannerOpacity": 0,
+        "puppetsCompleted": 1,
+        "origUntouched": true,
+        "hasWingBone": true
+      }
+    },
+    "dragon_puppets_proven": true,
     "room_metalman_check": {
       "metalman.pelvis": [
         1.4000000000000001,
@@ -90,9 +146,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.247,
+      "elapsed": 2.248,
       "eyeAlignment": 1,
-      "orbScale": 2.9046,
+      "orbScale": 2.9053,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +159,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.4,
+      "elapsed": 5.398,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +183,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6633,
-      "swing1Z": -0.298,
-      "swing2Z": 0.298,
+      "phase": 0.6637,
+      "swing1Z": -0.2982,
+      "swing2Z": 0.2982,
       "squishScale": [
-        0.6633,
-        1.2694,
-        1.2694
+        0.6637,
+        1.269,
+        1.269
       ],
       "squishColor": [
-        0.6734,
-        0.1633,
-        0.3266
+        0.6725,
+        0.1637,
+        0.3275
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +239,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.441,
+      "elapsed": 1.439,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -239,12 +295,12 @@
         "elapsed": 1.1,
         "visible": true,
         "screenCenter": {
-          "x": 0.4275,
-          "y": 0.4741
+          "x": 0.4296,
+          "y": 0.475
         },
-        "screenRadius": 0.2007,
+        "screenRadius": 0.1997,
         "worldRadius": 7.517,
-        "whaleDistanceM": 48.242,
+        "whaleDistanceM": 48.071,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -254,12 +310,12 @@
         "elapsed": 0,
         "visible": false,
         "screenCenter": {
-          "x": 0.4987,
+          "x": 0.4988,
           "y": 0.4996
         },
         "screenRadius": 0,
         "worldRadius": 1.5,
-        "whaleDistanceM": 106.663,
+        "whaleDistanceM": 106.284,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -274,7 +330,7 @@
         },
         "screenRadius": 0,
         "worldRadius": 2,
-        "whaleDistanceM": 111.077,
+        "whaleDistanceM": 109.548,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -388,7 +444,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.705,
+        "elapsed": 22.706,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -590,10 +646,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.253,
+      "elapsed": 1.254,
       "cooldown": 6.797,
       "echoOpacity": 0.3959,
-      "shockwaveRadius": 8.522,
+      "shockwaveRadius": 8.524,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -603,7 +659,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2331
+      "waveAngle": 0.2333
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -681,13 +737,13 @@
       },
       "intertwined": {
         "phase": "intertwined",
-        "elapsed": 1.9,
+        "elapsed": 1.95,
         "curatorNotesPlayed": 4,
         "visitorNoteCount": 3,
         "bridgeCount": 4,
         "duetsCompleted": 0,
         "maestroStarCount": 4,
-        "ringScale": 1.0466,
+        "ringScale": 1.047,
         "curatorAction": "bow"
       },
       "done": {
@@ -770,7 +826,7 @@
       "mode_after_click": "hub",
       "recorded": {
         "phase": "conducting",
-        "elapsed": 6.45,
+        "elapsed": 6.4,
         "recordedCount": 5,
         "recorded": [
           {
@@ -791,7 +847,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.45
+            "t": 6.4
           }
         ],
         "replayedOrder": [],
@@ -827,7 +883,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.45
+            "t": 6.4
           }
         ],
         "replayedOrder": [
@@ -869,7 +925,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.45
+            "t": 6.4
           }
         ],
         "replayedOrder": [
@@ -882,9 +938,9 @@
         "replayedTimes": [
           9.6,
           11.8,
-          13.257,
-          13.657,
-          15.157
+          13.254,
+          13.654,
+          15.154
         ],
         "conductorsCompleted": 1,
         "trailGeometryCount": 0,
@@ -902,7 +958,7 @@
         "scuba"
       ],
       "expected_times": [
-        9.55,
+        9.6,
         11.8,
         13.25,
         13.6,
@@ -1309,6 +1365,7 @@
         "curatorAction": "idle"
       },
       "partial_rejected": false,
+      "overlength_rejected": false,
       "after_5_cycles": {
         "phase": "idle",
         "savedCount": 30,

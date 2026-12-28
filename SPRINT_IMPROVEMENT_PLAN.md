@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–32 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore** + **Enhanced SCUBA Whale's Looking Glass**, 13/13 automated tests, **51 verified screenshots**, 0 console/page errors, 32 CLI Astra read-only reviews — **`10/10` Archival Purity × 8**, **`18` Time Lens `10/10`**, `03c` **`9.7/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–33 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore** + **Enhanced SCUBA Whale's Looking Glass** + **1995 Figures Dragon's Shadow Puppets**, 13/13 automated tests, **52 verified screenshots**, 0 console/page errors, 33 CLI Astra read-only reviews — **`10/10` Archival Purity × 9**, **Charm & Puppetry `9.7/10`**, `08b` **`9.4/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -195,9 +195,14 @@
 - Both Astra #31 polish items fixed (`"Press K to replay"` Symphony toast + strict 30-beat validation in `syncEternalEncore` / `triggerEternalEncore`, `partial_rejected: false`). SCUBA dock tightened so `Enter VR` fits cleanly at `1440 px`.
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 33 — *The Dragon's Shadow Puppets* (`0` Meshy credits, 1995 Figures — from Astra #32!)
-- Raise both controllers (or desktop hotkey) inside **1995 Figures** to awaken the dragon! Spread arms to unfold wings, flap to lift it, close hands to make it sneeze **polygonal fireflies**, and watch the robot catch one and offer it back with a tiny haptic heartbeat (reuse existing geometry + procedural particles!).
-- **Also carry over Astra #32 minor items:** keep shortened SCUBA dock label after Whale Call triggers, and reject overlength (`> 30`) Eternal Encore arrays outright instead of slicing.
+### ✅ Sprint 33 — *The Dragon's Shadow Puppets* (`0` Meshy credits, Enhanced 1995 Figures, Astra #33: **`🟢 GO` · `08b` `9.4/10` · Charm & Puppetry `9.7/10` · **Archival Purity `10/10` (9th straight!)**`**)
+- Press **`G`** / click **`Puppets (G)`** (or raise both VR controllers `> 10 cm` above head for `0.6 s`) inside **1995 Figures**: articulated Dragon wings (`dgn.lw1`/`dgn.rw1`), lift (`dgn.bode`), jaw (`dgn.jaw`), and Robot arm (`rob.rarm`) layered strictly on top of Enhanced nodes (`origNodes` untouched!). Full **`awakening → sneezing (24 polygonal fireflies!) → catching → offering (haptic heartbeat + hero halo + banner) → idle`** lifecycle with clean GPU disposal.
+- Both Astra #32 polish items resolved (`Whale ★` / `Call: N/3` dock label persistence & strict `=== 30` validation rejecting overlength Eternal Encore arrays, `overlength_rejected: false`).
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 34 — *1994 Car Ride: "The Wind Remembers"* (`0` Meshy credits — from Astra #33!)
+- Reach outside the moving **1994 Car Ride** roadster (or press desktop hotkey) to sculpt a streaming ribbon of polygonal wind! Draw a loop and a tiny **paper airplane** folds from the ribbon, races alongside you, then lands gently on the dashboard (procedural geometry, spatial wind, fingertip haptics).
+- **Fold in Astra #33 minor polish items:** (1) remove `.slice(0, 30)` in `main.js:96` `loadPassport` before strict validation, (2) preserve hero firefly's trajectory into `catching` without jump-back, (3) count effective firefly visibility (`fireflyGroup.visible`), and (4) assert `catching` phase explicitly in QA.
 
 ---
 

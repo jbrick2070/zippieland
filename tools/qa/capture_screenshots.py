@@ -221,6 +221,41 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "08_figures.png"))
             print("Captured 08_figures.png")
 
+            # 08b. THE DRAGON'S SHADOW PUPPETS — 1995 Figures puppet theatre (Sprint 33!)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            dp_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerDragonPuppets()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', false)")
+            page.keyboard.press("g")
+            dp_awake = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
+            page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            dp_sneeze = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
+            page.evaluate("() => { for (let i = 0; i < 46; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            dp_offer = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
+            wait_frames(page, 8)
+            page.screenshot(path=str(OUT_DIR / "08b_figures_dragon_puppets.png"))
+            print("Captured 08b_figures_dragon_puppets.png")
+            page.evaluate("() => { for (let i = 0; i < 28; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            dp_done = page.evaluate("() => window.__ZIPPIELAND__.getDragonPuppetState()")
+            assertions["dragon_puppets_state"] = {
+                "orig_rejected": dp_orig_rejected,
+                "awakening": dp_awake,
+                "sneezing": dp_sneeze,
+                "offering": dp_offer,
+                "done": dp_done,
+            }
+            assertions["dragon_puppets_proven"] = bool(
+                dp_orig_rejected is False
+                and dp_awake and dp_awake.get("phase") == "awakening" and dp_awake.get("hasWingBone") is True
+                and dp_sneeze and dp_sneeze.get("phase") == "sneezing" and dp_sneeze.get("fireflyCount") == 24
+                and dp_offer and dp_offer.get("phase") == "offering"
+                and dp_offer.get("heroHaloVisible") is True
+                and dp_offer.get("bannerOpacity", 0) > 0.7
+                and dp_offer.get("origUntouched") is True
+                and dp_done and dp_done.get("phase") == "idle"
+                and dp_done.get("puppetsCompleted", 0) >= 1
+                and dp_done.get("firefliesVisible") is False
+            )
+
             # 9. Car Ride (z-fighting fix, Rayleigh sky dome, sunny meadow)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('car', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'car' && window.__ZIPPIELAND__.getState().vmTicks > 0")
@@ -1225,10 +1260,12 @@ def main() -> int:
             page.wait_for_function("() => window.__ZIPPIELAND__ && window.__ZIPPIELAND__.getEternalEncoreState()?.savedCount === 30")
             ee_reloaded = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
 
-            # Astra #31 validation check: incomplete sequence must be rejected!
+            # Astra #31/#32 validation check: incomplete (<30) AND overlength (>30) sequences must be rejected!
             ee_orig_seq = page.evaluate("() => JSON.parse(localStorage.getItem('zippieland_eternal_encore') || '[]')")
             page.evaluate("() => window.__ZIPPIELAND__.syncEternalEncore(['scuba'])")
             ee_partial_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerEternalEncore()")
+            page.evaluate("(seq) => window.__ZIPPIELAND__.syncEternalEncore([...seq, 'scuba'])", ee_orig_seq)
+            ee_over_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerEternalEncore()")
             page.evaluate("(seq) => window.__ZIPPIELAND__.syncEternalEncore(seq)", ee_orig_seq)
 
             # 5-cycle GPU teardown check
@@ -1246,6 +1283,7 @@ def main() -> int:
                 "cancelled_by_o": ee_cancelled_by_o,
                 "reloaded": ee_reloaded,
                 "partial_rejected": ee_partial_rejected,
+                "overlength_rejected": ee_over_rejected,
                 "after_5_cycles": ee_after_5,
                 "persisted": bool(ee_raw and len(ee_raw) > 50),
             }
@@ -1269,6 +1307,7 @@ def main() -> int:
                 and ee_cancelled_by_o and ee_cancelled_by_o.get("phase") == "idle"
                 and ee_reloaded and ee_reloaded.get("savedCount") == 30
                 and ee_partial_rejected is False
+                and ee_over_rejected is False
                 and ee_after_5 and ee_after_5.get("phase") == "idle"
                 and ee_after_5.get("haloGeometryCount") == 0
                 and ee_after_5.get("crownGeometryCount") == 0
@@ -1535,6 +1574,9 @@ def main() -> int:
         failed = True
     if not assertions.get("whale_looking_glass_proven"):
         print(f"FAIL: Sprint 32 Whale Looking Glass failed: {assertions.get('whale_looking_glass_state')}")
+        failed = True
+    if not assertions.get("dragon_puppets_proven"):
+        print(f"FAIL: Sprint 33 Dragon Shadow Puppets failed: {assertions.get('dragon_puppets_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

@@ -2954,11 +2954,11 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   };
 
   function syncEternalEncore(seq, notifySave = false) {
-    const filtered = Array.isArray(seq)
-      ? seq.filter((id) => typeof id === 'string' && portalCards.has(id)).slice(0, SYMPHONY_TOTAL_BEATS)
-      : [];
-    // Astra #31 polish: reject incomplete sequences rather than starting a partial "30-beat" Encore
-    const clean = filtered.length === SYMPHONY_TOTAL_BEATS ? filtered : [];
+    // Astra #32 polish: reject incomplete OR overlength (!== 30) sequences outright instead of slicing!
+    const valid = Array.isArray(seq)
+      && seq.length === SYMPHONY_TOTAL_BEATS
+      && seq.every((id) => typeof id === 'string' && portalCards.has(id));
+    const clean = valid ? [...seq] : [];
     eternalEncore.savedSequence = clean;
     if (notifySave) onEternalEncoreSavedCallback?.([...clean]);
   }

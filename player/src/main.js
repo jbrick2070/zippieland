@@ -179,6 +179,26 @@ const state = {
     bannerMat: null,
     bannerOpacity: 0,
   },
+  dragonPuppet: {
+    phase: 'idle', // 'idle' | 'awakening' | 'sneezing' | 'catching' | 'offering'
+    elapsed: 0,
+    wingAngleRad: 0,
+    liftM: 0,
+    fireflies: [], // 24 { mesh, vel, orbitPhase, radius }
+    fireflyGroup: null,
+    heroHalo: null,
+    banner: null,
+    bannerMat: null,
+    bannerOpacity: 0,
+    puppetsCompleted: 0,
+    heartbeatTimer: 0,
+    sneezeFired: false,
+    catchFired: false,
+    vrHold: 0,
+    vrLatched: false,
+    origExtrasBaseline: 0,
+    cachedNodes: null,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -602,6 +622,9 @@ function setEdition(mode, splitActive = false) {
   if (state.lookingGlass.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelWhaleLookingGlass();
   }
+  if (state.dragonPuppet.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelDragonPuppets();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -662,6 +685,7 @@ function clearExhibit() {
   clearGroup(exhibitStage);
   clearGroup(state.highlightGroup);
   disposeLookingGlass();
+  disposeDragonPuppets();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1038,6 +1062,12 @@ async function enterExhibit(exhibitId, opts = {}) {
         label: 'Highlight Robot Hand Chain',
         onClick: () => highlightFigureChain('rob.rfing13'),
       });
+      actionButtons.push({
+        id: 'btn-dragon-puppets',
+        label: 'Puppets (G)',
+        onClick: () => triggerDragonPuppets(),
+      });
+      initDragonPuppetsFx(bound);
     } else if (exhibitId === 'car') {
       actionButtons.push({
         label: 'Start Ignition Key',
@@ -1518,6 +1548,387 @@ function stepWhaleWelcome(dt) {
     wel.active = false;
     if (wel.bubbles) wel.bubbles.visible = false;
     if (wel.banner) wel.banner.visible = false;
+  }
+}
+
+// Sprint 33: "The Dragon's Shadow Puppets" — 1995 Figures puppet theatre (Enhanced only, 0 cr!)
+function disposeDragonPuppets() {
+  const dp = state.dragonPuppet;
+  if (!dp) return;
+  if (dp.fireflyGroup) {
+    dp.fireflyGroup.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        o.material.map?.dispose?.();
+        o.material.dispose?.();
+      }
+    });
+    dp.fireflyGroup.parent?.remove(dp.fireflyGroup);
+    dp.fireflyGroup = null;
+  }
+  if (dp.banner) {
+    dp.banner.geometry?.dispose();
+    dp.bannerMat?.map?.dispose?.();
+    dp.bannerMat?.dispose();
+    dp.banner.parent?.remove(dp.banner);
+    dp.banner = null;
+    dp.bannerMat = null;
+  }
+  dp.fireflies = [];
+  dp.heroHalo = null;
+  dp.cachedNodes = null;
+  dp.phase = 'idle';
+  dp.elapsed = 0;
+  dp.wingAngleRad = 0;
+  dp.liftM = 0;
+  dp.bannerOpacity = 0;
+  dp.heartbeatTimer = 0;
+  dp.sneezeFired = false;
+  dp.catchFired = false;
+  dp.vrHold = 0;
+  dp.vrLatched = false;
+  const btn = document.getElementById('btn-dragon-puppets');
+  if (btn) btn.classList.remove('active');
+}
+
+function getFiguresNode(alias) {
+  if (!state.bound || state.exhibitId !== 'figures') return null;
+  const dp = state.dragonPuppet;
+  if (!dp.cachedNodes) {
+    dp.cachedNodes = new Map();
+    for (const p of state.bound.sceneData.placements) {
+      if (p.alias) {
+        const n = state.bound.enhNodes.get(p.id);
+        if (n) dp.cachedNodes.set(p.alias, n);
+      }
+    }
+  }
+  return dp.cachedNodes.get(alias) || null;
+}
+
+function initDragonPuppetsFx(bound) {
+  disposeDragonPuppets();
+  const dp = state.dragonPuppet;
+  dp.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+
+  const fg = new THREE.Group();
+  fg.name = 'DragonFirefliesGroup';
+  fg.visible = false;
+  bound.enhancedExtrasGroup.add(fg);
+  dp.fireflyGroup = fg;
+
+  const sharedGeo = new THREE.OctahedronGeometry(0.11, 0);
+  const fColors = ['#ffdf6b', '#ff9e2c', '#5ef6ff', '#ff5cc8'];
+  for (let i = 0; i < 24; i++) {
+    const isHero = i === 0;
+    const mat = new THREE.MeshBasicMaterial({
+      color: isHero ? '#fff3a8' : fColors[i % fColors.length],
+      transparent: true,
+      opacity: 0.95,
+      toneMapped: false,
+    });
+    const mesh = new THREE.Mesh(i === 0 ? new THREE.OctahedronGeometry(0.16, 0) : sharedGeo.clone(), mat);
+    mesh.visible = false;
+    fg.add(mesh);
+    const ang = (i / 24) * Math.PI * 2;
+    dp.fireflies.push({
+      mesh,
+      isHero,
+      orbitPhase: ang,
+      radius: 1.4 + (i % 5) * 0.65,
+    });
+  }
+  sharedGeo.dispose();
+
+  const hc = document.createElement('canvas');
+  hc.width = hc.height = 64;
+  const hctx = hc.getContext('2d');
+  const hg = hctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  hg.addColorStop(0.0, 'rgba(255,248,195,1.0)');
+  hg.addColorStop(0.42, 'rgba(255,196,64,0.72)');
+  hg.addColorStop(1.0, 'rgba(0,0,0,0)');
+  hctx.fillStyle = hg;
+  hctx.fillRect(0, 0, 64, 64);
+  const hTex = new THREE.CanvasTexture(hc);
+  const heroHalo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: hTex,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  heroHalo.scale.set(1.25, 1.25, 1);
+  heroHalo.visible = false;
+  fg.add(heroHalo);
+  dp.heroHalo = heroHalo;
+
+  const bc = document.createElement('canvas');
+  bc.width = 1024;
+  bc.height = 196;
+  const bctx = bc.getContext('2d');
+  bctx.fillStyle = 'rgba(10, 14, 30, 0.88)';
+  bctx.fillRect(14, 14, 996, 168);
+  bctx.strokeStyle = '#ffcf56';
+  bctx.lineWidth = 5;
+  bctx.strokeRect(16, 16, 992, 164);
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#ffcf56';
+  bctx.font = 'bold 46px system-ui, sans-serif';
+  bctx.fillText("THE DRAGON'S SHADOW PUPPETS", 512, 74);
+  bctx.fillStyle = '#e8f9ff';
+  bctx.font = 'bold 26px system-ui, sans-serif';
+  bctx.fillText('1995 · FIREFLIES CAUGHT BY THE ROBOT', 512, 134);
+  const bTex = new THREE.CanvasTexture(bc);
+  bTex.colorSpace = THREE.SRGBColorSpace;
+  bTex.anisotropy = 8;
+  const bannerMat = new THREE.MeshBasicMaterial({
+    map: bTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.38), bannerMat);
+  banner.position.set(0, 6.2, -1.5);
+  banner.visible = false;
+  bound.enhancedExtrasGroup.add(banner);
+  dp.banner = banner;
+  dp.bannerMat = bannerMat;
+}
+
+function cancelDragonPuppets() {
+  const dp = state.dragonPuppet;
+  if (!dp || dp.phase === 'idle') return false;
+  dp.phase = 'idle';
+  dp.elapsed = 0;
+  dp.wingAngleRad = 0;
+  dp.liftM = 0;
+  dp.bannerOpacity = 0;
+  dp.heartbeatTimer = 0;
+  dp.sneezeFired = false;
+  dp.catchFired = false;
+  if (dp.fireflyGroup) dp.fireflyGroup.visible = false;
+  if (dp.heroHalo) dp.heroHalo.visible = false;
+  if (dp.banner) dp.banner.visible = false;
+  if (dp.bannerMat) dp.bannerMat.opacity = 0;
+  const btn = document.getElementById('btn-dragon-puppets');
+  if (btn) btn.classList.remove('active');
+  return true;
+}
+
+function triggerDragonPuppets() {
+  if (state.mode !== 'exhibit' || state.exhibitId !== 'figures' || state.edition !== 'enhanced' || state.splitActive) return false;
+  const dp = state.dragonPuppet;
+  if (dp.phase !== 'idle') {
+    cancelDragonPuppets();
+    return false;
+  }
+  dp.phase = 'awakening';
+  dp.elapsed = 0;
+  dp.wingAngleRad = 0;
+  dp.liftM = 0;
+  dp.bannerOpacity = 0;
+  dp.heartbeatTimer = 0;
+  dp.sneezeFired = false;
+  dp.catchFired = false;
+  if (dp.fireflyGroup) dp.fireflyGroup.visible = true;
+  for (const ff of dp.fireflies) ff.mesh.visible = false;
+  if (dp.heroHalo) dp.heroHalo.visible = false;
+  const btn = document.getElementById('btn-dragon-puppets');
+  if (btn) btn.classList.add('active');
+  spatialAudio.playChime(293.66, [0, 3.5, -2.0], 0.30);
+  setTimeout(() => spatialAudio.playChime(392.0, [0, 3.5, -2.0], 0.24), 130);
+  xrRig.pulseHaptic?.('both', 0.24, 45);
+  hud.showToast('Dragon awakening — spread your arms to lift its wings! (G to cancel)', 3400);
+  return true;
+}
+
+const _dpHeadPos = new THREE.Vector3();
+const _dpHandPos = new THREE.Vector3();
+const _dpCamPos = new THREE.Vector3();
+
+function applyDragonPuppets(dt) {
+  const dp = state.dragonPuppet;
+  if (!dp || state.exhibitId !== 'figures') return;
+
+  if (dp.phase === 'idle' && xrRig.inVR && state.edition === 'enhanced' && !state.splitActive) {
+    const pose = xrRig.getConductPoseState?.(camera);
+    if (pose?.bothRaisedAboveHead && !dp.vrLatched) {
+      dp.vrHold += dt;
+      if (dp.vrHold >= 0.6) {
+        triggerDragonPuppets();
+        dp.vrLatched = true;
+      }
+    } else if (!pose?.bothRaisedAboveHead) {
+      dp.vrHold = 0;
+      dp.vrLatched = false;
+    }
+    return;
+  }
+  if (dp.phase === 'idle') return;
+  if (state.edition !== 'enhanced' || state.splitActive) {
+    cancelDragonPuppets();
+    return;
+  }
+
+  const safeDt = Math.min(0.1, Math.max(0, dt));
+  dp.elapsed += safeDt;
+  const t = dp.elapsed;
+
+  const dBody = getFiguresNode('dgn.bode');
+  const dLw1 = getFiguresNode('dgn.lw1');
+  const dRw1 = getFiguresNode('dgn.rw1');
+  const dHead = getFiguresNode('dgn.head');
+  const dJaw = getFiguresNode('dgn.jaw');
+  const rArm = getFiguresNode('rob.rarm');
+  const rWrist = getFiguresNode('rob.rwrist');
+
+  const span = xrRig.getControllerSpan?.();
+  if (t < 1.8) {
+    dp.phase = 'awakening';
+    const u = t / 1.8;
+    const flap = span?.valid ? (span.spanMeters - 0.35) * 0.75 : Math.sin(u * Math.PI * 3.0) * 0.42;
+    dp.wingAngleRad = THREE.MathUtils.clamp(flap, -0.65, 0.75);
+    dp.liftM = Math.sin(u * Math.PI * 0.5) * 0.85;
+  } else if (t < 4.0) {
+    if (dp.phase !== 'sneezing') {
+      dp.phase = 'sneezing';
+      if (!dp.sneezeFired) {
+        dp.sneezeFired = true;
+        spatialAudio.playChime(523.25, [0, 3.2, -1.5], 0.34);
+        setTimeout(() => spatialAudio.playChime(392.0, [0, 3.2, -1.5], 0.28), 90);
+        setTimeout(() => spatialAudio.playChime(261.63, [0, 3.2, -1.5], 0.24), 190);
+        xrRig.pulseHaptic?.('both', 0.42, 70);
+        hud.showToast('ACHOO! Polygonal fireflies!', 2400);
+      }
+    }
+    const u = (t - 1.8) / 2.2;
+    dp.wingAngleRad = Math.sin(u * Math.PI * 4.0) * 0.52;
+    dp.liftM = 0.85 + Math.sin(u * Math.PI) * 0.35;
+  } else if (t < 6.4) {
+    if (dp.phase !== 'catching') {
+      dp.phase = 'catching';
+      if (!dp.catchFired) {
+        dp.catchFired = true;
+        spatialAudio.playChime(659.25, [-1.4, 2.0, -0.5], 0.30);
+        setTimeout(() => spatialAudio.playChime(783.99, [-1.4, 2.0, -0.5], 0.24), 110);
+        hud.showToast('The Robot caught a firefly!', 2400);
+      }
+    }
+    const u = (t - 4.0) / 2.4;
+    dp.wingAngleRad = Math.sin(u * Math.PI * 2.0) * 0.28;
+    dp.liftM = THREE.MathUtils.lerp(0.85, 0.35, u);
+  } else if (t < 9.2) {
+    if (dp.phase !== 'offering') {
+      dp.phase = 'offering';
+      dp.heartbeatTimer = 0;
+      hud.showToast('The Robot offers you a 1995 firefly!', 2800);
+    }
+    const u = (t - 6.4) / 2.8;
+    dp.wingAngleRad = Math.sin(u * Math.PI * 2.0) * 0.16;
+    dp.liftM = THREE.MathUtils.lerp(0.35, 0.0, u);
+    dp.heartbeatTimer += safeDt;
+    if (dp.heartbeatTimer >= 1.1) {
+      dp.heartbeatTimer -= 1.1;
+      xrRig.pulseHaptic?.('both', 0.28, 35);
+      setTimeout(() => xrRig.pulseHaptic?.('both', 0.18, 28), 140);
+    }
+  } else {
+    dp.puppetsCompleted += 1;
+    cancelDragonPuppets();
+    hud.showToast('Shadow Puppet finale complete — press G to play again!', 3000);
+    return;
+  }
+
+  if (dBody) dBody.position.y += dp.liftM;
+  if (dLw1) dLw1.rotation.z += dp.wingAngleRad;
+  if (dRw1) dRw1.rotation.z -= dp.wingAngleRad;
+  if (dJaw) {
+    if (dp.phase === 'sneezing') dJaw.rotation.x += 0.55;
+    else if (dp.phase === 'awakening') dJaw.rotation.x += 0.22;
+  }
+  if (rArm) {
+    if (dp.phase === 'catching') rArm.rotation.x -= 0.72;
+    else if (dp.phase === 'offering') rArm.rotation.x -= 0.98;
+  }
+
+  _dpHeadPos.set(0, 3.6, -1.6);
+  if (dHead) {
+    dHead.updateMatrixWorld(true);
+    dHead.getWorldPosition(_dpHeadPos);
+  }
+  _dpHandPos.set(-1.3, 1.9, -0.2);
+  if (rWrist) {
+    rWrist.updateMatrixWorld(true);
+    rWrist.getWorldPosition(_dpHandPos);
+  }
+
+  if (dp.fireflyGroup && t >= 1.8) {
+    const fT = t - 1.8;
+    dp.fireflyGroup.visible = true;
+    for (let i = 0; i < dp.fireflies.length; i++) {
+      const ff = dp.fireflies[i];
+      ff.mesh.visible = true;
+      ff.mesh.rotation.x = state.simTime * 2.8 + i;
+      ff.mesh.rotation.y = state.simTime * 3.4 + i;
+      if (ff.isHero) {
+        if (dp.phase === 'sneezing') {
+          const su = Math.min(1, fT / 2.2);
+          ff.mesh.position.set(
+            THREE.MathUtils.lerp(_dpHeadPos.x, _dpHandPos.x + 0.35, su),
+            _dpHeadPos.y + Math.sin(su * Math.PI) * 1.15 - su * 0.8,
+            THREE.MathUtils.lerp(_dpHeadPos.z, _dpHandPos.z + 0.8, su)
+          );
+          ff.mesh.scale.setScalar(1.35);
+        } else if (dp.phase === 'catching') {
+          const cu = Math.min(1, (t - 4.0) / 1.2);
+          ff.mesh.position.lerpVectors(
+            new THREE.Vector3(_dpHeadPos.x, _dpHeadPos.y + 0.2, _dpHeadPos.z + 1.0),
+            _dpHandPos,
+            cu
+          );
+          ff.mesh.scale.setScalar(1.55 + Math.sin(t * 9.0) * 0.2);
+        } else {
+          const hb = 1.6 + Math.pow(Math.max(0, Math.sin(dp.heartbeatTimer * Math.PI * 1.8)), 4) * 0.65;
+          ff.mesh.position.copy(_dpHandPos).add(new THREE.Vector3(0, 0.22, 0.45));
+          ff.mesh.scale.setScalar(hb);
+        }
+        if (dp.heroHalo) {
+          dp.heroHalo.visible = true;
+          dp.heroHalo.position.copy(ff.mesh.position);
+          const hs = dp.phase === 'offering' ? 1.65 + Math.sin(t * 7.0) * 0.3 : 1.15;
+          dp.heroHalo.scale.set(hs, hs, 1);
+        }
+      } else {
+        const spread = Math.min(1, fT / 1.6);
+        const a = ff.orbitPhase + state.simTime * 0.9;
+        ff.mesh.position.set(
+          _dpHeadPos.x + Math.cos(a) * ff.radius * spread * 1.35,
+          Math.max(0.55, _dpHeadPos.y + Math.sin(state.simTime * 2.1 + i) * 0.95 - (1 - spread) * 0.2 + (fT * 0.15)),
+          _dpHeadPos.z + Math.sin(a) * ff.radius * spread * 1.15 + spread * 1.4
+        );
+        ff.mesh.scale.setScalar(0.85 + Math.sin(state.simTime * 5.0 + i) * 0.28);
+      }
+    }
+  }
+
+  if (dp.banner && dp.bannerMat) {
+    let bAlpha = 0;
+    if (t >= 3.8 && t < 4.4) bAlpha = (t - 3.8) / 0.6;
+    else if (t >= 4.4 && t < 8.4) bAlpha = 1.0;
+    else if (t >= 8.4 && t < 9.2) bAlpha = Math.max(0, 1.0 - (t - 8.4) / 0.8);
+    dp.bannerOpacity = Number(bAlpha.toFixed(4));
+    dp.bannerMat.opacity = bAlpha;
+    dp.banner.visible = bAlpha > 0.01;
+    if (dp.banner.visible) {
+      camera.getWorldPosition(_dpCamPos);
+      dp.banner.position.set(0, 5.95, -1.6);
+      dp.banner.lookAt(_dpCamPos);
+    }
   }
 }
 
@@ -2142,7 +2553,8 @@ function triggerWhaleAnswer() {
   }
   const btn = document.getElementById('btn-whale-whisper');
   if (btn) {
-    btn.textContent = ww.completed ? 'Whale Stamp ★' : `Whale Call: ${ww.callsAnswered}/3`;
+    // Astra #32 polish: keep shortened SCUBA dock labels so Enter VR stays visible at 1440 px!
+    btn.textContent = ww.completed ? 'Whale ★' : `Call: ${ww.callsAnswered}/3`;
     btn.classList.toggle('active', ww.completed);
   }
   return {
@@ -2902,6 +3314,8 @@ window.addEventListener('keydown', (e) => {
     toggleCurrentRide();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'scuba') {
     triggerWhaleLookingGlass();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'figures') {
+    triggerDragonPuppets();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -3140,6 +3554,9 @@ renderer.setAnimationLoop(() => {
     }
     if (state.exhibitId === 'figures' && state.selectedBoneChain.length > 0) {
       updateBoneChainVisuals();
+    }
+    if (state.exhibitId === 'figures') {
+      applyDragonPuppets(dt);
     }
     // Gentle opt-in vignetted CURRENT.WLD ride drift (keeps user head pose free!)
     if (state.currentRideActive && state.exhibitId === 'scuba') {
@@ -3429,6 +3846,7 @@ window.__ZIPPIELAND__ = {
         stepWhaleWelcome(d);
         stepLookingGlass(d);
       }
+      if (state.exhibitId === 'figures') applyDragonPuppets(d);
       if (state.exhibitId === 'temple') stepTempleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
@@ -3689,6 +4107,25 @@ window.__ZIPPIELAND__ = {
     return out;
   },
   highlightFigureChain: (alias) => highlightFigureChain(alias),
+  triggerDragonPuppets: () => triggerDragonPuppets(),
+  cancelDragonPuppets: () => cancelDragonPuppets(),
+  getDragonPuppetState: () => {
+    const dp = state.dragonPuppet;
+    const dLw1 = getFiguresNode('dgn.lw1');
+    return {
+      phase: dp.phase,
+      elapsed: Number(dp.elapsed.toFixed(3)),
+      wingAngleRad: Number(dp.wingAngleRad.toFixed(4)),
+      liftM: Number(dp.liftM.toFixed(4)),
+      firefliesVisible: Boolean(dp.fireflyGroup?.visible),
+      fireflyCount: dp.fireflies.filter((f) => f.mesh.visible).length,
+      heroHaloVisible: Boolean(dp.heroHalo?.visible),
+      bannerOpacity: dp.bannerOpacity,
+      puppetsCompleted: dp.puppetsCompleted,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (dp.origExtrasBaseline ?? 0)),
+      hasWingBone: Boolean(dLw1),
+    };
+  },
   startCarIgnition: () => startCarIgnition(),
 };
 
