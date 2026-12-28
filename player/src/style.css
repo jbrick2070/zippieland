@@ -601,3 +601,19 @@ body.exhibit-hand #hud-dock .dock-btn {
   backdrop-filter: blur(10px);
   box-shadow: 0 0 18px rgba(44, 240, 255, 0.22);
 }
+
+/* Sprint 43: Compact dock layout for OGRE & PRISM Sculpture Garden (5 viewpoints + Make (G)) */
+body.exhibit-ogre_gallery #hud-dock {
+  gap: 4px;
+}
+body.exhibit-ogre_gallery #hud-dock .dock-group {
+  gap: 2px;
+  padding-right: 4px;
+}
+body.exhibit-ogre_gallery #hud-dock .dock-btn {
+  padding: 5px 6px;
+}
+#btn-ogre-make:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}

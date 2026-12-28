@@ -21,6 +21,7 @@ import { loadBoundExhibit } from './visuals/edition-binder.js';
 import { CastleAwakensController } from './visuals/castle-awakens.js';
 import { CathedralOfLightController } from './visuals/cathedral-of-light.js';
 import { FirstTouchController } from './visuals/first-touch.js';
+import { SculpturesRememberController } from './visuals/sculptures-remember.js';
 import { buildProceduralEnvMap } from './visuals/procedural-pbr.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
 import { XrRig } from './xr/xr-rig.js';
@@ -467,6 +468,50 @@ function cancelCathedralLight() {
   return ok;
 }
 
+const sculpturesRemember = new SculpturesRememberController({
+  hud,
+  onStateChange: () => syncOgreMakeBtn(),
+});
+
+function isOgreMakeModeAllowed() {
+  return (
+    state.mode === 'exhibit' &&
+    state.exhibitId === 'ogre_gallery' &&
+    state.edition === 'enhanced' &&
+    !state.splitActive &&
+    !state.timeLensActive &&
+    !state.xrayActive &&
+    Boolean(state.bound)
+  );
+}
+
+function syncOgreMakeBtn() {
+  const btn = document.getElementById('btn-ogre-make');
+  if (btn) {
+    btn.disabled = !isOgreMakeModeAllowed() && !sculpturesRemember.isActive();
+    btn.classList.toggle('active', sculpturesRemember.isActive());
+  }
+}
+
+function triggerOgreMake() {
+  if (sculpturesRemember.isActive()) {
+    cancelOgreMake();
+    return true;
+  }
+  if (!isOgreMakeModeAllowed()) return false;
+  const ok = sculpturesRemember.trigger();
+  syncOgreMakeBtn();
+  return ok;
+}
+
+function cancelOgreMake() {
+  const allowed = isOgreMakeModeAllowed();
+  const ok = sculpturesRemember.cancel(allowed);
+  sculpturesRemember.syncPersistentPolish(allowed);
+  syncOgreMakeBtn();
+  return ok;
+}
+
 function isCastleDrawEligible() {
   return (
     state.mode === 'exhibit' &&
@@ -890,10 +935,12 @@ function setXRay(enabled) {
     cancelFirstTouch();
     cancelCastleDraw();
     cancelCathedralLight();
+    cancelOgreMake();
   }
   syncFirstTouchBtn();
   syncCastleDrawBtn();
   syncCathedralLightBtn();
+  syncOgreMakeBtn();
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -962,6 +1009,9 @@ function setEdition(mode, splitActive = false) {
   syncFirstTouchBtn();
   syncCastleDrawBtn();
   syncCathedralLightBtn();
+  cancelOgreMake();
+  sculpturesRemember.syncPersistentPolish(isOgreMakeModeAllowed());
+  syncOgreMakeBtn();
   updateAudioRouting();
   state.lastToggleElapsedMs = performance.now() - t0;
   if (state.inspectorOpen) refreshInspector();
@@ -1026,7 +1076,9 @@ function clearExhibit() {
   firstTouch.dispose(state.bound, state.handSim);
   castleAwakens.dispose();
   cathedralLight.dispose();
+  sculpturesRemember.dispose();
   document.body.classList.remove('exhibit-hand');
+  document.body.classList.remove('exhibit-ogre_gallery');
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1434,6 +1486,14 @@ async function enterExhibit(exhibitId, opts = {}) {
         label: 'Enter 100mm Gap ✦',
         onClick: () => enterGapChamber({ descent: true }),
       });
+    } else if (exhibitId === 'ogre_gallery') {
+      document.body.classList.add('exhibit-ogre_gallery');
+      sculpturesRemember.bind(bound);
+      actionButtons.push({
+        id: 'btn-ogre-make',
+        label: 'Make (G)',
+        onClick: () => triggerOgreMake(),
+      });
     }
   } else if (exhibitId === 'monolith') {
     state.monolithSim = new MonolithSim(bound.sceneData);
@@ -1640,6 +1700,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   syncFirstTouchBtn();
   syncCastleDrawBtn();
   syncCathedralLightBtn();
+  syncOgreMakeBtn();
   if (state.xrayActive) setXRay(true);
   else hud.updateArchaeologyUI(false, state.crtActive, '');
   applyViewpoint(opts.viewpoint ?? 0);
@@ -5681,6 +5742,7 @@ function stepOrbRitual(dt, isCharging) {
   if (fx?.templeHaloMat && !state.templeOrbSim.active) {
     fx.templeHaloMat.opacity = Math.max(fx.templeHaloMat.opacity, r.charge * 0.65);
   }
+  syncCathedralLightBtn();
 }
 
 function triggerSquishBoing(opts = {}) {
@@ -5850,10 +5912,13 @@ function setTimeLens(active) {
     cancelFirstTouch();
     cancelCastleDraw();
     cancelCathedralLight();
+    cancelOgreMake();
   }
   syncFirstTouchBtn();
   syncCastleDrawBtn();
   syncCathedralLightBtn();
+  sculpturesRemember.syncPersistentPolish(isOgreMakeModeAllowed());
+  syncOgreMakeBtn();
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
@@ -6454,6 +6519,8 @@ window.addEventListener('keydown', (e) => {
     triggerCastleDraw();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'temple') {
     triggerCathedralLight();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'ogre_gallery') {
+    triggerOgreMake();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -6597,6 +6664,10 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       state.vm.step(dt);
       applyVmToVisuals();
       if (state.vm.poptext) hud.showToast(state.vm.poptext, 1200);
+    }
+    if (state.exhibitId === 'ogre_gallery') {
+      sculpturesRemember.step(dt, isOgreMakeModeAllowed());
+      sculpturesRemember.syncTransforms();
     }
     if (state.monolithSim) {
       state.monolithSim.step(dt);
@@ -7022,11 +7093,15 @@ window.__ZIPPIELAND__ = {
       if (state.exhibitId === 'castle') {
         castleAwakens.step(d, null, isCastleDrawEligible());
       }
+      if (state.exhibitId === 'ogre_gallery') {
+        sculpturesRemember.step(d, isOgreMakeModeAllowed());
+      }
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
+    if (state.exhibitId === 'ogre_gallery') sculpturesRemember.syncTransforms();
     if (state.monolithSim) applyMonolithToVisuals();
     if (state.keyboardSim) applyKeyboardToVisuals();
     if (state.templeOrbSim) applyTempleOrbToVisuals();
@@ -7185,6 +7260,13 @@ window.__ZIPPIELAND__ = {
     orbActive: Boolean(state.templeOrbSim?.active),
     camPos: [Number(camera.position.x.toFixed(4)), Number(camera.position.y.toFixed(4)), Number(camera.position.z.toFixed(4))],
     camTarget: [Number(controls.target.x.toFixed(4)), Number(controls.target.y.toFixed(4)), Number(controls.target.z.toFixed(4))],
+  }),
+  triggerOgreMake: () => triggerOgreMake(),
+  cancelOgreMake: () => cancelOgreMake(),
+  getOgreMakeState: () => ({
+    ...sculpturesRemember.getDebugState(),
+    btnDisabled: Boolean(document.getElementById('btn-ogre-make')?.disabled),
+    btnActive: Boolean(document.getElementById('btn-ogre-make')?.classList.contains('active')),
   }),
   getSquisherState: () => state.squisherSim?.getState() ?? null,
   attemptSquishBoing: (opts) => triggerSquishBoing(opts),

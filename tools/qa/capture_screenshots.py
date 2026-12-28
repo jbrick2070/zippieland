@@ -6,6 +6,7 @@ zero console/page errors and live simulation invariants, captures all 11 scene
 screenshots into qa_screenshots/, and cleanly tears down the server process tree.
 """
 
+import hashlib
 import json
 import os
 import subprocess
@@ -20,6 +21,33 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO_ROOT / "qa_screenshots"
 PORT = 4179
 URL = f"http://127.0.0.1:{PORT}"
+
+# Carryover A (Astra #42/#42b): Pinned SHA-256 archival baselines (never overwritten by QA)
+ARCHIVAL_SHA256 = {
+    "11_ogre_gallery.png": "ec94337f1f01c57302fa9abcffb9ae6ea236ff4042e4aa9fe8b0263cdde4e506",
+    "12_virtual_hand_1992.png": "c2789474448b59858d0d8720a9ed39b09326aa08df19ff3244a6d074f306124d",
+    "14_castle_1997.png": "9a6fc45e8a7589e7dc9a702f46621134193d2e4d27ced8f5c5df8d3bd2b603b4",
+    "15_temple_orb_1997.png": "439bb093641d6e89f012db2071888a1c0a10764b95dc582919ca43a774406244",
+    "15b_temple_remembers.png": "7511f8cd92beda0f9c4a464d2da7026cafc8db91e7c36f6ef29bed0b6a8caaa3",
+    "19_castle_aurora_night.png": "3a64e5441ffb9060d34e5d5c68e0d3600c987213933d79e073150d8a38e7eb45",
+}
+
+
+def verify_archival_hashes(stage: str) -> tuple[bool, dict]:
+    results = {}
+    all_ok = True
+    for name, expected in ARCHIVAL_SHA256.items():
+        path = OUT_DIR / name
+        if not path.exists():
+            results[name] = {"expected": expected, "actual": None, "ok": False, "stage": stage}
+            all_ok = False
+            continue
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        ok = actual == expected
+        results[name] = {"expected": expected, "actual": actual, "ok": ok, "stage": stage}
+        if not ok:
+            all_ok = False
+    return all_ok, results
 
 
 def wait_for_server(url: str, timeout: float = 25.0) -> None:
@@ -68,6 +96,11 @@ def wait_frames(page, count: int = 8) -> None:
 
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    pre_ok, pre_hashes = verify_archival_hashes("pre")
+    if not pre_ok:
+        print(f"FAIL: Pre-run archival SHA-256 check failed: {json.dumps(pre_hashes, indent=2)}")
+        return 1
+    print("Verified 6/6 archival PNG SHA-256 baselines (pre-run).")
     server_cmd = ["npm.cmd", "--prefix", str(REPO_ROOT / "player"), "run", "dev", "--", "--port", str(PORT), "--strictPort"]
     if os.name != "nt":
         server_cmd[0] = "npm"
@@ -576,24 +609,242 @@ def main() -> int:
             print("Captured 10b_room_hall_desk.png")
 
             # 11. OGRE 5.0 & PRISM Classical Sculpture Garden (+ Domestic VR Cabinet!)
+            # Archival baseline protected via pinned SHA-256 (never overwritten).
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('ogre_gallery', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'ogre_gallery' && window.__ZIPPIELAND__.getState().vmTicks > 0")
             page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.0)")
             wait_frames(page, 10)
-            page.screenshot(path=str(OUT_DIR / "11_ogre_gallery.png"))
-            print("Captured 11_ogre_gallery.png")
+            print("Verified existing archival baseline 11_ogre_gallery.png (write path removed)")
+
+            # 11b-11d. SPRINT 43: 1992-94 OGRE & PRISM — "THE SCULPTURES REMEMBER THEIR MAKING" (0 cr, zero AI meshes!)
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            # Deterministic VM-only control run across identical timestamps (without triggering Make)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('ogre_gallery', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'ogre_gallery'")
+            ctrl_quats = {}
+            ctrl_quats["t0"] = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()?.turntableQuats ?? []")
+            for key, dt_s in [("2.20", 2.20), ("4.30", 2.10), ("6.35", 2.05), ("8.65", 2.30), ("10.55", 1.90), ("12.90", 2.35)]:
+                page.evaluate(f"() => window.__ZIPPIELAND__.stepSim({dt_s})")
+                ctrl_quats[key] = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()?.turntableQuats ?? []")
+
+            def _max_quat_list_diff(qa, qb):
+                if not qa or not qb or len(qa) != len(qb):
+                    return 99.0
+                worst = 0.0
+                for a, b in zip(qa, qb):
+                    dot = abs(sum(x * y for x, y in zip(a, b)))
+                    worst = max(worst, 1.0 - min(1.0, dot))
+                return round(worst, 7)
+
+            # Fresh exhibit entry for Sprint 43 playback & isolation checks
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('ogre_gallery', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'ogre_gallery'")
+            og_dock_enh = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                const vps = document.querySelectorAll('[data-vp-index]').length;
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0, vps };
+            }""")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            og_orig_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerOgreMake()")
+            og_orig_dis = page.evaluate("() => Boolean(document.getElementById('btn-ogre-make')?.disabled)")
+            og_dock_orig = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            og_split_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerOgreMake()")
+            og_split_dis = page.evaluate("() => Boolean(document.getElementById('btn-ogre-make')?.disabled)")
+            og_dock_split = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            og_tl_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerOgreMake()")
+            og_tl_dis = page.evaluate("() => Boolean(document.getElementById('btn-ogre-make')?.disabled)")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            og_xray_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerOgreMake()")
+            og_xray_dis = page.evaluate("() => Boolean(document.getElementById('btn-ogre-make')?.disabled)")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            og_chimes_before = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+            page.keyboard.press("g")
+            og_dock_active = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                const btn = document.getElementById('btn-ogre-make');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0, active: Boolean(btn?.classList.contains('active')) };
+            }""")
+
+            # 11b. PRISM Colonnade Survey @ 2.20s (vp 4)
+            page.click('[data-vp-index="4"]')
+            page.wait_for_timeout(150)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.20)")
+            og_220 = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "11b_ogre_prism_survey.png"))
+            print("Captured 11b_ogre_prism_survey.png")
+
+            # Assert pure Vertices @ 4.30s (no extra PNG)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.10)")
+            og_430 = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+
+            # 11c. Sci-Fi Wing Living Wireframe @ 6.35s (vp 2)
+            page.click('[data-vp-index="2"]')
+            page.wait_for_timeout(150)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.05)")
+            og_635 = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "11c_ogre_living_wireframe.png"))
+            print("Captured 11c_ogre_living_wireframe.png")
+
+            # Assert peak Faces @ 8.65s (no extra PNG)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.30)")
+            og_865 = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+
+            # 11d. Sculpture Courtyard Golden Exhibition @ 10.55s (vp 0)
+            page.click('[data-vp-index="0"]')
+            page.wait_for_timeout(150)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.90)")
+            og_1055 = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "11d_ogre_golden_exhibition.png"))
+            print("Captured 11d_ogre_golden_exhibition.png")
+
+            # Completion @ 12.90s
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.35)")
+            og_done = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+            og_chimes_after = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+
+            # Quat parity against deterministic VM-only control run & advance check
+            og_quat_diffs = {
+                "2.20": _max_quat_list_diff(og_220.get("turntableQuats"), ctrl_quats["2.20"]),
+                "4.30": _max_quat_list_diff(og_430.get("turntableQuats"), ctrl_quats["4.30"]),
+                "6.35": _max_quat_list_diff(og_635.get("turntableQuats"), ctrl_quats["6.35"]),
+                "8.65": _max_quat_list_diff(og_865.get("turntableQuats"), ctrl_quats["8.65"]),
+                "10.55": _max_quat_list_diff(og_1055.get("turntableQuats"), ctrl_quats["10.55"]),
+                "12.90": _max_quat_list_diff(og_done.get("turntableQuats"), ctrl_quats["12.90"]),
+            }
+            og_advanced_count = sum(
+                1 for a, b in zip(ctrl_quats["t0"], og_done.get("turntableQuats", []))
+                if (1.0 - min(1.0, abs(sum(x * y for x, y in zip(a, b))))) > 1e-4
+            )
+
+            # Persistent polish hides synchronously in all 4 incompatible modes and returns on Enhanced
+            og_polish_modes = {}
+            for lbl, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+                page.evaluate(f"() => {{ {js}; }}")
+                og_polish_modes[lbl] = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getOgreMakeState()?.polishVisible)")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+            og_polish_restored = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getOgreMakeState()?.polishVisible)")
+
+            # Real dock button toggle + mode interruptions
+            page.click('#btn-ogre-make')
+            og_btn_phase = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()?.phase")
+            page.click('#btn-ogre-make')
+            og_btn_cancel = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()?.phase")
+            og_interrupts = {}
+            for lbl, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.triggerOgreMake(); window.__ZIPPIELAND__.stepSim(1.5); }")
+                page.evaluate(f"() => {{ {js}; }}")
+                si = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+                og_interrupts[lbl] = bool(si and si.get("phase") == "idle" and si.get("rootPresent") is False)
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+
+            # 10-cycle rendered stress test alternating completion & cancellation
+            wait_frames(page, 2)
+            og_mem_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("""async () => {
+                const z = window.__ZIPPIELAND__;
+                for (let c = 0; c < 10; c++) {
+                    z.triggerOgreMake();
+                    if (c % 2 === 0) {
+                        z.stepSim(6.35); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(4.20); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(2.35);
+                    } else {
+                        z.stepSim(5.20); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.cancelOgreMake();
+                    }
+                    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }
+            }""")
+            wait_frames(page, 2)
+            og_stress = page.evaluate("() => window.__ZIPPIELAND__.getOgreMakeState()")
+            og_mem_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
+
+            og_state_compact = {
+                "dock_enh": og_dock_enh,
+                "dock_orig": og_dock_orig,
+                "dock_split": og_dock_split,
+                "dock_active": og_dock_active,
+                "rejs": [og_orig_rej, og_split_rej, og_tl_rej, og_xray_rej],
+                "dis": [og_orig_dis, og_split_dis, og_tl_dis, og_xray_dis],
+                "p220": {k: v for k, v in og_220.items() if k != "turntableQuats"},
+                "p430": {k: v for k, v in og_430.items() if k != "turntableQuats"},
+                "p635": {k: v for k, v in og_635.items() if k != "turntableQuats"},
+                "p865": {k: v for k, v in og_865.items() if k != "turntableQuats"},
+                "p1055": {k: v for k, v in og_1055.items() if k != "turntableQuats"},
+                "done": {k: v for k, v in og_done.items() if k != "turntableQuats"},
+                "quat_diffs": og_quat_diffs,
+                "advanced_count": og_advanced_count,
+                "chimes_delta": og_chimes_after - og_chimes_before,
+                "polish_modes": og_polish_modes,
+                "polish_restored": og_polish_restored,
+                "btn_phase": og_btn_phase,
+                "btn_cancel": og_btn_cancel,
+                "interrupts": og_interrupts,
+                "mem_base": og_mem_base,
+                "mem_after": og_mem_after,
+                "stress_10": {k: v for k, v in og_stress.items() if k != "turntableQuats"},
+            }
+            assertions["ogre_make_state"] = og_state_compact
+            assertions["ogre_make_proven"] = bool(
+                og_dock_enh["vrRight"] <= 1438 and og_dock_enh["scrollW"] == og_dock_enh["clientW"] and og_dock_enh["vps"] == 5
+                and og_dock_orig["vrRight"] <= 1438 and og_dock_orig["scrollW"] == og_dock_orig["clientW"]
+                and og_dock_split["vrRight"] <= 1438 and og_dock_split["scrollW"] == og_dock_split["clientW"]
+                and og_dock_active["vrRight"] <= 1438 and og_dock_active["scrollW"] == og_dock_active["clientW"] and og_dock_active["active"] is True
+                and not any([og_orig_rej, og_split_rej, og_tl_rej, og_xray_rej])
+                and all([og_orig_dis, og_split_dis, og_tl_dis, og_xray_dis])
+                and og_220.get("meshCount") == 63 and og_220.get("totalVerts") == 11076 and og_220.get("totalTris") == 3764
+                and og_220.get("sculptureCount") == 16 and og_220.get("scMeshes") == 39
+                and og_220.get("pointCount") == 1821 and og_220.get("edgeCount") == 4671 and og_220.get("faceCount") == 3092
+                and og_220.get("columnCount") == 6 and og_220.get("hasLintel") is True and og_220.get("plinthCount") == 16
+                and og_220.get("phase") == "survey" and og_220.get("activeColumns") == 6 and og_220.get("maxSyncErr", 99) <= 0.0001
+                and og_430.get("phase") == "vertices" and og_430.get("visiblePoints") == 1821 and og_430.get("visibleEdges") == 0 and og_430.get("visibleFaces") == 0 and og_430.get("maxSyncErr", 99) <= 0.0001
+                and og_635.get("phase") == "edges" and og_635.get("visibleEdges") == 4671 and og_635.get("visiblePoints") == 1821 and og_635.get("visibleFaces") == 0 and og_635.get("maxSyncErr", 99) <= 0.0001
+                and og_865.get("phase") == "faces" and og_865.get("visibleFaces") == 3092 and og_865.get("maxSyncErr", 99) <= 0.0001
+                and og_1055.get("phase") == "exhibition" and og_1055.get("activePlinths") == 16 and og_1055.get("visibleFaces", 0) > 0 and og_1055.get("maxSyncErr", 99) <= 0.0001
+                and og_done.get("phase") == "idle" and og_done.get("completedCount") == 1 and og_done.get("polishUnlocked") is True and og_done.get("polishVisible") is True
+                and og_done.get("rootPresent") is False and og_done.get("ownedGeos") == 0 and og_done.get("ownedMats") == 0 and og_done.get("ownedTexs") == 0 and og_done.get("ownedInstances") == 0
+                and og_done.get("duplicateDisposals") == 0 and og_done.get("disposals", 0) > 0
+                and all(v <= 1e-5 for v in og_quat_diffs.values()) and og_advanced_count == 16
+                and og_chimes_after == og_chimes_before
+                and not any(og_polish_modes.values()) and og_polish_restored is True
+                and og_btn_phase == "survey" and og_btn_cancel == "idle"
+                and all(og_interrupts.values())
+                and og_stress.get("ownedGeos") == 0 and og_stress.get("ownedMats") == 0 and og_stress.get("ownedTexs") == 0 and og_stress.get("ownedInstances") == 0
+                and og_stress.get("duplicateDisposals") == 0
+                and og_mem_after["geometries"] == og_mem_base["geometries"]
+                and og_mem_after["textures"] == og_mem_base["textures"]
+            )
 
             # 12. 1992 Virtual Hand (HANDSM.FIG, Dave Stampe) — preserve committed baseline byte-for-byte (40B)!
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('hand', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'hand'")
             page.evaluate("() => { window.__ZIPPIELAND__.setHandPose('peace'); window.__ZIPPIELAND__.stepSim(1.2); }")
             wait_frames(page, 10)
-            p12_path = OUT_DIR / "12_virtual_hand_1992.png"
-            if not p12_path.exists():
-                page.screenshot(path=str(p12_path))
-                print("Captured 12_virtual_hand_1992.png")
-            else:
-                print("Preserved existing archival baseline 12_virtual_hand_1992.png")
+            print("Verified existing archival baseline 12_virtual_hand_1992.png (write path removed)")
 
             # 12b-12d. MILESTONE SPRINT 40: 1992 VIRTUAL HAND — "THE FIRST TOUCH" (0 cr, zero AI meshes!)
             page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
@@ -1016,12 +1267,7 @@ def main() -> int:
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
             wait_frames(page, 10)
-            p14_path = OUT_DIR / "14_castle_1997.png"
-            if not p14_path.exists():
-                page.screenshot(path=str(p14_path))
-                print("Captured 14_castle_1997.png")
-            else:
-                print("Preserved existing archival baseline 14_castle_1997.png")
+            print("Verified existing archival baseline 14_castle_1997.png (write path removed)")
 
             # 14b-14d. SPRINT 41: 1997 FAIRY-TALE CASTLE — "THE KINGDOM DRAWS ITSELF" (0 cr, zero AI meshes!)
             page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
@@ -1214,12 +1460,7 @@ def main() -> int:
             assertions["temple_orig_ring_emissives"] = orig_rings_em
             assertions["temple_orig_rings_emissive"] = bool(len(orig_rings_em) == 4 and all(e[2] > 0.5 for e in orig_rings_em))
             cl_rim_active_count = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()?.rimVisibleCount ?? 0")
-            p15_path = OUT_DIR / "15_temple_orb_1997.png"
-            if not p15_path.exists():
-                page.screenshot(path=str(p15_path))
-                print("Captured 15_temple_orb_1997.png")
-            else:
-                print("Preserved existing archival baseline 15_temple_orb_1997.png")
+            print("Verified existing archival baseline 15_temple_orb_1997.png (write path removed)")
 
             # 15b. THE TEMPLE REMEMBERS — return-visit recognition (column ripple, eye alignment, heartbeat!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
@@ -1241,12 +1482,7 @@ def main() -> int:
                 and tw.get("bannerOpacity", 0) > 0.85
             )
             assertions["temple_welcome_orig_untouched"] = bool(tw and tw.get("origOrbScale", 99) < 0.05)
-            p15b_path = OUT_DIR / "15b_temple_remembers.png"
-            if not p15b_path.exists():
-                page.screenshot(path=str(p15b_path))
-                print("Captured 15b_temple_remembers.png")
-            else:
-                print("Preserved existing archival baseline 15b_temple_remembers.png")
+            print("Verified existing archival baseline 15b_temple_remembers.png (write path removed)")
             page.evaluate("() => { for (let i = 0; i < 40; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             tw_end = page.evaluate("() => window.__ZIPPIELAND__.getTempleWelcomeState()")
             assertions["temple_welcome_end_state"] = tw_end
@@ -1418,6 +1654,58 @@ def main() -> int:
                 and cl_stress and cl_stress.get("ownedGeos") == 0 and cl_stress.get("ownedMats") == 0 and cl_stress.get("ownedTexs") == 0
                 and cl_mem_stress_after["geometries"] == cl_mem_stress_base["geometries"]
                 and cl_mem_stress_after["textures"] == cl_mem_stress_base["textures"]
+            )
+
+            # Carryover B (Astra #42/#42b): Explicit Temple Ritual interruption & pending-welcome regressions
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerCathedralLight(); window.__ZIPPIELAND__.stepSim(1.5); }")
+            tr_partial = page.evaluate("() => window.__ZIPPIELAND__.chargeTempleRitual(0.2)")
+            tr_after_partial = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            tr_btn_disabled_partial = page.evaluate("() => Boolean(document.getElementById('btn-temple-light')?.disabled)")
+            tr_rej_partial = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            tr_full = page.evaluate("() => window.__ZIPPIELAND__.chargeTempleRitual(1.5)")
+            tr_after_full = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+
+            # Pending welcome (orb_keeper already stamped): manual clock BEFORE enterExhibit('temple')
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'temple' && window.__ZIPPIELAND__.getTempleWelcomeState()?.knowsVisitor === true")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.10)")
+            tw_pend = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            tw_pend_btn_dis = page.evaluate("() => Boolean(document.getElementById('btn-temple-light')?.disabled)")
+            tw_pend_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.35)")
+            tw_act = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            tw_act_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(6.50)")
+            tw_rec_state = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            tw_rec_ok = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => { window.__ZIPPIELAND__.cancelCathedralLight(); window.__ZIPPIELAND__.setQaManualClock(false); }")
+
+            assertions["temple_regression_state"] = {
+                "tr_partial": tr_partial,
+                "tr_after_partial": tr_after_partial,
+                "tr_btn_disabled_partial": tr_btn_disabled_partial,
+                "tr_rej_partial": tr_rej_partial,
+                "tr_full": tr_full,
+                "tr_after_full": tr_after_full,
+                "tw_pend": tw_pend,
+                "tw_pend_btn_dis": tw_pend_btn_dis,
+                "tw_pend_rej": tw_pend_rej,
+                "tw_act": tw_act,
+                "tw_act_rej": tw_act_rej,
+                "tw_rec_state": tw_rec_state,
+                "tw_rec_ok": tw_rec_ok,
+            }
+            assertions["temple_regression_proven"] = bool(
+                tr_partial and tr_partial.get("charge", 0) > 0
+                and tr_after_partial and tr_after_partial.get("phase") == "idle" and tr_after_partial.get("rootPresent") is False
+                and tr_btn_disabled_partial is True and tr_rej_partial is False
+                and tr_full and tr_full.get("orbActive") is True
+                and tr_after_full and tr_after_full.get("phase") == "idle"
+                and tw_pend and tw_pend.get("welcomePending") is True and tw_pend_btn_dis is True and tw_pend_rej is False
+                and tw_act and tw_act.get("welcomeActive") is True and tw_act_rej is False
+                and tw_rec_state and tw_rec_state.get("welcomeActive") is False and tw_rec_state.get("welcomePending") is False
+                and tw_rec_ok is True
             )
 
             # 16. 1997 The Stairway (stairwy.wrl — 2nd Festival Hub, Stairway of Secrets Six Seals!)
@@ -1855,12 +2143,7 @@ def main() -> int:
             page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setCastleMood(2); window.__ZIPPIELAND__.stepSim(1.0); }")
             wait_frames(page, 8)
             assertions["castle_aurora_captured"] = True
-            p19_path = OUT_DIR / "19_castle_aurora_night.png"
-            if not p19_path.exists():
-                page.screenshot(path=str(p19_path))
-                print("Captured 19_castle_aurora_night.png")
-            else:
-                print("Preserved existing archival baseline 19_castle_aurora_night.png")
+            print("Verified existing archival baseline 19_castle_aurora_night.png (write path removed)")
 
             # 20. THE MUSEUM IN THE GAP — Complete Triptych + "The Breath Between"!
             page.evaluate("() => window.__ZIPPIELAND__.enterGapChamber()")
@@ -2734,6 +3017,10 @@ def main() -> int:
     finally:
         kill_proc_tree(proc)
 
+    post_ok, post_hashes = verify_archival_hashes("post")
+    assertions["archival_sha256"] = post_hashes
+    assertions["archival_hashes_ok"] = bool(pre_ok and post_ok)
+
     report = {
         "console_errors": console_errors,
         "page_errors": page_errors,
@@ -2923,6 +3210,15 @@ def main() -> int:
         failed = True
     if not assertions.get("cathedral_light_proven"):
         print(f"FAIL: Sprint 42 Cathedral of Light failed: {assertions.get('cathedral_light_state')}")
+        failed = True
+    if not assertions.get("temple_regression_proven"):
+        print(f"FAIL: Carryover B Temple Ritual/pending-welcome regression failed: {assertions.get('temple_regression_state')}")
+        failed = True
+    if not assertions.get("ogre_make_proven"):
+        print(f"FAIL: Sprint 43 OGRE Make failed: {assertions.get('ogre_make_state')}")
+        failed = True
+    if not assertions.get("archival_hashes_ok"):
+        print(f"FAIL: Carryover A Archival SHA-256 verification failed: {assertions.get('archival_sha256')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

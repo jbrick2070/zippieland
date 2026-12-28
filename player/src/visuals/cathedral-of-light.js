@@ -112,7 +112,9 @@ export class CathedralOfLightController {
     this.phase = 'idle'; // idle | invocation | resonance | procession | vault | benediction
     this.elapsed = 0;
     this.completedCount = 0;
+    this.disposals = 0;
     this.duplicateDisposals = 0;
+    this.disposedResources = new WeakSet();
     this.toastHidden = false;
 
     // Deduplicated transient GPU ownership
@@ -155,6 +157,17 @@ export class CathedralOfLightController {
   _regG(g) { this.ownedGeos.add(g); return g; }
   _regM(m) { this.ownedMats.add(m); return m; }
   _regT(t) { this.ownedTexs.add(t); return t; }
+
+  _disposeOnce(resource) {
+    if (!resource?.dispose) return;
+    if (this.disposedResources.has(resource)) {
+      this.duplicateDisposals += 1;
+      return;
+    }
+    this.disposedResources.add(resource);
+    resource.dispose();
+    this.disposals += 1;
+  }
 
   isActive() {
     return this.phase !== 'idle';
@@ -338,8 +351,8 @@ export class CathedralOfLightController {
       this.rimGroup.parent?.remove(this.rimGroup);
       this.rimGroup = null;
     }
-    this.rimGeo?.dispose?.();
-    this.rimMat?.dispose?.();
+    this._disposeOnce(this.rimGeo);
+    this._disposeOnce(this.rimMat);
     this.rimGeo = null;
     this.rimMat = null;
     this.rimMeshes = [];
@@ -887,10 +900,10 @@ export class CathedralOfLightController {
       this.root.parent?.remove(this.root);
       this.root = null;
     }
-    for (const inst of this.ownedInstances) inst.dispose?.();
-    for (const g of this.ownedGeos) g.dispose?.();
-    for (const m of this.ownedMats) m.dispose?.();
-    for (const t of this.ownedTexs) t.dispose?.();
+    for (const inst of this.ownedInstances) this._disposeOnce(inst);
+    for (const g of this.ownedGeos) this._disposeOnce(g);
+    for (const m of this.ownedMats) this._disposeOnce(m);
+    for (const t of this.ownedTexs) this._disposeOnce(t);
     this.ownedInstances.clear();
     this.ownedGeos.clear();
     this.ownedMats.clear();
@@ -966,6 +979,7 @@ export class CathedralOfLightController {
       ownedMats: this.ownedMats.size,
       ownedTexs: this.ownedTexs.size,
       ownedInstances: this.ownedInstances.size,
+      disposals: this.disposals,
       duplicateDisposals: this.duplicateDisposals,
     };
   }
