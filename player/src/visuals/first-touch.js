@@ -671,6 +671,9 @@ export class FirstTouchController {
     for (let i = 0; i < LANDMARK_SPECS.length; i++) {
       const ag = this._regGeo(new THREE.BufferGeometry());
       ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(13 * 3), 3));
+      const ldAttr = new THREE.BufferAttribute(new Float32Array(13), 1);
+      ldAttr.setUsage(THREE.DynamicDrawUsage);
+      ag.setAttribute('lineDistance', ldAttr);
       const am = this._regMat(new THREE.LineDashedMaterial({
         color: '#42F5FF',
         transparent: true,
@@ -1096,7 +1099,16 @@ export class FirstTouchController {
           attr.setXYZ(k, x, y, z);
         }
         attr.needsUpdate = true;
-        al.computeLineDistances();
+        const ld = al.geometry.attributes.lineDistance;
+        ld.setX(0, 0);
+        for (let k = 1; k <= 12; k++) {
+          ld.setX(
+            k,
+            ld.getX(k - 1) +
+              this._v1.fromBufferAttribute(attr, k).distanceTo(this._v2.fromBufferAttribute(attr, k - 1))
+          );
+        }
+        ld.needsUpdate = true;
         this.arcMats[i].opacity = arcAlpha;
       }
     }
@@ -1119,7 +1131,7 @@ export class FirstTouchController {
       if (this.echoCoreMat && this.echoHaloMat) {
         this.echoCoreMat.uniforms.uOpacity.value = appear * 0.96 * fadeOp;
         this.echoCoreMat.uniforms.uWipeY.value = wipeY;
-        this.echoHaloMat.uniforms.uOpacity.value = appear * 0.36 * fadeOp;
+        this.echoHaloMat.uniforms.uOpacity.value = appear * 0.46 * fadeOp;
         this.echoHaloMat.uniforms.uWipeY.value = wipeY;
       }
     }

@@ -18,6 +18,7 @@ import { VirtualHandSim } from './sim/hand-rig.js';
 import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
+import { CastleAwakensController } from './visuals/castle-awakens.js';
 import { FirstTouchController } from './visuals/first-touch.js';
 import { buildProceduralEnvMap } from './visuals/procedural-pbr.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
@@ -409,6 +410,46 @@ const firstTouch = new FirstTouchController({
   onStateChange: () => syncFirstTouchBtn(),
 });
 
+const castleAwakens = new CastleAwakensController({
+  spatialAudio,
+  hud,
+  onStateChange: () => syncCastleDrawBtn(),
+});
+
+function isCastleDrawEligible() {
+  return (
+    state.mode === 'exhibit' &&
+    state.exhibitId === 'castle' &&
+    state.edition === 'enhanced' &&
+    !state.splitActive &&
+    !state.timeLensActive &&
+    !state.xrayActive &&
+    Boolean(state.bound)
+  );
+}
+
+function syncCastleDrawBtn() {
+  const btn = document.getElementById('btn-castle-draw');
+  if (btn) {
+    btn.disabled = !isCastleDrawEligible();
+    btn.classList.toggle('active', castleAwakens.isActive());
+  }
+  castleAwakens.setPolishEligible(isCastleDrawEligible());
+}
+
+function triggerCastleDraw() {
+  if (!isCastleDrawEligible()) return false;
+  const ok = castleAwakens.trigger();
+  syncCastleDrawBtn();
+  return ok;
+}
+
+function cancelCastleDraw() {
+  const ok = castleAwakens.cancel();
+  syncCastleDrawBtn();
+  return ok;
+}
+
 function isFirstTouchEligible() {
   return (
     state.mode === 'exhibit' &&
@@ -796,8 +837,10 @@ function setXRay(enabled) {
     cancelStairwayMemory();
     cancelSlabLightMemory();
     cancelFirstTouch();
+    cancelCastleDraw();
   }
   syncFirstTouchBtn();
+  syncCastleDrawBtn();
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -852,6 +895,9 @@ function setEdition(mode, splitActive = false) {
   if (firstTouch.isActive() && (mode !== 'enhanced' || splitActive)) {
     cancelFirstTouch();
   }
+  if (mode !== 'enhanced' || splitActive) {
+    cancelCastleDraw();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -860,6 +906,7 @@ function setEdition(mode, splitActive = false) {
   syncLightingAndBg();
   hud.updateEditionUI(state.edition, state.splitActive, state.splitRatio);
   syncFirstTouchBtn();
+  syncCastleDrawBtn();
   updateAudioRouting();
   state.lastToggleElapsedMs = performance.now() - t0;
   if (state.inspectorOpen) refreshInspector();
@@ -922,6 +969,7 @@ function clearExhibit() {
   disposeStairwayMemory();
   disposeSlabLightMemory();
   firstTouch.dispose(state.bound, state.handSim);
+  castleAwakens.dispose();
   document.body.classList.remove('exhibit-hand');
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
@@ -1432,10 +1480,16 @@ async function enterExhibit(exhibitId, opts = {}) {
       initTempleWelcome(bound);
     }
   } else if (exhibitId === 'castle') {
+    castleAwakens.bind(bound);
     actionButtons.push({
       id: 'btn-castle-sky',
       label: 'Sky: Golden Sunset',
       onClick: () => cycleCastleMood(),
+    });
+    actionButtons.push({
+      id: 'btn-castle-draw',
+      label: 'Draw (G)',
+      onClick: () => triggerCastleDraw(),
     });
   } else if (exhibitId === 'stairway') {
     const litCount = STAIRWAY_SEALS_TARGETS.filter((id) => state.discoveredWorlds.has(id)).length;
@@ -1520,6 +1574,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   syncLightingAndBg();
   hud.setExhibitMode(bound.manifest, bound.sceneData.viewpoints || [], state.edition, state.splitActive, state.splitRatio, actionButtons);
   syncFirstTouchBtn();
+  syncCastleDrawBtn();
   if (state.xrayActive) setXRay(true);
   else hud.updateArchaeologyUI(false, state.crtActive, '');
   applyViewpoint(opts.viewpoint ?? 0);
@@ -5726,8 +5781,10 @@ function setTimeLens(active) {
     cancelStairwayMemory();
     cancelSlabLightMemory();
     cancelFirstTouch();
+    cancelCastleDraw();
   }
   syncFirstTouchBtn();
+  syncCastleDrawBtn();
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
@@ -6314,6 +6371,8 @@ window.addEventListener('keydown', (e) => {
     triggerSlabLightMemory();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'hand') {
     triggerFirstTouch();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'castle') {
+    triggerCastleDraw();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -6564,6 +6623,9 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     }
     if (state.exhibitId === 'monolith') {
       stepMonolithBlink(dt);
+    }
+    if (state.exhibitId === 'castle') {
+      castleAwakens.step(dt, xrRig, isCastleDrawEligible());
     }
     // Gentle opt-in vignetted CURRENT.WLD ride drift (keeps user head pose free!)
     if (state.currentRideActive && state.exhibitId === 'scuba') {
@@ -6869,6 +6931,9 @@ window.__ZIPPIELAND__ = {
       }
       if (state.exhibitId === 'slabs') {
         stepSlabLightMemory(d);
+      }
+      if (state.exhibitId === 'castle') {
+        castleAwakens.step(d, null, isCastleDrawEligible());
       }
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
@@ -7292,6 +7357,38 @@ window.__ZIPPIELAND__ = {
     setTimeLens(active);
   },
   setCastleMood: (idx) => applyCastleMood(idx),
+  triggerCastleDraw: () => triggerCastleDraw(),
+  cancelCastleDraw: () => cancelCastleDraw(),
+  getCastleDrawState: () => ({
+    ...castleAwakens.getDebugState(),
+    moodIdx: state.castleMoodIdx,
+    camPos: [Number(camera.position.x.toFixed(3)), Number(camera.position.y.toFixed(3)), Number(camera.position.z.toFixed(3))],
+    camTarget: [Number(controls.target.x.toFixed(3)), Number(controls.target.y.toFixed(3)), Number(controls.target.z.toFixed(3))],
+  }),
+  getCastleIsolationSnapshot: () => {
+    const pick = (root) => {
+      const out = [];
+      root?.traverse((o) => {
+        if (!o.isMesh) return;
+        out.push([
+          Number(o.position.x.toFixed(4)),
+          Number(o.position.y.toFixed(4)),
+          Number(o.position.z.toFixed(4)),
+          Number(o.quaternion.x.toFixed(4)),
+          Number(o.quaternion.y.toFixed(4)),
+          Number(o.quaternion.z.toFixed(4)),
+          Number(o.quaternion.w.toFixed(4)),
+          o.material?.color ? o.material.color.getHexString() : '',
+        ]);
+      });
+      return out;
+    };
+    return {
+      orig: pick(state.bound?.originalRoot),
+      enh: pick(state.bound?.enhancedRoot),
+      xray: pick(state.bound?.xrayRoot),
+    };
+  },
   getScubaMotionSample: () => {
     if (!state.bound || state.exhibitId !== 'scuba') return null;
     const whaleP = state.bound.sceneData.placements.find((p) => p.plgFile?.toUpperCase().includes('WHALE'));

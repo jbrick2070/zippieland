@@ -719,14 +719,17 @@ def main() -> int:
             ft_wave_xray_diff = _max_quat_diff(wave_base["xray"], wave_ft["xray"])
             page.evaluate("() => window.__ZIPPIELAND__.cancelFirstTouch()")
 
-            # 10-cycle mixed completion/cancel stress test + memory check
+            # 10-cycle mixed completion/cancel stress test + memory check (render intermediate frames per Astra #40c!)
             wait_frames(page, 2)
             ft_mem_stress_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
-            page.evaluate("""() => {
+            page.evaluate("""async () => {
+                const z = window.__ZIPPIELAND__;
                 for (let c = 0; c < 10; c++) {
-                    window.__ZIPPIELAND__.triggerFirstTouch();
-                    if (c % 2 === 0) window.__ZIPPIELAND__.stepSim(11.35);
-                    else { window.__ZIPPIELAND__.stepSim(3.5); window.__ZIPPIELAND__.cancelFirstTouch(); }
+                    z.triggerFirstTouch();
+                    z.stepSim(c % 2 ? 3.5 : 6.6);
+                    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                    if (c % 2) z.cancelFirstTouch();
+                    else z.stepSim(4.75);
                 }
             }""")
             wait_frames(page, 2)
@@ -1013,8 +1016,189 @@ def main() -> int:
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('castle', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'castle'")
             wait_frames(page, 10)
-            page.screenshot(path=str(OUT_DIR / "14_castle_1997.png"))
-            print("Captured 14_castle_1997.png")
+            p14_path = OUT_DIR / "14_castle_1997.png"
+            if not p14_path.exists():
+                page.screenshot(path=str(p14_path))
+                print("Captured 14_castle_1997.png")
+            else:
+                print("Preserved existing archival baseline 14_castle_1997.png")
+
+            # 14b-14d. SPRINT 41: 1997 FAIRY-TALE CASTLE — "THE KINGDOM DRAWS ITSELF" (0 cr, zero AI meshes!)
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            cd_orig_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCastleDraw()")
+            cd_orig_gvis = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()?.groundVisible")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            cd_split_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCastleDraw()")
+            cd_split_dock = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            cd_tl_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCastleDraw()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            cd_xray_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCastleDraw()")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            cd_enh_dock = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            # Test dock width across all 4 sky labels!
+            cd_sky_docks_ok = True
+            for m_idx in (1, 2, 3, 0):
+                page.evaluate(f"() => window.__ZIPPIELAND__.setCastleMood({m_idx})")
+                d_m = page.evaluate("""() => {
+                    const dock = document.getElementById('hud-dock');
+                    return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+                }""")
+                if not (d_m["vrRight"] <= 1438 and d_m["scrollW"] == d_m["clientW"]):
+                    cd_sky_docks_ok = False
+
+            cd_iso_before = page.evaluate("() => window.__ZIPPIELAND__.getCastleIsolationSnapshot()")
+            cd_st_before = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+            cd_fresh_gvis = cd_st_before.get("groundAlpha", 1) == 0
+
+            # Real DOM 'g' start -> 14b (2.10s survey) -> masonry (4.60s) -> 14c (8.10s coronation) -> 14d (11.85s kingdom) -> golden_hour (13.40s) -> idle (14.55s)
+            page.keyboard.press("g")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.10)")
+            cd_14b = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+            cd_14b_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "14b_castle_survey_blueprint.png"))
+            print("Captured 14b_castle_survey_blueprint.png")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.50)")
+            cd_masonry = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.50)")
+            cd_14c = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+            cd_14c_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "14c_castle_coronation_spirals.png"))
+            print("Captured 14c_castle_coronation_spirals.png")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.75)")
+            cd_14d = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+            cd_14d_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            cd_iso_mid = page.evaluate("() => window.__ZIPPIELAND__.getCastleIsolationSnapshot()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "14d_castle_kingdom_alive.png"))
+            print("Captured 14d_castle_kingdom_alive.png")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.55)")
+            cd_gh = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.15)")
+            cd_done = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+            cd_iso_after = page.evaluate("() => window.__ZIPPIELAND__.getCastleIsolationSnapshot()")
+
+            # Dock button start & cancel + incompatible-mode interruptions
+            page.click('#btn-castle-draw')
+            cd_dock_phase = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()?.phase")
+            page.click('#btn-castle-draw')
+            cd_dock_cancelled = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()?.phase")
+            cd_interrupts = {}
+            for lbl, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.triggerCastleDraw(); window.__ZIPPIELAND__.stepSim(2.2); }")
+                page.evaluate(f"() => {{ {js}; }}")
+                st_i = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+                cd_interrupts[lbl] = bool(st_i and st_i.get("phase") == "idle" and st_i.get("rootPresent") is False and st_i.get("groundVisible") is False)
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+
+            # 10-cycle alternating completion/cancel stress test WITH intermediate rendered frames!
+            wait_frames(page, 2)
+            cd_mem_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("""async () => {
+                const z = window.__ZIPPIELAND__;
+                for (let c = 0; c < 10; c++) {
+                    z.triggerCastleDraw();
+                    if (c % 2 === 0) {
+                        z.stepSim(2.10); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(6.00); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(3.75); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(2.70);
+                    } else {
+                        z.stepSim(4.60); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.cancelCastleDraw();
+                    }
+                    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }
+            }""")
+            wait_frames(page, 2)
+            cd_stress = page.evaluate("() => window.__ZIPPIELAND__.getCastleDrawState()")
+            cd_mem_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
+
+            cd_cam_drift = max(abs(cd_14d["camPos"][i] - cd_st_before["camPos"][i]) for i in range(3))
+            cd_tgt_drift = max(abs(cd_14d["camTarget"][i] - cd_st_before["camTarget"][i]) for i in range(3))
+            cd_iso_ok = bool(cd_iso_before == cd_iso_mid == cd_iso_after)
+
+            assertions["castle_draws_state"] = {
+                "orig_rej": cd_orig_rej,
+                "orig_gvis": cd_orig_gvis,
+                "split_rej": cd_split_rej,
+                "tl_rej": cd_tl_rej,
+                "xray_rej": cd_xray_rej,
+                "enh_dock": cd_enh_dock,
+                "split_dock": cd_split_dock,
+                "sky_docks_ok": cd_sky_docks_ok,
+                "fresh_gvis_zero": cd_fresh_gvis,
+                "p14b": cd_14b,
+                "p14b_toast_hidden": cd_14b_toast_hidden,
+                "masonry": cd_masonry,
+                "p14c": cd_14c,
+                "p14c_toast_hidden": cd_14c_toast_hidden,
+                "p14d": cd_14d,
+                "p14d_toast_hidden": cd_14d_toast_hidden,
+                "gh": cd_gh,
+                "done": cd_done,
+                "dock_phase": cd_dock_phase,
+                "dock_cancelled": cd_dock_cancelled,
+                "interrupts": cd_interrupts,
+                "iso_ok": cd_iso_ok,
+                "cam_drift": round(cd_cam_drift, 5),
+                "tgt_drift": round(cd_tgt_drift, 5),
+                "mem_base": cd_mem_base,
+                "mem_after": cd_mem_after,
+                "stress_10": cd_stress,
+            }
+            assertions["castle_draws_proven"] = bool(
+                cd_orig_rej is False and cd_orig_gvis is False
+                and cd_split_rej is False and cd_tl_rej is False and cd_xray_rej is False
+                and cd_enh_dock["vrRight"] <= 1438 and cd_enh_dock["scrollW"] == cd_enh_dock["clientW"]
+                and cd_split_dock["vrRight"] <= 1438 and cd_split_dock["scrollW"] == cd_split_dock["clientW"]
+                and cd_sky_docks_ok is True
+                and cd_fresh_gvis is True
+                and cd_14b and cd_14b.get("phase") == "survey"
+                and cd_14b.get("meshCount") == 34 and cd_14b.get("cylinderCount") == 13
+                and cd_14b.get("roofCount") == 11 and cd_14b.get("supportCount") == 7 and cd_14b.get("boxCount") == 3
+                and cd_14b.get("foundationCount") == 4 and cd_14b.get("compassRadius") == 84 and cd_14b.get("compassTicks") == 72
+                and cd_14b_toast_hidden is True
+                and cd_masonry and cd_masonry.get("phase") == "masonry" and cd_masonry.get("masonryCourses") == 140 and cd_masonry.get("gatehouseCourses") == 4
+                and cd_14c and cd_14c.get("phase") == "coronation" and cd_14c.get("spiralPairs") == 11 and cd_14c.get("ignitedRoofs") == 9
+                and cd_14c_toast_hidden is True
+                and cd_14d and cd_14d.get("phase") == "kingdom" and cd_14d.get("ignitedRoofs") == 11
+                and cd_14d.get("pennantCount") == 11 and cd_14d.get("windowCount", 0) >= 73 and cd_14d.get("bridgeCrosspieces") == 12
+                and abs(cd_14d.get("bridgeLen", 0) - 72.0) <= 0.001
+                and abs(cd_14d.get("bridgeEndZ", 0) - (-72.60)) <= 0.001
+                and cd_14d.get("moodIdx") == 0
+                and cd_14d_toast_hidden is True
+                and cd_gh and cd_gh.get("phase") == "golden_hour"
+                and cd_done and cd_done.get("phase") == "idle" and cd_done.get("completedCount") == 1
+                and cd_done.get("rootPresent") is False and cd_done.get("ownedGeoCount") == 0 and cd_done.get("ownedMatCount") == 0 and cd_done.get("ownedTexCount") == 0
+                and cd_done.get("groundVisible") is True and cd_done.get("groundAlpha") == 1.0
+                and cd_dock_phase == "survey" and cd_dock_cancelled == "idle"
+                and all(cd_interrupts.values())
+                and cd_iso_ok is True and cd_cam_drift <= 0.001 and cd_tgt_drift <= 0.001
+                and cd_stress and cd_stress.get("ownedGeoCount") == 0 and cd_stress.get("ownedMatCount") == 0 and cd_stress.get("ownedTexCount") == 0
+                and cd_mem_after["geometries"] == cd_mem_base["geometries"] and cd_mem_after["textures"] == cd_mem_base["textures"]
+            )
 
             # 15. 1997 Temple of the Orb (temple.wrl — Resonance Ritual + Orb Keeper stamp!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
@@ -1494,8 +1678,12 @@ def main() -> int:
             page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setCastleMood(2); window.__ZIPPIELAND__.stepSim(1.0); }")
             wait_frames(page, 8)
             assertions["castle_aurora_captured"] = True
-            page.screenshot(path=str(OUT_DIR / "19_castle_aurora_night.png"))
-            print("Captured 19_castle_aurora_night.png")
+            p19_path = OUT_DIR / "19_castle_aurora_night.png"
+            if not p19_path.exists():
+                page.screenshot(path=str(p19_path))
+                print("Captured 19_castle_aurora_night.png")
+            else:
+                print("Preserved existing archival baseline 19_castle_aurora_night.png")
 
             # 20. THE MUSEUM IN THE GAP — Complete Triptych + "The Breath Between"!
             page.evaluate("() => window.__ZIPPIELAND__.enterGapChamber()")
@@ -2552,6 +2740,9 @@ def main() -> int:
         failed = True
     if not assertions.get("first_touch_proven"):
         print(f"FAIL: Sprint 40 First Touch failed: {assertions.get('first_touch_state')}")
+        failed = True
+    if not assertions.get("castle_draws_proven"):
+        print(f"FAIL: Sprint 41 Castle Draws Itself failed: {assertions.get('castle_draws_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
