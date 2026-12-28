@@ -598,6 +598,15 @@ export class MegatripolisSoundSystem {
     this._roomIRWet = null;
     this._roomIRProfile = null;
     this._spatialAnchor = { roomId: null, x: 0, y: 0, z: 0, strength: 0, maxDistance: 8, active: false };
+    this._stemWorldOverride = { drums: null, bass: null, synths: null, fx: null };
+    this._lastStudioPannerPos = {
+      drums: [0, 1.4, -6.0],
+      bass: [0, 0.9, -5.0],
+      synthsL: [-2.5, 2.0, -4.5],
+      synthsR: [2.5, 2.0, -4.5],
+      fxL: [-2.0, 2.8, -3.5],
+      fxR: [2.0, 2.8, -3.5],
+    };
     this._lastPannerMoveTime = 0;
 
     // Sprint 48: Unified zero-allocation per-stem audio reactivity bus!
@@ -1162,6 +1171,93 @@ export class MegatripolisSoundSystem {
   resetStageOrigin() {
     this._stageOrigin.set = false;
     this._spatialAnchor.active = false;
+    this.clearAllStemWorldOverrides(true);
+  }
+
+  setStemWorldOverride(role, pos, opts = {}) {
+    if (!STEM_ROLES.includes(role)) return false;
+    if (pos === null || pos === undefined) {
+      const cur = this._stemWorldOverride[role];
+      if (!cur) return true;
+      if (opts.immediate) {
+        this._stemWorldOverride[role] = null;
+        this._restoreRolePannerDefaults(role);
+      } else {
+        cur.targetBlend = 0;
+      }
+      return true;
+    }
+    if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return false;
+    const spread = Math.max(0.1, Math.min(2.5, Number.isFinite(opts.spread) ? opts.spread : 0.6));
+    const cur = this._stemWorldOverride[role];
+    if (cur) {
+      cur.x = pos.x; cur.y = pos.y; cur.z = pos.z;
+      cur.spread = spread;
+      cur.targetBlend = 1;
+      if (opts.immediate) cur.blend = 1;
+    } else {
+      this._stemWorldOverride[role] = {
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
+        spread,
+        blend: opts.immediate ? 1 : 0,
+        targetBlend: 1,
+      };
+    }
+    return true;
+  }
+
+  clearAllStemWorldOverrides(immediate = true) {
+    for (const role of STEM_ROLES) {
+      this.setStemWorldOverride(role, null, { immediate });
+    }
+  }
+
+  _restoreRolePannerDefaults(role) {
+    const sp = this._studioPanners;
+    if (!sp) return;
+    if (role === 'drums' && sp.drums) sp.drums.refDistance = 6.0;
+    else if (role === 'bass' && sp.bass) sp.bass.refDistance = 6.5;
+    else if (role === 'synths') {
+      if (sp.synthsL) sp.synthsL.refDistance = 5.8;
+      if (sp.synthsR) sp.synthsR.refDistance = 5.8;
+    } else if (role === 'fx') {
+      if (sp.fxL) sp.fxL.refDistance = 6.0;
+      if (sp.fxR) sp.fxR.refDistance = 6.0;
+    }
+  }
+
+  getStemPannerPositions(out) {
+    const src = this._lastStudioPannerPos;
+    if (!out) {
+      return {
+        drums: [...src.drums], bass: [...src.bass],
+        synthsL: [...src.synthsL], synthsR: [...src.synthsR],
+        fxL: [...src.fxL], fxR: [...src.fxR],
+      };
+    }
+    for (const k of ['drums', 'bass', 'synthsL', 'synthsR', 'fxL', 'fxR']) {
+      if (!out[k]) out[k] = [0, 0, 0];
+      out[k][0] = src[k][0]; out[k][1] = src[k][1]; out[k][2] = src[k][2];
+    }
+    return out;
+  }
+
+  getStemRolesAvailable() {
+    const pid = this._studioProfileId || this.getActiveProfileId();
+    const cached = this._studioCache.get(pid);
+    if (cached && cached.length > 0) return cached.map((s) => s.role);
+    const man = this._studioManifest?.rooms?.[pid];
+    if (man && Array.isArray(man.stems)) return man.stems.map((s) => s.role);
+    return pid === 'squisher' ? ['drums', 'bass', 'synths'] : ['drums', 'bass', 'synths', 'fx'];
+  }
+
+  hasAnyStemWorldOverride() {
+    return Boolean(
+      this._stemWorldOverride.drums || this._stemWorldOverride.bass ||
+      this._stemWorldOverride.synths || this._stemWorldOverride.fx
+    );
   }
 
   getSpatialPreset(id = null) {
@@ -1291,12 +1387,91 @@ export class MegatripolisSoundSystem {
     if (this._studioPlaying && this._studioPanners) {
       const rS = Math.max(2.6, preset.radius);
       const rF = Math.max(2.6, preset.radius * 0.78);
-      setPannerPos(this._studioPanners.drums, ox, oy - 0.1, oz - Math.max(4.5, rS * 0.9), t);
-      setPannerPos(this._studioPanners.bass, ox, oy - 0.5, oz - Math.max(4.0, rS * 0.8), t);
-      setPannerPos(this._studioPanners.synthsL, ox + Math.sin(theta - half) * rS, oy + preset.height * 0.6, oz - Math.cos(theta - half) * rS, t);
-      setPannerPos(this._studioPanners.synthsR, ox + Math.sin(theta + half) * rS, oy + preset.height * 0.6, oz - Math.cos(theta + half) * rS, t);
-      setPannerPos(this._studioPanners.fxL, fxCx + Math.sin(phi - half * 0.65) * rF, fxCy + preset.height, fxCz - Math.cos(phi - half * 0.65) * rF, t);
-      setPannerPos(this._studioPanners.fxR, fxCx + Math.sin(phi + half * 0.65) * rF, fxCy + preset.height, fxCz - Math.cos(phi + half * 0.65) * rF, t);
+      // Listener right vector = forward x up (for stereo L/R spread when placed on a host!)
+      let rx = fy * uz - fz * uy;
+      let ry = fz * ux - fx * uz;
+      let rz = fx * uy - fy * ux;
+      const rLen = Math.hypot(rx, ry, rz);
+      if (rLen > 1e-4) { rx /= rLen; ry /= rLen; rz /= rLen; } else { rx = 1; ry = 0; rz = 0; }
+
+      const clampHost = (ov, outArr) => {
+        const md = Math.max(4, preset.anchorMaxDist || 8);
+        const hdx = ov.x - ox;
+        const hdy = ov.y - oy;
+        const hdz = ov.z - oz;
+        const hd = Math.hypot(hdx, hdy, hdz);
+        const hs = hd > 1e-4 ? (md * Math.tanh(hd / md)) / hd : 0;
+        outArr[0] = ox + hdx * hs;
+        outArr[1] = oy + hdy * hs;
+        outArr[2] = oz + hdz * hs;
+      };
+      const stepOverride = (role) => {
+        const ov = this._stemWorldOverride[role];
+        if (!ov) return null;
+        const rate = dtMove / 0.6;
+        if (ov.targetBlend > ov.blend) ov.blend = Math.min(ov.targetBlend, ov.blend + rate);
+        else if (ov.targetBlend < ov.blend) ov.blend = Math.max(ov.targetBlend, ov.blend - rate);
+        if (ov.targetBlend === 0 && ov.blend <= 0.001) {
+          this._stemWorldOverride[role] = null;
+          this._restoreRolePannerDefaults(role);
+          return null;
+        }
+        return ov;
+      };
+
+      const lp = this._lastStudioPannerPos;
+      const hc = this._hbScratch || (this._hbScratch = [0, 0, 0]);
+      const applyMono = (role, pan, defX, defY, defZ, dst) => {
+        const ov = stepOverride(role);
+        let tx = defX, ty = defY, tz = defZ;
+        if (ov) {
+          clampHost(ov, hc);
+          const b = ov.blend;
+          tx = defX + (hc[0] - defX) * b;
+          ty = defY + (hc[1] - defY) * b;
+          tz = defZ + (hc[2] - defZ) * b;
+          if (pan) pan.refDistance = 2.5 + (6.0 - 2.5) * (1 - b);
+        }
+        dst[0] = tx; dst[1] = ty; dst[2] = tz;
+        setPannerPos(pan, tx, ty, tz, t);
+      };
+      const applyPair = (role, panL, panR, defLX, defLY, defLZ, defRX, defRY, defRZ, dstL, dstR) => {
+        const ov = stepOverride(role);
+        let lx = defLX, ly = defLY, lz = defLZ;
+        let rxT = defRX, ryT = defRY, rzT = defRZ;
+        if (ov) {
+          clampHost(ov, hc);
+          const b = ov.blend;
+          const sp = ov.spread;
+          lx = defLX + (hc[0] - rx * sp - defLX) * b;
+          ly = defLY + (hc[1] - ry * sp - defLY) * b;
+          lz = defLZ + (hc[2] - rz * sp - defLZ) * b;
+          rxT = defRX + (hc[0] + rx * sp - defRX) * b;
+          ryT = defRY + (hc[1] + ry * sp - defRY) * b;
+          rzT = defRZ + (hc[2] + rz * sp - defRZ) * b;
+          if (panL) panL.refDistance = 2.5 + (5.8 - 2.5) * (1 - b);
+          if (panR) panR.refDistance = 2.5 + (5.8 - 2.5) * (1 - b);
+        }
+        dstL[0] = lx; dstL[1] = ly; dstL[2] = lz;
+        dstR[0] = rxT; dstR[1] = ryT; dstR[2] = rzT;
+        setPannerPos(panL, lx, ly, lz, t);
+        setPannerPos(panR, rxT, ryT, rzT, t);
+      };
+
+      applyMono('drums', this._studioPanners.drums, ox, oy - 0.1, oz - Math.max(4.5, rS * 0.9), lp.drums);
+      applyMono('bass', this._studioPanners.bass, ox, oy - 0.5, oz - Math.max(4.0, rS * 0.8), lp.bass);
+      applyPair(
+        'synths', this._studioPanners.synthsL, this._studioPanners.synthsR,
+        ox + Math.sin(theta - half) * rS, oy + preset.height * 0.6, oz - Math.cos(theta - half) * rS,
+        ox + Math.sin(theta + half) * rS, oy + preset.height * 0.6, oz - Math.cos(theta + half) * rS,
+        lp.synthsL, lp.synthsR
+      );
+      applyPair(
+        'fx', this._studioPanners.fxL, this._studioPanners.fxR,
+        fxCx + Math.sin(phi - half * 0.65) * rF, fxCy + preset.height, fxCz - Math.cos(phi - half * 0.65) * rF,
+        fxCx + Math.sin(phi + half * 0.65) * rF, fxCy + preset.height, fxCz - Math.cos(phi + half * 0.65) * rF,
+        lp.fxL, lp.fxR
+      );
     } else if (this._shouldSynthPlay() && this._panners) {
       const r = Math.max(3.5, preset.radius);
       setPannerPos(this._panners.drums, ox, oy - 0.1, oz - 6.5, t);
@@ -1634,6 +1809,7 @@ export class MegatripolisSoundSystem {
       else this._archivalGate.gain.setTargetAtTime(1.0, t, 0.03);
     }
     if (archival) {
+      this.clearAllStemWorldOverrides(true);
       this.synthGain.gain.cancelScheduledValues(t);
       this.synthGain.gain.setValueAtTime(0.0, t);
       this._pulseHead = this._pulseTail = 0;
@@ -3077,6 +3253,7 @@ export class MegatripolisSoundSystem {
     this._disposed = true;
     this._stopScheduler();
     this._studioGen += 1;
+    this.clearAllStemWorldOverrides(true);
     this._stopStudioStems(true);
     this._studioCache.clear();
     this._studioFailed.clear();

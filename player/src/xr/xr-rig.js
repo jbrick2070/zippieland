@@ -56,7 +56,41 @@ export class XrRig {
         new THREE.LineBasicMaterial({ color: i === 0 ? '#2cf0ff' : '#ff47c2', transparent: true, opacity: 0.72 })
       );
       ctrl.add(rayLine);
-      ctrl.addEventListener('selectstart', () => this._onSelect(ctrl));
+      ctrl.addEventListener('selectstart', () => {
+        ctrl.userData.selectHeld = true;
+        if (ctrl.userData.grabReleaseTimer) {
+          clearTimeout(ctrl.userData.grabReleaseTimer);
+          ctrl.userData.grabReleaseTimer = null;
+        }
+        if (this.callbacks.onGrabProbe) {
+          ctrl.updateWorldMatrix(true, false);
+          this.tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+          this.raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+          this.raycaster.ray.direction.set(0, 0, -1).applyMatrix4(this.tempMatrix).normalize();
+          const claimed = this.callbacks.onGrabProbe(ctrl, this.raycaster);
+          if (claimed) {
+            ctrl.userData.grabbingRole = claimed;
+            return;
+          }
+        }
+        this._onSelect(ctrl);
+      });
+      ctrl.addEventListener('selectend', () => {
+        ctrl.userData.selectHeld = false;
+        if (!ctrl.userData.grabbingRole) return;
+        // 120 ms hand-tracking pinch hysteresis to prevent accidental drops!
+        ctrl.userData.grabReleaseTimer = setTimeout(() => {
+          ctrl.userData.grabReleaseTimer = null;
+          if (!ctrl.userData.grabbingRole) return;
+          const role = ctrl.userData.grabbingRole;
+          ctrl.userData.grabbingRole = null;
+          ctrl.updateWorldMatrix(true, false);
+          this.tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+          this.raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+          this.raycaster.ray.direction.set(0, 0, -1).applyMatrix4(this.tempMatrix).normalize();
+          this.callbacks.onGrabRelease?.(ctrl, role, this.raycaster);
+        }, 120);
+      });
       ctrl.addEventListener('connected', (e) => {
         ctrl.userData.inputSource = e.data;
         ctrl.userData.handedness = e.data?.handedness || (i === 0 ? 'right' : 'left');
@@ -284,6 +318,7 @@ export class XrRig {
       { id: 'returnHub', label: 'Hub', y: -0.085, color: '#ff47c2' },
       { id: 'exhibitAction', label: 'Action', y: -0.14, color: '#38f2b8' },
       { id: 'cycleReact', label: 'React: Subtle', y: -0.195, color: '#a78bfa' },
+      { id: 'toggleHouseBand', label: 'Band ✦', y: -0.25, color: '#ffcf56' },
     ];
     this.wristButtons = [];
 
@@ -376,6 +411,7 @@ export class XrRig {
         else if (act === 'returnHub') this.callbacks.onReturnHub?.();
         else if (act === 'exhibitAction') this.callbacks.onExhibitAction?.();
         else if (act === 'cycleReact') this.callbacks.onCycleReact?.();
+        else if (act === 'toggleHouseBand') this.callbacks.onToggleHouseBand?.();
         else if (act === 'toggleSnap') {
           this.snapAngleDeg = this.snapAngleDeg === 30 ? 45 : 30;
           this._updateWristSnapLabel();
@@ -429,6 +465,18 @@ export class XrRig {
 
   update(dt) {
     if (!this.inVR) return;
+    // Live per-frame XR drag updates while a controller holds a House Band stem stone!
+    if (this.callbacks.onGrabMove && this.controllers) {
+      for (const ctrl of this.controllers) {
+        const role = ctrl.userData?.grabbingRole;
+        if (!role) continue;
+        ctrl.updateWorldMatrix(true, false);
+        this.tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+        this.raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+        this.raycaster.ray.direction.set(0, 0, -1).applyMatrix4(this.tempMatrix).normalize();
+        this.callbacks.onGrabMove(ctrl, role, this.raycaster);
+      }
+    }
     const session = this.renderer.xr.getSession();
     if (!session) return;
 

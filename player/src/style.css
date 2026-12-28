@@ -733,6 +733,28 @@ body.photo-mode-clean #btn-exit-photo {
   color: #d7fff0;
 }
 
+.house-band-btn {
+  width: 100%;
+  border-color: rgba(255, 207, 86, 0.45);
+  color: #ffe8a3;
+}
+
+.house-band-btn.active {
+  border-color: #ffcf56;
+  background: rgba(74, 54, 14, 0.85);
+  color: #fff3c4;
+}
+
+.house-band-legend {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(10, 16, 30, 0.65);
+  border: 1px solid rgba(255, 207, 86, 0.22);
+}
+
 .sound-subhead {
   font-size: 10px;
   text-transform: uppercase;

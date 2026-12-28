@@ -20,6 +20,7 @@ import { VirtualHandSim } from './sim/hand-rig.js';
 import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-sim.js';
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
+import { createHouseBand } from './visuals/house-band.js';
 import { CastleAwakensController } from './visuals/castle-awakens.js';
 import { CathedralOfLightController } from './visuals/cathedral-of-light.js';
 import { FirstTouchController } from './visuals/first-touch.js';
@@ -174,6 +175,94 @@ function toggleHubRecollect() {
 const _anchorPos = new THREE.Vector3();
 const _anchorObj = { roomId: null, x: 0, y: 0, z: 0 };
 const _templeTarget = new THREE.Vector3(0, 1.8, 0);
+
+const HOUSE_BAND_REASONS = {
+  original: 'Switch to Enhanced-Lite mode to reveal the House Band',
+  split: 'Exit Split Lens to reveal the House Band',
+  timeLens: 'Close Time Lens to reveal the House Band',
+  stereo: 'Turn 3D HRTF Spatial Audio On to reveal the House Band',
+  notStudio: 'Switch to Studio Stems (with Audio On) to reveal the House Band',
+  audioOff: 'Turn Audio On (M) to reveal the House Band',
+  hub: 'Enter an exhibit to place the House Band onto 1990s artifacts',
+};
+
+const houseBand = createHouseBand({
+  scene,
+  sound: megatripolisSound,
+  getBound: () => state.bound,
+  getContext: () => ({
+    mode: state.mode,
+    exhibitId: state.exhibitId,
+    edition: state.edition,
+    splitActive: state.splitActive,
+    timeLensActive: state.timeLensActive,
+    audioEnabled: state.audioEnabled,
+  }),
+  storage: typeof localStorage !== 'undefined' ? localStorage : null,
+  onStamp: (id) => {
+    state.earnedStamps.add(id);
+    savePassport();
+    hud.showToast('★ HOUSE BAND — The room plays itself! (1995 ↔ 2026)', 4200);
+  },
+  onChime: (hz) => spatialAudio.playChime(hz, [0, 1.8, -3.0], 0.35),
+  onChange: () => syncHouseBandUI(),
+});
+
+function syncHouseBandUI() {
+  const btn = document.getElementById('btn-house-band');
+  const leg = document.getElementById('house-band-legend');
+  const st = houseBand.getState();
+  if (btn) {
+    btn.classList.toggle('active', st.revealed);
+    btn.textContent = st.revealed ? 'Hide the Band ✦' : 'Reveal the Band ✦';
+  }
+  if (leg) {
+    leg.classList.toggle('hidden', !st.revealed);
+    if (st.revealed) {
+      const rows = Object.entries(st.placements).map(([r, h]) => `${r.toUpperCase()}→${h.toUpperCase()}`);
+      leg.textContent = rows.length > 0
+        ? `2026 STUDIO STEMS · ${rows.join(' · ')}${st.fullHouse ? ' · ★ FULL HOUSE' : ''}`
+        : 'Drag any floating stem stone onto an artifact! (Release in air to orbit)';
+    }
+  }
+}
+
+function toggleHouseBand() {
+  if (houseBand.isRevealed()) {
+    houseBand.reveal(false);
+    hud.showToast('House Band tucked away — panners back in orbit.', 2200);
+    return false;
+  }
+  const res = houseBand.reveal(true);
+  if (!res.ok) {
+    hud.showToast(HOUSE_BAND_REASONS[res.reason] || 'House Band unavailable here', 3000);
+    return false;
+  }
+  hud.showToast('House Band revealed — drag glowing stem stones onto 1990s artifacts!', 3200);
+  return true;
+}
+
+function computeArchivalNodeDigest() {
+  const b = state.bound;
+  if (!b) return 'none';
+  const parts = [];
+  const visit = (tag, map) => {
+    if (!map) return;
+    for (const [k, obj] of map.entries()) {
+      parts.push(`${tag}:${k}:${obj.name}:${obj.children.length}:${obj.uuid}`);
+      if (obj.isMesh && obj.geometry) parts.push(`g:${obj.geometry.uuid}:${obj.material?.uuid || ''}`);
+    }
+  };
+  visit('o', b.origNodes);
+  visit('e', b.enhNodes);
+  const s = parts.join('|');
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
 
 const initialPassport = loadPassport();
 
@@ -479,6 +568,25 @@ const xrRig = new XrRig(renderer, scene, camera, {
     megatripolisSound.setReactMode(next);
     xrRig.updateWristReactLabel(next);
     syncSoundDrawerUI();
+  },
+  onToggleHouseBand: () => toggleHouseBand(),
+  onGrabProbe: (ctrl, rc) => {
+    if (!houseBand.isRevealed()) return null;
+    const hit = houseBand.hitTestStone(rc);
+    if (!hit) return null;
+    houseBand.beginDrag(hit.role, hit.key, rc, camera);
+    xrRig.pulseHaptic(ctrl.userData.handedness || 'both', 0.22, 24);
+    return hit.role;
+  },
+  onGrabMove: (_ctrl, _role, rc) => {
+    if (houseBand.isDragging()) houseBand.updateDrag(rc);
+  },
+  onGrabRelease: (ctrl, _role, rc) => {
+    const res = houseBand.endDrag(rc);
+    if (res?.hostId) {
+      xrRig.pulseHaptic(ctrl.userData.handedness || 'both', 0.45, 55);
+      hud.showToast(`Placed ${res.role.toUpperCase()} on ${res.hostId.toUpperCase()}!`, 2200);
+    }
   },
   onRaySelect: (rc) => handleRayInteraction(rc, 'click'),
   onSessionChange: (inVR) => {
@@ -1635,6 +1743,7 @@ function initSoundDrawerUI() {
   document.getElementById('btn-sound-engine')?.addEventListener('click', () => {
     megatripolisSound.setEngineSource(megatripolisSound.engineSource === 'studio' ? 'synth' : 'studio');
   });
+  document.getElementById('btn-house-band')?.addEventListener('click', () => toggleHouseBand());
   document.getElementById('btn-sound-react')?.addEventListener('click', () => {
     const order = ['subtle', 'club', 'off'];
     const next = order[(order.indexOf(megatripolisSound.reactMode) + 1) % order.length];
@@ -1770,6 +1879,7 @@ function initSoundDrawerUI() {
   // Opus P2-12 fix: use pagehide with !e.persisted so bfcache back/forward never leaves audio disposed
   window.addEventListener('pagehide', (e) => {
     if (!e.persisted) {
+      houseBand.dispose();
       megatripolisSound.dispose();
       spatialAudio.dispose();
       uwAmbience.dispose?.();
@@ -1796,6 +1906,7 @@ function applyViewpoint(index) {
 }
 
 function clearExhibit() {
+  houseBand.resetForNavigation();
   clearMonolithWakeTimers();
   hud.hideToast?.();
   clearGroup(exhibitStage);
@@ -7209,10 +7320,26 @@ function handleRayInteraction(rc, phase = 'click') {
 }
 
 let pointerDownPos = null;
+let _hbPointerCandidate = null;
+let _hbDragging = false;
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (state.timeLensActive) {
     state.timeLensPos.x = e.clientX / window.innerWidth;
     state.timeLensPos.y = 1.0 - e.clientY / window.innerHeight;
+  }
+  if ((_hbPointerCandidate || _hbDragging) && houseBand.isRevealed()) {
+    const moved = pointerDownPos ? Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) : 0;
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    if (!_hbDragging && moved >= 6) {
+      _hbDragging = houseBand.beginDrag(_hbPointerCandidate.role, _hbPointerCandidate.key, raycaster, camera);
+      if (_hbDragging) controls.enabled = false;
+    }
+    if (_hbDragging) {
+      houseBand.updateDrag(raycaster);
+      return;
+    }
   }
   if (state.mode === 'hub' && state.hub) {
     state.hub.notifyUserActivity?.(true);
@@ -7255,13 +7382,24 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  if (state.exhibitId === 'keyboard') handleRayInteraction(raycaster, 'down');
+  _hbPointerCandidate = houseBand.isRevealed() ? houseBand.hitTestStone(raycaster) : null;
+  if (state.exhibitId === 'keyboard' && !_hbPointerCandidate) handleRayInteraction(raycaster, 'down');
 });
 renderer.domElement.addEventListener('pointerup', (e) => {
   const dist = pointerDownPos ? Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) : 0;
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+  if (_hbDragging) {
+    const res = houseBand.endDrag(raycaster);
+    _hbDragging = false;
+    _hbPointerCandidate = null;
+    controls.enabled = true;
+    if (res?.hostId) hud.showToast(`House Band: ${res.role.toUpperCase()} → ${res.hostId.toUpperCase()}`, 2200);
+    else if (res?.released) hud.showToast(`House Band: ${res.released.toUpperCase()} returned to orbit`, 1800);
+    return;
+  }
+  _hbPointerCandidate = null;
   if (state.exhibitId === 'keyboard') {
     handleRayInteraction(raycaster, 'up');
   } else if (dist < 6) {
@@ -7272,9 +7410,20 @@ renderer.domElement.addEventListener('wheel', () => {
   if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
 }, { passive: true });
 
+const cancelHbDrag = () => {
+  if (_hbDragging) {
+    houseBand.cancelDrag();
+    _hbDragging = false;
+    controls.enabled = true;
+  }
+  _hbPointerCandidate = null;
+};
+renderer.domElement.addEventListener('pointercancel', cancelHbDrag);
+
 window.addEventListener('blur', () => {
   pressedKeys.clear();
   state.orbRitual.holdingDesktop = false;
+  cancelHbDrag();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -7341,6 +7490,8 @@ window.addEventListener('keydown', (e) => {
     }
   } else if (/^[1-4]$/.test(k) && !e.repeat && state.mode === 'hub' && state.hub) {
     state.hub.playDuetNote?.(parseInt(k, 10));
+  } else if (k === 'b' && !e.repeat && state.mode === 'exhibit') {
+    toggleHouseBand();
   } else if (k === 'b' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
     const enc = state.gapChamber.getMidnightEncoreState?.();
     const mpSt = state.gapChamber.getMidnightPerformanceState?.();
@@ -7716,6 +7867,8 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     }
 
     state.bound.updateFx(dt, state.simTime, rf);
+    // Sprint 50: step House Band BEFORE updateListener so panners receive this frame's host coordinates!
+    houseBand.step(dt, rf, camera);
     if (state.exhibitId === 'scuba') {
       const wn = getWhaleNode();
       if (wn) {
@@ -7961,6 +8114,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     const savedEnhLV = state.enhLightsGroup.visible;
     try {
       // Pass 1: Original meshes into offscreen linear RT (transparent sky alpha = 0.0!)
+      houseBand.setVisible(false);
       renderer.setRenderTarget(timeLensRT);
       scene.background = null;
       scene.fog = null;
@@ -8009,6 +8163,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       renderer.autoClear = false;
       renderer.render(timeLensScene, timeLensCam);
     } finally {
+      houseBand.setVisible(true);
       renderer.setRenderTarget(null);
       renderer.setClearColor(savedClearCol, savedClearAlpha);
       renderer.autoClear = true;
@@ -8317,6 +8472,23 @@ window.__ZIPPIELAND__ = {
   setQaReactiveOverride: (ov) => megatripolisSound.setQaReactiveOverride(ov),
   getSpatialPreset: (id) => megatripolisSound.getSpatialPreset(id),
   getSpatialAnchorState: () => ({ ...megatripolisSound._spatialAnchor }),
+  houseBandReveal: (on = true) => {
+    const res = houseBand.reveal(on);
+    syncHouseBandUI();
+    return res;
+  },
+  houseBandInhabit: (role, hostId) => {
+    const res = houseBand.inhabit(role, hostId);
+    syncHouseBandUI();
+    return res;
+  },
+  houseBandRelease: (role) => {
+    const res = houseBand.release(role);
+    syncHouseBandUI();
+    return res;
+  },
+  getHouseBandState: () => houseBand.getState(),
+  getArchivalNodeDigest: () => computeArchivalNodeDigest(),
   getHubReactiveYield: () => state.hub?.getReactiveYield?.() ?? null,
   getGapReactiveYield: () => state.gapChamber?.getReactiveYield?.() ?? null,
   openSoundDrawer: (open) => setSoundDrawerOpen(open),
