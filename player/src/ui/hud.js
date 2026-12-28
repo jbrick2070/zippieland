@@ -186,6 +186,14 @@ export class MuseumHUD {
     }, durationMs);
   }
 
+  hideToast() {
+    if (this._toastTimer) {
+      clearTimeout(this._toastTimer);
+      this._toastTimer = null;
+    }
+    this.elToast?.classList.add('hidden');
+  }
+
   drawKeyboardWaveform(samples, activeKey) {
     const ctx = this.elKbdCanvas.getContext('2d');
     const w = this.elKbdCanvas.width;

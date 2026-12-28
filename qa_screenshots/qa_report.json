@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 489,
+    "scuba_vm_ticks_after": 484,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.5,
-    "scuba_whale_moved_m": 60.892,
-    "scuba_wheel_quat_delta": 0.1756,
+    "scuba_swap_ms": 0.3,
+    "scuba_whale_moved_m": 62.11,
+    "scuba_wheel_quat_delta": 0.1791,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2364,
-      0.499,
-      0.7719
+      0.2171,
+      0.4819,
+      0.7579
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -86,6 +86,31 @@
       ]
     ],
     "temple_orig_rings_emissive": true,
+    "temple_welcome_state": {
+      "knowsVisitor": true,
+      "fired": true,
+      "active": true,
+      "elapsed": 2.247,
+      "eyeAlignment": 1,
+      "orbScale": 2.9048,
+      "columnsLit": 10,
+      "bannerOpacity": 1,
+      "origOrbScale": 0.01
+    },
+    "temple_welcome_proven": true,
+    "temple_welcome_orig_untouched": true,
+    "temple_welcome_end_state": {
+      "knowsVisitor": true,
+      "fired": true,
+      "active": false,
+      "elapsed": 5.449,
+      "eyeAlignment": 0,
+      "orbScale": 0.01,
+      "columnsLit": 0,
+      "bannerOpacity": 0,
+      "origOrbScale": 0.01
+    },
+    "temple_welcome_settled": true,
     "stairway_anchors_count": 6,
     "stairway_seal_info": {
       "lit": 6,
@@ -102,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6666,
-      "swing1Z": -0.2999,
-      "swing2Z": 0.2999,
+      "phase": 0.6626,
+      "swing1Z": -0.2976,
+      "swing2Z": 0.2976,
       "squishScale": [
-        0.6666,
-        1.2668,
-        1.2668
+        0.6626,
+        1.2699,
+        1.2699
       ],
       "squishColor": [
-        0.6669,
-        0.1666,
-        0.3331
+        0.6748,
+        0.1626,
+        0.3252
       ],
       "score": 100,
       "combo": 1,
@@ -177,12 +202,12 @@
     ],
     "gap_breath_state": {
       "active": true,
-      "elapsed": 1.9,
-      "cooldown": 6.1,
+      "elapsed": 1.874,
+      "cooldown": 6.126,
       "originKey": "crown",
       "intensities": {
-        "crown": 0.7143,
-        "hand": 0.1269,
+        "crown": 0.7249,
+        "hand": 0.1163,
         "eye": 0
       }
     },
@@ -206,7 +231,7 @@
       "elapsed": 1.254,
       "cooldown": 6.796,
       "echoOpacity": 0.3959,
-      "shockwaveRadius": 8.526,
+      "shockwaveRadius": 8.525,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -214,9 +239,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.312,
+      "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2328
+      "waveAngle": 0.2331
     },
     "gap_wave_back_proven": true,
     "passport_restored_count": 8,
@@ -244,7 +269,7 @@
     "hub_passport_cleared": true,
     "hub_homecoming_state": {
       "active": true,
-      "elapsed": 0.962,
+      "elapsed": 0.959,
       "stampId": "whale_whisperer",
       "sparkVisible": true,
       "ringScale": 1.0441
@@ -252,15 +277,15 @@
     "hub_homecoming_proven": true,
     "hub_dream_state": {
       "active": true,
-      "elapsed": 1.393,
-      "idleSeconds": 9.393,
+      "elapsed": 1.4,
+      "idleSeconds": 9.4,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"
     },
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.599,
+      "elapsed": 1.65,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"

@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–17 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + personalized Hub homecoming + autonomous idle reminiscence, 13/13 automated tests, **31 verified screenshots**, 0 console/page errors, 17 CLI Astra read-only sign-offs — latest **`01d` `9.6/10` · COMPLETE 31-SHOT ARC `9.8/10` · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–18 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + Hub homecoming & dreaming + completed 3-stamp Sacred Memory Trilogy, 13/13 automated tests, **32 verified screenshots**, 0 console/page errors, 18 CLI Astra read-only sign-offs — latest **`15b` `9.3/10` · Sacred Memory Trilogy `9.6/10` · 32-shot arc `9.4/10` · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -119,8 +119,12 @@
 - **All Astra #17 QA findings fixed & verified:** `notifyUserActivity()` wired into `pointermove`, `pointerdown`, `wheel`, and `keydown`; single-stamp & multi-stamp no-repeat enforced (`dream.lastStampId` reset only when earned set clears); verified with real Playwright DOM events (`hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`: `time_traveler` → `orb_keeper`).
 - Total Meshy spend unchanged: **`88 / 3,000 cr`** (`97.07%` remaining).
 
-### 🔜 Sprint 18 — *The Temple Remembers* 🔮 (`0` Meshy credits — from Astra #17!)
-- On returning to `temple` (`temple.wrl`) holding **`★ ORB KEEPER`** (Enhanced-only, Original 100% untouched): sequential cyan ripple through marble columns toward the altar, brief luminous ring alignment + single orb heartbeat with existing spatial audio, and once-per-visit inscription **`THE ORB REMEMBERS YOUR TOUCH. / 1997 · The keeper has returned.`** (`15b_temple_remembers.png`).
+### ✅ Sprint 18 — *The Temple Remembers* 🔮 (`0` cr, Astra #18: **`15b` `9.3/10` · Sacred Memory Trilogy `9.6/10` · 32-shot arc `9.4/10` · 🟢 GO**)
+- Once-per-return-visit recognition in `temple` (`temple.wrl`) for **`★ ORB KEEPER`** holders (Enhanced-only, Original orb strictly untouched at `0.01`): sequential cyan ripple & rising collar rings across 12 marble columns (`columnsLit: 10`), orbital rings rotated face-on into a luminous iris (`eyeAlignment: 1.0`), double-beat orb heartbeat (`orbScale: 2.9048`) with spatial chimes, and unoccluded inscription **`THE ORB REMEMBERS YOUR TOUCH. / 1997 · The keeper has returned.`** (`bannerOpacity: 1.0`, `hud.hideToast()` clears stale Shot 15 toast).
+- Independently verified by Astra #18: delayed eligibility, interruption by Original/Split/manual activation, no replay after interruption, clean settlement (`settled: true`), re-entry reset, `32` screenshots, `0` errors. Total Meshy spend unchanged: **`88 / 3,000 cr`** (`97.07%` remaining).
+
+### 🔜 Sprint 19 — *The Constellation of Memory* (`0` Meshy credits — from Astra #18!)
+- Once all 3 stamps are earned, their Hub portals project three luminous trails overhead converging into a living procedural constellation shaped by whale, hand, and orb, synchronizing their recognition motifs into one homecoming ceremony.
 
 ---
 

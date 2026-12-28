@@ -123,6 +123,27 @@ const state = {
   photoMode: false,
   whaleWhisper: { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 },
   whaleWelcome: { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null },
+  templeWelcome: {
+    knowsVisitor: false,
+    fired: false,
+    active: false,
+    entryDelay: 0,
+    elapsed: 0,
+    columns: [],
+    aisleLight: null,
+    banner: null,
+    bannerMat: null,
+    ringMats: [],
+    qEye1: null,
+    qEye2: null,
+    eyeAlignment: 0,
+    orbScale: 0.01,
+    heartbeatBoost: 0,
+    columnsLit: 0,
+    audioWave: false,
+    audioLub: false,
+    audioDub: false,
+  },
   templeOrbLights: [],
   handSim: null,
   slabsHeadlightOn: true,
@@ -604,6 +625,27 @@ function clearExhibit() {
   state.gapChamber = null;
   state.whaleWhisper = { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 };
   state.whaleWelcome = { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null };
+  state.templeWelcome = {
+    knowsVisitor: false,
+    fired: false,
+    active: false,
+    entryDelay: 0,
+    elapsed: 0,
+    columns: [],
+    aisleLight: null,
+    banner: null,
+    bannerMat: null,
+    ringMats: [],
+    qEye1: null,
+    qEye2: null,
+    eyeAlignment: 0,
+    orbScale: 0.01,
+    heartbeatBoost: 0,
+    columnsLit: 0,
+    audioWave: false,
+    audioLub: false,
+    audioDub: false,
+  };
   state.templeOrbLights = [];
   state.handSim = null;
   state.slabsHeadlightNodes = [];
@@ -912,6 +954,9 @@ async function enterExhibit(exhibitId, opts = {}) {
         stepOrbRitual(1.5, true);
       },
     });
+    if (state.earnedStamps.has('orb_keeper')) {
+      initTempleWelcome(bound);
+    }
   } else if (exhibitId === 'castle') {
     actionButtons.push({
       id: 'btn-castle-sky',
@@ -1302,6 +1347,260 @@ function stepWhaleWelcome(dt) {
   }
 }
 
+function initTempleWelcome(bound) {
+  bound.enhancedRoot.updateMatrixWorld(true);
+  const columns = [];
+  const ringGeo = new THREE.TorusGeometry(0.32, 0.024, 10, 32);
+  bound.enhancedRoot.traverse((obj) => {
+    if (obj.userData?.vrmlDef !== 'Column') return;
+    const wp = new THREE.Vector3();
+    obj.getWorldPosition(wp);
+    const waveNorm = THREE.MathUtils.clamp((3.0 - wp.z) / 6.0, 0, 1) + Math.abs(wp.x) * 0.025;
+    const mats = [];
+    obj.traverse((m) => {
+      if (m.isMesh && m.material && m.material.emissive) {
+        const cloned = m.material.clone();
+        cloned.emissive = new THREE.Color('#000000');
+        cloned.emissiveIntensity = 0;
+        m.material = cloned;
+        mats.push(cloned);
+      }
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: '#5ef6ff',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(wp.x, 0.55, wp.z);
+    ring.visible = false;
+    bound.enhancedExtrasGroup.add(ring);
+    columns.push({ wp, waveNorm, mats, ring, ringMat });
+  });
+
+  const aisleLight = new THREE.PointLight('#2cf0ff', 0, 10, 1.5);
+  aisleLight.position.set(0, 1.6, 3.6);
+  bound.enhancedExtrasGroup.add(aisleLight);
+
+  const r1 = bound.enhDefs.get('RingSet1');
+  const r2 = bound.enhDefs.get('RingSet2');
+  const qEye1 = new THREE.Quaternion();
+  const qEye2 = new THREE.Quaternion();
+  if (r1?.parent) {
+    const qWorld1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI * 0.47, 0, 0));
+    qEye1.copy(r1.parent.quaternion).invert().multiply(qWorld1);
+  }
+  if (r2?.parent) {
+    const qWorld2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI * 0.53, 0, Math.PI * 0.12));
+    qEye2.copy(r2.parent.quaternion).invert().multiply(qWorld2);
+  }
+  const ringMats = [];
+  for (const rs of [r1, r2]) {
+    if (!rs) continue;
+    rs.traverse((m) => {
+      if (m.isMesh && m.material?.color) {
+        const cm = m.material.clone();
+        m.material = cm;
+        ringMats.push(cm);
+      }
+    });
+  }
+
+  const bc = document.createElement('canvas');
+  bc.width = 1024;
+  bc.height = 220;
+  const bctx = bc.getContext('2d');
+  bctx.fillStyle = 'rgba(4, 14, 28, 0.80)';
+  bctx.fillRect(24, 18, 976, 184);
+  bctx.strokeStyle = 'rgba(94, 246, 255, 0.88)';
+  bctx.lineWidth = 6;
+  bctx.strokeRect(28, 22, 968, 176);
+  bctx.strokeStyle = 'rgba(255, 207, 86, 0.72)';
+  bctx.lineWidth = 2;
+  bctx.strokeRect(38, 32, 948, 156);
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#7cf7ff';
+  bctx.font = 'bold 46px system-ui, sans-serif';
+  bctx.fillText('THE ORB REMEMBERS YOUR TOUCH.', 512, 86);
+  bctx.fillStyle = '#eef8ff';
+  bctx.font = 'bold 28px system-ui, sans-serif';
+  bctx.fillText('1997 · The keeper has returned.', 512, 148);
+  const bTex = new THREE.CanvasTexture(bc);
+  bTex.colorSpace = THREE.SRGBColorSpace;
+  bTex.anisotropy = 8;
+  const bannerMat = new THREE.MeshBasicMaterial({
+    map: bTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 0.57), bannerMat);
+  banner.position.set(0, 2.86, 3.45);
+  banner.lookAt(0, 1.75, 7.6);
+  banner.visible = false;
+  bound.enhancedExtrasGroup.add(banner);
+
+  state.templeWelcome = {
+    knowsVisitor: true,
+    fired: false,
+    active: false,
+    entryDelay: 0,
+    elapsed: 0,
+    columns,
+    aisleLight,
+    banner,
+    bannerMat,
+    ringMats,
+    qEye1,
+    qEye2,
+    eyeAlignment: 0,
+    orbScale: 0.01,
+    heartbeatBoost: 0,
+    columnsLit: 0,
+    audioWave: false,
+    audioLub: false,
+    audioDub: false,
+  };
+}
+
+function resetTempleWelcomeVisuals() {
+  const tw = state.templeWelcome;
+  for (const col of tw.columns) {
+    for (const m of col.mats) {
+      m.emissive.set('#000000');
+      m.emissiveIntensity = 0;
+    }
+    col.ring.visible = false;
+    col.ringMat.opacity = 0;
+    col.ring.position.y = 0.55;
+  }
+  if (tw.aisleLight) {
+    tw.aisleLight.intensity = 0;
+    tw.aisleLight.position.z = 3.6;
+  }
+  if (tw.banner) tw.banner.visible = false;
+  if (tw.bannerMat) tw.bannerMat.opacity = 0;
+  for (const rm of tw.ringMats) rm.color.set('#5ef6ff');
+  tw.eyeAlignment = 0;
+  tw.heartbeatBoost = 0;
+  tw.columnsLit = 0;
+}
+
+function smoothstepRange(edge0, edge1, x) {
+  const u = THREE.MathUtils.clamp((x - edge0) / Math.max(1e-5, edge1 - edge0), 0, 1);
+  return u * u * (3 - 2 * u);
+}
+
+function stepTempleWelcome(dt) {
+  const tw = state.templeWelcome;
+  if (!tw.knowsVisitor || state.exhibitId !== 'temple') return;
+  tw.entryDelay += dt;
+  if (
+    !tw.fired &&
+    state.edition === 'enhanced' &&
+    !state.splitActive &&
+    !state.templeOrbSim?.active &&
+    tw.entryDelay >= 0.35
+  ) {
+    tw.fired = true;
+    tw.active = true;
+    tw.elapsed = 0;
+    hud.hideToast?.();
+  }
+  if (tw.active && (state.templeOrbSim?.active || state.edition !== 'enhanced' || state.splitActive)) {
+    tw.active = false;
+    tw.orbScale = 0.01;
+    resetTempleWelcomeVisuals();
+    return;
+  }
+  if (!tw.active) return;
+
+  tw.elapsed += dt;
+  const t = tw.elapsed;
+
+  if (!tw.audioWave && t >= 0.0) {
+    tw.audioWave = true;
+    spatialAudio.playChime(261.63, [0, 1.65, 0], 0.32);
+  }
+  if (!tw.audioLub && t >= 1.75) {
+    tw.audioLub = true;
+    spatialAudio.playChime(196.0, [0, 1.65, 0], 0.30);
+    spatialAudio.playChime(392.0, [0, 1.65, 0], 0.24);
+  }
+  if (!tw.audioDub && t >= 2.22) {
+    tw.audioDub = true;
+    spatialAudio.playChime(523.25, [0, 1.65, 0], 0.28);
+  }
+
+  // Sequential cyan ripple across the 12 marble columns toward the altar
+  const front = (t / 2.35) * 1.15 - 0.05;
+  const wakeFade = t <= 3.6 ? 1.0 : Math.max(0, 1.0 - smoothstepRange(3.6, 5.1, t));
+  let litCount = 0;
+  const cyanCol = new THREE.Color('#22d8ff');
+  for (const col of tw.columns) {
+    const dist = front - col.waveNorm;
+    const sigma = dist < 0 ? 0.13 : 0.36;
+    const pulse = Math.exp(-((dist * dist) / (2 * sigma * sigma))) * wakeFade;
+    for (const m of col.mats) {
+      m.emissive.copy(cyanCol);
+      m.emissiveIntensity = pulse * 1.05;
+    }
+    const rise = THREE.MathUtils.clamp((dist + 0.25) / 1.15, 0, 1);
+    col.ring.position.y = 0.55 + rise * 3.85;
+    col.ringMat.opacity = pulse * 0.88;
+    col.ring.visible = pulse > 0.03;
+    if (pulse > 0.12) litCount++;
+  }
+  tw.columnsLit = litCount;
+
+  if (tw.aisleLight) {
+    const prog = THREE.MathUtils.clamp(t / 2.45, 0, 1);
+    tw.aisleLight.position.z = THREE.MathUtils.lerp(3.6, 0.0, prog);
+    const lEnv = Math.sin(Math.PI * Math.min(1, t / 3.8));
+    tw.aisleLight.intensity = Math.max(0, lEnv * 12.0 * wakeFade);
+  }
+
+  // Luminous eye alignment of RingSet1 & RingSet2 facing the visitor
+  let eyeBlend = 0;
+  if (t >= 0.75 && t < 1.50) eyeBlend = smoothstepRange(0.75, 1.50, t);
+  else if (t >= 1.50 && t < 3.40) eyeBlend = 1.0;
+  else if (t >= 3.40 && t < 4.40) eyeBlend = 1.0 - smoothstepRange(3.40, 4.40, t);
+  tw.eyeAlignment = eyeBlend;
+
+  // Single gentle double-beat orb heartbeat (lub-dub)
+  let baseScale = 0.01;
+  if (t >= 0.65 && t < 1.45) baseScale = THREE.MathUtils.lerp(0.01, 2.65, smoothstepRange(0.65, 1.45, t));
+  else if (t >= 1.45 && t < 4.05) baseScale = 2.65;
+  else if (t >= 4.05 && t < 5.25) baseScale = THREE.MathUtils.lerp(2.65, 0.01, smoothstepRange(4.05, 5.25, t));
+  const lub = 0.48 * Math.exp(-Math.pow((t - 1.85) / 0.18, 2));
+  const dub = 0.28 * Math.exp(-Math.pow((t - 2.30) / 0.16, 2));
+  tw.heartbeatBoost = lub + dub;
+  tw.orbScale = Math.max(0.01, baseScale + tw.heartbeatBoost);
+
+  // Commemorative inscription fade
+  let bAlpha = 0;
+  if (t >= 1.05 && t < 1.50) bAlpha = smoothstepRange(1.05, 1.50, t);
+  else if (t >= 1.50 && t < 4.25) bAlpha = 1.0;
+  else if (t >= 4.25 && t < 5.15) bAlpha = 1.0 - smoothstepRange(4.25, 5.15, t);
+  if (tw.bannerMat && tw.banner) {
+    tw.bannerMat.opacity = Math.max(0, Math.min(1, bAlpha));
+    tw.banner.visible = bAlpha > 0.01 && state.edition === 'enhanced' && !state.splitActive;
+  }
+
+  if (t >= 5.35) {
+    tw.active = false;
+    tw.orbScale = 0.01;
+    resetTempleWelcomeVisuals();
+  }
+}
+
 function triggerWhaleAnswer() {
   if (state.exhibitId !== 'scuba') return null;
   const ww = state.whaleWhisper;
@@ -1575,22 +1874,57 @@ function applySquisherToVisuals() {
 function applyTempleOrbToVisuals() {
   if (!state.templeOrbSim || !state.bound) return;
   const st = state.templeOrbSim;
-  for (const map of [state.bound.origDefs, state.bound.enhDefs, state.bound.xrayDefs]) {
+  // Original & X-Ray always stay strictly driven by authentic 1997 TempleOrbSim
+  for (const map of [state.bound.origDefs, state.bound.xrayDefs]) {
     if (!map) continue;
     const orbAll = map.get('OrbAll');
     if (orbAll) orbAll.scale.setScalar(st.scale);
     const orb = map.get('Orb');
     if (orb) orb.rotation.y = st.orbAngle;
     const r1 = map.get('RingSet1');
-    if (r1) r1.rotation.y = st.ring1Angle;
+    if (r1) r1.rotation.set(0, st.ring1Angle, 0);
     const r2 = map.get('RingSet2');
-    if (r2) r2.rotation.y = st.ring2Angle;
+    if (r2) r2.rotation.set(0, st.ring2Angle, 0);
   }
-  for (const pl of state.templeOrbLights) {
-    pl.intensity = st.lightIntensity * 23.5;
+  if (state.templeOrbLights[0]) {
+    state.templeOrbLights[0].intensity = st.lightIntensity * 23.5;
+  }
+
+  const enhMap = state.bound.enhDefs;
+  const tw = state.templeWelcome;
+  const useWelcome = !st.active && tw.active && state.edition === 'enhanced' && !state.splitActive;
+  if (enhMap) {
+    const orbAll = enhMap.get('OrbAll');
+    const orb = enhMap.get('Orb');
+    const r1 = enhMap.get('RingSet1');
+    const r2 = enhMap.get('RingSet2');
+    if (useWelcome) {
+      if (orbAll) orbAll.scale.setScalar(tw.orbScale);
+      if (orb) orb.rotation.y = tw.elapsed * 0.45;
+      if (r1 && tw.qEye1) r1.quaternion.identity().slerp(tw.qEye1, tw.eyeAlignment);
+      if (r2 && tw.qEye2) r2.quaternion.identity().slerp(tw.qEye2, tw.eyeAlignment);
+      const baseC = new THREE.Color('#5ef6ff');
+      const peakC = new THREE.Color('#d8ffff');
+      for (const rm of tw.ringMats) rm.color.copy(baseC).lerp(peakC, tw.eyeAlignment * 0.85);
+    } else {
+      if (orbAll) orbAll.scale.setScalar(st.scale);
+      if (orb) orb.rotation.y = st.orbAngle;
+      if (r1) r1.rotation.set(0, st.ring1Angle, 0);
+      if (r2) r2.rotation.set(0, st.ring2Angle, 0);
+      if (tw.ringMats?.length) {
+        for (const rm of tw.ringMats) rm.color.set('#5ef6ff');
+      }
+    }
+  }
+  if (state.templeOrbLights[1]) {
+    state.templeOrbLights[1].intensity = useWelcome
+      ? tw.eyeAlignment * 12.0 + tw.heartbeatBoost * 14.0
+      : st.lightIntensity * 23.5;
   }
   if (state.bound.fxRefs?.templeHaloMat) {
-    state.bound.fxRefs.templeHaloMat.opacity = st.active ? 0.35 + st.lightIntensity * 0.45 : 0.0;
+    state.bound.fxRefs.templeHaloMat.opacity = useWelcome
+      ? 0.28 + tw.eyeAlignment * 0.34 + tw.heartbeatBoost * 0.25
+      : (st.active ? 0.35 + st.lightIntensity * 0.45 : 0.0);
   }
 }
 
@@ -2061,6 +2395,7 @@ renderer.setAnimationLoop(() => {
       state.templeOrbSim.step(dt);
       const aim = xrRig.getTwoHandedAimState(new THREE.Vector3(0, 1.8, 0));
       stepOrbRitual(dt, state.orbRitual.holdingDesktop || (aim.bothAiming && aim.separationMeters > 0.42));
+      stepTempleWelcome(dt);
       applyTempleOrbToVisuals();
     }
     if (state.squisherSim) {
@@ -2405,6 +2740,7 @@ window.__ZIPPIELAND__ = {
       if (state.squisherSim) state.squisherSim.step(d);
       if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
       if (state.exhibitId === 'scuba') stepWhaleWelcome(d);
+      if (state.exhibitId === 'temple') stepTempleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
@@ -2548,6 +2884,17 @@ window.__ZIPPIELAND__ = {
     active: state.whaleWelcome.active,
     elapsed: Number(state.whaleWelcome.elapsed.toFixed(3)),
     bannerOpacity: Number((state.whaleWelcome.bannerMat?.opacity ?? 0).toFixed(4)),
+  }),
+  getTempleWelcomeState: () => ({
+    knowsVisitor: state.templeWelcome.knowsVisitor,
+    fired: state.templeWelcome.fired,
+    active: state.templeWelcome.active,
+    elapsed: Number(state.templeWelcome.elapsed.toFixed(3)),
+    eyeAlignment: Number(state.templeWelcome.eyeAlignment.toFixed(4)),
+    orbScale: Number(state.templeWelcome.orbScale.toFixed(4)),
+    columnsLit: state.templeWelcome.columnsLit,
+    bannerOpacity: Number((state.templeWelcome.bannerMat?.opacity ?? 0).toFixed(4)),
+    origOrbScale: Number((state.bound?.origDefs?.get('OrbAll')?.scale?.x ?? 0).toFixed(4)),
   }),
   setTimeLens: (active, x = 0.5, y = 0.5, r = 0.24) => {
     state.timeLensPos = { x, y };

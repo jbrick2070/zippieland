@@ -296,6 +296,33 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "15_temple_orb_1997.png"))
             print("Captured 15_temple_orb_1997.png")
 
+            # 15b. THE TEMPLE REMEMBERS — return-visit recognition (column ripple, eye alignment, heartbeat!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'temple' && window.__ZIPPIELAND__.getTempleWelcomeState()?.knowsVisitor === true")
+            page.evaluate("() => { for (let i = 0; i < 23; i++) window.__ZIPPIELAND__.stepSim(0.095); }")
+            wait_frames(page, 6)
+            tw = page.evaluate("() => window.__ZIPPIELAND__.getTempleWelcomeState()")
+            assertions["temple_welcome_state"] = tw
+            assertions["temple_welcome_proven"] = bool(
+                tw
+                and tw.get("knowsVisitor") is True
+                and tw.get("fired") is True
+                and tw.get("active") is True
+                and tw.get("eyeAlignment", 0) > 0.9
+                and tw.get("orbScale", 0) > 2.6
+                and tw.get("columnsLit", 0) >= 4
+                and tw.get("bannerOpacity", 0) > 0.85
+            )
+            assertions["temple_welcome_orig_untouched"] = bool(tw and tw.get("origOrbScale", 99) < 0.05)
+            page.screenshot(path=str(OUT_DIR / "15b_temple_remembers.png"))
+            print("Captured 15b_temple_remembers.png")
+            page.evaluate("() => { for (let i = 0; i < 40; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            tw_end = page.evaluate("() => window.__ZIPPIELAND__.getTempleWelcomeState()")
+            assertions["temple_welcome_end_state"] = tw_end
+            assertions["temple_welcome_settled"] = bool(
+                tw_end and tw_end.get("fired") is True and tw_end.get("active") is False and tw_end.get("bannerOpacity", 1) == 0
+            )
+
             # 16. 1997 The Stairway (stairwy.wrl — 2nd Festival Hub, Stairway of Secrets Six Seals!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('stairway', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'stairway'")
@@ -639,6 +666,18 @@ def main() -> int:
         failed = True
     if not assertions.get("temple_orb_active"):
         print(f"FAIL: Temple Orb activation check failed: {assertions.get('temple_orb_state')}")
+        failed = True
+    if (
+        not assertions.get("temple_welcome_proven")
+        or not assertions.get("temple_welcome_orig_untouched")
+        or not assertions.get("temple_welcome_settled")
+    ):
+        print(
+            f"FAIL: The Temple Remembers failed: state={assertions.get('temple_welcome_state')} "
+            f"orig_ok={assertions.get('temple_welcome_orig_untouched')} "
+            f"settled={assertions.get('temple_welcome_settled')} "
+            f"end={assertions.get('temple_welcome_end_state')}"
+        )
         failed = True
     if assertions.get("stairway_anchors_count") != 6:
         print(f"FAIL: Expected 6 Stairway anchors, got {assertions.get('stairway_anchors_count')}")
