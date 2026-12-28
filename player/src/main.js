@@ -22,6 +22,7 @@ import { CastleAwakensController } from './visuals/castle-awakens.js';
 import { CathedralOfLightController } from './visuals/cathedral-of-light.js';
 import { FirstTouchController } from './visuals/first-touch.js';
 import { SculpturesRememberController } from './visuals/sculptures-remember.js';
+import { RoomRemembersController } from './visuals/room-remembers.js';
 import { buildProceduralEnvMap } from './visuals/procedural-pbr.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
 import { XrRig } from './xr/xr-rig.js';
@@ -512,6 +513,50 @@ function cancelOgreMake() {
   return ok;
 }
 
+const roomRemembers = new RoomRemembersController({
+  hud,
+  onStateChange: () => syncRoomVisitBtn(),
+});
+
+function isRoomVisitModeAllowed() {
+  return (
+    state.mode === 'exhibit' &&
+    state.exhibitId === 'room' &&
+    state.edition === 'enhanced' &&
+    !state.splitActive &&
+    !state.timeLensActive &&
+    !state.xrayActive &&
+    Boolean(state.bound)
+  );
+}
+
+function syncRoomVisitBtn() {
+  const btn = document.getElementById('btn-room-visit');
+  if (btn) {
+    btn.disabled = !isRoomVisitModeAllowed() && !roomRemembers.isActive();
+    btn.classList.toggle('active', roomRemembers.isActive());
+  }
+}
+
+function triggerRoomVisit() {
+  if (roomRemembers.isActive()) {
+    cancelRoomVisit();
+    return true;
+  }
+  if (!isRoomVisitModeAllowed()) return false;
+  const ok = roomRemembers.trigger();
+  syncRoomVisitBtn();
+  return ok;
+}
+
+function cancelRoomVisit() {
+  const allowed = isRoomVisitModeAllowed();
+  const ok = roomRemembers.cancel(allowed);
+  roomRemembers.syncPersistentPolish(allowed);
+  syncRoomVisitBtn();
+  return ok;
+}
+
 function isCastleDrawEligible() {
   return (
     state.mode === 'exhibit' &&
@@ -936,11 +981,16 @@ function setXRay(enabled) {
     cancelCastleDraw();
     cancelCathedralLight();
     cancelOgreMake();
+    cancelRoomVisit();
   }
   syncFirstTouchBtn();
   syncCastleDrawBtn();
   syncCathedralLightBtn();
+  // Astra #43 Carryover 2: synchronously hide/restore persistent polish on X-Ray toggle
+  sculpturesRemember.syncPersistentPolish(isOgreMakeModeAllowed());
+  roomRemembers.syncPersistentPolish(isRoomVisitModeAllowed());
   syncOgreMakeBtn();
+  syncRoomVisitBtn();
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -1012,6 +1062,9 @@ function setEdition(mode, splitActive = false) {
   cancelOgreMake();
   sculpturesRemember.syncPersistentPolish(isOgreMakeModeAllowed());
   syncOgreMakeBtn();
+  cancelRoomVisit();
+  roomRemembers.syncPersistentPolish(isRoomVisitModeAllowed());
+  syncRoomVisitBtn();
   updateAudioRouting();
   state.lastToggleElapsedMs = performance.now() - t0;
   if (state.inspectorOpen) refreshInspector();
@@ -1077,6 +1130,7 @@ function clearExhibit() {
   castleAwakens.dispose();
   cathedralLight.dispose();
   sculpturesRemember.dispose();
+  roomRemembers.dispose();
   document.body.classList.remove('exhibit-hand');
   document.body.classList.remove('exhibit-ogre_gallery');
   state.monolithFacadeMatsOrig.clear();
@@ -1481,10 +1535,19 @@ async function enterExhibit(exhibitId, opts = {}) {
       });
       initCarWindFx(bound);
     } else if (exhibitId === 'room') {
+      roomRemembers.bind(bound);
+      actionButtons.push({
+        id: 'btn-room-visit',
+        label: 'Visit (G)',
+        onClick: () => triggerRoomVisit(),
+      });
       actionButtons.push({
         id: 'btn-enter-gap',
         label: 'Enter 100mm Gap ✦',
-        onClick: () => enterGapChamber({ descent: true }),
+        onClick: () => {
+          cancelRoomVisit();
+          enterGapChamber({ descent: true });
+        },
       });
     } else if (exhibitId === 'ogre_gallery') {
       document.body.classList.add('exhibit-ogre_gallery');
@@ -1701,6 +1764,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   syncCastleDrawBtn();
   syncCathedralLightBtn();
   syncOgreMakeBtn();
+  syncRoomVisitBtn();
   if (state.xrayActive) setXRay(true);
   else hud.updateArchaeologyUI(false, state.crtActive, '');
   applyViewpoint(opts.viewpoint ?? 0);
@@ -5773,6 +5837,7 @@ function triggerPrimaryExhibitAction() {
   else if (state.exhibitId === 'monolith') state.monolithSim?.resetAll();
   else if (state.exhibitId === 'stairway') triggerStairwayMemory();
   else if (state.exhibitId === 'hand') triggerFirstTouch();
+  else if (state.exhibitId === 'room') triggerRoomVisit();
 }
 
 // 1992 Handheld Time Lens: renders Original 1990s pass into offscreen linear target,
@@ -5913,12 +5978,15 @@ function setTimeLens(active) {
     cancelCastleDraw();
     cancelCathedralLight();
     cancelOgreMake();
+    cancelRoomVisit();
   }
   syncFirstTouchBtn();
   syncCastleDrawBtn();
   syncCathedralLightBtn();
   sculpturesRemember.syncPersistentPolish(isOgreMakeModeAllowed());
   syncOgreMakeBtn();
+  roomRemembers.syncPersistentPolish(isRoomVisitModeAllowed());
+  syncRoomVisitBtn();
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
@@ -6521,6 +6589,8 @@ window.addEventListener('keydown', (e) => {
     triggerCathedralLight();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'ogre_gallery') {
     triggerOgreMake();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'room') {
+    triggerRoomVisit();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -6666,8 +6736,11 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       if (state.vm.poptext) hud.showToast(state.vm.poptext, 1200);
     }
     if (state.exhibitId === 'ogre_gallery') {
+      // Astra #43 Carryover 1: step() already calls syncTransforms()
       sculpturesRemember.step(dt, isOgreMakeModeAllowed());
-      sculpturesRemember.syncTransforms();
+    }
+    if (state.exhibitId === 'room') {
+      roomRemembers.step(dt, isRoomVisitModeAllowed());
     }
     if (state.monolithSim) {
       state.monolithSim.step(dt);
@@ -7096,6 +7169,9 @@ window.__ZIPPIELAND__ = {
       if (state.exhibitId === 'ogre_gallery') {
         sculpturesRemember.step(d, isOgreMakeModeAllowed());
       }
+      if (state.exhibitId === 'room') {
+        roomRemembers.step(d, isRoomVisitModeAllowed());
+      }
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
@@ -7267,6 +7343,15 @@ window.__ZIPPIELAND__ = {
     ...sculpturesRemember.getDebugState(),
     btnDisabled: Boolean(document.getElementById('btn-ogre-make')?.disabled),
     btnActive: Boolean(document.getElementById('btn-ogre-make')?.classList.contains('active')),
+  }),
+  triggerRoomVisit: () => triggerRoomVisit(),
+  cancelRoomVisit: () => cancelRoomVisit(),
+  getRoomVisitState: () => ({
+    ...roomRemembers.getDebugState(),
+    camPos: [Number(camera.position.x.toFixed(4)), Number(camera.position.y.toFixed(4)), Number(camera.position.z.toFixed(4))],
+    camTarget: [Number(controls.target.x.toFixed(4)), Number(controls.target.y.toFixed(4)), Number(controls.target.z.toFixed(4))],
+    btnDisabled: Boolean(document.getElementById('btn-room-visit')?.disabled),
+    btnActive: Boolean(document.getElementById('btn-room-visit')?.classList.contains('active')),
   }),
   getSquisherState: () => state.squisherSim?.getState() ?? null,
   attemptSquishBoing: (opts) => triggerSquishBoing(opts),

@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 474,
+    "scuba_vm_ticks_after": 475,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.4,
-    "scuba_whale_moved_m": 61.027,
-    "scuba_wheel_quat_delta": 0.1758,
+    "scuba_swap_ms": 0.3,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1748,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2238,
-      0.4878,
-      0.7627
+      0.2248,
+      0.4887,
+      0.7635
     ],
     "monolith_blink_state": {
       "orig_rejected": false,
@@ -47,8 +47,8 @@
       },
       "glyph": {
         "phase": "glyph",
-        "phaseElapsed": 0.4,
-        "totalElapsed": 6.209,
+        "phaseElapsed": 0.5,
+        "totalElapsed": 6.305,
         "shardCount": 35,
         "uniqueGlyphTargetCount": 35,
         "digit3Count": 18,
@@ -142,7 +142,7 @@
       "tl_rejected": false,
       "ascent": {
         "phase": "recording",
-        "phaseElapsed": 1.3,
+        "phaseElapsed": 1.35,
         "recordedCount": 3,
         "recordedNotes": [
           {
@@ -199,19 +199,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9474,
+            "offset": 1.9953,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2474,
+            "offset": 2.2953,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6474,
+            "offset": 2.6953,
             "col": 5
           }
         ],
@@ -226,7 +226,7 @@
       },
       "replay": {
         "phase": "replaying",
-        "phaseElapsed": 1.1,
+        "phaseElapsed": 1,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -250,19 +250,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9474,
+            "offset": 1.9953,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2474,
+            "offset": 2.2953,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6474,
+            "offset": 2.6953,
             "col": 5
           }
         ],
@@ -293,7 +293,7 @@
       },
       "fold": {
         "phase": "folding",
-        "phaseElapsed": 0.6,
+        "phaseElapsed": 0.5,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -317,19 +317,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9474,
+            "offset": 1.9953,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2474,
+            "offset": 2.2953,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6474,
+            "offset": 2.6953,
             "col": 5
           }
         ],
@@ -352,17 +352,17 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9918
+            "offset": 2.0231
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2918
+            "offset": 2.3231
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6918
+            "offset": 2.7231
           }
         ],
         "prismCount": 36,
@@ -528,34 +528,34 @@
       },
       "racing": {
         "phase": "racing",
-        "elapsed": 3.902,
+        "elapsed": 3.9,
         "ribbonVisible": true,
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -111.277,
+          -111.179,
           1.5,
-          100.586
+          100.693
         ],
         "carCenter": [
-          -108.259,
+          -108.158,
           4,
-          103.924
+          104.029
         ],
         "carForward": [
-          -0.6706,
+          -0.6713,
           0,
-          -0.7418
+          -0.7412
         ],
         "carSide": [
-          -0.7418,
+          -0.7412,
           0,
-          0.6706
+          0.6713
         ],
         "planePos": [
-          -113.742,
+          -113.632,
           6.719,
-          106.842
+          106.963
         ],
         "bannerOpacity": 1,
         "flightsCompleted": 0,
@@ -563,34 +563,34 @@
       },
       "landing": {
         "phase": "landing",
-        "elapsed": 8.406,
+        "elapsed": 8.454,
         "ribbonVisible": false,
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -149.809,
+          -149.738,
           1.5,
-          -7.56
+          -8.867
         ],
         "carCenter": [
-          -150.036,
+          -150.004,
           4,
-          -3.066
+          -4.375
         ],
         "carForward": [
-          0.0504,
+          0.0591,
           0,
-          -0.9987
+          -0.9983
         ],
         "carSide": [
-          -0.9987,
+          -0.9983,
           0,
-          -0.0504
+          -0.0591
         ],
         "planePos": [
-          -150.639,
+          -150.572,
           5.95,
-          -7.001
+          -8.315
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 0,
@@ -603,29 +603,29 @@
         "planeVisible": false,
         "planeInFrustum": false,
         "carPos": [
-          -145.258,
+          -144.964,
           1.5,
-          -37.416
+          -38.542
         ],
         "carCenter": [
-          -146.381,
+          -146.12,
           4,
-          -33.058
+          -34.193
         ],
         "carForward": [
-          0.2494,
+          0.2569,
           0,
-          -0.9684
+          -0.9664
         ],
         "carSide": [
-          -0.9684,
+          -0.9664,
           0,
-          -0.2494
+          -0.2569
         ],
         "planePos": [
-          -150.393,
+          -150.302,
           5.95,
-          -11.088
+          -12.254
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 1,
@@ -662,6 +662,532 @@
       ]
     },
     "room_metalman_connected": true,
+    "room_visit_state": {
+      "dock_enh": {
+        "vrRight": 1305.953125,
+        "scrollW": 1186,
+        "clientW": 1186,
+        "vps": 4,
+        "hasVisit": true,
+        "hasGap": true
+      },
+      "dock_split": {
+        "vrRight": 1352.453125,
+        "scrollW": 1279,
+        "clientW": 1279
+      },
+      "dock_active": {
+        "vrRight": 1305.953125,
+        "scrollW": 1186,
+        "clientW": 1186,
+        "active": true
+      },
+      "rejs": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "dis": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "early_cancel": {
+        "phase": "idle",
+        "elapsed": 0,
+        "completedCount": 0,
+        "polishUnlocked": false,
+        "polishVisible": false,
+        "rootPresent": false,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 0,
+        "footstepUpwardTris": 0,
+        "activeFootsteps": 0,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 0,
+        "ownedMats": 0,
+        "ownedTexs": 0,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 72,
+        "duplicateDisposals": 0,
+        "camPos": [
+          7.6,
+          1.55,
+          -2
+        ],
+        "camTarget": [
+          2.8,
+          1.15,
+          -2.6
+        ],
+        "btnDisabled": false,
+        "btnActive": false
+      },
+      "p120": {
+        "phase": "threshold",
+        "elapsed": 1.2,
+        "completedCount": 0,
+        "polishUnlocked": false,
+        "polishVisible": false,
+        "rootPresent": true,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 64,
+        "footstepUpwardTris": 64,
+        "activeFootsteps": 0,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 23,
+        "ownedMats": 23,
+        "ownedTexs": 2,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 80,
+        "duplicateDisposals": 0,
+        "camPos": [
+          3.2,
+          1.55,
+          -6.2
+        ],
+        "camTarget": [
+          3.4,
+          0.7,
+          -9.8
+        ],
+        "btnDisabled": false,
+        "btnActive": true
+      },
+      "p360": {
+        "phase": "footsteps",
+        "elapsed": 3.6,
+        "completedCount": 0,
+        "polishUnlocked": false,
+        "polishVisible": false,
+        "rootPresent": true,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 64,
+        "footstepUpwardTris": 64,
+        "activeFootsteps": 4,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 23,
+        "ownedMats": 23,
+        "ownedTexs": 2,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 80,
+        "duplicateDisposals": 0,
+        "camPos": [
+          3.2,
+          1.55,
+          -6.2
+        ],
+        "camTarget": [
+          3.4,
+          0.7,
+          -9.8
+        ],
+        "btnDisabled": false,
+        "btnActive": true
+      },
+      "p745": {
+        "phase": "work",
+        "elapsed": 7.45,
+        "completedCount": 0,
+        "polishUnlocked": false,
+        "polishVisible": false,
+        "rootPresent": true,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 64,
+        "footstepUpwardTris": 64,
+        "activeFootsteps": 2,
+        "workVisibleMeshes": 59,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 23,
+        "ownedMats": 23,
+        "ownedTexs": 2,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 80,
+        "duplicateDisposals": 0,
+        "camPos": [
+          3.2,
+          1.55,
+          -6.2
+        ],
+        "camTarget": [
+          3.4,
+          0.7,
+          -9.8
+        ],
+        "btnDisabled": false,
+        "btnActive": true
+      },
+      "p970": {
+        "phase": "presence",
+        "elapsed": 9.7,
+        "completedCount": 0,
+        "polishUnlocked": false,
+        "polishVisible": false,
+        "rootPresent": true,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 64,
+        "footstepUpwardTris": 64,
+        "activeFootsteps": 2,
+        "workVisibleMeshes": 0,
+        "presenceVisible": true,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 23,
+        "ownedMats": 23,
+        "ownedTexs": 2,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 136,
+        "duplicateDisposals": 0,
+        "camPos": [
+          7.6,
+          1.55,
+          -2
+        ],
+        "camTarget": [
+          2.8,
+          1.15,
+          -2.6
+        ],
+        "btnDisabled": false,
+        "btnActive": true
+      },
+      "p1245": {
+        "phase": "departure",
+        "elapsed": 12.45,
+        "completedCount": 0,
+        "polishUnlocked": false,
+        "polishVisible": false,
+        "rootPresent": true,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 64,
+        "footstepUpwardTris": 64,
+        "activeFootsteps": 0,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": true,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": true,
+        "ownedGeos": 23,
+        "ownedMats": 23,
+        "ownedTexs": 2,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 192,
+        "duplicateDisposals": 0,
+        "camPos": [
+          7.6,
+          1.55,
+          -2
+        ],
+        "camTarget": [
+          2.8,
+          1.15,
+          -2.6
+        ],
+        "btnDisabled": false,
+        "btnActive": true
+      },
+      "done": {
+        "phase": "idle",
+        "elapsed": 0,
+        "completedCount": 1,
+        "polishUnlocked": true,
+        "polishVisible": true,
+        "rootPresent": false,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 0,
+        "footstepUpwardTris": 0,
+        "activeFootsteps": 0,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 0,
+        "ownedMats": 0,
+        "ownedTexs": 0,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 240,
+        "duplicateDisposals": 0,
+        "camPos": [
+          7.6,
+          1.55,
+          -2
+        ],
+        "camTarget": [
+          2.8,
+          1.15,
+          -2.6
+        ],
+        "btnDisabled": false,
+        "btnActive": false
+      },
+      "qdiffs": {
+        "1.20": 0.0,
+        "3.60": 0.0,
+        "7.45": 0.0,
+        "9.70": 0.0,
+        "12.45": 0.0,
+        "13.30": 0.0
+      },
+      "adv_c6": true,
+      "adv_mh": true,
+      "mm_unchanged": true,
+      "chimes_delta": 0,
+      "polish_modes": {
+        "orig": false,
+        "split": false,
+        "timelens": false,
+        "xray": false
+      },
+      "polish_xray_restored": true,
+      "btn_phase": "threshold",
+      "btn_cancel": "idle",
+      "vps_ok": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "interrupts": {
+        "orig": true,
+        "split": true,
+        "timelens": true,
+        "xray": true
+      },
+      "mem_base": {
+        "geometries": 2634,
+        "textures": 86,
+        "calls": 221
+      },
+      "mem_after": {
+        "geometries": 2634,
+        "textures": 86,
+        "calls": 221
+      },
+      "stress_10": {
+        "phase": "idle",
+        "elapsed": 0,
+        "completedCount": 6,
+        "polishUnlocked": true,
+        "polishVisible": true,
+        "rootPresent": false,
+        "meshCount": 215,
+        "totalVerts": 2220,
+        "totalTris": 740,
+        "apertureCount": 4,
+        "own42Count": 6,
+        "own43Count": 3,
+        "workMeshCount": 59,
+        "metalmanMeshCount": 66,
+        "footstepCount": 16,
+        "footstepTotalTris": 0,
+        "footstepUpwardTris": 0,
+        "activeFootsteps": 0,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0.1,
+        "seamCenter": [
+          4.7,
+          1.051,
+          -4.1
+        ],
+        "seamCenterErr": 0,
+        "gapBtnPulsing": false,
+        "ownedGeos": 0,
+        "ownedMats": 0,
+        "ownedTexs": 0,
+        "ownedInstances": 0,
+        "polishResourceCount": 8,
+        "disposals": 1008,
+        "duplicateDisposals": 0,
+        "camPos": [
+          14.5,
+          3.6,
+          -4.8
+        ],
+        "camTarget": [
+          5.5,
+          1.4,
+          -7.2
+        ],
+        "btnDisabled": false,
+        "btnActive": false
+      },
+      "after_gap": {
+        "phase": "idle",
+        "elapsed": 0,
+        "completedCount": 6,
+        "polishUnlocked": true,
+        "polishVisible": false,
+        "rootPresent": false,
+        "meshCount": 0,
+        "totalVerts": 0,
+        "totalTris": 0,
+        "apertureCount": 0,
+        "own42Count": 0,
+        "own43Count": 0,
+        "workMeshCount": 0,
+        "metalmanMeshCount": 0,
+        "footstepCount": 16,
+        "footstepTotalTris": 0,
+        "footstepUpwardTris": 0,
+        "activeFootsteps": 0,
+        "workVisibleMeshes": 0,
+        "presenceVisible": false,
+        "seamVisible": false,
+        "gapHeight": 0,
+        "seamCenter": null,
+        "seamCenterErr": 99,
+        "gapBtnPulsing": false,
+        "ownedGeos": 0,
+        "ownedMats": 0,
+        "ownedTexs": 0,
+        "ownedInstances": 0,
+        "polishResourceCount": 0,
+        "disposals": 1064,
+        "duplicateDisposals": 0,
+        "camPos": [
+          0,
+          3.05,
+          13
+        ],
+        "camTarget": [
+          0,
+          3.95,
+          -4.5
+        ],
+        "btnDisabled": false,
+        "btnActive": false
+      },
+      "gap_mode": "gap"
+    },
+    "room_visit_proven": true,
+    "room_polish_proven": true,
+    "room_regression_proven": true,
     "ogre_make_state": {
       "dock_enh": {
         "vrRight": 1244.8125,
@@ -921,13 +1447,13 @@
         "xray": true
       },
       "mem_base": {
-        "geometries": 2133,
-        "textures": 82,
+        "geometries": 2903,
+        "textures": 117,
         "calls": 66
       },
       "mem_after": {
-        "geometries": 2133,
-        "textures": 82,
+        "geometries": 2903,
+        "textures": 117,
         "calls": 66
       },
       "stress_10": {
@@ -1477,23 +2003,23 @@
       "wave_xray_diff_20fps": 0.0,
       "enh_restore_diff": 0.0,
       "mem_base": {
-        "geometries": 2179,
-        "textures": 82,
+        "geometries": 2949,
+        "textures": 117,
         "calls": 48
       },
       "mem_after": {
-        "geometries": 2180,
-        "textures": 82,
+        "geometries": 2950,
+        "textures": 117,
         "calls": 48
       },
       "mem_stress_base": {
-        "geometries": 2745,
-        "textures": 91,
+        "geometries": 3514,
+        "textures": 125,
         "calls": 48
       },
       "mem_stress_after": {
-        "geometries": 2745,
-        "textures": 91,
+        "geometries": 3514,
+        "textures": 125,
         "calls": 48
       },
       "stress_10": {
@@ -2317,13 +2843,13 @@
       "cam_drift": 0,
       "tgt_drift": 0,
       "mem_base": {
-        "geometries": 2789,
-        "textures": 94,
+        "geometries": 3558,
+        "textures": 128,
         "calls": 45
       },
       "mem_after": {
-        "geometries": 2789,
-        "textures": 94,
+        "geometries": 3558,
+        "textures": 128,
         "calls": 45
       },
       "stress_10": {
@@ -2377,10 +2903,10 @@
     "temple_orb_state": {
       "active": true,
       "scale": 3.25,
-      "lightIntensity": 0.9238,
-      "orbAngle": 1.4183,
-      "ring1Angle": -1.6163,
-      "ring2Angle": 0.327
+      "lightIntensity": 0.9192,
+      "orbAngle": 1.4357,
+      "ring1Angle": -1.7907,
+      "ring2Angle": 0.4855
     },
     "temple_orb_active": true,
     "orb_keeper_stamped": true,
@@ -2413,7 +2939,7 @@
       "active": true,
       "elapsed": 2.158,
       "eyeAlignment": 1,
-      "orbScale": 2.8031,
+      "orbScale": 2.803,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -2895,13 +3421,13 @@
         ]
       },
       "mem_base": {
-        "geometries": 3112,
-        "textures": 116,
+        "geometries": 3881,
+        "textures": 150,
         "calls": 109
       },
       "mem_after": {
-        "geometries": 3112,
-        "textures": 116,
+        "geometries": 3881,
+        "textures": 150,
         "calls": 109
       },
       "stress_10": {
@@ -2965,6 +3491,70 @@
     },
     "cathedral_light_proven": true,
     "temple_regression_state": {
+      "tr_pre_trig": true,
+      "tr_before": {
+        "phase": "resonance",
+        "elapsed": 1.5,
+        "completedCount": 6,
+        "rootPresent": true,
+        "meshCount": 108,
+        "columnCount": 12,
+        "rowCounts": [
+          2,
+          4,
+          4,
+          2
+        ],
+        "ribCount": 20,
+        "diagCount": 20,
+        "bayCount": 5,
+        "ringCount": 4,
+        "maxAnchorErr": 0,
+        "pedestalTip": [
+          0,
+          0.99,
+          0
+        ],
+        "orbCenter": [
+          0,
+          1.625,
+          0
+        ],
+        "sparkVisible": true,
+        "floorHaloVisible": true,
+        "waveRadii": [
+          0.48,
+          0,
+          0,
+          0
+        ],
+        "completedColumns": 0,
+        "completedRibs": 0,
+        "completedDiags": 0,
+        "litApexes": 0,
+        "moteCount": 192,
+        "motesVisible": false,
+        "rimVisibleCount": 0,
+        "ownedGeos": 83,
+        "ownedMats": 134,
+        "ownedTexs": 2,
+        "ownedInstances": 0,
+        "disposals": 3727,
+        "duplicateDisposals": 0,
+        "welcomeActive": false,
+        "welcomePending": false,
+        "orbActive": false,
+        "camPos": [
+          0,
+          1.75,
+          7.6
+        ],
+        "camTarget": [
+          0,
+          1.75,
+          0
+        ]
+      },
       "tr_partial": {
         "charge": 0.15000000000000002,
         "orbActive": false,
@@ -3328,7 +3918,7 @@
         "origUntouched": true
       },
       "silver": {
-        "phase": "tracing",
+        "phase": "harmony",
         "routeCount": 6,
         "uniqueTreadCount": 42,
         "impressionCount": 57,
@@ -3336,7 +3926,7 @@
         "earnedSlotCount": 0,
         "silverSlotCount": 24,
         "doorOutlineCount": 6,
-        "breathValue": 0,
+        "breathValue": 0.0043,
         "memoriesCompleted": 0,
         "geometryCount": 20,
         "textureCount": 31,
@@ -3469,18 +4059,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.589,
-      "swing1Z": -0.2534,
-      "swing2Z": 0.2534,
+      "phase": 0.6023,
+      "swing1Z": -0.2614,
+      "swing2Z": 0.2614,
       "squishScale": [
-        0.589,
-        1.3288,
-        1.3288
+        0.6023,
+        1.3182,
+        1.3182
       ],
       "squishColor": [
-        0.8219,
-        0.089,
-        0.1781
+        0.7954,
+        0.1023,
+        0.2046
       ],
       "score": 100,
       "combo": 1,
@@ -3508,7 +4098,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 23.71,
+        "minProjectedSepPx": 23.59,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -3524,7 +4114,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 13.02,
+        "minProjectedSepPx": 13.06,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -3540,7 +4130,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 8.4,
+        "minProjectedSepPx": 13.51,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -3558,7 +4148,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0001,
+        "lastConvergencePhaseError": 0.0239,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -3578,7 +4168,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0001,
+        "lastConvergencePhaseError": 0.0239,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -3594,7 +4184,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0001,
+        "lastConvergencePhaseError": 0.0239,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -3638,7 +4228,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.332,
+      "elapsed": 1.399,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -3669,7 +4259,7 @@
         },
         "screenRadius": 0.28,
         "worldRadius": 7.509,
-        "whaleDistanceM": 6.872,
+        "whaleDistanceM": 6.902,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -3684,22 +4274,22 @@
         },
         "screenRadius": 0.1907,
         "worldRadius": 12.451,
-        "whaleDistanceM": 5.563,
+        "whaleDistanceM": 5.565,
         "bannerOpacity": 1,
         "encountersCompleted": 0,
         "origUntouched": true
       },
       "returning": {
         "phase": "returning",
-        "elapsed": 1,
+        "elapsed": 1.1,
         "visible": true,
         "screenCenter": {
-          "x": 0.4365,
-          "y": 0.4779
+          "x": 0.4276,
+          "y": 0.4741
         },
-        "screenRadius": 0.2012,
-        "worldRadius": 8.175,
-        "whaleDistanceM": 48.356,
+        "screenRadius": 0.2007,
+        "worldRadius": 7.517,
+        "whaleDistanceM": 48.236,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -3709,12 +4299,12 @@
         "elapsed": 0,
         "visible": false,
         "screenCenter": {
-          "x": 0.4989,
+          "x": 0.4987,
           "y": 0.4996
         },
         "screenRadius": 0,
         "worldRadius": 1.5,
-        "whaleDistanceM": 104.434,
+        "whaleDistanceM": 106.654,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -3729,7 +4319,7 @@
         },
         "screenRadius": 0,
         "worldRadius": 2,
-        "whaleDistanceM": 107.693,
+        "whaleDistanceM": 109.922,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -3843,7 +4433,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.753,
+        "elapsed": 22.755,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -4045,10 +4635,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.254,
-      "cooldown": 6.796,
-      "echoOpacity": 0.3958,
-      "shockwaveRadius": 8.529,
+      "elapsed": 1.253,
+      "cooldown": 6.797,
+      "echoOpacity": 0.3959,
+      "shockwaveRadius": 8.523,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -4056,9 +4646,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.314,
+      "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2335
+      "waveAngle": 0.2331
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -4136,13 +4726,13 @@
       },
       "intertwined": {
         "phase": "intertwined",
-        "elapsed": 1.95,
+        "elapsed": 2,
         "curatorNotesPlayed": 4,
         "visitorNoteCount": 3,
         "bridgeCount": 4,
         "duetsCompleted": 0,
         "maestroStarCount": 4,
-        "ringScale": 1.047,
+        "ringScale": 1.0473,
         "curatorAction": "bow"
       },
       "done": {
@@ -4246,7 +4836,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.4
+            "t": 6.45
           }
         ],
         "replayedOrder": [],
@@ -4254,8 +4844,8 @@
         "conductorsCompleted": 0,
         "trailGeometryCount": 1,
         "trailPointCount": 5,
-        "peakFillIntensity": 2.535,
-        "allPortalsRestored": false,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
         "ringScale": 1,
         "curatorAction": "idle"
       },
@@ -4282,7 +4872,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.4
+            "t": 6.45
           }
         ],
         "replayedOrder": [
@@ -4324,7 +4914,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.4
+            "t": 6.45
           }
         ],
         "replayedOrder": [
@@ -4357,7 +4947,7 @@
         "scuba"
       ],
       "expected_times": [
-        9.6,
+        9.55,
         11.8,
         13.25,
         13.6,
@@ -4549,15 +5139,15 @@
         "beatsCompleted": 30,
         "totalBeats": 30,
         "tempo": 1.5,
-        "finaleElapsed": 0.7,
+        "finaleElapsed": 0.8,
         "crownVisible": true,
         "haloGeometryCount": 1,
         "crownGeometryCount": 27,
         "symphoniesCompleted": 0,
         "playedCount": 30,
-        "peakFillIntensity": 5.042,
+        "peakFillIntensity": 5.462,
         "allPortalsRestored": false,
-        "ringScale": 1.0287,
+        "ringScale": 1.0323,
         "curatorAction": "bow"
       },
       "done": {
@@ -4818,7 +5408,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.555,
+      "elapsed": 1.6,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"
@@ -4871,6 +5461,18 @@
     },
     "hub_curator_wave_proven": true,
     "archival_sha256": {
+      "10_room_1992.png": {
+        "expected": "fe2f9b2ab32743a3ee9d771e3a0360129c410c60472a269466dbe4b9923322e4",
+        "actual": "fe2f9b2ab32743a3ee9d771e3a0360129c410c60472a269466dbe4b9923322e4",
+        "ok": true,
+        "stage": "post"
+      },
+      "10b_room_hall_desk.png": {
+        "expected": "4a2e5dc1405dde6dd9822c9693138d1e70651b68811e006063ad61d53fc381de",
+        "actual": "4a2e5dc1405dde6dd9822c9693138d1e70651b68811e006063ad61d53fc381de",
+        "ok": true,
+        "stage": "post"
+      },
       "11_ogre_gallery.png": {
         "expected": "ec94337f1f01c57302fa9abcffb9ae6ea236ff4042e4aa9fe8b0263cdde4e506",
         "actual": "ec94337f1f01c57302fa9abcffb9ae6ea236ff4042e4aa9fe8b0263cdde4e506",

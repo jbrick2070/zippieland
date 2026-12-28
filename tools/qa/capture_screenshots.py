@@ -22,8 +22,10 @@ OUT_DIR = REPO_ROOT / "qa_screenshots"
 PORT = 4179
 URL = f"http://127.0.0.1:{PORT}"
 
-# Carryover A (Astra #42/#42b): Pinned SHA-256 archival baselines (never overwritten by QA)
+# Carryover A (Astra #42/#42b -> #44): Pinned SHA-256 archival baselines (never overwritten by QA)
 ARCHIVAL_SHA256 = {
+    "10_room_1992.png": "fe2f9b2ab32743a3ee9d771e3a0360129c410c60472a269466dbe4b9923322e4",
+    "10b_room_hall_desk.png": "4a2e5dc1405dde6dd9822c9693138d1e70651b68811e006063ad61d53fc381de",
     "11_ogre_gallery.png": "ec94337f1f01c57302fa9abcffb9ae6ea236ff4042e4aa9fe8b0263cdde4e506",
     "12_virtual_hand_1992.png": "c2789474448b59858d0d8720a9ed39b09326aa08df19ff3244a6d074f306124d",
     "14_castle_1997.png": "9a6fc45e8a7589e7dc9a702f46621134193d2e4d27ced8f5c5df8d3bd2b603b4",
@@ -100,7 +102,7 @@ def main() -> int:
     if not pre_ok:
         print(f"FAIL: Pre-run archival SHA-256 check failed: {json.dumps(pre_hashes, indent=2)}")
         return 1
-    print("Verified 6/6 archival PNG SHA-256 baselines (pre-run).")
+    print("Verified 8/8 archival PNG SHA-256 baselines (pre-run).")
     server_cmd = ["npm.cmd", "--prefix", str(REPO_ROOT / "player"), "run", "dev", "--", "--port", str(PORT), "--strictPort"]
     if os.name != "nt":
         server_cmd[0] = "npm"
@@ -599,14 +601,249 @@ def main() -> int:
                 assertions["room_metalman_connected"] = (py < cy < hy) and (0.4 < (hy - cy) < 0.85)
             else:
                 assertions["room_metalman_connected"] = False
-            page.screenshot(path=str(OUT_DIR / "10_room_1992.png"))
-            print("Captured 10_room_1992.png")
+            print("Verified existing archival baseline 10_room_1992.png (write path removed)")
 
-            # 10b. 1992 Demo Room Main Hall (proves DESK3.PLG & SHELF.PLG multipart reconstruction!)
+            # 10b. 1992 Demo Room Main Hall (protected archival baseline)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 1 })")
             wait_frames(page, 10)
-            page.screenshot(path=str(OUT_DIR / "10b_room_hall_desk.png"))
-            print("Captured 10b_room_hall_desk.png")
+            print("Verified existing archival baseline 10b_room_hall_desk.png (write path removed)")
+
+            # 10c-10e. MILESTONE SPRINT 44: 1992 DEMO ROOM — "THE ROOM REMEMBERS ITS INHABITANT" (13/13 showcases, 0 cr!)
+            def _max_q_diff(qa, qb):
+                if not qa or not qb:
+                    return 99.0
+                dot = abs(sum(x * y for x, y in zip(qa, qb)))
+                return round(1.0 - min(1.0, dot), 7)
+
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            # Deterministic VM-only control run recording both spinning sculptures (#40 c6 & #43 mh)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room'")
+            rm_ctrl = {"t0": page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()?.sculptureQuats")}
+            for k, ds in [("1.20", 1.20), ("3.60", 2.40), ("7.45", 3.85), ("9.70", 2.25), ("12.45", 2.75), ("13.30", 0.85)]:
+                page.evaluate(f"() => window.__ZIPPIELAND__.stepSim({ds})")
+                rm_ctrl[k] = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()?.sculptureQuats")
+
+            # Dock checks, rejections, and cancel-before-completion polish test
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room'")
+            rm_dock_enh = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return {
+                    vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999,
+                    scrollW: dock?.scrollWidth ?? 0,
+                    clientW: dock?.clientWidth ?? 0,
+                    vps: document.querySelectorAll('[data-vp-index]').length,
+                    hasVisit: Boolean(document.getElementById('btn-room-visit')),
+                    hasGap: Boolean(document.getElementById('btn-enter-gap')),
+                };
+            }""")
+            rm_init_cam = page.evaluate("() => { const s = window.__ZIPPIELAND__.getRoomVisitState(); return { p: s.camPos, t: s.camTarget }; }")
+            rm_init_mm = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()?.metalmanMatrix")
+            rm_chimes_before = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+
+            # Incompatible modes reject + disable button
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            rm_orig_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerRoomVisit()")
+            rm_orig_dis = page.evaluate("() => Boolean(document.getElementById('btn-room-visit')?.disabled)")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            rm_split_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerRoomVisit()")
+            rm_split_dis = page.evaluate("() => Boolean(document.getElementById('btn-room-visit')?.disabled)")
+            rm_dock_split = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            rm_tl_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerRoomVisit()")
+            rm_tl_dis = page.evaluate("() => Boolean(document.getElementById('btn-room-visit')?.disabled)")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            rm_xray_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerRoomVisit()")
+            rm_xray_dis = page.evaluate("() => Boolean(document.getElementById('btn-room-visit')?.disabled)")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            # Cancel before first natural completion does NOT unlock polish
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerRoomVisit(); window.__ZIPPIELAND__.stepSim(1.5); window.__ZIPPIELAND__.cancelRoomVisit(); }")
+            rm_early_cancel = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+
+            # Fresh capture #1: 10c_room_work.png @ 7.45s (vp 1 Main Hall & Desk)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 1 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room'")
+            page.keyboard.press("g")
+            rm_dock_active = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                const btn = document.getElementById('btn-room-visit');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0, active: Boolean(btn?.classList.contains('active')) };
+            }""")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.20)")
+            rm_120 = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.40)")
+            rm_360 = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.85)")
+            rm_745 = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "10c_room_work.png"))
+            print("Captured 10c_room_work.png")
+
+            # Fresh capture #2: 10d_room_presence.png @ 9.70s (vp 0 Gallery & Metalman)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room'")
+            page.keyboard.press("g")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(9.70)")
+            rm_970 = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "10d_room_presence.png"))
+            print("Captured 10d_room_presence.png")
+
+            # Fresh capture #3: 10e_room_100mm_seam.png @ 12.45s (vp 0 Gallery & Metalman)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('room', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'room'")
+            page.keyboard.press("g")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(12.45)")
+            rm_1245 = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "10e_room_100mm_seam.png"))
+            print("Captured 10e_room_100mm_seam.png")
+
+            # Natural completion @ 13.30s
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.85)")
+            rm_done = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            rm_chimes_after = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+
+            # Quat parity & Metalman immutability checks
+            rm_qdiffs = {}
+            for k, snap in [("1.20", rm_120), ("3.60", rm_360), ("7.45", rm_745), ("9.70", rm_970), ("12.45", rm_1245), ("13.30", rm_done)]:
+                rm_qdiffs[k] = max(
+                    _max_q_diff(snap.get("sculptureQuats", {}).get("c6"), rm_ctrl[k]["c6"]),
+                    _max_q_diff(snap.get("sculptureQuats", {}).get("mh"), rm_ctrl[k]["mh"]),
+                )
+            rm_adv_c6 = _max_q_diff(rm_ctrl["t0"]["c6"], rm_done["sculptureQuats"]["c6"]) > 1e-3
+            rm_adv_mh = _max_q_diff(rm_ctrl["t0"]["mh"], rm_done["sculptureQuats"]["mh"]) > 1e-3
+            rm_mm_unchanged = bool(rm_init_mm and rm_done.get("metalmanMatrix") == rm_init_mm)
+
+            # Persistent polish hides synchronously in all 4 modes and restores synchronously on X-Ray off / Enhanced
+            rm_polish_modes = {}
+            for lbl, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+                page.evaluate(f"() => {{ {js}; }}")
+                rm_polish_modes[lbl] = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getRoomVisitState()?.polishVisible)")
+            # Explicitly test synchronous restore right after setXRay(false) without stepping sim!
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+            rm_polish_xray_restored = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getRoomVisitState()?.polishVisible)")
+
+            # Real button toggle, replay, viewpoint usability during playback, and mode interruptions
+            page.click('#btn-room-visit')
+            rm_btn_phase = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()?.phase")
+            page.click('#btn-room-visit')
+            rm_btn_cancel = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()?.phase")
+            rm_vps_ok = []
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerRoomVisit(); window.__ZIPPIELAND__.stepSim(0.5); }")
+            for vi in range(4):
+                page.click(f'[data-vp-index="{vi}"]')
+                rm_vps_ok.append(page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()?.phase") == "threshold")
+            page.evaluate("() => window.__ZIPPIELAND__.cancelRoomVisit()")
+
+            rm_interrupts = {}
+            for lbl, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.triggerRoomVisit(); window.__ZIPPIELAND__.stepSim(1.5); }")
+                page.evaluate(f"() => {{ {js}; }}")
+                si = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+                rm_interrupts[lbl] = bool(si and si.get("phase") == "idle" and si.get("rootPresent") is False and si.get("duplicateDisposals") == 0)
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+
+            # 10-cycle rendered stress test alternating completion & cancellation
+            wait_frames(page, 2)
+            rm_mem_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("""async () => {
+                const z = window.__ZIPPIELAND__;
+                for (let c = 0; c < 10; c++) {
+                    z.triggerRoomVisit();
+                    if (c % 2 === 0) {
+                        z.stepSim(7.45); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(5.00); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(0.85);
+                    } else {
+                        z.stepSim(9.70); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.cancelRoomVisit();
+                    }
+                    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }
+            }""")
+            wait_frames(page, 2)
+            rm_stress = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            rm_mem_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+
+            # Gap entry during active Visit cleanly disposes Room transient & polish resources
+            page.evaluate("async () => { window.__ZIPPIELAND__.triggerRoomVisit(); window.__ZIPPIELAND__.stepSim(2.5); await window.__ZIPPIELAND__.enterGapChamber({ descent: false }); }")
+            wait_frames(page, 2)
+            rm_after_gap = page.evaluate("() => window.__ZIPPIELAND__.getRoomVisitState()")
+            rm_gap_mode = page.evaluate("() => window.__ZIPPIELAND__.getState().mode")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
+
+            def _rm_trim(d):
+                return {k: v for k, v in d.items() if k not in ("sculptureQuats", "metalmanMatrix")} if d else d
+
+            assertions["room_visit_state"] = {
+                "dock_enh": rm_dock_enh, "dock_split": rm_dock_split, "dock_active": rm_dock_active,
+                "rejs": [rm_orig_rej, rm_split_rej, rm_tl_rej, rm_xray_rej],
+                "dis": [rm_orig_dis, rm_split_dis, rm_tl_dis, rm_xray_dis],
+                "early_cancel": _rm_trim(rm_early_cancel),
+                "p120": _rm_trim(rm_120), "p360": _rm_trim(rm_360), "p745": _rm_trim(rm_745),
+                "p970": _rm_trim(rm_970), "p1245": _rm_trim(rm_1245), "done": _rm_trim(rm_done),
+                "qdiffs": rm_qdiffs, "adv_c6": rm_adv_c6, "adv_mh": rm_adv_mh, "mm_unchanged": rm_mm_unchanged,
+                "chimes_delta": rm_chimes_after - rm_chimes_before,
+                "polish_modes": rm_polish_modes, "polish_xray_restored": rm_polish_xray_restored,
+                "btn_phase": rm_btn_phase, "btn_cancel": rm_btn_cancel, "vps_ok": rm_vps_ok,
+                "interrupts": rm_interrupts, "mem_base": rm_mem_base, "mem_after": rm_mem_after,
+                "stress_10": _rm_trim(rm_stress), "after_gap": _rm_trim(rm_after_gap), "gap_mode": rm_gap_mode,
+            }
+            assertions["room_visit_proven"] = bool(
+                rm_dock_enh["vrRight"] <= 1438 and rm_dock_enh["scrollW"] == rm_dock_enh["clientW"]
+                and rm_dock_enh["vps"] == 4 and rm_dock_enh["hasVisit"] and rm_dock_enh["hasGap"]
+                and rm_dock_split["vrRight"] <= 1438 and rm_dock_split["scrollW"] == rm_dock_split["clientW"]
+                and rm_dock_active["vrRight"] <= 1438 and rm_dock_active["scrollW"] == rm_dock_active["clientW"] and rm_dock_active["active"] is True
+                and not any([rm_orig_rej, rm_split_rej, rm_tl_rej, rm_xray_rej])
+                and all([rm_orig_dis, rm_split_dis, rm_tl_dis, rm_xray_dis])
+                and rm_120.get("meshCount") == 215 and rm_120.get("totalVerts") == 2220 and rm_120.get("totalTris") == 740
+                and rm_120.get("apertureCount") == 4 and rm_120.get("workMeshCount") == 59 and rm_120.get("metalmanMeshCount") == 66
+                and abs(rm_120.get("gapHeight", 0) - 0.100) <= 0.0001 and rm_120.get("seamCenterErr", 99) <= 0.0001
+                and rm_120.get("phase") == "threshold"
+                and rm_360.get("phase") == "footsteps" and rm_360.get("footstepCount") == 16 and rm_360.get("activeFootsteps", 0) > 0
+                and rm_360.get("footstepTotalTris") == 64 and rm_360.get("footstepUpwardTris") == 64
+                and rm_745.get("phase") == "work" and rm_745.get("workVisibleMeshes") == 59
+                and rm_970.get("phase") == "presence" and rm_970.get("presenceVisible") is True
+                and rm_970.get("camPos") == rm_init_cam["p"] and rm_970.get("camTarget") == rm_init_cam["t"]
+                and rm_1245.get("phase") == "departure" and rm_1245.get("seamVisible") is True and rm_1245.get("gapBtnPulsing") is True
+                and rm_done.get("phase") == "idle" and rm_done.get("completedCount") == 1 and rm_done.get("gapBtnPulsing") is False
+                and rm_done.get("rootPresent") is False and rm_done.get("ownedGeos") == 0 and rm_done.get("ownedMats") == 0
+                and rm_done.get("ownedTexs") == 0 and rm_done.get("duplicateDisposals") == 0 and rm_done.get("disposals", 0) > 0
+                and all(v <= 1e-5 for v in rm_qdiffs.values()) and rm_adv_c6 and rm_adv_mh and rm_mm_unchanged
+                and rm_chimes_after == rm_chimes_before
+            )
+            assertions["room_polish_proven"] = bool(
+                rm_early_cancel.get("polishUnlocked") is False and rm_early_cancel.get("polishVisible") is False
+                and rm_done.get("polishUnlocked") is True and rm_done.get("polishVisible") is True
+                and not any(rm_polish_modes.values()) and rm_polish_xray_restored is True
+            )
+            assertions["room_regression_proven"] = bool(
+                rm_btn_phase == "threshold" and rm_btn_cancel == "idle"
+                and all(rm_vps_ok) and all(rm_interrupts.values())
+                and rm_stress.get("ownedGeos") == 0 and rm_stress.get("ownedMats") == 0 and rm_stress.get("ownedTexs") == 0
+                and rm_stress.get("duplicateDisposals") == 0
+                and rm_mem_after["geometries"] == rm_mem_base["geometries"]
+                and rm_mem_after["textures"] == rm_mem_base["textures"]
+                and rm_gap_mode == "gap" and rm_after_gap.get("rootPresent") is False
+                and rm_after_gap.get("polishResourceCount") == 0 and rm_after_gap.get("duplicateDisposals") == 0
+            )
 
             # 11. OGRE 5.0 & PRISM Classical Sculpture Garden (+ Domestic VR Cabinet!)
             # Archival baseline protected via pinned SHA-256 (never overwritten).
@@ -1647,18 +1884,22 @@ def main() -> int:
                 and cl_15e_toast_hidden is True
                 and cl_done and cl_done.get("phase") == "idle" and cl_done.get("completedCount") == 1 and cl_done.get("rootPresent") is False
                 and cl_done.get("ownedGeos") == 0 and cl_done.get("ownedMats") == 0 and cl_done.get("ownedTexs") == 0
+                and cl_done.get("duplicateDisposals") == 0
                 and cl_chimes_after == cl_chimes_before
                 and cl_btn_phase == "invocation" and cl_btn_cancel == "idle"
                 and all(cl_interrupts.values())
                 and cl_orb_prio and cl_orb_prio.get("phase") == "idle" and cl_orb_prio.get("orbActive") is True
                 and cl_stress and cl_stress.get("ownedGeos") == 0 and cl_stress.get("ownedMats") == 0 and cl_stress.get("ownedTexs") == 0
+                and cl_stress.get("duplicateDisposals") == 0
                 and cl_mem_stress_after["geometries"] == cl_mem_stress_base["geometries"]
                 and cl_mem_stress_after["textures"] == cl_mem_stress_base["textures"]
             )
 
-            # Carryover B (Astra #42/#42b): Explicit Temple Ritual interruption & pending-welcome regressions
+            # Carryover B (Astra #42/#42b + #43 Carryover 3): Explicit Temple Ritual interruption & pending-welcome regressions
             page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
-            page.evaluate("() => { window.__ZIPPIELAND__.triggerCathedralLight(); window.__ZIPPIELAND__.stepSim(1.5); }")
+            tr_pre_trig = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.5)")
+            tr_before = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
             tr_partial = page.evaluate("() => window.__ZIPPIELAND__.chargeTempleRitual(0.2)")
             tr_after_partial = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
             tr_btn_disabled_partial = page.evaluate("() => Boolean(document.getElementById('btn-temple-light')?.disabled)")
@@ -1682,6 +1923,8 @@ def main() -> int:
             page.evaluate("() => { window.__ZIPPIELAND__.cancelCathedralLight(); window.__ZIPPIELAND__.setQaManualClock(false); }")
 
             assertions["temple_regression_state"] = {
+                "tr_pre_trig": tr_pre_trig,
+                "tr_before": tr_before,
                 "tr_partial": tr_partial,
                 "tr_after_partial": tr_after_partial,
                 "tr_btn_disabled_partial": tr_btn_disabled_partial,
@@ -1697,14 +1940,18 @@ def main() -> int:
                 "tw_rec_ok": tw_rec_ok,
             }
             assertions["temple_regression_proven"] = bool(
-                tr_partial and tr_partial.get("charge", 0) > 0
+                tr_pre_trig is True
+                and tr_before and tr_before.get("phase") == "resonance" and tr_before.get("rootPresent") is True
+                and tr_partial and tr_partial.get("charge", 0) > 0
                 and tr_after_partial and tr_after_partial.get("phase") == "idle" and tr_after_partial.get("rootPresent") is False
+                and tr_after_partial.get("duplicateDisposals") == 0
                 and tr_btn_disabled_partial is True and tr_rej_partial is False
                 and tr_full and tr_full.get("orbActive") is True
-                and tr_after_full and tr_after_full.get("phase") == "idle"
+                and tr_after_full and tr_after_full.get("phase") == "idle" and tr_after_full.get("duplicateDisposals") == 0
                 and tw_pend and tw_pend.get("welcomePending") is True and tw_pend_btn_dis is True and tw_pend_rej is False
                 and tw_act and tw_act.get("welcomeActive") is True and tw_act_rej is False
                 and tw_rec_state and tw_rec_state.get("welcomeActive") is False and tw_rec_state.get("welcomePending") is False
+                and tw_rec_state.get("duplicateDisposals") == 0
                 and tw_rec_ok is True
             )
 
@@ -3216,6 +3463,15 @@ def main() -> int:
         failed = True
     if not assertions.get("ogre_make_proven"):
         print(f"FAIL: Sprint 43 OGRE Make failed: {assertions.get('ogre_make_state')}")
+        failed = True
+    if not assertions.get("room_visit_proven"):
+        print(f"FAIL: Sprint 44 Room Visit failed: {assertions.get('room_visit_state')}")
+        failed = True
+    if not assertions.get("room_polish_proven"):
+        print(f"FAIL: Sprint 44 Room Polish failed: {assertions.get('room_visit_state')}")
+        failed = True
+    if not assertions.get("room_regression_proven"):
+        print(f"FAIL: Sprint 44 Room Regression failed: {assertions.get('room_visit_state')}")
         failed = True
     if not assertions.get("archival_hashes_ok"):
         print(f"FAIL: Carryover A Archival SHA-256 verification failed: {assertions.get('archival_sha256')}")

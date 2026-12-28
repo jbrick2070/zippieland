@@ -617,3 +617,13 @@ body.exhibit-ogre_gallery #hud-dock .dock-btn {
   opacity: 0.42;
   cursor: not-allowed;
 }
+
+/* Sprint 44: 1992 Demo Room "The Room Remembers Its Inhabitant" */
+#btn-room-visit:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+#btn-enter-gap.gap-seam-pulse {
+  border-color: #68F6FF;
+  box-shadow: 0 0 14px rgba(104, 246, 255, 0.72), inset 0 0 6px rgba(104, 246, 255, 0.35);
+}
