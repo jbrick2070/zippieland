@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 483,
+    "scuba_vm_ticks_after": 490,
     "scuba_sail_rep": 1,
     "scuba_swap_ms": 0.4,
-    "scuba_whale_moved_m": 60.892,
-    "scuba_wheel_quat_delta": 0.1754,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1753,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2274,
-      0.491,
-      0.7654
+      0.2246,
+      0.4886,
+      0.7634
     ],
     "monolith_blink_state": {
       "orig_rejected": false,
@@ -48,7 +48,7 @@
       "glyph": {
         "phase": "glyph",
         "phaseElapsed": 0.5,
-        "totalElapsed": 6.257,
+        "totalElapsed": 6.255,
         "shardCount": 35,
         "uniqueGlyphTargetCount": 35,
         "digit3Count": 18,
@@ -142,7 +142,7 @@
       "tl_rejected": false,
       "ascent": {
         "phase": "recording",
-        "phaseElapsed": 1.342,
+        "phaseElapsed": 1.3,
         "recordedCount": 3,
         "recordedNotes": [
           {
@@ -175,7 +175,7 @@
       },
       "full": {
         "phase": "suspended",
-        "phaseElapsed": 0.642,
+        "phaseElapsed": 0.6,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -199,19 +199,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 2.0254,
+            "offset": 1.936,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.3254,
+            "offset": 2.236,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.7254,
+            "offset": 2.636,
             "col": 5
           }
         ],
@@ -226,7 +226,7 @@
       },
       "replay": {
         "phase": "replaying",
-        "phaseElapsed": 1,
+        "phaseElapsed": 1.1,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -250,19 +250,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 2.0254,
+            "offset": 1.936,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.3254,
+            "offset": 2.236,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.7254,
+            "offset": 2.636,
             "col": 5
           }
         ],
@@ -293,7 +293,7 @@
       },
       "fold": {
         "phase": "folding",
-        "phaseElapsed": 0.5,
+        "phaseElapsed": 0.6,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -317,19 +317,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 2.0254,
+            "offset": 1.936,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.3254,
+            "offset": 2.236,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.7254,
+            "offset": 2.636,
             "col": 5
           }
         ],
@@ -352,17 +352,17 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 2.0415
+            "offset": 1.941
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.3415
+            "offset": 2.241
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.7415
+            "offset": 2.641
           }
         ],
         "prismCount": 36,
@@ -498,24 +498,24 @@
         "planeVisible": false,
         "planeInFrustum": false,
         "carPos": [
-          -21.02,
+          -24.757,
           1.5,
-          148.52
+          147.943
         ],
         "carCenter": [
-          -16.564,
+          -20.319,
           4,
-          149.15
+          148.686
         ],
         "carForward": [
-          -0.9901,
+          -0.9863,
           0,
-          -0.1401
+          -0.165
         ],
         "carSide": [
-          -0.1401,
+          -0.165,
           0,
-          0.9901
+          0.9863
         ],
         "planePos": [
           0,
@@ -533,29 +533,29 @@
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -109.802,
+          -112.343,
           1.5,
-          102.193
+          99.393
         ],
         "carCenter": [
-          -106.736,
+          -109.362,
           4,
-          105.487
+          102.763
         ],
         "carForward": [
-          -0.6813,
+          -0.6626,
           0,
-          -0.732
+          -0.749
         ],
         "carSide": [
-          -0.732,
+          -0.749,
           0,
-          0.6813
+          0.6626
         ],
         "planePos": [
-          -112.17,
+          -114.869,
           6.719,
-          108.495
+          105.633
         ],
         "bannerOpacity": 1,
         "flightsCompleted": 0,
@@ -563,34 +563,34 @@
       },
       "landing": {
         "phase": "landing",
-        "elapsed": 8.507,
+        "elapsed": 8.462,
         "ribbonVisible": false,
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -149.779,
+          -149.614,
           1.5,
-          -8.141
+          -10.754
         ],
         "carCenter": [
-          -150.023,
+          -149.937,
           4,
-          -3.648
+          -6.265
         ],
         "carForward": [
-          0.0543,
+          0.0717,
           0,
-          -0.9985
+          -0.9974
         ],
         "carSide": [
-          -0.9985,
+          -0.9974,
           0,
-          -0.0543
+          -0.0717
         ],
         "planePos": [
-          -150.61,
+          -150.455,
           5.95,
-          -7.585
+          -10.213
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 0,
@@ -603,29 +603,29 @@
         "planeVisible": false,
         "planeInFrustum": false,
         "carPos": [
-          -144.813,
+          -143.987,
           1.5,
-          -39.104
+          -42.044
         ],
         "carCenter": [
-          -145.986,
+          -145.248,
           4,
-          -34.759
+          -37.725
         ],
         "carForward": [
-          0.2607,
+          0.2803,
           0,
-          -0.9654
+          -0.9599
         ],
         "carSide": [
-          -0.9654,
+          -0.9599,
           0,
-          -0.2607
+          -0.2803
         ],
         "planePos": [
-          -150.455,
+          -150.094,
           5.95,
-          -10.213
+          -14.584
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 1,
@@ -2931,10 +2931,10 @@
     "temple_orb_state": {
       "active": true,
       "scale": 3.25,
-      "lightIntensity": 0.9218,
-      "orbAngle": 1.4257,
-      "ring1Angle": -1.6908,
-      "ring2Angle": 0.3947
+      "lightIntensity": 0.9196,
+      "orbAngle": 1.4341,
+      "ring1Angle": -1.7744,
+      "ring2Angle": 0.4707
     },
     "temple_orb_active": true,
     "orb_keeper_stamped": true,
@@ -2965,9 +2965,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.159,
+      "elapsed": 2.158,
       "eyeAlignment": 1,
-      "orbScale": 2.8042,
+      "orbScale": 2.8028,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -2978,7 +2978,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.359,
+      "elapsed": 5.358,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -3895,7 +3895,7 @@
     "stairway_seal_info": {
       "lit": 6,
       "total": 6,
-      "celebration": 0.9832
+      "celebration": 0.9817
     },
     "stairway_seals_lit": 6,
     "stairway_aurora_active": true,
@@ -4087,18 +4087,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6454,
-      "swing1Z": -0.2872,
-      "swing2Z": 0.2872,
+      "phase": 0.6424,
+      "swing1Z": -0.2854,
+      "swing2Z": 0.2854,
       "squishScale": [
-        0.6454,
-        1.2837,
-        1.2837
+        0.6424,
+        1.2861,
+        1.2861
       ],
       "squishColor": [
-        0.7093,
-        0.1454,
-        0.2907
+        0.7153,
+        0.1424,
+        0.2847
       ],
       "score": 100,
       "combo": 1,
@@ -4142,7 +4142,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 13.1,
+        "minProjectedSepPx": 13.05,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -4158,7 +4158,7 @@
         "rightCount": 14,
         "centerCount": 9,
         "allEchoesInFrustum": true,
-        "minProjectedSepPx": 14.18,
+        "minProjectedSepPx": 12.88,
         "targetImpactTime": 7,
         "lastConvergencePhaseError": null,
         "freezesCompleted": 0,
@@ -4176,7 +4176,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0201,
+        "lastConvergencePhaseError": 0.0017,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -4196,7 +4196,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0201,
+        "lastConvergencePhaseError": 0.0017,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -4212,7 +4212,7 @@
         "allEchoesInFrustum": false,
         "minProjectedSepPx": 0,
         "targetImpactTime": 0,
-        "lastConvergencePhaseError": 0.0201,
+        "lastConvergencePhaseError": 0.0017,
         "freezesCompleted": 1,
         "chimeFiredCount": 1,
         "geometryCount": 0,
@@ -4256,7 +4256,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.43,
+      "elapsed": 1.376,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -4287,7 +4287,7 @@
         },
         "screenRadius": 0.28,
         "worldRadius": 7.509,
-        "whaleDistanceM": 6.818,
+        "whaleDistanceM": 6.879,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -4302,22 +4302,22 @@
         },
         "screenRadius": 0.1907,
         "worldRadius": 12.451,
-        "whaleDistanceM": 5.56,
+        "whaleDistanceM": 5.564,
         "bannerOpacity": 1,
         "encountersCompleted": 0,
         "origUntouched": true
       },
       "returning": {
         "phase": "returning",
-        "elapsed": 1.1,
+        "elapsed": 1.2,
         "visible": true,
         "screenCenter": {
-          "x": 0.4291,
-          "y": 0.4742
+          "x": 0.4255,
+          "y": 0.4728
         },
-        "screenRadius": 0.2006,
-        "worldRadius": 7.517,
-        "whaleDistanceM": 48.04,
+        "screenRadius": 0.1966,
+        "worldRadius": 6.85,
+        "whaleDistanceM": 47.862,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -4327,12 +4327,12 @@
         "elapsed": 0,
         "visible": false,
         "screenCenter": {
-          "x": 0.4988,
-          "y": 0.4996
+          "x": 0.4986,
+          "y": 0.4995
         },
         "screenRadius": 0,
         "worldRadius": 1.5,
-        "whaleDistanceM": 106.32,
+        "whaleDistanceM": 107.864,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -4347,7 +4347,7 @@
         },
         "screenRadius": 0,
         "worldRadius": 2,
-        "whaleDistanceM": 109.61,
+        "whaleDistanceM": 111.148,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -4461,7 +4461,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.707,
+        "elapsed": 22.752,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -4663,10 +4663,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.254,
-      "cooldown": 6.796,
-      "echoOpacity": 0.3958,
-      "shockwaveRadius": 8.531,
+      "elapsed": 1.253,
+      "cooldown": 6.797,
+      "echoOpacity": 0.3959,
+      "shockwaveRadius": 8.522,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -4713,7 +4713,7 @@
         "visible": true,
         "starCount": 4,
         "active": true,
-        "elapsed": 4.6,
+        "elapsed": 4.65,
         "replayedNotes": 4,
         "replaysCompleted": 0,
         "curatorAction": "wave"
@@ -4754,13 +4754,13 @@
       },
       "intertwined": {
         "phase": "intertwined",
-        "elapsed": 1.9,
+        "elapsed": 2,
         "curatorNotesPlayed": 4,
         "visitorNoteCount": 3,
         "bridgeCount": 4,
         "duetsCompleted": 0,
         "maestroStarCount": 4,
-        "ringScale": 1.0466,
+        "ringScale": 1.0473,
         "curatorAction": "bow"
       },
       "done": {
@@ -4955,9 +4955,9 @@
         "replayedTimes": [
           9.6,
           11.8,
-          13.254,
-          13.654,
-          15.154
+          13.3,
+          13.6,
+          15.1
         ],
         "conductorsCompleted": 1,
         "trailGeometryCount": 0,
@@ -5295,14 +5295,14 @@
           "keyboard",
           "figures"
         ],
-        "saluteElapsed": 1.235,
+        "saluteElapsed": 1.2,
         "eternalEncoresCompleted": 0,
         "crownVisible": true,
         "haloGeometryCount": 1,
         "crownGeometryCount": 27,
-        "peakFillIntensity": 8.298,
+        "peakFillIntensity": 8.279,
         "allPortalsRestored": false,
-        "ringScale": 1.0511,
+        "ringScale": 1.0507,
         "curatorAction": "bow"
       },
       "done": {
@@ -5623,7 +5623,7 @@
       "hover_room": {
         "id": "room",
         "ordinal": 1,
-        "distance": 32.66756730588177
+        "distance": 32.667569965582786
       },
       "caption_visible": true,
       "caption_text": "1:1992 REND386 Demo Room",

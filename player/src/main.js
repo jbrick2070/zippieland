@@ -13,6 +13,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { assetUrl } from './asset-url.js';
 import { Vr386VM } from '@shared/vr386-vm.js';
 import { SpatialAudioEngine } from './audio/spatial-audio.js';
+import { LOCK_CHANNELS, MegatripolisSoundSystem } from './audio/megatripolis-sound.js';
 import { buildGapChamber } from './gap/museum-in-the-gap.js';
 import { buildFestivalHub } from './hub/festival-hub.js';
 import { VirtualHandSim } from './sim/hand-rig.js';
@@ -57,6 +58,11 @@ const pointer = new THREE.Vector2();
 const pressedKeys = new Set();
 const uwAmbience = new UnderwaterAmbience();
 const spatialAudio = new SpatialAudioEngine();
+const megatripolisSound = new MegatripolisSoundSystem({
+  onStateChange: () => {
+    if (typeof syncSoundDrawerUI === 'function') syncSoundDrawerUI();
+  },
+});
 
 const STAIRWAY_SEALS_TARGETS = ['temple', 'ogre_gallery', 'castle', 'monolith', 'slabs', 'figures'];
 const VALID_SHOWCASE_IDS = new Set([
@@ -447,7 +453,11 @@ const hud = new MuseumHUD({
   },
   onInspectorToggle: (open) => {
     state.inspectorOpen = open;
-    if (open) refreshInspector();
+    if (open) {
+      document.getElementById('sound-drawer')?.classList.add('hidden');
+      document.getElementById('btn-sound-deck')?.classList.remove('active');
+      refreshInspector();
+    }
   },
 });
 
@@ -1212,7 +1222,466 @@ function updateAudioRouting() {
   uwAmbience.setEnabled(wantUw);
   spatialAudio.setExhibit(state.mode === 'exhibit' ? state.exhibitId : null);
   spatialAudio.setEnabled(state.audioEnabled);
+  megatripolisSound.setEnabled(state.audioEnabled);
+  megatripolisSound.setContext({
+    mode: state.mode,
+    exhibitId: state.exhibitId,
+    edition: state.edition,
+    carRev: Boolean(spatialAudio._carRevActive),
+    templeAudioActive: Boolean(state.templeOrbSim?.isAudioPlaying),
+  });
+  syncSoundDrawerUI();
 }
+
+let _lastByoTrackSig = '';
+let _lastStemMixerSig = '';
+let _byoSeekDragging = false;
+
+function fmtAudioTime(sec) {
+  if (sec === Infinity) return 'LIVE';
+  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
+  const s = Math.floor(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function setSoundDrawerOpen(open) {
+  const drawer = document.getElementById('sound-drawer');
+  const btn = document.getElementById('btn-sound-deck');
+  if (!drawer || !btn) return;
+  const next = Boolean(open);
+  drawer.classList.toggle('hidden', !next);
+  btn.classList.toggle('active', next);
+  btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  if (next) {
+    document.getElementById('inspector-drawer')?.classList.add('hidden');
+    state.inspectorOpen = false;
+    syncSoundDrawerUI();
+  }
+}
+
+function syncSoundDrawerUI() {
+  const st = megatripolisSound.getDebugState();
+  const elRoom = document.getElementById('sound-room-label');
+  const elBpm = document.getElementById('sound-bpm-pill');
+  const elGenre = document.getElementById('sound-genre-label');
+  const elInst = document.getElementById('sound-inst-label');
+  const elStatus = document.getElementById('sound-status-note');
+  if (!elRoom) return;
+
+  if (st.mode === 'byo' && st.byoCurrentTrack) {
+    elRoom.textContent = st.byoIsStemPack ? '3D Stem Pack (BYO)' : 'Your Music (BYO Deck)';
+    elBpm.textContent = st.byoLive ? 'LIVE STREAM' : (st.byoPlaying ? 'PLAYING' : (st.byoIntentPlay ? 'LOADING' : 'PAUSED'));
+    elGenre.textContent = st.byoCurrentTrack;
+    elInst.textContent = st.byoDirectStream
+      ? `${st.byoTrackCount} track${st.byoTrackCount === 1 ? '' : 's'} · Direct stream (no CORS spectrum)`
+      : (st.byoIsStemPack
+        ? `Sample-locked HRTF stems (${st.spatialMode === '3d' ? '3D Spatial' : 'Stereo'})`
+        : `${st.byoTrackCount} local track${st.byoTrackCount === 1 ? '' : 's'} · ${st.spatialMode === '3d' ? 'Virtual PA 3D' : 'Stereo'}`);
+  } else {
+    elRoom.textContent = st.roomLabel;
+    elBpm.textContent = `${st.bpm} BPM · ${st.keyLabel}`;
+    elGenre.textContent = st.genre;
+    elInst.textContent = st.instruments;
+  }
+
+  if (st.byoError && st.mode === 'byo') {
+    elStatus.textContent = st.byoError;
+  } else if (st.origMuted && st.mode !== 'byo') {
+    elStatus.textContent = 'Original 1990s mode — built-in synth muted for archival purity';
+  } else if (!st.enabled) {
+    elStatus.textContent = 'Audio Off — click Play Audio or press M to start';
+  } else if (st.mode === 'byo') {
+    if (st.byoTrackCount === 0) {
+      elStatus.textContent = 'Drop MP3 / WAV / OGG / FLAC files below';
+    } else if (st.byoDirectStream && st.byoPlaying) {
+      elStatus.textContent = 'Direct stream active (no CORS spectrum)';
+    } else if (st.byoPlaying) {
+      elStatus.textContent = 'BYO Deck live — Hub lights reacting!';
+    } else {
+      elStatus.textContent = st.byoIntentPlay ? 'Starting playback…' : 'BYO Deck paused';
+    }
+  } else if (st.profileId === 'keyboard' && !st.keyboardJamEnabled && st.mode === 'auto') {
+    elStatus.textContent = 'Quiet so tone1.wav stays clear — toggle Kbd Jam to groove';
+  } else if (st.ducked) {
+    elStatus.textContent = 'Ducked for authentic 1997 willow1.wav orb chime';
+  } else {
+    elStatus.textContent = st.mode === 'lock' ? 'Locked deck active across all rooms' : 'Auto room soundtrack live — Hub lights reacting!';
+  }
+
+  document.querySelectorAll('.sound-mode-btn').forEach((b) => {
+    const active = b.dataset.soundMode === st.mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  document.getElementById('sound-synth-panel')?.classList.toggle('hidden', st.mode === 'byo');
+  document.getElementById('sound-byo-panel')?.classList.toggle('hidden', st.mode !== 'byo');
+  const volSlider = document.getElementById('sound-vol-slider');
+  const volVal = document.getElementById('sound-vol-val');
+  if (volSlider && document.activeElement !== volSlider) volSlider.value = String(st.volume);
+  if (volVal) volVal.textContent = `${Math.round(st.volume * 100)}%`;
+
+  const spatialBtn = document.getElementById('btn-sound-spatial');
+  if (spatialBtn) {
+    const is3d = st.spatialMode === '3d';
+    spatialBtn.textContent = is3d ? '3D: On' : '3D: Off';
+    spatialBtn.classList.toggle('active', is3d);
+    spatialBtn.setAttribute('aria-pressed', is3d ? 'true' : 'false');
+  }
+
+  const mixerEl = document.getElementById('byo-stem-mixer');
+  if (mixerEl) {
+    const showMixer = st.mode === 'byo' && st.byoIsStemPack && st.byoStemRoles?.length > 0;
+    mixerEl.classList.toggle('hidden', !showMixer);
+    if (showMixer) {
+      const uniqueRoles = [];
+      const seenRoles = new Set();
+      for (const sr of st.byoStemRoles) {
+        if (!seenRoles.has(sr.role)) {
+          seenRoles.add(sr.role);
+          uniqueRoles.push(sr);
+        }
+      }
+      const rolesSig = uniqueRoles.map((r) => r.role).join(',');
+      if (rolesSig !== _lastStemMixerSig) {
+        _lastStemMixerSig = rolesSig;
+        mixerEl.innerHTML = '';
+        for (const sr of uniqueRoles) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.stemRole = sr.role;
+          btn.className = 'byo-stem-pill';
+          btn.textContent = sr.role;
+          btn.title = `Toggle ${sr.role} stem`;
+          btn.addEventListener('click', () => megatripolisSound.toggleStemMute(sr.role));
+          mixerEl.appendChild(btn);
+        }
+      }
+      // Opus P2-13 fix: update pill state in place so keyboard focus is preserved!
+      for (const sr of uniqueRoles) {
+        const btn = mixerEl.querySelector(`[data-stem-role="${sr.role}"]`);
+        if (btn) {
+          btn.classList.toggle('muted', Boolean(sr.muted));
+          btn.setAttribute('aria-pressed', sr.muted ? 'false' : 'true');
+        }
+      }
+    } else {
+      _lastStemMixerSig = '';
+    }
+  }
+
+  document.querySelectorAll('.sound-pad-btn').forEach((b) => {
+    b.disabled = Boolean(st.origMuted);
+    b.title = st.origMuted ? 'Disabled in Original 1990s archival mode' : '';
+  });
+
+  const playBtn = document.getElementById('btn-sound-play');
+  if (playBtn) {
+    playBtn.textContent = st.enabled ? 'Mute Audio' : 'Play Audio';
+    playBtn.classList.toggle('active', st.enabled);
+  }
+  const drumsBtn = document.getElementById('btn-sound-drums');
+  if (drumsBtn) {
+    drumsBtn.textContent = st.liveDrumsEnabled ? 'Live Drums: On' : 'Live Drums: Off';
+    drumsBtn.classList.toggle('active', st.liveDrumsEnabled);
+  }
+  const kbdBtn = document.getElementById('btn-sound-kbdjam');
+  if (kbdBtn) {
+    kbdBtn.textContent = st.keyboardJamEnabled ? 'Kbd Jam: On' : 'Kbd Jam: Off';
+    kbdBtn.classList.toggle('active', st.keyboardJamEnabled);
+  }
+  const byoPlay = document.getElementById('btn-byo-play');
+  if (byoPlay) {
+    byoPlay.textContent = st.byoPlaying ? 'Pause' : 'Play';
+    byoPlay.classList.toggle('active', st.byoPlaying);
+  }
+  const byoShuf = document.getElementById('btn-byo-shuffle');
+  if (byoShuf) byoShuf.classList.toggle('active', st.byoShuffle);
+  const seekEl = document.getElementById('byo-seek');
+  if (seekEl) seekEl.disabled = !st.byoSeekable;
+
+  const sel = document.getElementById('sound-lock-select');
+  if (sel && sel.value !== megatripolisSound.lockChannelId) sel.value = megatripolisSound.lockChannelId;
+  renderByoTracklist();
+}
+
+function renderByoTracklist() {
+  const host = document.getElementById('byo-tracklist');
+  if (!host) return;
+  const sig = `${megatripolisSound.byoIndex}|${megatripolisSound.byoTracks.map((t) => `${t.id}:${t.name}`).join('\n')}`;
+  if (sig === _lastByoTrackSig) return;
+  _lastByoTrackSig = sig;
+  host.innerHTML = '';
+  if (megatripolisSound.byoTracks.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'byo-empty';
+    empty.textContent = 'No tracks yet — plays 100% locally in your browser!';
+    host.appendChild(empty);
+    return;
+  }
+  megatripolisSound.byoTracks.forEach((tr, idx) => {
+    const row = document.createElement('div');
+    row.className = `byo-track${idx === megatripolisSound.byoIndex ? ' active' : ''}`;
+    const btnPlay = document.createElement('button');
+    btnPlay.type = 'button';
+    btnPlay.className = 'byo-track-name';
+    btnPlay.textContent = `${idx + 1}. ${tr.name}`;
+    btnPlay.addEventListener('click', () => {
+      if (!state.audioEnabled) {
+        state.audioEnabled = true;
+        hud.updateAudioButton(true);
+      }
+      megatripolisSound.playTrack(idx);
+      updateAudioRouting();
+    });
+    const btnRm = document.createElement('button');
+    btnRm.type = 'button';
+    btnRm.className = 'byo-track-rm';
+    btnRm.textContent = '×';
+    btnRm.title = 'Remove track';
+    btnRm.setAttribute('aria-label', `Remove ${tr.name}`);
+    btnRm.addEventListener('click', () => {
+      megatripolisSound.removeTrack(tr.id);
+      syncSoundDrawerUI();
+    });
+    row.appendChild(btnPlay);
+    row.appendChild(btnRm);
+    host.appendChild(row);
+  });
+}
+
+function drawSoundSpectrum() {
+  if (state.photoMode) return;
+  const drawer = document.getElementById('sound-drawer');
+  const canvasEl = document.getElementById('sound-spectrum');
+  if (!drawer || drawer.classList.contains('hidden') || !canvasEl) return;
+  const ctx2d = canvasEl.getContext('2d');
+  if (!ctx2d) return;
+  const w = canvasEl.width;
+  const h = canvasEl.height;
+  ctx2d.clearRect(0, 0, w, h);
+  const bins = megatripolisSound.getSpectrumBins();
+  const barCount = 24;
+  const gap = 3;
+  const bw = (w - gap * (barCount - 1)) / barCount;
+  const maxBin = Math.min(bins.length - 1, 220);
+  for (let i = 0; i < barCount; i++) {
+    // Logarithmic bin mapping across fftSize=1024 (~47 Hz/bin) so bass & mids read naturally!
+    const lo = Math.max(1, Math.floor(Math.pow(maxBin, i / barCount)));
+    const hi = Math.max(lo + 1, Math.floor(Math.pow(maxBin, (i + 1) / barCount)));
+    let peak = 0;
+    for (let b = lo; b < hi && b < bins.length; b++) {
+      if (bins[b] > peak) peak = bins[b];
+    }
+    const v = peak / 255;
+    const bh = Math.max(2, Math.round(v * (h - 6)));
+    const hue = 186 + (i / barCount) * 130;
+    const isDirectByo = megatripolisSound.mode === 'byo' && megatripolisSound.byoDirectStream;
+    ctx2d.fillStyle = state.audioEnabled && megatripolisSound.volume > 0.001 && !isDirectByo
+      ? `hsla(${hue}, 95%, 64%, 0.92)`
+      : 'rgba(120, 140, 170, 0.35)';
+    ctx2d.fillRect(i * (bw + gap), h - bh - 2, bw, bh);
+  }
+  if (megatripolisSound.mode === 'byo') {
+    const prog = megatripolisSound.getByoProgress();
+    const seek = document.getElementById('byo-seek');
+    const timeEl = document.getElementById('byo-time');
+    if (seek) {
+      seek.disabled = !prog.seekable;
+      if (!_byoSeekDragging && prog.seekable) seek.value = String(prog.frac);
+    }
+    if (timeEl) timeEl.textContent = prog.live ? 'LIVE' : fmtAudioTime(prog.current);
+  }
+}
+
+function initSoundDrawerUI() {
+  const sel = document.getElementById('sound-lock-select');
+  if (sel) {
+    sel.innerHTML = '';
+    for (const ch of LOCK_CHANNELS) {
+      const opt = document.createElement('option');
+      opt.value = ch.id;
+      opt.textContent = ch.label;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener('change', () => {
+      if (megatripolisSound._isArchivalMuted()) {
+        megatripolisSound.lockChannelId = sel.value;
+        megatripolisSound.mode = 'lock';
+        hud.showToast('Original 1990s mode — built-in synth stays muted for archival purity', 2800);
+        syncSoundDrawerUI();
+        return;
+      }
+      if (!state.audioEnabled) {
+        state.audioEnabled = true;
+        hud.updateAudioButton(true);
+      }
+      megatripolisSound.setLockChannel(sel.value);
+      updateAudioRouting();
+    });
+  }
+  const ensureAudioOn = () => {
+    if (!state.audioEnabled) {
+      state.audioEnabled = true;
+      hud.updateAudioButton(true);
+      updateAudioRouting();
+    }
+  };
+  document.getElementById('btn-sound-deck')?.addEventListener('click', () => {
+    const isHidden = document.getElementById('sound-drawer')?.classList.contains('hidden');
+    setSoundDrawerOpen(isHidden);
+  });
+  document.getElementById('btn-close-sound')?.addEventListener('click', () => setSoundDrawerOpen(false));
+  document.querySelectorAll('.sound-mode-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      megatripolisSound.setMode(b.dataset.soundMode);
+      syncSoundDrawerUI();
+    });
+  });
+  document.getElementById('sound-vol-slider')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    megatripolisSound.setVolume(v);
+    const volVal = document.getElementById('sound-vol-val');
+    if (volVal) volVal.textContent = `${Math.round(v * 100)}%`;
+  });
+  document.getElementById('btn-sound-spatial')?.addEventListener('click', () => {
+    megatripolisSound.setSpatialMode(megatripolisSound.spatialMode === '3d' ? 'stereo' : '3d');
+  });
+  document.getElementById('sound-cutoff-slider')?.addEventListener('input', (e) => {
+    megatripolisSound.setCutoff(e.target.value);
+  });
+  document.getElementById('btn-bpm-down')?.addEventListener('click', () => { megatripolisSound.nudgeBpm(-5); syncSoundDrawerUI(); });
+  document.getElementById('btn-bpm-reset')?.addEventListener('click', () => { megatripolisSound.nudgeBpm(0); syncSoundDrawerUI(); });
+  document.getElementById('btn-bpm-up')?.addEventListener('click', () => { megatripolisSound.nudgeBpm(5); syncSoundDrawerUI(); });
+  document.getElementById('btn-sound-play')?.addEventListener('click', () => toggleAudio());
+  document.getElementById('btn-sound-drums')?.addEventListener('click', () => {
+    megatripolisSound.setLiveDrumsEnabled(!megatripolisSound.liveDrumsEnabled);
+    syncSoundDrawerUI();
+  });
+  document.getElementById('btn-sound-kbdjam')?.addEventListener('click', () => {
+    if (!megatripolisSound._isArchivalMuted()) ensureAudioOn();
+    megatripolisSound.setKeyboardJamEnabled(!megatripolisSound.keyboardJamEnabled);
+    syncSoundDrawerUI();
+  });
+  document.querySelectorAll('.sound-pad-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (megatripolisSound._isArchivalMuted()) {
+        hud.showToast('Original 1990s mode — built-in synth muted for archival purity', 2800);
+        return;
+      }
+      ensureAudioOn();
+      megatripolisSound.triggerPad(b.dataset.soundPad);
+    });
+  });
+
+  const fileInput = document.getElementById('byo-file-input');
+  const stemInput = document.getElementById('byo-stem-input');
+  const dropzone = document.getElementById('byo-dropzone');
+  document.getElementById('btn-byo-browse')?.addEventListener('click', () => fileInput?.click());
+  document.getElementById('btn-byo-stems')?.addEventListener('click', () => stemInput?.click());
+  stemInput?.addEventListener('change', () => {
+    if (!stemInput.files?.length) return;
+    const pack = megatripolisSound.addStemPack(stemInput.files);
+    stemInput.value = '';
+    if (pack) {
+      ensureAudioOn();
+      megatripolisSound.playTrack(megatripolisSound.byoTracks.length - 1);
+      updateAudioRouting();
+      hud.showToast(`Loaded ${pack.name} — turn your head for 3D HRTF mix!`, 3200);
+    }
+  });
+  fileInput?.addEventListener('change', () => {
+    if (!fileInput.files?.length) return;
+    const added = megatripolisSound.addFiles(fileInput.files);
+    fileInput.value = '';
+    if (added.length > 0) {
+      ensureAudioOn();
+      megatripolisSound.playTrack(megatripolisSound.byoTracks.length - added.length);
+      updateAudioRouting();
+    }
+  });
+  if (dropzone) {
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.target === dropzone && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        fileInput?.click();
+      }
+    });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const added = megatripolisSound.addFiles(e.dataTransfer?.files);
+      if (added.length > 0) {
+        ensureAudioOn();
+        megatripolisSound.playTrack(megatripolisSound.byoTracks.length - added.length);
+        updateAudioRouting();
+      }
+    });
+  }
+  const addUrlAction = () => {
+    const inp = document.getElementById('byo-url-input');
+    try {
+      const tr = megatripolisSound.addStreamUrl(inp?.value || '');
+      if (tr) {
+        if (inp) inp.value = '';
+        ensureAudioOn();
+        megatripolisSound.playTrack(megatripolisSound.byoTracks.length - 1);
+        updateAudioRouting();
+      }
+    } catch (err) {
+      hud.showToast(`Audio URL error: ${err?.message || err}`, 3200);
+    }
+  };
+  document.getElementById('btn-byo-add-url')?.addEventListener('click', addUrlAction);
+  document.getElementById('byo-url-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addUrlAction();
+    }
+  });
+  document.getElementById('btn-byo-prev')?.addEventListener('click', () => { ensureAudioOn(); megatripolisSound.prevTrack(); syncSoundDrawerUI(); });
+  document.getElementById('btn-byo-next')?.addEventListener('click', () => { ensureAudioOn(); megatripolisSound.nextTrack(); syncSoundDrawerUI(); });
+  document.getElementById('btn-byo-play')?.addEventListener('click', () => {
+    if (!state.audioEnabled) {
+      ensureAudioOn();
+      if (!megatripolisSound.byoIntentPlay && megatripolisSound.byoTracks.length > 0) {
+        megatripolisSound.toggleByoPlay();
+      }
+    } else {
+      megatripolisSound.toggleByoPlay();
+    }
+    syncSoundDrawerUI();
+  });
+  document.getElementById('btn-byo-shuffle')?.addEventListener('click', () => {
+    megatripolisSound.setShuffle(!megatripolisSound.byoShuffle);
+    syncSoundDrawerUI();
+  });
+  const seekEl = document.getElementById('byo-seek');
+  if (seekEl) {
+    seekEl.addEventListener('pointerdown', () => { _byoSeekDragging = true; });
+    const endSeek = () => { _byoSeekDragging = false; };
+    seekEl.addEventListener('pointerup', endSeek);
+    seekEl.addEventListener('pointercancel', endSeek);
+    seekEl.addEventListener('blur', endSeek);
+    seekEl.addEventListener('change', (e) => {
+      megatripolisSound.seekTo(e.target.value);
+      _byoSeekDragging = false;
+    });
+    seekEl.addEventListener('input', (e) => {
+      // Opus P2-11 fix: avoid rebuilding multi-stem BufferSources on every drag tick (seek stems on change)
+      if (!megatripolisSound._isCurrentTrackStemPack()) {
+        megatripolisSound.seekTo(e.target.value);
+      }
+    });
+  }
+  // Opus P2-12 fix: use pagehide with !e.persisted so bfcache back/forward never leaves audio disposed
+  window.addEventListener('pagehide', (e) => {
+    if (!e.persisted) megatripolisSound.dispose();
+  });
+  syncSoundDrawerUI();
+}
+initSoundDrawerUI();
 
 function applyViewpoint(index) {
   const vps =
@@ -1365,6 +1834,10 @@ function setPhotoMode(active, opts = {}) {
   const chromeFree = state.photoMode && Boolean(opts.chromeFree);
   document.body.classList.toggle('photo-mode', state.photoMode);
   document.body.classList.toggle('photo-mode-clean', chromeFree);
+  for (const id of ['sound-drawer', 'inspector-drawer', 'hud-top-right', 'hud-dock']) {
+    const el = document.getElementById(id);
+    if (el) el.inert = state.photoMode;
+  }
   const exitBtn = document.getElementById('btn-exit-photo');
   if (exitBtn) exitBtn.classList.toggle('hidden', !state.photoMode || chromeFree);
 }
@@ -1977,6 +2450,7 @@ function startCarIgnition() {
   const keyP = state.bound.sceneData.placements.find((p) => p.alias === 'key');
   if (keyP) state.vm.setSelected(keyP.id, true);
   spatialAudio.setCarRev(true);
+  megatripolisSound.setContext({ carRev: true });
   hud.showToast('Ignition key selected — starting engine & loop ride!');
 }
 
@@ -6699,7 +7173,18 @@ window.addEventListener('blur', () => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tgt = e.target;
+  if (
+    tgt &&
+    (tgt.tagName === 'INPUT' ||
+      tgt.tagName === 'TEXTAREA' ||
+      tgt.tagName === 'SELECT' ||
+      tgt.isContentEditable)
+  ) {
+    if (e.key === 'Escape' && typeof tgt.blur === 'function') tgt.blur();
+    return;
+  }
   if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
   const k = e.key.toLowerCase();
   // Sprint 36: intercept Shift+G BEFORE byHotkey so plain G continues playing G4 (1.498x)!
@@ -6717,6 +7202,10 @@ window.addEventListener('keydown', (e) => {
   }
   pressedKeys.add(k);
   if (k === 'h') enterHub();
+  else if (k === 'u' && !e.repeat) {
+    const isHidden = document.getElementById('sound-drawer')?.classList.contains('hidden');
+    setSoundDrawerOpen(isHidden);
+  }
   else if (k === 'g' && !e.repeat && state.mode === 'hub' && state.hub) {
     if (state.hub.triggerPortalConductor?.()) {
       hud.showToast('The Portal Conductor · Sweep portals for 8s! (G to cancel)', 3400);
@@ -6906,15 +7395,19 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
 
   if (!renderer.xr.isPresenting) controls.update();
   xrRig.update(dt);
-  const activeFrameCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-  if (state.audioEnabled) spatialAudio.updateListener(activeFrameCam);
+  // Opus P1-4 & P1-5 fix: always use rig-parented `camera` for world pose, audio listeners,
+  // Symphony pose checks, gaze rays, Gap & split planes (renderer.xr.getCamera() is parentless!)
+  camera.updateWorldMatrix(true, false);
+  if (state.audioEnabled) {
+    spatialAudio.updateListener(camera);
+    megatripolisSound.updateListener(camera, state.simTime);
+  }
 
   if (state.mode === 'hub' && state.hub) {
-    const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-    state.hub.update(dt, state.simTime, activeCam);
+    state.hub.update(dt, state.simTime, camera, megatripolisSound.getReactiveEnergy());
     if (xrRig.inVR) {
       const symPhase = state.hub.getSymphonyPhase?.();
-      const pose = xrRig.getConductPoseState(activeCam);
+      const pose = xrRig.getConductPoseState(camera);
       if (symPhase === 'idle') {
         if (pose.bothRaisedAboveHead && !state.symphonyVrLatched) {
           state.symphonyVrHold += dt;
@@ -6969,7 +7462,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
         ctrlPositions.push(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld));
       }
     }
-    state.gapChamber.update(dt, state.simTime, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera, ctrlPositions);
+    state.gapChamber.update(dt, state.simTime, camera, ctrlPositions);
   } else if (state.mode === 'exhibit' && state.bound) {
     const headPos = new THREE.Vector3();
     camera.getWorldPosition(headPos);
@@ -7108,7 +7601,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
 
     state.bound.updateFx(dt, state.simTime);
     if (state.splitActive) {
-      state.bound.updateSplitPlanes(activeFrameCam, state.splitRatio);
+      state.bound.updateSplitPlanes(camera, state.splitRatio);
     }
   }
 
@@ -7116,6 +7609,14 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
   if (state.inspectorOpen && state.inspectorRefreshAccum > 0.25) {
     state.inspectorRefreshAccum = 0;
     refreshInspector();
+  }
+  drawSoundSpectrum();
+  if (state.templeOrbSim) {
+    const duckNow = Boolean(state.templeOrbSim.isAudioPlaying);
+    if (duckNow !== megatripolisSound.context.templeAudioActive) {
+      megatripolisSound.setContext({ templeAudioActive: duckNow });
+      syncSoundDrawerUI();
+    }
   }
 
   if (state.mode === 'exhibit' && state.splitActive && state.bound) {
@@ -7610,6 +8111,55 @@ window.__ZIPPIELAND__ = {
     const ok = Boolean(state.hub?.cancelJourneyRecollection?.());
     syncHubRecollectBtn();
     return ok;
+  },
+  getSoundSystemState: () => megatripolisSound.getDebugState(),
+  getReactiveEnergy: () => megatripolisSound.getReactiveEnergy(),
+  openSoundDrawer: (open) => setSoundDrawerOpen(open),
+  setSoundMode: (mode) => { megatripolisSound.setMode(mode); syncSoundDrawerUI(); },
+  setSpatialMode: (mode) => { megatripolisSound.setSpatialMode(mode); },
+  toggleStemMute: (role) => { megatripolisSound.toggleStemMute(role); },
+  loadByoStemPackTest: (name, stemSpecs) => {
+    const tr = megatripolisSound.addStemPackFromUrls(name, stemSpecs);
+    if (tr) {
+      if (!state.audioEnabled) {
+        state.audioEnabled = true;
+        hud.updateAudioButton(true);
+      }
+      megatripolisSound.playTrack(megatripolisSound.byoTracks.length - 1);
+      updateAudioRouting();
+    }
+    return megatripolisSound.getDebugState();
+  },
+  setSoundVolume: (v) => { megatripolisSound.setVolume(v); syncSoundDrawerUI(); },
+  triggerSoundPad: (pad) => {
+    if (megatripolisSound._isArchivalMuted()) {
+      return { ok: false, reason: 'original' };
+    }
+    if (!state.audioEnabled) {
+      state.audioEnabled = true;
+      hud.updateAudioButton(true);
+      updateAudioRouting();
+    }
+    return megatripolisSound.triggerPad(pad);
+  },
+  loadByoTestTrack: (name, url) => {
+    const tr = megatripolisSound.addStreamUrl(url);
+    if (tr && name) tr.name = name;
+    if (tr) {
+      if (!state.audioEnabled) {
+        state.audioEnabled = true;
+        hud.updateAudioButton(true);
+      }
+      megatripolisSound.playTrack(megatripolisSound.byoTracks.length - 1);
+      updateAudioRouting();
+    }
+    return megatripolisSound.getDebugState();
+  },
+  removeByoTestTrack: (idx = 0) => {
+    const tr = megatripolisSound.byoTracks[idx];
+    if (tr) megatripolisSound.removeTrack(tr.id);
+    syncSoundDrawerUI();
+    return megatripolisSound.getDebugState();
   },
   getJourneyRecollectionState: () => ({
     ...(state.hub?.getJourneyRecollectionState?.() || {}),

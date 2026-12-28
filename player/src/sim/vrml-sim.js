@@ -302,6 +302,10 @@ export class TempleOrbSim {
     if (this.muted) this._stopAudio();
   }
 
+  get isAudioPlaying() {
+    return Boolean(this._activeSource && !this.muted && this.audioCtx?.state === 'running');
+  }
+
   async _playAudio() {
     if (this.muted || !this.audioUrl) return;
     const gen = ++this._audioGen;

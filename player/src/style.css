@@ -134,7 +134,14 @@ body,
   right: 18px;
   z-index: 25;
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.hud-chip.active {
+  border-color: var(--cyan);
+  background: rgba(18, 52, 74, 0.92);
+  color: #e8fcff;
 }
 
 .hud-chip {
@@ -488,6 +495,7 @@ body.photo-mode #hud-top-right,
 body.photo-mode #hud-dock,
 body.photo-mode #toast-banner,
 body.photo-mode #inspector-drawer,
+body.photo-mode #sound-drawer,
 body.photo-mode #kbd-hud,
 body.photo-mode #xray-pill {
   opacity: 0 !important;
@@ -517,6 +525,393 @@ body.photo-mode #xray-pill {
 
 body.photo-mode-clean #btn-exit-photo {
   display: none !important;
+}
+
+/* Megatripolis Sound System & BYO Music Deck Drawer */
+#sound-drawer {
+  position: fixed;
+  top: 58px;
+  right: 18px;
+  bottom: auto;
+  max-height: calc(100dvh - 136px);
+  width: 344px;
+  max-width: calc(100vw - 36px);
+  background: rgba(7, 11, 22, 0.90);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+  backdrop-filter: blur(18px);
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
+}
+
+#sound-content {
+  padding: 12px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 12px;
+}
+
+.sound-now-card {
+  background: rgba(16, 24, 46, 0.85);
+  border: 1px solid rgba(44, 240, 255, 0.25);
+  border-radius: 11px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sound-now-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sound-room {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--cyan);
+}
+
+.sound-bpm {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 207, 86, 0.45);
+  color: #ffcf56;
+  white-space: nowrap;
+}
+
+.sound-genre {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.sound-inst {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+#sound-spectrum {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border-radius: 6px;
+  background: rgba(5, 8, 18, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sound-status {
+  font-size: 11px;
+  color: #a9e2f0;
+  margin-top: 2px;
+}
+
+.sound-master-vol {
+  padding: 2px 2px 0;
+}
+
+.sound-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--cyan);
+  min-width: 34px;
+  text-align: right;
+}
+
+.sound-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.sound-mode-btn {
+  background: rgba(18, 26, 46, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-muted);
+  padding: 6px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sound-mode-btn.active {
+  border-color: var(--cyan);
+  background: rgba(20, 62, 84, 0.9);
+  color: #ecfeff;
+}
+
+.sound-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.sound-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--cyan);
+}
+
+.sound-row select {
+  flex: 1;
+  background: rgba(14, 20, 38, 0.95);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.sound-mini-btns,
+.byo-transport {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sound-mini-btn {
+  background: rgba(20, 29, 52, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-main);
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sound-mini-btn:hover,
+.sound-mini-btn.active {
+  border-color: var(--cyan);
+  color: #e8fcff;
+}
+
+.sound-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.sound-action-btn {
+  background: rgba(22, 32, 56, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-main);
+  padding: 6px 7px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sound-action-btn.active {
+  border-color: #3ce5a4;
+  background: rgba(16, 62, 52, 0.85);
+  color: #d7fff0;
+}
+
+.sound-subhead {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.sound-pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.sound-pad-btn {
+  background: linear-gradient(160deg, rgba(44, 240, 255, 0.14), rgba(255, 71, 194, 0.14));
+  border: 1px solid rgba(44, 240, 255, 0.35);
+  color: #f0fdff;
+  padding: 9px 4px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.15s;
+}
+
+.sound-pad-btn:active {
+  transform: scale(0.94);
+  border-color: #ffcf56;
+}
+
+.sound-pad-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.sound-pad-btn:focus-visible,
+.sound-mode-btn:focus-visible,
+.sound-action-btn:focus-visible,
+.sound-mini-btn:focus-visible,
+.byo-dropzone:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.byo-dropzone {
+  border: 1.5px dashed rgba(44, 240, 255, 0.45);
+  border-radius: 10px;
+  padding: 12px 10px;
+  text-align: center;
+  background: rgba(14, 22, 42, 0.72);
+  color: #c8e6f5;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.byo-dropzone.dragover {
+  border-color: #ffcf56;
+  background: rgba(48, 38, 16, 0.65);
+}
+
+.byo-drop-btns {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.byo-stem-mixer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.byo-stem-pill {
+  background: rgba(16, 62, 52, 0.78);
+  border: 1px solid rgba(60, 229, 164, 0.55);
+  color: #d7fff0;
+  padding: 5px 4px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.byo-stem-pill.muted {
+  background: rgba(24, 28, 42, 0.75);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.byo-url-row {
+  display: flex;
+  gap: 6px;
+}
+
+.byo-url-row input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(14, 20, 38, 0.95);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.byo-transport .sound-action-btn {
+  flex: 1;
+}
+
+.sound-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 34px;
+  text-align: right;
+}
+
+.byo-tracklist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.byo-empty {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 8px;
+}
+
+.byo-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(16, 24, 44, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  padding: 3px 5px;
+}
+
+.byo-track.active {
+  border-color: var(--cyan);
+}
+
+.byo-track-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.byo-track-rm {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.byo-track-rm:hover {
+  background: rgba(255, 96, 120, 0.22);
+  color: #ffd3da;
 }
 
 .dock-btn:hover {

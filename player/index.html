@@ -46,10 +46,107 @@
 
       <!-- Top-Right Action Toggle -->
       <div id="hud-top-right">
+        <button id="btn-sound-deck" class="hud-chip" aria-expanded="false" aria-controls="sound-drawer" title="Megatripolis Sound System &amp; BYO Music (U)">
+          Sound System
+        </button>
         <button id="btn-inspector" class="hud-chip" title="Toggle Provenance & Live VM Telemetry">
           Provenance &amp; VM
         </button>
       </div>
+
+      <!-- Megatripolis Sound System & BYO Music Deck Drawer -->
+      <aside id="sound-drawer" class="hidden" aria-label="Megatripolis Sound System">
+        <div class="drawer-head">
+          <span>Megatripolis Sound System</span>
+          <button id="btn-close-sound" class="icon-btn" aria-label="Close Sound System">&times;</button>
+        </div>
+        <div id="sound-content">
+          <div class="sound-now-card">
+            <div class="sound-now-top">
+              <span id="sound-room-label" class="sound-room">Main Room Entrance</span>
+              <span id="sound-bpm-pill" class="sound-bpm">126 BPM · F Dorian</span>
+            </div>
+            <div id="sound-genre-label" class="sound-genre">Progressive / Acid House</div>
+            <div id="sound-inst-label" class="sound-inst">TR-909 · TB-303 · Korg M1 · RE-201</div>
+            <canvas id="sound-spectrum" width="308" height="44" aria-hidden="true"></canvas>
+            <div id="sound-status-note" class="sound-status" aria-live="polite">Click Play or toggle Audio On (M) to ignite</div>
+          </div>
+
+          <div class="sound-modes" role="group" aria-label="Music Source Mode">
+            <button type="button" class="sound-mode-btn active" data-sound-mode="auto" aria-pressed="true">Auto Room</button>
+            <button type="button" class="sound-mode-btn" data-sound-mode="lock" aria-pressed="false">Lock Deck</button>
+            <button type="button" class="sound-mode-btn" data-sound-mode="byo" aria-pressed="false">Your Music</button>
+          </div>
+
+          <div class="sound-row sound-master-vol">
+            <label for="sound-vol-slider">Master Vol</label>
+            <input id="sound-vol-slider" type="range" min="0" max="1" step="0.02" value="0.52" aria-label="Master Volume" />
+            <span id="sound-vol-val" class="sound-val">52%</span>
+            <button type="button" id="btn-sound-spatial" class="sound-mini-btn active" aria-pressed="true" title="Toggle 3D HRTF Spatial Audio vs Stereo">3D: On</button>
+          </div>
+
+          <div id="sound-synth-panel" class="sound-section">
+            <div class="sound-row">
+              <label for="sound-lock-select">Channel</label>
+              <select id="sound-lock-select"></select>
+            </div>
+            <div class="sound-row">
+              <label for="sound-cutoff-slider">303 Cutoff</label>
+              <input id="sound-cutoff-slider" type="range" min="0" max="1" step="0.02" value="0.50" aria-label="TB-303 Filter Cutoff" />
+            </div>
+            <div class="sound-row">
+              <span>Tempo</span>
+              <div class="sound-mini-btns">
+                <button type="button" id="btn-bpm-down" class="sound-mini-btn">−5</button>
+                <button type="button" id="btn-bpm-reset" class="sound-mini-btn">Reset</button>
+                <button type="button" id="btn-bpm-up" class="sound-mini-btn">+5</button>
+              </div>
+            </div>
+            <div class="sound-toggles">
+              <button type="button" id="btn-sound-play" class="sound-action-btn">Play Audio</button>
+              <button type="button" id="btn-sound-drums" class="sound-action-btn active">Live Drums: On</button>
+              <button type="button" id="btn-sound-kbdjam" class="sound-action-btn">Kbd Jam: Off</button>
+            </div>
+            <div class="sound-subhead">Live Jam Pads</div>
+            <div class="sound-pads">
+              <button type="button" class="sound-pad-btn" data-sound-pad="gong">Gong</button>
+              <button type="button" class="sound-pad-btn" data-sound-pad="acid">303 Acid</button>
+              <button type="button" class="sound-pad-btn" data-sound-pad="tabla">Tabla</button>
+              <button type="button" class="sound-pad-btn" data-sound-pad="dub">Dub Stab</button>
+            </div>
+          </div>
+
+          <div id="sound-byo-panel" class="sound-section hidden">
+            <div id="byo-dropzone" class="byo-dropzone" aria-label="Drop audio files here or use Browse Files / Load 3D Stems">
+              <div>Drop MP3 / WAV / Stems (drums, bass, synths, fx)</div>
+              <div class="byo-drop-btns">
+                <button type="button" id="btn-byo-browse" class="sound-mini-btn">Browse Files</button>
+                <button type="button" id="btn-byo-stems" class="sound-mini-btn" title="Bundle multiple stems into a synchronized 3D HRTF pack">Load 3D Stems</button>
+              </div>
+              <input id="byo-file-input" type="file" accept="audio/*" multiple class="hidden" />
+              <input id="byo-stem-input" type="file" accept="audio/*" multiple class="hidden" />
+            </div>
+            <div id="byo-stem-mixer" class="byo-stem-mixer hidden" aria-label="3D Stem Role Mixer"></div>
+            <div class="byo-url-row">
+              <input id="byo-url-input" type="url" aria-label="Stream or audio URL" placeholder="https:// stream or audio URL…" />
+              <button type="button" id="btn-byo-add-url" class="sound-mini-btn">Load</button>
+            </div>
+            <div class="byo-transport">
+              <button type="button" id="btn-byo-prev" class="sound-mini-btn">Prev</button>
+              <button type="button" id="btn-byo-play" class="sound-action-btn">Play</button>
+              <button type="button" id="btn-byo-next" class="sound-mini-btn">Next</button>
+              <button type="button" id="btn-byo-shuffle" class="sound-mini-btn">Shuffle</button>
+            </div>
+            <div class="sound-row">
+              <input id="byo-seek" type="range" min="0" max="1" step="0.002" value="0" aria-label="Track playback position" />
+              <span id="byo-time" class="sound-time">0:00</span>
+            </div>
+            <div id="byo-tracklist" class="byo-tracklist">
+              <div class="byo-empty">No tracks yet — plays 100% locally in your browser!</div>
+            </div>
+          </div>
+        </div>
+      </aside>
 
       <!-- Side Provenance & Live Telemetry Drawer -->
       <aside id="inspector-drawer" class="hidden">

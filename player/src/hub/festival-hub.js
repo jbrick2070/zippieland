@@ -3376,7 +3376,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
       }
     },
-    update(dt, time, activeCamera = null) {
+    update(dt, time, activeCamera = null, reactiveEnergy = null) {
       const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
       skyMat.uniforms.uTime.value = time;
       floorMat.uniforms.uTime.value = time;
@@ -4249,6 +4249,9 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         archGroup.scale.setScalar(1.0 + symRingBoost);
       } else if (eternalEncore.phase === 'eternal_salute') {
         archGroup.scale.setScalar(1.0 + eeRingBoost);
+      } else if (reactiveEnergy?.active) {
+        const beatBreath = reactiveEnergy.bass * 0.026 + reactiveEnergy.beatPulse * 0.012;
+        archGroup.scale.setScalar(1.0 + Math.min(0.04, beatBreath));
       } else {
         archGroup.scale.setScalar(1.0);
       }

@@ -1,0 +1,2207 @@
+/**
+ * Megatripolis Sound System & BYO Music Deck (Sprint 46 — strictly tagged NEW).
+ *
+ * Authentic late-1990s London Heaven / Megatripolis multi-room Web Audio engine:
+ * - Synthesizes period-accurate hardware (TR-909, TR-808, TB-303 w/ overdrive,
+ *   Juno-106 / Korg M1 / Prophet-5 chords, DX7 FM bells, RE-201 Space Echo delay)
+ *   AND live acoustic percussion/ceremonial instruments (djembe, tabla, frame drum,
+ *   didgeridoo, Tibetan bronze gong, bamboo flute, kalimba).
+ * - Automatically mutes built-in synthesis in Original 1990s archival mode so
+ *   10/10 Archival Purity is strictly preserved.
+ * - Ducks cleanly during Temple's authentic 1997 willow1.wav playback and stays
+ *   quiet by default inside Synthesizer Keyboard (with an optional Jam Beat toggle).
+ * - Includes a zero-upload local BYO "Your Music" Deck (drag-and-drop / file picker
+ *   for MP3/WAV/OGG/M4A/FLAC + CORS-safe HTTP/HTTPS stream URLs) routed through a
+ *   shared AnalyserNode for live spectrum & Hub light reactivity.
+ */
+
+export const LOCK_CHANNELS = [
+  { id: 'hub', label: 'Main Room · Acid House (126)' },
+  { id: 'car', label: 'Rowland 303/909 Acid (138)' },
+  { id: 'gap', label: 'Ambient Cauldron · Live Drums (88)' },
+  { id: 'scuba', label: 'Telepathic Fish · Dub (112)' },
+  { id: 'figures', label: 'Main Floor · Tribal Break (132)' },
+  { id: 'room', label: 'VirtualiTea · 1992 Electro (108)' },
+  { id: 'hand', label: 'VirtualiTea · Glassy IDM (114)' },
+  { id: 'ogre_gallery', label: 'Cauldron Garden · Desert (96)' },
+  { id: 'slabs', label: 'Foyer · Minimal Dub (118)' },
+  { id: 'monolith', label: 'Cauldron Fire · Ritual (122)' },
+  { id: 'temple', label: 'Sacred · Psybient (82)' },
+  { id: 'castle', label: 'Chillout · Proto-Trance (116)' },
+  { id: 'stairway', label: 'Corridor · Prog House (124)' },
+  { id: 'squisher', label: 'Arcade · Acid Electro (120)' },
+  { id: 'keyboard', label: 'Soundcheck · Jam Loop (120)' },
+];
+
+export const MEGATRIPOLIS_PROFILES = {
+  hub: {
+    id: 'hub',
+    roomLabel: 'Main Room Entrance',
+    genre: 'Progressive / Acid House',
+    bpm: 126,
+    keyLabel: 'F Dorian',
+    scaleMidi: [41, 43, 44, 46, 48, 50, 51, 53],
+    chords: [
+      [53, 56, 60, 63, 67], // Fm9
+      [55, 58, 62, 65],     // Gm7
+      [51, 55, 58, 62],     // Ebmaj7
+      [58, 62, 65, 68],     // Bb7 (Dorian IV7)
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, null, { n: 0, a: 0, s: 0 }, { n: 3, a: 0, s: 1 },
+      null, { n: 7, a: 1, s: 0 }, { n: 5, a: 0, s: 0 }, null,
+      { n: 0, a: 0, s: 0 }, null, { n: 2, a: 1, s: 1 }, { n: 4, a: 0, s: 0 },
+      null, { n: 6, a: 0, s: 0 }, { n: 3, a: 1, s: 0 }, null,
+    ],
+    drumStyle: 'house909',
+    instruments: 'TR-909 · TB-303 · Korg M1 · RE-201',
+    defaultQuiet: false,
+    overdrive: 0.25,
+    baseCutoff: 980,
+    droneMidi: 41,
+  },
+  gap: {
+    id: 'gap',
+    roomLabel: 'The Ambient Cauldron',
+    genre: 'Shamanic Dub + Live Drums',
+    bpm: 88,
+    keyLabel: 'D Dorian',
+    scaleMidi: [38, 40, 41, 43, 45, 47, 48, 50],
+    chords: [
+      [50, 53, 57, 60, 64], // Dm9
+      [55, 59, 62, 65],     // G7 (Dorian IV)
+      [53, 57, 60, 64],     // Fmaj7
+      [50, 53, 57, 60, 67], // Dm11
+    ],
+    acidPattern: [
+      null, null, null, null, null, null, null, null,
+      null, null, null, null, null, null, null, null,
+    ],
+    drumStyle: 'cauldron',
+    instruments: 'Didgeridoo · Tabla · Djembe · Gong · RE-201',
+    defaultQuiet: false,
+    overdrive: 0.05,
+    baseCutoff: 620,
+    droneMidi: 38,
+  },
+  scuba: {
+    id: 'scuba',
+    roomLabel: 'Telepathic Fish / Foyer',
+    genre: 'Aquatic Dub Techno',
+    bpm: 112,
+    keyLabel: 'C Dorian',
+    scaleMidi: [36, 38, 39, 41, 43, 45, 46, 48],
+    chords: [
+      [48, 51, 55, 58, 62], // Cm9
+      [53, 57, 60, 63],     // F7
+      [46, 50, 53, 57],     // Bbmaj7
+      [51, 55, 58, 62],     // Ebmaj7
+    ],
+    acidPattern: [
+      { n: 0, a: 0, s: 0 }, null, null, null,
+      null, null, { n: 4, a: 0, s: 1 }, null,
+      { n: 2, a: 0, s: 0 }, null, null, null,
+      null, { n: 6, a: 1, s: 0 }, null, null,
+    ],
+    drumStyle: 'dub808',
+    instruments: 'TR-808 · Juno-106 · Kalimba · Space Echo',
+    defaultQuiet: false,
+    overdrive: 0.08,
+    baseCutoff: 760,
+    droneMidi: 36,
+  },
+  car: {
+    id: 'car',
+    roomLabel: 'London Acid Warehouse',
+    genre: 'Rowland the Bastard Acid Techno',
+    bpm: 138,
+    keyLabel: 'E Phrygian',
+    scaleMidi: [40, 41, 43, 45, 47, 48, 50, 52],
+    chords: [
+      [52, 59, 62, 64], // E7(no3) open
+      [53, 57, 60, 64], // Fmaj7 (bII Phrygian)
+      [52, 59, 62, 64], // E7(no3) open
+      [50, 53, 57, 60], // Dm7
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, { n: 0, a: 0, s: 0 }, { n: 1, a: 1, s: 1 }, { n: 0, a: 0, s: 0 },
+      { n: 7, a: 1, s: 0 }, { n: 1, a: 0, s: 1 }, { n: 4, a: 1, s: 0 }, { n: 0, a: 0, s: 0 },
+      { n: 0, a: 1, s: 0 }, { n: 3, a: 0, s: 1 }, { n: 1, a: 1, s: 0 }, { n: 5, a: 0, s: 1 },
+      { n: 7, a: 1, s: 0 }, { n: 6, a: 0, s: 0 }, { n: 1, a: 1, s: 1 }, { n: 0, a: 1, s: 0 },
+    ],
+    drumStyle: 'acid909',
+    instruments: 'TR-909 · Overdriven TB-303 · SH-101',
+    defaultQuiet: false,
+    overdrive: 0.78,
+    baseCutoff: 1450,
+    droneMidi: 40,
+  },
+  figures: {
+    id: 'figures',
+    roomLabel: 'Main Floor Live PA',
+    genre: 'Tribal Breakbeat / Electro-Acid',
+    bpm: 132,
+    keyLabel: 'A Minor',
+    scaleMidi: [45, 47, 48, 50, 52, 53, 55, 57],
+    chords: [
+      [57, 60, 64, 67], // Am7
+      [53, 57, 60, 64], // Fmaj7
+      [55, 59, 62, 64], // G6
+      [52, 55, 59, 62], // Em7
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, null, { n: 2, a: 0, s: 1 }, { n: 4, a: 1, s: 0 },
+      null, { n: 0, a: 0, s: 0 }, { n: 7, a: 1, s: 1 }, null,
+      { n: 0, a: 1, s: 0 }, { n: 3, a: 0, s: 0 }, null, { n: 5, a: 1, s: 0 },
+      { n: 4, a: 0, s: 1 }, null, { n: 2, a: 1, s: 0 }, null,
+    ],
+    drumStyle: 'tribalBreak',
+    instruments: 'S1000 Breaks · Djembe/Conga · TB-303 · TR-808',
+    defaultQuiet: false,
+    overdrive: 0.45,
+    baseCutoff: 1200,
+    droneMidi: 45,
+  },
+  room: {
+    id: 'room',
+    roomLabel: 'The VirtualiTea Room',
+    genre: '1992 UK IDM / Cyber-Ambient',
+    bpm: 108,
+    keyLabel: 'G Dorian',
+    scaleMidi: [43, 45, 46, 48, 50, 52, 53, 55],
+    chords: [
+      [55, 58, 62, 65, 69], // Gm9
+      [60, 64, 67, 70],     // C7
+      [58, 62, 65, 69],     // Bbmaj7
+      [53, 57, 60, 64],     // Fmaj7
+    ],
+    acidPattern: [
+      { n: 0, a: 0, s: 0 }, null, null, { n: 4, a: 0, s: 0 },
+      null, null, { n: 2, a: 1, s: 0 }, null,
+      null, { n: 6, a: 0, s: 1 }, null, null,
+      { n: 5, a: 0, s: 0 }, null, null, null,
+    ],
+    drumStyle: 'electro808',
+    instruments: 'Yamaha DX7 · TR-808 Ticks · Analog Sub',
+    defaultQuiet: false,
+    overdrive: 0.12,
+    baseCutoff: 880,
+    droneMidi: 43,
+  },
+  hand: {
+    id: 'hand',
+    roomLabel: 'The VirtualiTea Room',
+    genre: 'Glassy Electro-Ambient',
+    bpm: 114,
+    keyLabel: 'A Lydian',
+    scaleMidi: [45, 47, 49, 51, 52, 54, 56, 57],
+    chords: [
+      [57, 61, 64, 68, 71], // Amaj9
+      [59, 63, 66, 68],     // B6 (Lydian II)
+      [54, 57, 61, 64],     // F#m7
+      [56, 59, 63, 66],     // G#m7
+    ],
+    acidPattern: [
+      null, null, { n: 0, a: 0, s: 0 }, null,
+      null, { n: 3, a: 1, s: 0 }, null, { n: 4, a: 0, s: 0 },
+      null, null, { n: 6, a: 0, s: 0 }, null,
+      { n: 7, a: 1, s: 0 }, null, { n: 4, a: 0, s: 0 }, null,
+    ],
+    drumStyle: 'electro808',
+    instruments: 'DX7 / TX81Z Bells · TR-808 · Wavestation',
+    defaultQuiet: false,
+    overdrive: 0.08,
+    baseCutoff: 960,
+    droneMidi: 45,
+  },
+  ogre_gallery: {
+    id: 'ogre_gallery',
+    roomLabel: 'Ambient Cauldron Garden',
+    genre: 'Desert Tribal Ambient + Live Drums',
+    bpm: 96,
+    keyLabel: 'D Phrygian Dominant',
+    scaleMidi: [38, 39, 42, 43, 45, 46, 48, 50],
+    chords: [
+      [50, 54, 57, 60], // D7 (Hijaz I)
+      [51, 55, 58, 62], // Ebmaj7 (bII)
+      [55, 58, 62],     // Gm (iv in D Phrygian Dominant)
+      [50, 54, 57, 62], // D
+    ],
+    acidPattern: [
+      null, null, null, null, null, null, null, null,
+      null, null, null, null, null, null, null, null,
+    ],
+    drumStyle: 'cauldron',
+    instruments: 'Frame Drum · Tabla · Bansuri · Didgeridoo · Prophet-5',
+    defaultQuiet: false,
+    overdrive: 0.08,
+    baseCutoff: 700,
+    droneMidi: 38,
+  },
+  slabs: {
+    id: 'slabs',
+    roomLabel: 'Foyer / Open Mind',
+    genre: 'Minimal Dub Techno',
+    bpm: 118,
+    keyLabel: 'C Minor',
+    scaleMidi: [36, 38, 39, 41, 43, 44, 46, 48],
+    chords: [
+      [48, 51, 55, 58], // Cm7
+      [44, 48, 51, 55], // Abmaj7
+      [41, 44, 48, 51], // Fm7
+      [43, 46, 50, 53], // Gm7
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, null, null, { n: 0, a: 0, s: 0 },
+      null, null, { n: 4, a: 0, s: 0 }, null,
+      null, null, { n: 2, a: 1, s: 0 }, null,
+      null, { n: 3, a: 0, s: 0 }, null, null,
+    ],
+    drumStyle: 'minimalDub',
+    instruments: 'RE-201 Dub Chords · TR-909 Hats · Analog Sub',
+    defaultQuiet: false,
+    overdrive: 0.14,
+    baseCutoff: 740,
+    droneMidi: 36,
+  },
+  monolith: {
+    id: 'monolith',
+    roomLabel: 'Cauldron Fire Ritual',
+    genre: 'Dark Tribal Goa / Ritual Dub',
+    bpm: 122,
+    keyLabel: 'E Phrygian',
+    scaleMidi: [40, 41, 43, 45, 47, 48, 50, 52],
+    chords: [
+      [52, 55, 59, 62], // Em7
+      [53, 57, 60, 64], // Fmaj7
+      [55, 59, 62, 64], // G6
+      [52, 59, 64, 67], // Em open
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, null, { n: 1, a: 1, s: 1 }, { n: 0, a: 0, s: 0 },
+      null, { n: 0, a: 0, s: 0 }, { n: 4, a: 1, s: 0 }, null,
+      { n: 0, a: 1, s: 0 }, null, { n: 1, a: 0, s: 1 }, null,
+      { n: 7, a: 1, s: 0 }, { n: 6, a: 0, s: 0 }, { n: 1, a: 1, s: 0 }, null,
+    ],
+    drumStyle: 'ritualGoa',
+    instruments: 'Djembe / Frame Drum · Gong · Low TB-303 · Flute',
+    defaultQuiet: false,
+    overdrive: 0.36,
+    baseCutoff: 900,
+    droneMidi: 40,
+  },
+  temple: {
+    id: 'temple',
+    roomLabel: 'Sacred Ambient Cauldron',
+    genre: 'Kundalini Psybient',
+    bpm: 82,
+    keyLabel: 'F Lydian',
+    scaleMidi: [41, 43, 45, 47, 48, 50, 52, 53],
+    chords: [
+      [53, 57, 60, 64, 67], // Fmaj9
+      [55, 59, 62, 64],     // G6
+      [52, 55, 59, 62],     // Em7
+      [53, 57, 60, 67],     // Fadd9
+    ],
+    acidPattern: [
+      null, null, null, null, null, null, null, null,
+      null, null, null, null, null, null, null, null,
+    ],
+    drumStyle: 'sacred',
+    instruments: 'Singing Bowls · Bronze Gongs · Slow Tabla · Pad',
+    defaultQuiet: false,
+    overdrive: 0.02,
+    baseCutoff: 540,
+    droneMidi: 41,
+  },
+  castle: {
+    id: 'castle',
+    roomLabel: 'Late-Night Chillout Tower',
+    genre: 'Ethereal Proto-Trance',
+    bpm: 116,
+    keyLabel: 'G Mixolydian',
+    scaleMidi: [43, 45, 47, 48, 50, 52, 53, 55],
+    chords: [
+      [55, 59, 62, 67, 69], // Gadd9
+      [53, 57, 60, 64],     // Fmaj7 (Mixolydian bVII)
+      [48, 52, 55, 59],     // Cmaj7
+      [50, 53, 57, 60],     // Dm7
+    ],
+    acidPattern: [
+      { n: 0, a: 0, s: 0 }, null, { n: 4, a: 0, s: 0 }, null,
+      { n: 2, a: 1, s: 0 }, null, { n: 6, a: 0, s: 0 }, null,
+      { n: 4, a: 0, s: 0 }, null, { n: 7, a: 1, s: 0 }, null,
+      { n: 5, a: 0, s: 0 }, null, { n: 4, a: 0, s: 0 }, null,
+    ],
+    drumStyle: 'protoTrance',
+    instruments: 'Juno-106 Arps · M1 Bell Pads · Shaker / Conga',
+    defaultQuiet: false,
+    overdrive: 0.10,
+    baseCutoff: 1100,
+    droneMidi: 43,
+  },
+  stairway: {
+    id: 'stairway',
+    roomLabel: 'Corridor Between Rooms',
+    genre: 'Deep Progressive House',
+    bpm: 124,
+    keyLabel: 'D Dorian',
+    scaleMidi: [38, 40, 41, 43, 45, 47, 48, 50],
+    chords: [
+      [50, 53, 57, 60, 64], // Dm9
+      [55, 59, 62, 65],     // G7
+      [57, 60, 64, 67],     // Am7
+      [53, 57, 60, 64],     // Fmaj7
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, null, { n: 0, a: 0, s: 0 }, { n: 2, a: 0, s: 1 },
+      null, { n: 4, a: 1, s: 0 }, null, { n: 5, a: 0, s: 0 },
+      { n: 0, a: 0, s: 0 }, null, { n: 6, a: 1, s: 1 }, null,
+      { n: 4, a: 0, s: 0 }, null, { n: 3, a: 0, s: 0 }, null,
+    ],
+    drumStyle: 'house909',
+    instruments: 'Rolling TR-909 · Dub Filter Sweep · Juno-106',
+    defaultQuiet: false,
+    overdrive: 0.22,
+    baseCutoff: 860,
+    droneMidi: 38,
+  },
+  squisher: {
+    id: 'squisher',
+    roomLabel: 'Funhouse Arcade Room',
+    genre: 'Acid Electro (2.0 s Squish Sync)',
+    bpm: 120,
+    keyLabel: 'F Minor',
+    scaleMidi: [41, 43, 44, 46, 48, 49, 51, 53],
+    chords: [
+      [53, 56, 60, 63], // Fm7
+      [49, 53, 56, 60], // Dbmaj7
+      [51, 55, 58, 60], // Eb6
+      [48, 51, 55, 58], // Cm7
+    ],
+    acidPattern: [
+      { n: 0, a: 1, s: 0 }, null, { n: 7, a: 1, s: 1 }, null,
+      { n: 4, a: 0, s: 0 }, { n: 3, a: 1, s: 1 }, null, { n: 0, a: 0, s: 0 },
+      { n: 0, a: 1, s: 0 }, null, { n: 5, a: 0, s: 0 }, { n: 7, a: 1, s: 0 },
+      null, { n: 4, a: 0, s: 1 }, { n: 2, a: 1, s: 0 }, null,
+    ],
+    drumStyle: 'squish120',
+    instruments: 'Rubber TB-303 · TR-808 Cowbell & Snare',
+    defaultQuiet: false,
+    overdrive: 0.42,
+    baseCutoff: 1320,
+    droneMidi: 41,
+  },
+  keyboard: {
+    id: 'keyboard',
+    roomLabel: 'Soundcheck Booth',
+    genre: 'Optional Jam Loop (Quiet Default)',
+    bpm: 120,
+    keyLabel: 'C Dorian',
+    scaleMidi: [36, 38, 39, 41, 43, 45, 46, 48],
+    chords: [
+      [48, 51, 55, 58], // Cm7
+      [53, 57, 60, 63], // F7
+    ],
+    acidPattern: [
+      null, null, null, null, null, null, null, null,
+      null, null, null, null, null, null, null, null,
+    ],
+    drumStyle: 'jam120',
+    instruments: 'TR-909 + Djembe (leaves tone1.wav clear)',
+    defaultQuiet: true,
+    overdrive: 0.08,
+    baseCutoff: 780,
+    droneMidi: 36,
+  },
+};
+
+function midiToHz(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+const DISTORTION_CURVE_CACHE = new Map();
+
+function makeDistortionCurve(amount = 0.4) {
+  const bucket = Math.max(0, Math.min(20, Math.round(Math.max(0, amount) * 20)));
+  if (DISTORTION_CURVE_CACHE.has(bucket)) return DISTORTION_CURVE_CACHE.get(bucket);
+  const k = (bucket / 20) * 90;
+  const n = 256;
+  const curve = new Float32Array(n);
+  // Normalize peak output to ±1.0 so shaped and unshaped 303 levels match cleanly!
+  const norm = k === 0 ? 1 : ((3 + k) * 20 * (Math.PI / 180)) / (Math.PI + k);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = k === 0 ? x : (((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x))) / norm;
+  }
+  DISTORTION_CURVE_CACHE.set(bucket, curve);
+  return curve;
+}
+
+function disconnectAfterEnd(sourceNode, nodesToDisconnect) {
+  sourceNode.onended = () => {
+    for (const nd of nodesToDisconnect) {
+      try { nd.disconnect(); } catch {}
+    }
+  };
+}
+
+export const STEM_ROLES = ['drums', 'bass', 'synths', 'fx'];
+
+const STEM_TOKEN_RE = /(?:^|[_\-\s.])(drums?|kick|perc(?:ussion)?|beat|snare|hi?hat|clap|tom|bass|sub|303|808|synths?|keys?|piano|organ|pad|chords?|other|guitar|melody|arp|strings?|vox|vocals?|flute|lead|fx|sfx|echo|tabla|gong|didge(?:ridoo)?)(?=[_\-\s.]|$)/i;
+
+export function detectStemRole(filename = '', fallbackIdx = 0) {
+  const stem = String(filename || '').replace(/\.[^.]+$/, '');
+  const m = stem.match(STEM_TOKEN_RE);
+  const tok = m ? m[1].toLowerCase() : '';
+  if (/^(drums?|kick|perc|beat|snare|hi?hat|clap|tom)/.test(tok)) return 'drums';
+  if (/^(bass|sub|303|808)$/.test(tok)) return 'bass';
+  if (/^(synths?|keys?|piano|organ|pad|chords?|other|guitar|melody|arp|strings?)/.test(tok)) return 'synths';
+  if (/^(vox|vocals?|flute|lead|fx|sfx|echo|tabla|gong|didge)/.test(tok)) return 'fx';
+  return STEM_ROLES[fallbackIdx % STEM_ROLES.length];
+}
+
+function extractStemMatch(filename = '') {
+  const noExt = String(filename || '').replace(/\.[^.]+$/, '').trim();
+  const m = noExt.match(STEM_TOKEN_RE);
+  if (!m) return null;
+  const role = detectStemRole(filename, 0);
+  const base = noExt.replace(STEM_TOKEN_RE, '').replace(/[_\-\s.]+/g, ' ').trim().toLowerCase();
+  return { role, base };
+}
+
+function setPannerPos(panner, x, y, z, t) {
+  if (!panner) return;
+  if (panner.positionX) {
+    panner.positionX.setTargetAtTime(x, t, 0.08);
+    panner.positionY.setTargetAtTime(y, t, 0.08);
+    panner.positionZ.setTargetAtTime(z, t, 0.08);
+  } else if (panner.setPosition) {
+    panner.setPosition(x, y, z);
+  }
+}
+
+export class MegatripolisSoundSystem {
+  constructor(opts = {}) {
+    this.ctx = null;
+    this.masterGain = null;
+    this.synthGain = null;
+    this.synthLimiter = null;
+    this.byoGain = null;
+    this.analyser = null;
+    this.delayNode = null;
+    this.delayFb = null;
+    this.noiseBuffer = null;
+    this.onStateChange = typeof opts.onStateChange === 'function' ? opts.onStateChange : null;
+
+    // Sprint 47: 3D Spatial HRTF dual-gain buses
+    this.spatialMode = '3d'; // '3d' | 'stereo'
+    this._synthSpatialWet = null;
+    this._synthStereoDry = null;
+    this._byoSpatialWet = null;
+    this._byoStereoDry = null;
+    this._buses = null;
+    this._panners = null;
+    this._stemPanners = null;
+    this._byoPaLeft = null;
+    this._byoPaRight = null;
+    this._byoUpmix = null;
+    this._byoSplitter = null;
+    this._stageOrigin = { x: 0, y: 0, z: 0, set: false };
+    this._lastListenerTime = 0;
+    this._tmpPos = { x: 0, y: 0, z: 0 };
+    this._tmpQuat = { x: 0, y: 0, z: 0, w: 1 };
+    this._stemDecodingGen = 0;
+
+    this.enabled = false;
+    this.mode = 'auto'; // 'auto' | 'lock' | 'byo'
+    this.lockChannelId = 'hub';
+    this.volume = 0.52;
+    this.cutoffNorm = 0.5;
+    this.bpmOffset = 0;
+    this.liveDrumsEnabled = true;
+    this.keyboardJamEnabled = false;
+
+    this.context = {
+      mode: 'hub',
+      exhibitId: null,
+      edition: 'enhanced',
+      carRev: false,
+      templeAudioActive: false,
+    };
+
+    this._schedTimer = null;
+    this._nextStepTime = 0;
+    this._stepIdx = 0;
+    this._barIdx = 0;
+    this._prev303Freq = null;
+    this._beatPulse = 0;
+    this._pulseQueue = [];
+    this._lastReactiveAt = 0;
+    this._spectrumBuf = new Uint8Array(512);
+    this._padsTriggered = 0;
+    this._wasSynthActive = false;
+
+    // BYO "Your Music" Deck & Multi-Stem state
+    this.byoTracks = [];
+    this.byoIndex = -1;
+    this.byoShuffle = false;
+    this.byoPlaying = false;
+    this.byoIntentPlay = false;
+    this.byoDirectStream = false;
+    this.byoError = '';
+    this._byoGen = 0;
+    this._audioEl = null;
+    this._fallbackAudioEl = null;
+    this._activeAudioEl = null;
+    this._byoSourceNode = null;
+    this._byoCorsRouted = false;
+    this._byoSeq = 1;
+    this._stemActiveSources = []; // [{ src, gain, role }]
+    this._stemRoleMuted = { drums: false, bass: false, synths: false, fx: false };
+    this._stemStartCtxTime = 0;
+    this._stemOffset = 0;
+    this._stemDuration = 0;
+    this._disposed = false;
+  }
+
+  _makeHrtfPanner(x, y, z, refDist = 5, maxDist = 140) {
+    const p = this.ctx.createPanner();
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = refDist;
+    p.maxDistance = maxDist;
+    p.rolloffFactor = 0.72;
+    setPannerPos(p, x, y, z, this.ctx.currentTime);
+    return p;
+  }
+
+  _notify() {
+    if (this.onStateChange) {
+      try { this.onStateChange(this.getDebugState()); } catch {}
+    }
+  }
+
+  _ensureCtx() {
+    if (this._disposed) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.0;
+
+      this.synthGain = this.ctx.createGain();
+      this.synthGain.gain.value = 0.0;
+
+      // Dedicated synth-bus brickwall/glue limiter so BYO audio stays uncolored
+      this.synthLimiter = this.ctx.createDynamicsCompressor();
+      this.synthLimiter.threshold.value = -10;
+      this.synthLimiter.knee.value = 6;
+      this.synthLimiter.ratio.value = 10;
+      this.synthLimiter.attack.value = 0.003;
+      this.synthLimiter.release.value = 0.14;
+
+      this.byoGain = this.ctx.createGain();
+      this.byoGain.gain.value = 0.9;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      this.analyser.smoothingTimeConstant = 0.78;
+      this._spectrumBuf = new Uint8Array(this.analyser.frequencyBinCount);
+
+      // Sprint 47: Dual-gain Spatial 3D HRTF <-> Stereo crossfade buses (zero click!)
+      const wet = this.spatialMode === '3d' ? 1.0 : 0.0;
+      const dry = this.spatialMode === '3d' ? 0.0 : 1.0;
+      this._synthSpatialWet = this.ctx.createGain();
+      this._synthSpatialWet.gain.value = wet;
+      this._synthStereoDry = this.ctx.createGain();
+      this._synthStereoDry.gain.value = dry;
+      this._byoSpatialWet = this.ctx.createGain();
+      this._byoSpatialWet.gain.value = wet;
+      this._byoStereoDry = this.ctx.createGain();
+      this._byoStereoDry.gain.value = dry;
+
+      this._synthSpatialWet.connect(this.synthGain);
+      this._synthStereoDry.connect(this.synthGain);
+      this._byoSpatialWet.connect(this.byoGain);
+      this._byoStereoDry.connect(this.byoGain);
+
+      // 6 dedicated 3D HRTF buses for the Megatripolis synth & Ambient Cauldron live drums
+      this._panners = {
+        drums: this._makeHrtfPanner(0, 1.4, -6.5, 6.0, 140),
+        acid: this._makeHrtfPanner(4.8, 2.0, -3.5, 5.5, 140),
+        chords: this._makeHrtfPanner(-5.5, 3.4, -5.0, 6.5, 140),
+        liveLeft: this._makeHrtfPanner(-5.2, 1.6, -3.5, 5.0, 140),
+        liveRight: this._makeHrtfPanner(5.2, 1.6, -3.5, 5.0, 140),
+        liveTop: this._makeHrtfPanner(0, 5.8, -3.0, 6.5, 140),
+      };
+      this._buses = {};
+      for (const [k, pan] of Object.entries(this._panners)) {
+        const b = this.ctx.createGain();
+        b.gain.value = 1.0;
+        b.connect(pan);
+        pan.connect(this._synthSpatialWet);
+        b.connect(this._synthStereoDry);
+        this._buses[k] = b;
+      }
+
+      // Dedicated HRTF panners for synchronized multi-stem BYO packs
+      this._stemPanners = {
+        drums: this._makeHrtfPanner(0, 1.4, -6.0, 6.0, 140),
+        bass: this._makeHrtfPanner(0, 0.9, -5.0, 6.5, 140),
+        synths: this._makeHrtfPanner(5.2, 2.4, -3.5, 5.8, 140),
+        fx: this._makeHrtfPanner(-3.8, 4.6, -2.5, 6.0, 140),
+      };
+      for (const pan of Object.values(this._stemPanners)) {
+        pan.connect(this._byoSpatialWet);
+      }
+
+      // Virtual Megatripolis Club PA stacks (Left / Right) for single-file stereo BYO MP3s
+      this._byoPaLeft = this._makeHrtfPanner(-5.0, 2.5, -6.0, 6.5, 140);
+      this._byoPaRight = this._makeHrtfPanner(5.0, 2.5, -6.0, 6.5, 140);
+      this._byoPaLeft.connect(this._byoSpatialWet);
+      this._byoPaRight.connect(this._byoSpatialWet);
+
+      // Shared RE-201 Space Echo style feedback delay routed into the wide orbiting chords bus
+      this.delayNode = this.ctx.createDelay(2.0);
+      this.delayNode.delayTime.value = 0.36;
+      this.delayFb = this.ctx.createGain();
+      this.delayFb.gain.value = 0.42;
+      const delayFilter = this.ctx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 2100;
+      const delayWet = this.ctx.createGain();
+      delayWet.gain.value = 0.30;
+      this.delayNode.connect(delayFilter);
+      delayFilter.connect(this.delayFb);
+      this.delayFb.connect(this.delayNode);
+      delayFilter.connect(delayWet);
+      delayWet.connect(this._buses.chords);
+
+      this.synthGain.connect(this.synthLimiter);
+      this.synthLimiter.connect(this.masterGain);
+      this.byoGain.connect(this.masterGain);
+      this.masterGain.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      // Shared short noise buffer for TR-909 hats, snares, claps, shakers
+      const len = Math.floor(this.ctx.sampleRate * 0.6);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  _wireAudioEvents(el, isFallback) {
+    el.addEventListener('playing', () => {
+      if (this._activeAudioEl !== el || this._disposed) return;
+      this.byoPlaying = true;
+      this.byoError = '';
+      this.byoDirectStream = isFallback;
+      this._notify();
+    });
+    el.addEventListener('pause', () => {
+      if (this._activeAudioEl !== el || this._disposed) return;
+      this.byoPlaying = false;
+      this._beatPulse = 0;
+      this._notify();
+    });
+    el.addEventListener('ended', () => {
+      if (this._activeAudioEl !== el || this._disposed) return;
+      this.byoPlaying = false;
+      if (this.byoTracks.length > 0 && this.byoIntentPlay) {
+        this.nextTrack();
+      } else {
+        this._notify();
+      }
+    });
+    el.addEventListener('error', () => {
+      if (this._activeAudioEl !== el || this._disposed) return;
+      const tr = this.byoTracks[this.byoIndex];
+      // Retry external http(s) streams once without crossOrigin if CORS blocked them
+      if (!isFallback && tr && /^https?:\/\//i.test(tr.url) && this.byoIntentPlay) {
+        this._playDirectFallback(tr);
+        return;
+      }
+      this.byoPlaying = false;
+      this.byoIntentPlay = false;
+      this.byoError = tr ? `Could not load "${tr.name}"` : 'Audio playback error';
+      this._notify();
+    });
+  }
+
+  _ensureAudioEl() {
+    if (!this._audioEl) {
+      this._audioEl = new Audio();
+      this._audioEl.preload = 'metadata';
+      this._audioEl.crossOrigin = 'anonymous';
+      this._wireAudioEvents(this._audioEl, false);
+    }
+    return this._audioEl;
+  }
+
+  _ensureFallbackAudioEl() {
+    if (!this._fallbackAudioEl) {
+      this._fallbackAudioEl = new Audio();
+      this._fallbackAudioEl.preload = 'metadata';
+      this._wireAudioEvents(this._fallbackAudioEl, true);
+    }
+    this._fallbackAudioEl.volume = this.enabled ? this.volume : 0;
+    return this._fallbackAudioEl;
+  }
+
+  _pauseAllByoEls() {
+    if (this._audioEl && !this._audioEl.paused) this._audioEl.pause();
+    if (this._fallbackAudioEl && !this._fallbackAudioEl.paused) this._fallbackAudioEl.pause();
+  }
+
+  _detachAndClearByoEls() {
+    for (const el of [this._audioEl, this._fallbackAudioEl]) {
+      if (!el) continue;
+      el.pause();
+      el.removeAttribute('src');
+      try { el.load(); } catch {}
+    }
+  }
+
+  _playDirectFallback(track) {
+    const gen = ++this._byoGen;
+    this._pauseAllByoEls();
+    const fb = this._ensureFallbackAudioEl();
+    fb.volume = this.enabled ? this.volume : 0;
+    this._activeAudioEl = fb;
+    this.byoDirectStream = true;
+    this.byoError = '';
+    fb.src = track.url;
+    if (this.enabled && this.byoIntentPlay) {
+      fb.play().catch(() => {
+        if (gen !== this._byoGen || this._disposed) return;
+        this.byoPlaying = false;
+        this.byoIntentPlay = false;
+        this.byoError = `Stream blocked or unreadable: "${track.name}"`;
+        this._notify();
+      });
+    }
+    this._notify();
+  }
+
+  _connectByoNode() {
+    if (this._byoCorsRouted || !this._audioEl) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    try {
+      this._byoSourceNode = ctx.createMediaElementSource(this._audioEl);
+      // Explicit stereo upmix so mono files play equally from Left AND Right Club PA stacks!
+      this._byoUpmix = ctx.createGain();
+      this._byoUpmix.channelCount = 2;
+      this._byoUpmix.channelCountMode = 'explicit';
+      this._byoUpmix.channelInterpretation = 'speakers';
+      this._byoSourceNode.connect(this._byoUpmix);
+      // Stereo dry path
+      this._byoUpmix.connect(this._byoStereoDry);
+      // Virtual Club PA 3D path (Left / Right HRTF speaker stacks)
+      this._byoSplitter = ctx.createChannelSplitter(2);
+      this._byoUpmix.connect(this._byoSplitter);
+      this._byoSplitter.connect(this._byoPaLeft, 0);
+      this._byoSplitter.connect(this._byoPaRight, 1);
+      this._byoCorsRouted = true;
+    } catch {
+      this._byoCorsRouted = false;
+    }
+  }
+
+  _stopActiveStems() {
+    for (const s of this._stemActiveSources) {
+      try { s.src.onended = null; s.src.stop(); } catch {}
+      try { s.src.disconnect(); s.gain.disconnect(); } catch {}
+    }
+    this._stemActiveSources = [];
+  }
+
+  _isCurrentTrackStemPack() {
+    const tr = this.byoIndex >= 0 ? this.byoTracks[this.byoIndex] : null;
+    return Boolean(tr && tr.isStemPack);
+  }
+
+  setSpatialMode(mode) {
+    if (mode !== '3d' && mode !== 'stereo') return;
+    this.spatialMode = mode;
+    this._syncGainTargets();
+    this._notify();
+  }
+
+  toggleStemMute(role) {
+    if (!STEM_ROLES.includes(role)) return;
+    this._stemRoleMuted[role] = !this._stemRoleMuted[role];
+    const muted = this._stemRoleMuted[role];
+    const t = this.ctx?.currentTime || 0;
+    for (const s of this._stemActiveSources) {
+      if (s.role === role) {
+        s.gain.gain.setTargetAtTime(muted ? 0.0 : 1.0, t, 0.04);
+      }
+    }
+    this._notify();
+  }
+
+  updateListener(camera, simTime = 0) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !camera) return;
+    const t = this.ctx.currentTime;
+    if (t - this._lastListenerTime < 0.015) return;
+    this._lastListenerTime = t;
+
+    const L = this.ctx.listener;
+    let pos = camera.position;
+    let q = camera.quaternion;
+    // Use true world-space pose when available (critical for WebXR rig elevation & snap-turn!)
+    if (typeof camera.getWorldPosition === 'function' && typeof camera.getWorldQuaternion === 'function') {
+      if (typeof camera.updateWorldMatrix === 'function') camera.updateWorldMatrix(true, false);
+      const mw = camera.matrixWorld?.elements;
+      if (mw) {
+        this._tmpPos.x = mw[12];
+        this._tmpPos.y = mw[13];
+        this._tmpPos.z = mw[14];
+        pos = this._tmpPos;
+      }
+      if (camera.parent && camera.parent.quaternion) {
+        const pq = camera.parent.quaternion;
+        const lq = camera.quaternion;
+        this._tmpQuat.x = pq.w * lq.x + pq.x * lq.w + pq.y * lq.z - pq.z * lq.y;
+        this._tmpQuat.y = pq.w * lq.y - pq.x * lq.z + pq.y * lq.w + pq.z * lq.x;
+        this._tmpQuat.z = pq.w * lq.z + pq.x * lq.y - pq.y * lq.x + pq.z * lq.w;
+        this._tmpQuat.w = pq.w * lq.w - pq.x * lq.x - pq.y * lq.y - pq.z * lq.z;
+        q = this._tmpQuat;
+      }
+    }
+    const x = q.x, y = q.y, z = q.z, w = q.w;
+    const fx = -2 * (x * z + w * y);
+    const fy = -2 * (y * z - w * x);
+    const fz = -(1 - 2 * (x * x + y * y));
+    const ux = 2 * (x * y - w * z);
+    const uy = 1 - 2 * (x * x + z * z);
+    const uz = 2 * (y * z + w * x);
+    if (L.positionX) {
+      L.positionX.setValueAtTime(pos.x, t);
+      L.positionY.setValueAtTime(pos.y, t);
+      L.positionZ.setValueAtTime(pos.z, t);
+      L.forwardX.setValueAtTime(fx, t);
+      L.forwardY.setValueAtTime(fy, t);
+      L.forwardZ.setValueAtTime(fz, t);
+      L.upX.setValueAtTime(ux, t);
+      L.upY.setValueAtTime(uy, t);
+      L.upZ.setValueAtTime(uz, t);
+    } else if (L.setPosition && L.setOrientation) {
+      L.setPosition(pos.x, pos.y, pos.z);
+      L.setOrientation(fx, fy, fz, ux, uy, uz);
+    }
+
+    // Smoothly follow visitor (gentle lerp when > 6 m away so SCUBA/Car WASD never snaps!)
+    if (!this._stageOrigin.set) {
+      this._stageOrigin = { x: pos.x, y: pos.y - 1.5, z: pos.z, set: true };
+    } else {
+      const dx = pos.x - this._stageOrigin.x;
+      const dy = (pos.y - 1.5) - this._stageOrigin.y;
+      const dz = pos.z - this._stageOrigin.z;
+      if (dx * dx + dz * dz > 36) {
+        this._stageOrigin.x += dx * 0.08;
+        this._stageOrigin.y += dy * 0.08;
+        this._stageOrigin.z += dz * 0.08;
+      }
+    }
+    const ox = this._stageOrigin.x;
+    const oy = this._stageOrigin.y;
+    const oz = this._stageOrigin.z;
+    const theta = simTime * 0.42;
+    const phi = -simTime * 0.26;
+
+    if (this._panners) {
+      setPannerPos(this._panners.drums, ox, oy + 1.4, oz - 6.5, t);
+      setPannerPos(this._panners.acid, ox + Math.cos(theta) * 5.5, oy + 2.0, oz + Math.sin(theta) * 5.5, t);
+      setPannerPos(this._panners.chords, ox + Math.cos(phi) * 8.0, oy + 3.6, oz + Math.sin(phi) * 8.0, t);
+      setPannerPos(this._panners.liveLeft, ox - 5.2, oy + 1.6, oz - 3.5, t);
+      setPannerPos(this._panners.liveRight, ox + 5.2, oy + 1.6, oz - 3.5, t);
+      setPannerPos(this._panners.liveTop, ox, oy + 5.8, oz - 3.0, t);
+    }
+    if (this._stemPanners) {
+      setPannerPos(this._stemPanners.drums, ox, oy + 1.4, oz - 6.0, t);
+      setPannerPos(this._stemPanners.bass, ox, oy + 0.9, oz - 5.0, t);
+      setPannerPos(this._stemPanners.synths, ox + Math.cos(theta * 0.7) * 6.2, oy + 2.4, oz + Math.sin(theta * 0.7) * 6.2, t);
+      setPannerPos(this._stemPanners.fx, ox + Math.cos(phi * 1.1) * 4.6, oy + 4.8, oz + Math.sin(phi * 1.1) * 4.6, t);
+    }
+    if (this._byoPaLeft && this._byoPaRight) {
+      setPannerPos(this._byoPaLeft, ox - 5.0, oy + 2.5, oz - 6.0, t);
+      setPannerPos(this._byoPaRight, ox + 5.0, oy + 2.5, oz - 6.0, t);
+    }
+  }
+
+  getActiveProfileId() {
+    if (this.mode === 'lock') return MEGATRIPOLIS_PROFILES[this.lockChannelId] ? this.lockChannelId : 'hub';
+    const c = this.context;
+    if (c.mode === 'gap') return 'gap';
+    if (c.mode === 'exhibit' && c.exhibitId && MEGATRIPOLIS_PROFILES[c.exhibitId]) {
+      return c.exhibitId;
+    }
+    return 'hub';
+  }
+
+  getActiveProfile() {
+    return MEGATRIPOLIS_PROFILES[this.getActiveProfileId()] || MEGATRIPOLIS_PROFILES.hub;
+  }
+
+  getEffectiveBpm() {
+    const p = this.getActiveProfile();
+    return Math.max(60, Math.min(180, p.bpm + this.bpmOffset));
+  }
+
+  _isArchivalMuted() {
+    // Strictly preserve 10/10 Archival Purity in Original 1990s mode across BOTH Auto AND Lock Deck!
+    return this.context.mode === 'exhibit' && this.context.edition === 'original';
+  }
+
+  _shouldSynthPlay() {
+    if (!this.enabled || this._disposed) return false;
+    if (this.mode === 'byo') return false;
+    if (this._isArchivalMuted()) return false;
+    const p = this.getActiveProfile();
+    if (this.mode === 'auto' && p.defaultQuiet && !this.keyboardJamEnabled) {
+      return false;
+    }
+    return true;
+  }
+
+  _syncGainTargets() {
+    if (this._fallbackAudioEl) {
+      this._fallbackAudioEl.volume = this.enabled && this.mode === 'byo' ? this.volume : 0;
+    }
+    const shouldSynth = this._shouldSynthPlay();
+    // Opus P1-1 fix: lazily create AudioContext if audio was first enabled while synth was gated off!
+    if (!this.ctx && this.enabled && (shouldSynth || (this.mode === 'byo' && !this.byoDirectStream))) {
+      this._ensureCtx();
+    }
+    if (!this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const masterTarget = this.enabled ? this.volume : 0.0;
+    this.masterGain.gain.setTargetAtTime(masterTarget, t, 0.08);
+
+    const archival = this._isArchivalMuted();
+    if (archival) {
+      // Immediate cut — zero echo/pad tail leakage into Original 1990s archival mode!
+      this.synthGain.gain.cancelScheduledValues(t);
+      this.synthGain.gain.setValueAtTime(0.0, t);
+      this._pulseQueue.length = 0;
+      this._beatPulse = 0;
+    } else {
+      const duck = this.context.templeAudioActive && this.mode !== 'byo' ? 0.24 : 1.0;
+      const sTarget = shouldSynth ? 0.85 * duck : 0.0;
+      this.synthGain.gain.setTargetAtTime(sTarget, t, 0.12);
+    }
+
+    const bTarget = this.enabled && this.mode === 'byo' && !this.byoDirectStream ? 0.92 : 0.0;
+    this.byoGain.gain.setTargetAtTime(bTarget, t, 0.10);
+
+    // Smooth dual-gain Spatial 3D <-> Stereo crossfade (no clicks or drops!)
+    const wetTarget = this.spatialMode === '3d' ? 1.0 : 0.0;
+    const dryTarget = this.spatialMode === '3d' ? 0.0 : 1.0;
+    if (this._synthSpatialWet && this._synthStereoDry) {
+      this._synthSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.08);
+      this._synthStereoDry.gain.setTargetAtTime(dryTarget, t, 0.08);
+    }
+    if (this._byoSpatialWet && this._byoStereoDry) {
+      this._byoSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.08);
+      this._byoStereoDry.gain.setTargetAtTime(dryTarget, t, 0.08);
+    }
+
+    // Sync Space Echo delay to dotted eighth note of active BPM
+    const beatSec = 60 / this.getEffectiveBpm();
+    this.delayNode.delayTime.setTargetAtTime(Math.min(1.2, beatSec * 0.75), t, 0.15);
+
+    if (shouldSynth) {
+      if (!this._wasSynthActive) {
+        this._stepIdx = 0;
+        this._barIdx = 0;
+        this._prev303Freq = null;
+      }
+      this._ensureScheduler();
+    } else {
+      this._stopScheduler();
+      this._beatPulse = 0;
+      this._pulseQueue.length = 0;
+    }
+    this._wasSynthActive = shouldSynth;
+  }
+
+  _ensureScheduler() {
+    if (this._schedTimer || this._disposed || !this._shouldSynthPlay()) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    this._nextStepTime = ctx.currentTime + 0.05;
+    this._schedTimer = window.setInterval(() => this._schedulerTick(), 25);
+  }
+
+  _stopScheduler() {
+    if (this._schedTimer) {
+      window.clearInterval(this._schedTimer);
+      this._schedTimer = null;
+    }
+  }
+
+  setEnabled(on) {
+    const next = Boolean(on);
+    if (next === this.enabled) return;
+    this.enabled = next;
+    if (this.enabled) {
+      if (this._shouldSynthPlay()) this._ensureCtx();
+      if (this.mode === 'byo' && this.byoIntentPlay && this.byoTracks.length > 0 && this.byoIndex >= 0) {
+        if (this._isCurrentTrackStemPack()) {
+          this._startStemPackAt(this.byoTracks[this.byoIndex], this._stemOffset);
+        } else {
+          const el = this._activeAudioEl || this._ensureAudioEl();
+          if (!this.byoDirectStream) this._connectByoNode();
+          el.play().catch(() => {
+            this.byoPlaying = false;
+            this.byoError = 'Click Play to start audio';
+            this._notify();
+          });
+        }
+      }
+    } else {
+      if (this._isCurrentTrackStemPack() && this.byoPlaying && this.ctx) {
+        this._stemOffset = Math.max(0, Math.min(this._stemDuration, this._stemOffset + (this.ctx.currentTime - this._stemStartCtxTime)));
+      }
+      this._byoGen += 1;
+      this._stemDecodingGen = 0;
+      this._stopActiveStems();
+      this._pauseAllByoEls();
+      this.byoPlaying = false;
+      this._beatPulse = 0;
+      this._pulseQueue.length = 0;
+      this._stopScheduler();
+    }
+    this._syncGainTargets();
+  }
+
+  setContext(partial = {}) {
+    this.context = { ...this.context, ...partial };
+    this._syncGainTargets();
+  }
+
+  setMode(mode) {
+    if (!['auto', 'lock', 'byo'].includes(mode)) return;
+    this.mode = mode;
+    this._beatPulse = 0;
+    this._pulseQueue.length = 0;
+    if (mode !== 'byo') {
+      this._byoGen += 1;
+      this._stemDecodingGen = 0;
+      this.byoIntentPlay = false;
+      this.byoPlaying = false;
+      this._stopActiveStems();
+      this._pauseAllByoEls();
+    } else if (this.byoTracks.length > 0 && this.byoIndex < 0) {
+      this.playTrack(0);
+    }
+    this._syncGainTargets();
+  }
+
+  setLockChannel(channelId) {
+    if (!MEGATRIPOLIS_PROFILES[channelId]) return;
+    this.lockChannelId = channelId;
+    if (this.mode === 'byo') {
+      this._byoGen += 1;
+      this._stemDecodingGen = 0;
+      this.byoIntentPlay = false;
+      this.byoPlaying = false;
+      this._stopActiveStems();
+      this._pauseAllByoEls();
+    }
+    this.mode = 'lock';
+    this._prev303Freq = null;
+    this._syncGainTargets();
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val)));
+    if (this.volume <= 0.001) {
+      this._beatPulse = 0;
+      this._pulseQueue.length = 0;
+    }
+    this._syncGainTargets();
+  }
+
+  setCutoff(norm) {
+    this.cutoffNorm = Math.max(0, Math.min(1, Number(norm)));
+  }
+
+  nudgeBpm(delta) {
+    this.bpmOffset = delta === 0 ? 0 : Math.max(-24, Math.min(24, this.bpmOffset + delta));
+    this._syncGainTargets();
+  }
+
+  setLiveDrumsEnabled(on) {
+    this.liveDrumsEnabled = Boolean(on);
+  }
+
+  setKeyboardJamEnabled(on) {
+    this.keyboardJamEnabled = Boolean(on);
+    this._syncGainTargets();
+  }
+
+  // --- BYO "Your Music" Deck & Multi-Stem 3D Packs ---
+  addFiles(fileList) {
+    const audioFiles = [];
+    for (const file of fileList || []) {
+      if (!file) continue;
+      const isAudio = (file.type && file.type.startsWith('audio/')) || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(file.name || '');
+      if (isAudio) audioFiles.push(file);
+    }
+    if (audioFiles.length === 0) return [];
+    // Opus P1-3 fix: only auto-bundle stems when whole-token role suffixes match >=2 DISTINCT roles AND share one song base name!
+    if (audioFiles.length >= 2 && audioFiles.length <= 6) {
+      const parsed = audioFiles.map((f) => extractStemMatch(f.name));
+      if (parsed.every(Boolean)) {
+        const distinctRoles = new Set(parsed.map((p) => p.role));
+        const bases = new Set(parsed.map((p) => p.base));
+        if (distinctRoles.size >= 2 && bases.size === 1) {
+          return [this.addStemPack(audioFiles)];
+        }
+      }
+    }
+    const added = [];
+    for (const file of audioFiles) {
+      const url = URL.createObjectURL(file);
+      const track = { id: this._byoSeq++, name: file.name, url, isObjectUrl: true, isStemPack: false };
+      this.byoTracks.push(track);
+      added.push(track);
+    }
+    if (added.length > 0 && this.byoIndex < 0) {
+      this.byoIndex = 0;
+    }
+    return added;
+  }
+
+  addStemPack(fileList, packName = null) {
+    const stems = [];
+    let i = 0;
+    for (const file of fileList || []) {
+      if (!file) continue;
+      const isAudio = (file.type && file.type.startsWith('audio/')) || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(file.name || '');
+      if (!isAudio) continue;
+      const role = detectStemRole(file.name, i++);
+      stems.push({ role, name: file.name, file, url: null, buffer: null });
+    }
+    if (stems.length === 0) return null;
+    const baseName = packName || (stems[0].name.replace(/\.[^.]+$/, '').replace(/[_\-\s]*(drums|bass|other|vocals|vox|synths|fx)$/i, '') || '3D Stem Pack');
+    const track = {
+      id: this._byoSeq++,
+      name: `${baseName} (${stems.length} 3D Stems)`,
+      url: '',
+      isObjectUrl: false,
+      isStemPack: true,
+      stems,
+    };
+    this.byoTracks.push(track);
+    if (this.byoIndex < 0) this.byoIndex = 0;
+    return track;
+  }
+
+  addStemPackFromUrls(packName, stemSpecs = []) {
+    const stems = stemSpecs.map((sp, i) => ({
+      role: sp.role || detectStemRole(sp.name, i),
+      name: sp.name || `stem_${i + 1}`,
+      file: null,
+      url: sp.url,
+      buffer: null,
+    }));
+    if (stems.length === 0) return null;
+    const track = {
+      id: this._byoSeq++,
+      name: `${packName} (${stems.length} 3D Stems)`,
+      url: '',
+      isObjectUrl: false,
+      isStemPack: true,
+      stems,
+    };
+    this.byoTracks.push(track);
+    if (this.byoIndex < 0) this.byoIndex = 0;
+    return track;
+  }
+
+  async _startStemPackAt(track, offsetSec = 0) {
+    const gen = ++this._byoGen;
+    this._stemDecodingGen = gen;
+    this._stopActiveStems();
+    this._pauseAllByoEls();
+    const ctx = this._ensureCtx();
+    if (!ctx) {
+      this._stemDecodingGen = 0;
+      this.byoPlaying = false;
+      this.byoError = 'Web Audio unavailable';
+      this._notify();
+      return;
+    }
+    // Opus P2-6 fix: free decoded Float32 buffers on inactive packs to stay lean on Quest RAM
+    for (const other of this.byoTracks) {
+      if (other !== track && other.isStemPack && Array.isArray(other.stems)) {
+        for (const st of other.stems) st.buffer = null;
+      }
+    }
+    try {
+      for (const st of track.stems) {
+        if (!st.buffer) {
+          let arr;
+          if (st.file) {
+            arr = await st.file.arrayBuffer();
+          } else if (st.url) {
+            const res = await fetch(st.url);
+            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${st.name}`);
+            arr = await res.arrayBuffer();
+          }
+          if (gen !== this._byoGen || this._disposed || !this.enabled || this.mode !== 'byo' || !this.byoIntentPlay) return;
+          st.buffer = await ctx.decodeAudioData(arr);
+        }
+        if (gen !== this._byoGen || this._disposed || !this.enabled || this.mode !== 'byo' || !this.byoIntentPlay) return;
+      }
+    } catch (err) {
+      if (gen !== this._byoGen || this._disposed) return;
+      this._stemDecodingGen = 0;
+      this.byoPlaying = false;
+      this.byoIntentPlay = false;
+      this.byoError = `Stem decode error: ${err?.message || err}`;
+      this._notify();
+      return;
+    }
+    if (gen !== this._byoGen || this._disposed || !this.enabled || this.mode !== 'byo' || !this.byoIntentPlay) return;
+    this._stemDecodingGen = 0;
+
+    const dur = Math.max(...track.stems.map((s) => s.buffer?.duration || 0), 0);
+    this._stemDuration = dur;
+    const startOff = Math.max(0, Math.min(Math.max(0, dur - 0.05), offsetSec));
+    this._stemOffset = startOff;
+    const t0 = ctx.currentTime + 0.04;
+    this._stemStartCtxTime = t0;
+
+    let longestSrc = null;
+    let longestDur = -1;
+    for (const st of track.stems) {
+      if (!st.buffer) continue;
+      const src = ctx.createBufferSource();
+      src.buffer = st.buffer;
+      const g = ctx.createGain();
+      g.gain.value = this._stemRoleMuted[st.role] ? 0.0 : 1.0;
+      src.connect(g);
+      const pan = this._stemPanners?.[st.role] || this._byoSpatialWet;
+      g.connect(pan);
+      g.connect(this._byoStereoDry);
+      src.start(t0, Math.min(startOff, Math.max(0, st.buffer.duration - 0.01)));
+      this._stemActiveSources.push({ src, gain: g, role: st.role });
+      if (st.buffer.duration > longestDur) {
+        longestDur = st.buffer.duration;
+        longestSrc = src;
+      }
+    }
+    if (longestSrc) {
+      longestSrc.onended = () => {
+        if (gen !== this._byoGen || this._disposed) return;
+        this._stopActiveStems();
+        this.byoPlaying = false;
+        this._stemOffset = 0;
+        if (this.byoIntentPlay && this.byoTracks.length > 0) {
+          this.nextTrack();
+        } else {
+          this._notify();
+        }
+      };
+    }
+    this.byoPlaying = true;
+    this.byoDirectStream = false;
+    this.byoError = '';
+    this._syncGainTargets();
+    this._notify();
+  }
+
+  addStreamUrl(rawUrl) {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return null;
+    if (!/^https?:\/\//i.test(trimmed) && !/^data:audio\//i.test(trimmed) && !/^blob:/i.test(trimmed)) {
+      throw new Error('Use an http://, https://, or local audio file.');
+    }
+    const label = trimmed.startsWith('data:') ? 'Custom Audio Track' : (trimmed.split('/').pop()?.split('?')[0] || trimmed).slice(0, 42);
+    const track = { id: this._byoSeq++, name: label, url: trimmed, isObjectUrl: false };
+    this.byoTracks.push(track);
+    if (this.byoIndex < 0) this.byoIndex = 0;
+    return track;
+  }
+
+  removeTrack(trackId) {
+    const idx = this.byoTracks.findIndex((t) => t.id === trackId);
+    if (idx < 0) return;
+    const wasCurrent = idx === this.byoIndex;
+    const keepPlaying = wasCurrent && this.byoIntentPlay;
+    const [removed] = this.byoTracks.splice(idx, 1);
+
+    if (wasCurrent) {
+      this._byoGen += 1;
+      // ALWAYS stop stems, pause, detach src, and load() BEFORE revoking Blob URL!
+      this._stopActiveStems();
+      this._stemOffset = 0;
+      this._stemDuration = 0;
+      this._detachAndClearByoEls();
+      this.byoPlaying = false;
+      this.byoDirectStream = false;
+      this.byoError = '';
+    }
+    if (removed?.isStemPack && Array.isArray(removed.stems)) {
+      for (const st of removed.stems) { st.buffer = null; st.file = null; }
+    }
+    if (removed?.isObjectUrl) {
+      try { URL.revokeObjectURL(removed.url); } catch {}
+    }
+
+    if (this.byoTracks.length === 0) {
+      this.byoIndex = -1;
+      this.byoIntentPlay = false;
+      this.byoPlaying = false;
+      this._syncGainTargets();
+      this._notify();
+      return;
+    }
+
+    if (wasCurrent) {
+      this.byoIndex = idx % this.byoTracks.length;
+      if (keepPlaying) {
+        this.playTrack(this.byoIndex);
+      } else {
+        const nextTr = this.byoTracks[this.byoIndex];
+        if (!nextTr.isStemPack) {
+          // Bind replacement track even while paused so pressing Play never hits a revoked URL
+          const el = this._ensureAudioEl();
+          this._activeAudioEl = el;
+          el.src = nextTr.url;
+        }
+        this._notify();
+      }
+    } else if (idx < this.byoIndex) {
+      this.byoIndex -= 1;
+      this._notify();
+    } else {
+      this._notify();
+    }
+  }
+
+  playTrack(idx) {
+    if (idx < 0 || idx >= this.byoTracks.length) return false;
+    const gen = ++this._byoGen;
+    this.byoIndex = idx;
+    this.mode = 'byo';
+    this.byoIntentPlay = true;
+    this.byoDirectStream = false;
+    this.byoError = '';
+    this._stopActiveStems();
+    this._stemOffset = 0;
+    this._pauseAllByoEls();
+
+    const tr = this.byoTracks[idx];
+    if (tr.isStemPack) {
+      this._syncGainTargets();
+      if (this.enabled) this._startStemPackAt(tr, 0);
+      this._notify();
+      return true;
+    }
+
+    const el = this._ensureAudioEl();
+    this._activeAudioEl = el;
+    this._connectByoNode();
+    el.src = tr.url;
+    this._syncGainTargets();
+    if (this.enabled) {
+      el.play().catch((err) => {
+        if (gen !== this._byoGen || this._disposed) return;
+        if (err?.name === 'AbortError') return;
+        // Opus P1-2 fix: only take non-CORS direct fallback on actual CORS/format error (NOT AbortError or NotAllowedError!)
+        if (/^https?:\/\//i.test(tr.url) && (err?.name === 'NotSupportedError' || err?.name === 'SecurityError')) {
+          this._playDirectFallback(tr);
+          return;
+        }
+        this.byoPlaying = false;
+        this.byoIntentPlay = false;
+        this.byoError = err?.name === 'NotAllowedError'
+          ? 'Autoplay blocked — click Play again'
+          : `Could not play "${tr.name}"`;
+        this._notify();
+      });
+    }
+    this._notify();
+    return true;
+  }
+
+  toggleByoPlay() {
+    if (this.byoTracks.length === 0) return false;
+    if (this.byoIndex < 0) return this.playTrack(0);
+    const tr = this.byoTracks[this.byoIndex];
+    if (tr?.isStemPack) {
+      this.mode = 'byo';
+      if (this.byoPlaying || this._stemDecodingGen) {
+        if (this.byoPlaying && this.ctx) {
+          this._stemOffset = Math.max(0, Math.min(this._stemDuration, this._stemOffset + (this.ctx.currentTime - this._stemStartCtxTime)));
+        }
+        this._byoGen += 1;
+        this._stemDecodingGen = 0;
+        this._stopActiveStems();
+        this.byoPlaying = false;
+        this.byoIntentPlay = false;
+      } else {
+        this.byoIntentPlay = true;
+        if (this.enabled) this._startStemPackAt(tr, this._stemOffset);
+      }
+      this._syncGainTargets();
+      this._notify();
+      return this.byoIntentPlay;
+    }
+    const el = this._activeAudioEl || this._ensureAudioEl();
+    if (!el.getAttribute('src')) return this.playTrack(this.byoIndex);
+    this.mode = 'byo';
+    if (el.paused) {
+      const gen = ++this._byoGen;
+      this.byoIntentPlay = true;
+      this.byoError = '';
+      if (!this.byoDirectStream) this._connectByoNode();
+      this._syncGainTargets();
+      if (this.enabled) {
+        el.play().catch(() => {
+          if (gen !== this._byoGen || this._disposed) return;
+          this.byoPlaying = false;
+          this.byoIntentPlay = false;
+          this.byoError = 'Playback failed — check file or stream URL';
+          this._notify();
+        });
+      }
+    } else {
+      this.byoIntentPlay = false;
+      this.byoPlaying = false;
+      el.pause();
+      this._syncGainTargets();
+    }
+    this._notify();
+    return this.byoIntentPlay;
+  }
+
+  nextTrack() {
+    if (this.byoTracks.length === 0) return;
+    if (this.byoShuffle && this.byoTracks.length > 1) {
+      let next = this.byoIndex;
+      while (next === this.byoIndex) next = Math.floor(Math.random() * this.byoTracks.length);
+      this.playTrack(next);
+    } else {
+      this.playTrack((this.byoIndex + 1) % this.byoTracks.length);
+    }
+  }
+
+  prevTrack() {
+    if (this.byoTracks.length === 0) return;
+    this.playTrack((this.byoIndex - 1 + this.byoTracks.length) % this.byoTracks.length);
+  }
+
+  setShuffle(on) {
+    this.byoShuffle = Boolean(on);
+  }
+
+  seekTo(frac) {
+    const f = Math.max(0, Math.min(1, Number(frac)));
+    if (this._isCurrentTrackStemPack()) {
+      if (this._stemDuration <= 0) return;
+      const target = f * this._stemDuration;
+      this._stemOffset = target;
+      if (this.byoPlaying && this.enabled) {
+        this._startStemPackAt(this.byoTracks[this.byoIndex], target);
+      }
+      return;
+    }
+    const el = this._activeAudioEl || this._audioEl;
+    if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    el.currentTime = f * el.duration;
+  }
+
+  getByoProgress() {
+    if (this._isCurrentTrackStemPack()) {
+      if (this._stemDuration <= 0) return { current: 0, duration: 0, frac: 0, seekable: false, live: false };
+      const cur = this.byoPlaying && this.ctx
+        ? Math.min(this._stemDuration, Math.max(0, this._stemOffset + (this.ctx.currentTime - this._stemStartCtxTime)))
+        : this._stemOffset;
+      return {
+        current: cur,
+        duration: this._stemDuration,
+        frac: cur / this._stemDuration,
+        seekable: true,
+        live: false,
+      };
+    }
+    const el = this._activeAudioEl || this._audioEl;
+    if (!el) return { current: 0, duration: 0, frac: 0, seekable: false, live: false };
+    if (el.duration === Infinity) {
+      return { current: el.currentTime || 0, duration: Infinity, frac: 0, seekable: false, live: true };
+    }
+    if (!Number.isFinite(el.duration) || el.duration <= 0) {
+      return { current: 0, duration: 0, frac: 0, seekable: false, live: false };
+    }
+    return {
+      current: el.currentTime,
+      duration: el.duration,
+      frac: el.currentTime / el.duration,
+      seekable: true,
+      live: false,
+    };
+  }
+
+  // --- Interactive Live Jam Pads ---
+  triggerPad(padName) {
+    // Strictly preserve 10/10 Archival Purity in Original 1990s mode!
+    if (this._isArchivalMuted()) {
+      return { ok: false, reason: 'original' };
+    }
+    if (!this.enabled) {
+      return { ok: false, reason: 'muted' };
+    }
+    if (!this._shouldSynthPlay()) {
+      return { ok: false, reason: 'quiet' };
+    }
+    const ctx = this._ensureCtx();
+    if (!ctx) return { ok: false, reason: 'unavailable' };
+    // Opus P1-1 fix: sync gains immediately so first pad hit isn't attenuated by gain=0!
+    this._syncGainTargets();
+    const t = ctx.currentTime + 0.005;
+    const p = this.getActiveProfile();
+    this._padsTriggered += 1;
+    this._pulseQueue.push({ at: t, strength: 1.0 });
+    if (padName === 'gong') {
+      this._playGong(t, midiToHz(p.droneMidi), 0.30, 4.2);
+    } else if (padName === 'acid') {
+      const m = p.scaleMidi[Math.floor(Math.random() * p.scaleMidi.length)] + 12;
+      this._play303(t, midiToHz(m), 0.24, true, p.baseCutoff * 1.35, Math.max(0.45, p.overdrive), 0.22, null);
+    } else if (padName === 'tabla') {
+      this._playTabla(t, 0.38, true, midiToHz(p.droneMidi + 24));
+      this._playTabla(t + 0.14, 0.30, false, midiToHz(p.droneMidi + 12));
+    } else if (padName === 'dub') {
+      const ch = p.chords[this._barIdx % p.chords.length] || p.chords[0];
+      this._playChordStab(t, ch, 0.28, 0.42, true);
+    }
+    return { ok: true };
+  }
+
+  // --- Lookahead 16th-Note Sequencer ---
+  _schedulerTick() {
+    if (!this.ctx || !this._shouldSynthPlay()) {
+      this._stopScheduler();
+      return;
+    }
+    const lookahead = 0.085;
+    const stepDur = 60 / this.getEffectiveBpm() / 4;
+    // Skip overdue steps cleanly while preserving phase (no burst catch-up notes)
+    while (this._nextStepTime < this.ctx.currentTime - 0.03) {
+      this._nextStepTime += stepDur;
+      this._stepIdx = (this._stepIdx + 1) % 16;
+      if (this._stepIdx === 0) this._barIdx += 1;
+    }
+    while (this._nextStepTime < this.ctx.currentTime + lookahead) {
+      this._scheduleStep(this._stepIdx, this._barIdx, this._nextStepTime, stepDur);
+      this._nextStepTime += stepDur;
+      this._stepIdx = (this._stepIdx + 1) % 16;
+      if (this._stepIdx === 0) this._barIdx += 1;
+    }
+  }
+
+  _scheduleStep(s, bar, t, stepDur) {
+    const p = this.getActiveProfile();
+    const ds = p.drumStyle;
+    const revBoost = this.context.carRev && p.id === 'car' ? 1.55 : 1.0;
+    // Opus P2-8 fix: prune stale pulse timestamps when outside Hub so _pulseQueue stays bounded
+    while (this._pulseQueue.length > 0 && this._pulseQueue[0].at < t - 0.5) {
+      this._pulseQueue.shift();
+    }
+
+    // 1. Drums & Electronic Kits
+    if (ds === 'house909' || ds === 'acid909' || ds === 'minimalDub') {
+      if (s % 4 === 0) {
+        this._play909Kick(t, ds === 'acid909' ? 0.62 : 0.48, ds === 'acid909' ? 0.24 : 0.19);
+        this._pulseQueue.push({ at: t, strength: 1.0 });
+      }
+      if (s % 4 === 2) {
+        this._playHat(t, true, ds === 'minimalDub' ? 0.09 : 0.14);
+      } else if (s % 2 === 1 && ds !== 'minimalDub') {
+        this._playHat(t, false, 0.06);
+      }
+      if (ds !== 'minimalDub' && (s === 4 || s === 12)) {
+        this._playClapSnare(t, ds === 'acid909' ? 0.20 : 0.14);
+      }
+      if (ds === 'acid909' && (s === 14 || s === 15)) {
+        this._playHat(t, false, 0.09);
+      }
+    } else if (ds === 'dub808') {
+      if (s === 0 || s === 6 || s === 10) {
+        this._play808Kick(t, 0.44, 0.34);
+        this._pulseQueue.push({ at: t, strength: s === 0 ? 1.0 : 0.65 });
+      }
+      if (s % 4 === 2) this._playHat(t, false, 0.07);
+      if (s === 12) this._playClapSnare(t, 0.09);
+    } else if (ds === 'tribalBreak') {
+      if (s === 0 || s === 10 || s === 14) {
+        this._play909Kick(t, 0.50, 0.20);
+        this._pulseQueue.push({ at: t, strength: 1.0 });
+      }
+      if (s === 4 || s === 12) this._playClapSnare(t, 0.18);
+      if (s % 2 === 0) this._playHat(t, s === 6, 0.08);
+    } else if (ds === 'electro808' || ds === 'squish120') {
+      if (s === 0 || s === 6 || s === 10) {
+        this._play808Kick(t, 0.46, 0.26);
+        this._pulseQueue.push({ at: t, strength: 0.9 });
+      }
+      if (s === 4 || s === 12) this._playClapSnare(t, 0.15);
+      if (s % 2 === 1) this._playHat(t, false, 0.06);
+      if (ds === 'squish120' && (s === 2 || s === 8 || s === 11)) this._playCowbell(t, 0.08);
+    } else if (ds === 'ritualGoa') {
+      if (s % 4 === 0) {
+        this._play909Kick(t, 0.48, 0.21);
+        this._pulseQueue.push({ at: t, strength: 0.95 });
+      }
+      if (s % 4 === 2) this._playHat(t, false, 0.09);
+    } else if (ds === 'protoTrance') {
+      if (s % 4 === 0) {
+        this._play808Kick(t, 0.36, 0.22);
+        this._pulseQueue.push({ at: t, strength: 0.72 });
+      }
+      if (s % 4 === 2) this._playHat(t, true, 0.07);
+    } else if (ds === 'jam120') {
+      if (s % 4 === 0) this._play909Kick(t, 0.38, 0.18);
+      if (s % 4 === 2) this._playHat(t, false, 0.06);
+    }
+
+    // 2. Live Acoustic Drums & Ceremonial Percussion (Megatripolis Ambient Cauldron!)
+    const dayanHz = midiToHz(p.droneMidi + 24);
+    const bayanHz = midiToHz(p.droneMidi + 12);
+    if (this.liveDrumsEnabled) {
+      if (ds === 'cauldron') {
+        if (s === 0 && bar % 2 === 0) this._playDidgeridoo(t, midiToHz(p.droneMidi), stepDur * 16);
+        if (s === 0 && bar % 4 === 0) this._playGong(t, midiToHz(p.droneMidi), 0.17, 5.2);
+        if (s === 0 || s === 7 || s === 12) this._playFrameDrum(t, s === 0 ? 0.28 : 0.16);
+        if (s === 3 || s === 10 || s === 14) this._playTabla(t, 0.18, s === 10, s === 10 ? dayanHz : bayanHz);
+        if (s === 6 || s === 15) this._playDjembe(t, s === 6 ? 0.18 : 0.14, s === 15);
+        if (bar % 2 === 1 && s === 4) {
+          const fn = p.scaleMidi[(bar * 3) % p.scaleMidi.length] + 24;
+          this._playFlute(t, midiToHz(fn), stepDur * 5.5, 0.09);
+        }
+      } else if (ds === 'sacred') {
+        if (s === 0 && bar % 2 === 0) this._playGong(t, midiToHz(p.droneMidi + 12), 0.13, 6.0);
+        if (s === 0 || s === 10) this._playTabla(t, 0.13, s === 0, s === 0 ? dayanHz : bayanHz);
+        if (s === 6 && bar % 2 === 1) this._playFlute(t, midiToHz(p.scaleMidi[4] + 24), stepDur * 7, 0.07);
+      } else if (ds === 'tribalBreak' || ds === 'ritualGoa') {
+        if (s === 0 || s === 3 || s === 6 || s === 11) this._playDjembe(t, s === 0 ? 0.22 : 0.14, s === 6 || s === 11);
+        if (s === 8 && ds === 'ritualGoa') this._playTabla(t, 0.18, true, dayanHz);
+        if (s === 0 && bar % 4 === 0 && ds === 'ritualGoa') this._playGong(t, midiToHz(p.droneMidi), 0.16, 4.5);
+      } else if (ds === 'house909' || ds === 'protoTrance' || ds === 'jam120') {
+        if (s === 3 || s === 11 || s === 14) this._playDjembe(t, 0.11, s === 14);
+      } else if (ds === 'dub808') {
+        if (s === 2 || s === 9 || s === 13) {
+          const kn = p.scaleMidi[(bar + s) % p.scaleMidi.length] + 24;
+          this._playKalimba(t, midiToHz(kn), 0.09);
+        }
+      }
+    }
+
+    // 3. TB-303 Acid Line / Bassline (with real slide portamento & gate length!)
+    const step = p.acidPattern[s];
+    if (step) {
+      const midi = p.scaleMidi[step.n % p.scaleMidi.length];
+      const freq = midiToHz(midi);
+      const cut = p.baseCutoff * (0.45 + this.cutoffNorm * 1.45) * revBoost;
+      const dur = step.s ? Math.min(0.26, stepDur * 1.32) : Math.min(0.20, stepDur * 0.82);
+      const slideFrom = step.s && this._prev303Freq ? this._prev303Freq : null;
+      this._play303(t, freq, step.a ? 0.22 : 0.15, step.a > 0, cut, p.overdrive, dur, slideFrom);
+      this._prev303Freq = freq;
+    }
+
+    // 4. Period Chords / Dub Stabs / DX7 FM Bells
+    const ch = p.chords[bar % p.chords.length];
+    if (ch) {
+      if ((ds === 'house909' || ds === 'protoTrance') && (s === 0 || (s === 6 && bar % 2 === 1))) {
+        this._playChordStab(t, ch, 0.075, ds === 'protoTrance' ? 0.9 : 0.36, true);
+      } else if ((ds === 'dub808' || ds === 'minimalDub') && s === 0) {
+        this._playChordStab(t, ch, 0.09, 0.32, true);
+      } else if ((ds === 'cauldron' || ds === 'sacred') && s === 0) {
+        this._playChordStab(t, ch, 0.055, stepDur * 14, false);
+      } else if (ds === 'electro808' && (s === 0 || s === 8)) {
+        const bellMidi = ch[(bar + (s === 8 ? 2 : 0)) % ch.length] + 12;
+        this._playFmBell(t, midiToHz(bellMidi), 0.085, 0.55);
+      } else if (ds === 'squish120' && s === 0) {
+        this._playChordStab(t, ch, 0.06, 0.25, true);
+      }
+    }
+  }
+
+  // --- Synthesis Voices (Routed to 6 dedicated 3D HRTF buses!) ---
+  _bus(name) {
+    return this._buses?.[name] || this.synthGain;
+  }
+
+  _play909Kick(t, gain, dur) {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(165, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.085);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this._bus('drums'));
+    disconnectAfterEnd(o, [o, g]);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  _play808Kick(t, gain, dur) {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(118, t);
+    o.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this._bus('drums'));
+    disconnectAfterEnd(o, [o, g]);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  _playHat(t, open, gain) {
+    if (!this.noiseBuffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = open ? 6800 : 8600;
+    const g = this.ctx.createGain();
+    const dur = open ? 0.16 : 0.045;
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(hp).connect(g).connect(this._bus('drums'));
+    disconnectAfterEnd(src, [src, hp, g]);
+    src.start(t);
+    src.stop(t + dur + 0.01);
+  }
+
+  _playClapSnare(t, gain) {
+    if (!this.noiseBuffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1850;
+    bp.Q.value = 1.4;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    src.connect(bp).connect(g).connect(this._bus('drums'));
+    disconnectAfterEnd(src, [src, bp, g]);
+    src.start(t);
+    src.stop(t + 0.15);
+  }
+
+  _playCowbell(t, gain) {
+    for (const freq of [540, 800]) {
+      const o = this.ctx.createOscillator();
+      const bp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = freq;
+      bp.type = 'bandpass';
+      bp.frequency.value = 720;
+      g.gain.setValueAtTime(gain * 0.5, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.connect(bp).connect(g).connect(this._bus('drums'));
+      disconnectAfterEnd(o, [o, bp, g]);
+      o.start(t);
+      o.stop(t + 0.2);
+    }
+  }
+
+  _play303(t, freq, gain, accent, cutoff, overdrive, dur = 0.18, slideFromFreq = null) {
+    const o = this.ctx.createOscillator();
+    o.type = overdrive > 0.3 ? 'sawtooth' : 'square';
+    if (slideFromFreq && slideFromFreq > 0) {
+      o.frequency.setValueAtTime(slideFromFreq, t);
+      o.frequency.exponentialRampToValueAtTime(freq, t + Math.min(0.065, dur * 0.45));
+    } else {
+      o.frequency.setValueAtTime(freq, t);
+    }
+
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = accent ? 11.5 : 7.5;
+    const peak = Math.min(7200, cutoff * (accent ? 2.1 : 1.35));
+    const envDur = Math.max(0.08, dur);
+    f.frequency.setValueAtTime(Math.max(120, cutoff * 0.45), t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(180, peak), t + 0.016);
+    f.frequency.exponentialRampToValueAtTime(Math.max(120, cutoff * 0.42), t + envDur);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + envDur + 0.025);
+
+    if (overdrive > 0.18) {
+      const ws = this.ctx.createWaveShaper();
+      ws.curve = makeDistortionCurve(overdrive);
+      ws.oversample = '2x';
+      o.connect(f).connect(ws).connect(g).connect(this._bus('acid'));
+      disconnectAfterEnd(o, [o, f, ws, g]);
+    } else {
+      o.connect(f).connect(g).connect(this._bus('acid'));
+      disconnectAfterEnd(o, [o, f, g]);
+    }
+    o.start(t);
+    o.stop(t + envDur + 0.04);
+  }
+
+  _playChordStab(t, chordMidi, gain, dur, sendDelay) {
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(600 + this.cutoffNorm * 2200, t);
+    f.frequency.exponentialRampToValueAtTime(360 + this.cutoffNorm * 900, t + Math.max(0.15, dur));
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(gain, t + (dur > 1 ? 0.45 : 0.015));
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    f.connect(g).connect(this._bus('chords'));
+    if (sendDelay && this.delayNode) g.connect(this.delayNode);
+    const oscs = [];
+    chordMidi.forEach((m, idx) => {
+      const o = this.ctx.createOscillator();
+      o.type = dur > 1 ? 'triangle' : 'sawtooth';
+      o.frequency.value = midiToHz(m);
+      o.detune.value = (Math.random() - 0.5) * 10;
+      o.connect(f);
+      oscs.push(o);
+      if (idx === chordMidi.length - 1) {
+        disconnectAfterEnd(o, [...oscs, f, g]);
+      }
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    });
+  }
+
+  _playDjembe(t, gain, slap) {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(slap ? 280 : 175, t);
+    o.frequency.exponentialRampToValueAtTime(slap ? 120 : 88, t + 0.11);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g).connect(this._bus('liveLeft'));
+    if (this.delayNode) g.connect(this.delayNode);
+    disconnectAfterEnd(o, [o, g]);
+    o.start(t);
+    o.stop(t + 0.18);
+  }
+
+  _playTabla(t, gain, dayan, tunedHz = null) {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'triangle';
+    if (dayan) {
+      const base = tunedHz ? Math.max(220, Math.min(440, tunedHz)) : 293.7;
+      o.frequency.setValueAtTime(base * 1.15, t);
+      o.frequency.exponentialRampToValueAtTime(base, t + 0.14);
+    } else {
+      // Bayāñ expressive upward pitch bend tuned to room key!
+      const base = tunedHz ? Math.max(70, Math.min(130, tunedHz * 0.65)) : 92;
+      o.frequency.setValueAtTime(base, t);
+      o.frequency.exponentialRampToValueAtTime(base * 1.54, t + 0.09);
+      o.frequency.exponentialRampToValueAtTime(base * 1.12, t + 0.24);
+    }
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (dayan ? 0.18 : 0.26));
+    o.connect(g).connect(this._bus('liveRight'));
+    if (this.delayNode) g.connect(this.delayNode);
+    disconnectAfterEnd(o, [o, g]);
+    o.start(t);
+    o.stop(t + 0.28);
+  }
+
+  _playFrameDrum(t, gain) {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(112, t);
+    o.frequency.exponentialRampToValueAtTime(58, t + 0.22);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    o.connect(g).connect(this._bus('liveLeft'));
+    disconnectAfterEnd(o, [o, g]);
+    o.start(t);
+    o.stop(t + 0.36);
+  }
+
+  _playDidgeridoo(t, baseFreq, dur) {
+    const fund = Math.max(60, baseFreq);
+    const o = this.ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = fund;
+
+    // Parallel low-passed fundamental so the 190 Hz formant filter never strips the D2 drone!
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = fund * 2.2;
+    const fundG = this.ctx.createGain();
+    fundG.gain.value = 0.55;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 4.2;
+    bp.frequency.setValueAtTime(220, t);
+    const lfo = this.ctx.createOscillator();
+    const lfoG = this.ctx.createGain();
+    lfo.frequency.value = 0.65;
+    lfoG.gain.value = 120;
+    lfo.connect(lfoG).connect(bp.frequency);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.14, t + 0.45);
+    g.gain.setValueAtTime(0.12, t + Math.max(0.5, dur - 0.6));
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    o.connect(bp).connect(g);
+    o.connect(lp).connect(fundG).connect(g);
+    g.connect(this._bus('liveTop'));
+    disconnectAfterEnd(o, [o, lp, fundG, bp, lfo, lfoG, g]);
+    o.start(t);
+    lfo.start(t);
+    o.stop(t + dur + 0.05);
+    lfo.stop(t + dur + 0.05);
+  }
+
+  _playGong(t, baseFreq, gain, dur) {
+    // Authentic inharmonic bronze gong partial ratios
+    const ratios = [1.0, 2.76, 4.07, 5.43];
+    ratios.forEach((r, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = baseFreq * r;
+      const amp = gain / (idx * 1.45 + 1);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur / (idx * 0.35 + 1));
+      o.connect(g).connect(this._bus('liveTop'));
+      disconnectAfterEnd(o, [o, g]);
+      o.start(t);
+      o.stop(t + dur + 0.1);
+    });
+  }
+
+  _playFlute(t, freq, dur, gain) {
+    const o = this.ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    const vib = this.ctx.createOscillator();
+    const vibG = this.ctx.createGain();
+    vib.frequency.value = 5.2;
+    vibG.gain.value = freq * 0.012;
+    vib.connect(vibG).connect(o.frequency);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this._bus('liveTop'));
+    if (this.delayNode) g.connect(this.delayNode);
+    disconnectAfterEnd(o, [o, vib, vibG, g]);
+    o.start(t);
+    vib.start(t);
+    o.stop(t + dur + 0.05);
+    vib.stop(t + dur + 0.05);
+  }
+
+  _playKalimba(t, freq, gain) {
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    o.connect(g).connect(this._bus('liveRight'));
+    if (this.delayNode) g.connect(this.delayNode);
+    disconnectAfterEnd(o, [o, g]);
+    o.start(t);
+    o.stop(t + 0.45);
+  }
+
+  _playFmBell(t, freq, gain, dur) {
+    // Classic 2-operator DX7 glassy FM bell (modulator ratio 3.5:1)
+    const carrier = this.ctx.createOscillator();
+    const mod = this.ctx.createOscillator();
+    const modG = this.ctx.createGain();
+    const g = this.ctx.createGain();
+    carrier.type = 'sine';
+    carrier.frequency.value = freq;
+    mod.type = 'sine';
+    mod.frequency.value = freq * 3.5;
+    modG.gain.setValueAtTime(freq * 1.8, t);
+    modG.gain.exponentialRampToValueAtTime(1.0, t + dur * 0.7);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    mod.connect(modG).connect(carrier.frequency);
+    carrier.connect(g).connect(this._bus('chords'));
+    if (this.delayNode) g.connect(this.delayNode);
+    disconnectAfterEnd(carrier, [carrier, mod, modG, g]);
+    carrier.start(t);
+    mod.start(t);
+    carrier.stop(t + dur + 0.04);
+    mod.stop(t + dur + 0.04);
+  }
+
+  // --- Spectrum & Hub Light Reactivity ---
+  getSpectrumBins() {
+    const isDirect = this.mode === 'byo' && this.byoDirectStream;
+    if (!this.analyser || !this.enabled || this.volume <= 0.001 || isDirect) {
+      this._spectrumBuf.fill(0);
+      return this._spectrumBuf;
+    }
+    this.analyser.getByteFrequencyData(this._spectrumBuf);
+    return this._spectrumBuf;
+  }
+
+  getReactiveEnergy() {
+    const isDirect = this.mode === 'byo' && this.byoDirectStream;
+    const hasOutput =
+      this.enabled &&
+      this.volume > 0.001 &&
+      !isDirect &&
+      (this._shouldSynthPlay() || (this.mode === 'byo' && this.byoPlaying));
+    if (!hasOutput || !this.ctx || this.ctx.state !== 'running') {
+      this._beatPulse = 0;
+      this._pulseQueue.length = 0;
+      return { active: false, bass: 0, mid: 0, high: 0, beatPulse: 0 };
+    }
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - (this._lastReactiveAt || now)) / 1000);
+    this._lastReactiveAt = now;
+    this._beatPulse = Math.max(0, this._beatPulse - dt * 3.2);
+
+    // Fire queued beat pulses at actual audio playback time (not lookahead time!)
+    const audioNow = this.ctx.currentTime - (this.ctx.outputLatency || 0);
+    while (this._pulseQueue.length > 0 && this._pulseQueue[0].at <= audioNow) {
+      const ev = this._pulseQueue.shift();
+      this._beatPulse = Math.max(this._beatPulse, ev.strength);
+    }
+
+    // With fftSize=1024 (~46.9 Hz/bin at 48 kHz): bass=1..3, mid=4..40, high=40..200
+    const bins = this.getSpectrumBins();
+    let bass = 0, mid = 0, high = 0;
+    for (let i = 1; i <= 3; i++) bass += bins[i];
+    for (let i = 4; i < 40; i++) mid += bins[i];
+    for (let i = 40; i < 200; i++) high += bins[i];
+    return {
+      active: true,
+      bass: Math.min(1, bass / (3 * 255)),
+      mid: Math.min(1, mid / (36 * 255)),
+      high: Math.min(1, high / (160 * 255)),
+      beatPulse: this._beatPulse,
+    };
+  }
+
+  getDebugState() {
+    const p = this.getActiveProfile();
+    const currentTrack = this.byoIndex >= 0 ? this.byoTracks[this.byoIndex] : null;
+    const prog = this.getByoProgress();
+    return {
+      enabled: this.enabled,
+      mode: this.mode,
+      profileId: p.id,
+      roomLabel: p.roomLabel,
+      genre: p.genre,
+      bpm: this.getEffectiveBpm(),
+      keyLabel: p.keyLabel,
+      instruments: p.instruments,
+      synthPlaying: this._shouldSynthPlay(),
+      ducked: Boolean(this.context.templeAudioActive),
+      origMuted: this._isArchivalMuted(),
+      liveDrumsEnabled: this.liveDrumsEnabled,
+      keyboardJamEnabled: this.keyboardJamEnabled,
+      volume: this.volume,
+      cutoffNorm: this.cutoffNorm,
+      bpmOffset: this.bpmOffset,
+      padsTriggered: this._padsTriggered,
+      byoTrackCount: this.byoTracks.length,
+      byoCurrentTrack: currentTrack ? currentTrack.name : null,
+      byoPlaying: this.byoPlaying,
+      byoIntentPlay: this.byoIntentPlay,
+      byoDirectStream: this.byoDirectStream,
+      byoError: this.byoError,
+      byoShuffle: this.byoShuffle,
+      byoLive: prog.live,
+      byoSeekable: prog.seekable,
+      spatialMode: this.spatialMode,
+      byoIsStemPack: Boolean(currentTrack?.isStemPack),
+      byoStemRoles: currentTrack?.isStemPack
+        ? currentTrack.stems.map((st) => ({ role: st.role, name: st.name, muted: Boolean(this._stemRoleMuted[st.role]) }))
+        : [],
+    };
+  }
+
+  dispose() {
+    this._disposed = true;
+    this._stopScheduler();
+    this._byoGen += 1;
+    this._stopActiveStems();
+    this._detachAndClearByoEls();
+    this._audioEl = null;
+    this._fallbackAudioEl = null;
+    this._activeAudioEl = null;
+    this._byoSourceNode = null;
+    this._byoUpmix = null;
+    this._byoSplitter = null;
+    this._byoPaLeft = null;
+    this._byoPaRight = null;
+    this._byoCorsRouted = false;
+    for (const t of this.byoTracks) {
+      if (t.isStemPack && Array.isArray(t.stems)) {
+        for (const st of t.stems) { st.buffer = null; st.file = null; }
+      }
+      if (t.isObjectUrl) {
+        try { URL.revokeObjectURL(t.url); } catch {}
+      }
+    }
+    this.byoTracks = [];
+    this.byoIndex = -1;
+    this.byoPlaying = false;
+    this.byoIntentPlay = false;
+    this.byoDirectStream = false;
+    this._stemOffset = 0;
+    this._stemDuration = 0;
+    this._pulseQueue.length = 0;
+    this._beatPulse = 0;
+    this._synthSpatialWet = null;
+    this._synthStereoDry = null;
+    this._byoSpatialWet = null;
+    this._byoStereoDry = null;
+    this._buses = null;
+    this._panners = null;
+    this._stemPanners = null;
+    this._stageOrigin = { x: 0, y: 0, z: 0, set: false };
+    this.masterGain = null;
+    this.synthGain = null;
+    this.synthLimiter = null;
+    this.byoGain = null;
+    this.analyser = null;
+    this.delayNode = null;
+    this.delayFb = null;
+    this.noiseBuffer = null;
+    if (this.ctx) {
+      this.ctx.close().catch(() => {});
+      this.ctx = null;
+    }
+  }
+}
