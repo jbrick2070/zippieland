@@ -38,6 +38,19 @@ import {
 } from './underwater-fx.js';
 
 const loader = new GLTFLoader();
+const _spOrigin = new THREE.Vector3();
+const _spTarget = new THREE.Vector3();
+const _spDir = new THREE.Vector3();
+const _spQuat = new THREE.Quaternion();
+const _spUp = new THREE.Vector3();
+const _spRight = new THREE.Vector3();
+const _spNegRight = new THREE.Vector3();
+
+async function fetchJsonOk(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status} loading ${url}`);
+  return r.json();
+}
 
 function makePatternAlphaTexture() {
   const c = document.createElement('canvas');
@@ -548,9 +561,9 @@ function setGroupClipping(root, plane) {
 export async function loadBoundExhibit(exhibitId, renderer) {
   const base = assetUrl(`exhibits/${exhibitId}`);
   const [manifest, sceneData, credits, gltf] = await Promise.all([
-    fetch(`${base}/manifest.json`).then((r) => r.json()),
-    fetch(`${base}/scene/scene.json`).then((r) => r.json()),
-    fetch(`${base}/credits/credits.json`).then((r) => r.json()),
+    fetchJsonOk(`${base}/manifest.json`),
+    fetchJsonOk(`${base}/scene/scene.json`),
+    fetchJsonOk(`${base}/credits/credits.json`),
     loader.loadAsync(`${base}/original/scene.glb`),
   ]);
 
@@ -594,6 +607,11 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     obj.userData.monolithId = obj.userData?.monolithId || obj.parent?.userData?.monolithId;
     obj.userData.keyId = obj.userData?.keyId || obj.parent?.userData?.keyId;
     const origMat = obj.material;
+    const isPatternTrans = Boolean(origMat?.userData?.patternedTransparency) || origMat?.userData?.surfaceType === 'transparent_pattern';
+    if (isPatternTrans && obj.geometry && !obj.geometry.getAttribute('uv')) {
+      obj.geometry = obj.geometry.clone();
+      ensureBoxProjectedUvs(obj.geometry, 1.0);
+    }
     obj.material = createOriginalMaterial(origMat, originalClipPlane);
     obj.material.userData = { ...(origMat.userData || {}) };
   });
@@ -1385,13 +1403,15 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     },
     updateSplitPlanes(camera, splitRatio) {
       const ndcX = splitRatio * 2 - 1;
-      const origin = camera.position.clone();
-      const targetPt = new THREE.Vector3(ndcX, 0, 0.5).unproject(camera);
-      const dir = targetPt.sub(origin).normalize();
-      const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-      const right = new THREE.Vector3().crossVectors(dir, camUp).normalize();
-      enhancedClipPlane.setFromNormalAndCoplanarPoint(right, origin);
-      originalClipPlane.setFromNormalAndCoplanarPoint(right.clone().negate(), origin);
+      camera.getWorldPosition(_spOrigin);
+      camera.getWorldQuaternion(_spQuat);
+      _spTarget.set(ndcX, 0, 0.5).unproject(camera);
+      _spDir.subVectors(_spTarget, _spOrigin).normalize();
+      _spUp.set(0, 1, 0).applyQuaternion(_spQuat);
+      _spRight.crossVectors(_spDir, _spUp).normalize();
+      _spNegRight.copy(_spRight).negate();
+      enhancedClipPlane.setFromNormalAndCoplanarPoint(_spRight, _spOrigin);
+      originalClipPlane.setFromNormalAndCoplanarPoint(_spNegRight, _spOrigin);
     },
     updateFx(dt, time) {
       if (uwUniforms) uwUniforms.uTime.value = time;
@@ -1407,6 +1427,44 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       if (microBubbles) microBubbles.update(dt, time);
     },
     dispose() {
+      const sharedTex = new Set();
+      for (const grp of Object.values(pbrLib || {})) {
+        if (!grp) continue;
+        for (const v of Object.values(grp)) {
+          if (v?.isTexture) sharedTex.add(v);
+        }
+      }
+      if (cachedPatternTex) sharedTex.add(cachedPatternTex);
+      const geos = new Set();
+      const mats = new Set();
+      const texs = new Set();
+      const collectMat = (m) => {
+        if (!m || mats.has(m)) return;
+        mats.add(m);
+        for (const [k, v] of Object.entries(m)) {
+          if (k === 'envMap') continue;
+          if (v?.isTexture && !sharedTex.has(v)) texs.add(v);
+        }
+        if (m.uniforms) {
+          for (const u of Object.values(m.uniforms)) {
+            if (u?.value?.isTexture && !sharedTex.has(u.value)) texs.add(u.value);
+          }
+        }
+      };
+      for (const r of [originalRoot, enhancedRoot, xrayRoot, originalExtrasGroup, enhancedExtrasGroup]) {
+        if (!r) continue;
+        r.traverse((o) => {
+          if (o.geometry) geos.add(o.geometry);
+          if (o.material) {
+            const arr = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of arr) collectMat(m);
+          }
+        });
+      }
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+      for (const t of texs) t.dispose();
+      envMap.userData?._pmremTarget?.dispose?.();
       envMap.dispose();
     },
   };

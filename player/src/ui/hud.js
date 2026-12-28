@@ -58,6 +58,7 @@ export class MuseumHUD {
     });
     document.getElementById('btn-close-inspector').addEventListener('click', () => {
       this.elInspector.classList.add('hidden');
+      this.cb.onInspectorToggle?.(false);
     });
   }
 

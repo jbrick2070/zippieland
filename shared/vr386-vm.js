@@ -271,9 +271,14 @@ export class Vr386VM {
             if (a[0] !== null && a[0] !== undefined) node.posRaw[0] += a[0] * dt;
             if (a[1] !== null && a[1] !== undefined) node.posRaw[1] += a[1] * dt;
             if (a[2] !== null && a[2] !== undefined) node.posRaw[2] += a[2] * dt;
-            if (a[3] !== null && a[3] !== undefined) node.rotDegRaw[0] += a[3] * dt;
-            if (a[4] !== null && a[4] !== undefined) node.rotDegRaw[1] += a[4] * dt;
-            if (a[5] !== null && a[5] !== undefined) node.rotDegRaw[2] += a[5] * dt;
+            for (let k = 0; k < 3; k++) {
+              if (a[k + 3] !== null && a[k + 3] !== undefined) {
+                let v = node.rotDegRaw[k] + a[k + 3] * dt;
+                while (v >= 360) v -= 360;
+                while (v <= -360) v += 360;
+                node.rotDegRaw[k] = v;
+              }
+            }
           }
           if (periodHit && inst.arms?.[0]?.length) {
             if (this._applyActions(track, inst.arms[0])) exitTrack = true;

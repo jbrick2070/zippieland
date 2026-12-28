@@ -128,6 +128,7 @@ export class KeyboardSim {
         this.audioBuffer = decoded;
         this.rawSamples = decoded.getChannelData(0);
       } catch (err) {
+        this.audioLoadPromise = null;
         console.warn('Keyboard audio load skipped:', err);
       }
     })();
@@ -219,6 +220,16 @@ export class KeyboardSim {
       if (k.glow > 0) k.glow = Math.max(0, k.glow - dt * 1.4);
     }
   }
+
+  dispose() {
+    this.stopAllVoices?.();
+    if (this.audioCtx) {
+      this.audioCtx.close().catch(() => {});
+      this.audioCtx = null;
+    }
+    this.audioBuffer = null;
+    this.audioLoadPromise = null;
+  }
 }
 
 function sampleKeys(keys, values, tNorm) {
@@ -290,6 +301,7 @@ export class TempleOrbSim {
   }
 
   trigger() {
+    if (this.active) return false;
     this.active = true;
     this.startTime = this.time;
     this._playAudio();
@@ -325,6 +337,15 @@ export class TempleOrbSim {
       ring1Angle: Number(this.ring1Angle.toFixed(4)),
       ring2Angle: Number(this.ring2Angle.toFixed(4)),
     };
+  }
+
+  dispose() {
+    this.active = false;
+    if (this.audioCtx) {
+      this.audioCtx.close().catch(() => {});
+      this.audioCtx = null;
+    }
+    this.audioBuffer = null;
   }
 }
 

@@ -25,6 +25,7 @@ export class XrRig {
 
     this.snapAngleDeg = 30;
     this._snapCooldown = 0;
+    this._vrPending = false;
     this.inVR = false;
     this.raycaster = new THREE.Raycaster();
     this.tempMatrix = new THREE.Matrix4();
@@ -131,6 +132,8 @@ export class XrRig {
       this.wristPanel.visible = false;
       this.xrTimeLensGroup.visible = false;
       this.teleportRing.visible = false;
+      this.rig.position.set(0, 0, 0);
+      this.rig.rotation.set(0, 0, 0);
       this.callbacks.onSessionChange?.(false);
     });
   }
@@ -353,18 +356,29 @@ export class XrRig {
   }
 
   async toggleVR() {
+    if (this._vrPending) return 'pending';
     const cur = this.renderer.xr.getSession();
     if (cur) {
-      await cur.end();
-      return false;
+      this._vrPending = true;
+      try {
+        await cur.end();
+        return 'ended';
+      } finally {
+        this._vrPending = false;
+      }
     }
-    const supported = await this.isVRSupported();
-    if (!supported) return false;
-    const session = await navigator.xr.requestSession('immersive-vr', {
-      optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
-    });
-    await this.renderer.xr.setSession(session);
-    return true;
+    this._vrPending = true;
+    try {
+      const supported = await this.isVRSupported();
+      if (!supported) return false;
+      const session = await navigator.xr.requestSession('immersive-vr', {
+        optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
+      });
+      await this.renderer.xr.setSession(session);
+      return true;
+    } finally {
+      this._vrPending = false;
+    }
   }
 
   setRigPosition(x, y, z) {

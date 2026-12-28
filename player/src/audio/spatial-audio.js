@@ -17,6 +17,8 @@ export class SpatialAudioEngine {
     this.chimeStarts = 0;
     this._fwd = new THREE.Vector3();
     this._up = new THREE.Vector3();
+    this._pos = new THREE.Vector3();
+    this._quat = new THREE.Quaternion();
   }
 
   _ensureCtx() {
@@ -173,9 +175,11 @@ export class SpatialAudioEngine {
   updateListener(camera) {
     if (!this.enabled || !this.ctx || !camera) return;
     const L = this.ctx.listener;
-    const p = camera.position;
+    camera.getWorldPosition(this._pos);
+    camera.getWorldQuaternion(this._quat);
     camera.getWorldDirection(this._fwd);
-    this._up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    this._up.set(0, 1, 0).applyQuaternion(this._quat);
+    const p = this._pos;
     const t = this.ctx.currentTime;
     if (L.positionX) {
       L.positionX.setValueAtTime(p.x, t);
@@ -187,6 +191,9 @@ export class SpatialAudioEngine {
       L.upX.setValueAtTime(this._up.x, t);
       L.upY.setValueAtTime(this._up.y, t);
       L.upZ.setValueAtTime(this._up.z, t);
+    } else if (L.setPosition && L.setOrientation) {
+      L.setPosition(p.x, p.y, p.z);
+      L.setOrientation(this._fwd.x, this._fwd.y, this._fwd.z, this._up.x, this._up.y, this._up.z);
     }
   }
 

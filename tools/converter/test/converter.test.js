@@ -469,6 +469,38 @@ test('1997 Fairy-tale Castle (castle.wrl) & Temple of the Orb (temple.wrl) VRML 
   }
 });
 
+test('Car Ride VR386 VM wraps rotations and completes multiple laps', () => {
+  const carScene = JSON.parse(fs.readFileSync(path.join(repoRoot, 'exhibits', 'car', 'scene', 'scene.json'), 'utf8'));
+  const vm = new Vr386VM(carScene);
+  vm.vars.set('onboard', 1);
+  const keyP = carScene.placements.find((p) => p.alias === 'key');
+  if (keyP) vm.setSelected(keyP.id, true);
+  const carPivot = carScene.placements.find((p) => p.alias === 'car' || p.alias === 'turnpivot' || p.id.endsWith('#2'));
+  const trackStates = new Set();
+  let transitions = 0;
+  let prevState = null;
+  for (let i = 0; i < 120 * 60; i++) {
+    vm.step(1 / 60);
+    for (const tr of vm.tracks || []) {
+      const s = tr.currentState;
+      if (s && s !== prevState && ['curve_a', 'back_straight', 'curve_b', 'front_straight'].includes(s)) {
+        transitions += 1;
+        prevState = s;
+        trackStates.add(s);
+      }
+    }
+    if (carPivot) {
+      const n = vm.nodes.get(carPivot.id);
+      if (n) {
+        for (let k = 0; k < 3; k++) {
+          assert.ok(Math.abs(n.rotDegRaw[k]) < 360, `rotation axis ${k} failed to wrap: ${n.rotDegRaw[k]}`);
+        }
+      }
+    }
+  }
+  assert.ok(transitions >= 8, `expected >=8 Car loop state transitions (2+ laps) in 120s, got ${transitions} (${[...trackStates].join(',')})`);
+});
+
 test('Byte-identical determinism across 2 consecutive converter runs', () => {
   const exhibitsDir = path.join(repoRoot, 'exhibits');
   buildAllExhibits(repoRoot, { includeCar: true });

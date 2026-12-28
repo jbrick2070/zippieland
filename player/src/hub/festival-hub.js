@@ -634,11 +634,19 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       pGroup.add(disc);
       portalTargets.push(disc);
 
-      // Load manifest & credits for the plaque
-      const [manifest, credits] = await Promise.all([
-        fetch(assetUrl(`exhibits/${id}/manifest.json`)).then((r) => r.json()),
-        fetch(assetUrl(`exhibits/${id}/credits/credits.json`)).then((r) => r.json()),
-      ]);
+      // Load manifest & credits for the plaque (resilient to transient fetch failures)
+      let manifest = { title: meta.short || id, era: meta.label || '1990s', author: meta.author || 'Archival', provenanceClaims: [] };
+      let credits = {};
+      try {
+        const [mRes, cRes] = await Promise.all([
+          fetch(assetUrl(`exhibits/${id}/manifest.json`)),
+          fetch(assetUrl(`exhibits/${id}/credits/credits.json`)),
+        ]);
+        if (mRes.ok) manifest = await mRes.json();
+        if (cRes.ok) credits = await cRes.json();
+      } catch (err) {
+        console.warn(`Hub plaque fetch fallback for ${id}:`, err);
+      }
 
       const plaqueTex = makePlaqueTexture(manifest, credits, meta.accent);
       const plaque = new THREE.Mesh(
@@ -1607,6 +1615,11 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
     if (orchestra.active) cancelPortalOrchestra();
+    if (duet.phase !== 'idle') {
+      cancelCuratorsDuet(true);
+      clearDuetDynamic();
+      curatorDuetGroup.visible = false;
+    }
     dream.idleSeconds = 0;
     dream.active = false;
     maestro.active = true;
@@ -3157,6 +3170,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     maestro.active = false;
     maestro.elapsed = 0;
     maestro.replayIdx = 0;
+    mSpark.visible = false;
     paintMaestroCaption(false, maestro.stars.length);
   }
 
@@ -3269,6 +3283,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     getEternalEncorePhase,
     getEternalEncoreState,
     cancelMaestroReplay,
+    cancelOtherHubPerformances,
     syncShowcases,
     triggerJourneyRecollection,
     cancelJourneyRecollection,

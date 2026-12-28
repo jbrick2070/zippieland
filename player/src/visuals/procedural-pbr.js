@@ -363,6 +363,7 @@ export function buildProceduralEnvMap(renderer, style = 'studio') {
   const envRt = pmrem.fromEquirectangular(tex);
   tex.dispose();
   pmrem.dispose();
+  envRt.texture.userData._pmremTarget = envRt;
   return envRt.texture;
 }
 

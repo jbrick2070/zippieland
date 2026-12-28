@@ -117,7 +117,7 @@ function makeEllipsePts(rx, rz, segs = 96, y = 0) {
 
 function readRecoveredColor(mat, out) {
   if (Array.isArray(mat?.userData?.srgb) && mat.userData.srgb.length >= 3) {
-    out.setRGB(mat.userData.srgb[0], mat.userData.srgb[1], mat.userData.srgb[2], THREE.SRGBColorSpace);
+    out.setRGB(mat.userData.srgb[0] / 255, mat.userData.srgb[1] / 255, mat.userData.srgb[2] / 255, THREE.SRGBColorSpace);
     return out;
   }
   if (mat?.color?.isColor) {

@@ -2651,5 +2651,36 @@ export async function buildGapChamber(opts = {}) {
         }
       }
     },
+    dispose() {
+      const geos = new Set();
+      const mats = new Set();
+      const texs = new Set();
+      if (fTex) texs.add(fTex);
+      for (const t of [tatamiBase, tatamiNorm, tatamiRough, tatamiAo]) {
+        if (t) texs.add(t);
+      }
+      group.traverse((o) => {
+        if (o.geometry) geos.add(o.geometry);
+        if (o.material) {
+          const arr = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of arr) {
+            if (!m || mats.has(m)) continue;
+            mats.add(m);
+            for (const [k, v] of Object.entries(m)) {
+              if (k === 'envMap') continue;
+              if (v?.isTexture) texs.add(v);
+            }
+            if (m.uniforms) {
+              for (const u of Object.values(m.uniforms)) {
+                if (u?.value?.isTexture) texs.add(u.value);
+              }
+            }
+          }
+        }
+      });
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+      for (const t of texs) t.dispose();
+    },
   };
 }

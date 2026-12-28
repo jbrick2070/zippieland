@@ -29,7 +29,7 @@ import { UnderwaterAmbience } from './visuals/underwater-fx.js';
 import { XrRig } from './xr/xr-rig.js';
 
 const canvas = document.getElementById('scene-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -438,8 +438,12 @@ const hud = new MuseumHUD({
   onToggleXRay: () => setXRay(!state.xrayActive),
   onToggleCRT: () => setCRT(!state.crtActive),
   onToggleVR: async () => {
-    const ok = await xrRig.toggleVR();
-    if (!ok) hud.showToast('WebXR headset not detected in this browser — desktop controls active.');
+    try {
+      const res = await xrRig.toggleVR();
+      if (res === false) hud.showToast('WebXR headset not detected in this browser — desktop controls active.');
+    } catch (err) {
+      hud.showToast(`VR session error: ${err?.message || err}`, 3600);
+    }
   },
   onInspectorToggle: (open) => {
     state.inspectorOpen = open;
@@ -720,6 +724,23 @@ function stepHandSimulation(dt, xrFrame = null) {
 function clearGroup(g) {
   while (g.children.length > 0) g.remove(g.children[0]);
 }
+
+function disposeGroup(g) {
+  const geos = new Set();
+  const mats = new Set();
+  g.traverse((o) => {
+    if (o.geometry) geos.add(o.geometry);
+    if (o.material) {
+      const arr = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of arr) mats.add(m);
+    }
+  });
+  for (const geo of geos) geo.dispose();
+  for (const mat of mats) mat.dispose();
+  clearGroup(g);
+}
+
+let navSeq = 0;
 
 // Single source of truth for Original-mode background & exposure across ALL 13 exhibits!
 function getOriginalExhibitEnv(exhibitId, bound) {
@@ -1072,6 +1093,7 @@ function setEdition(mode, splitActive = false) {
   const t0 = performance.now();
   // Synchronous single-frame swap — NEVER resets simulation clocks, sail frames, or audio!
   state.timeLensActive = false;
+  xrRig.setTimeLensVisible(false);
   if (state.lookingGlass.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelWhaleLookingGlass();
   }
@@ -1149,7 +1171,7 @@ function updateAudioRouting() {
   const wantUw = state.audioEnabled && state.mode === 'exhibit' && state.exhibitId === 'scuba' && (state.edition === 'enhanced' || state.splitActive);
   uwAmbience.setEnabled(wantUw);
   spatialAudio.setExhibit(state.mode === 'exhibit' ? state.exhibitId : null);
-  spatialAudio.setEnabled(state.audioEnabled && state.mode === 'exhibit');
+  spatialAudio.setEnabled(state.audioEnabled);
 }
 
 function applyViewpoint(index) {
@@ -1171,7 +1193,7 @@ function applyViewpoint(index) {
 function clearExhibit() {
   hud.hideToast?.();
   clearGroup(exhibitStage);
-  clearGroup(state.highlightGroup);
+  disposeGroup(state.highlightGroup);
   disposeLookingGlass();
   disposeDragonPuppets();
   disposeCarWind();
@@ -1193,14 +1215,19 @@ function clearExhibit() {
   state.keyboardMeshesEnh.clear();
   state.keyboardBaseY.clear();
   state.selectedBoneChain = [];
+  if (state.gapChamber) {
+    state.gapChamber.dispose?.();
+    state.gapChamber = null;
+  }
   if (state.bound) {
     state.bound.dispose();
     state.bound = null;
   }
   state.vm = null;
   state.monolithSim = null;
-  state.keyboardSim?.stopAllVoices?.();
+  state.keyboardSim?.dispose?.();
   state.keyboardSim = null;
+  state.templeOrbSim?.dispose?.();
   state.templeOrbSim = null;
   state.squisherSim = null;
   state.squisheeMatsOrig = [];
@@ -1208,7 +1235,6 @@ function clearExhibit() {
   state.squisherBallMeshes = null;
   state.stairwayCelebration = 0;
   state.orbRitual = { charge: 0, holdingDesktop: false, completed: false };
-  state.gapChamber = null;
   state.whaleWhisper = { aimSeconds: 0, callsAnswered: 0, completed: false, pulseFlash: 0, cooldown: 0 };
   state.whaleWelcome = { knowsVisitor: false, fired: false, active: false, elapsed: 0, bubbles: null, bubbleSeed: null, banner: null, bannerMat: null };
   state.templeWelcome = {
@@ -1242,6 +1268,7 @@ function clearExhibit() {
 }
 
 function enterHub() {
+  navSeq += 1;
   clearExhibit();
   state.mode = 'hub';
   state.exhibitId = null;
@@ -1343,10 +1370,12 @@ function playGapDescentCurtain() {
 }
 
 async function enterGapChamber(opts = {}) {
+  const seq = ++navSeq;
   const useDescent = Boolean(opts.descent) && !renderer.xr.isPresenting;
   if (useDescent) playGapDescentCurtain();
   clearExhibit();
   if (state.hub) {
+    state.hub.cancelOtherHubPerformances?.();
     state.hub.cancelJourneyRecollection?.();
     state.hub.group.visible = false;
   }
@@ -1355,9 +1384,12 @@ async function enterGapChamber(opts = {}) {
   state.edition = 'enhanced';
   state.splitActive = false;
   state.timeLensActive = false;
+  xrRig.setTimeLensVisible(false);
   state.simTime = 0;
   state.gapHousingVisible = true;
-  const gc = await buildGapChamber({
+  let gc;
+  try {
+    gc = await buildGapChamber({
     knowsVisitor: state.earnedStamps.has('time_traveler'),
     knowsMaestro: state.earnedStamps.has('midnight_maestro'),
     onHighFive: handleGapHighFiveRewards,
@@ -1433,6 +1465,17 @@ async function enterGapChamber(opts = {}) {
       hud.showToast("★ MIDNIGHT MAESTRO STAMP EARNED! Return to Hub for the Curator's bow.", 4200);
     },
   });
+  } catch (err) {
+    if (seq === navSeq) {
+      hud.showToast(`Load error: ${err?.message || err}`, 5000);
+      enterHub();
+    }
+    return;
+  }
+  if (seq !== navSeq) {
+    gc?.dispose?.();
+    return;
+  }
   state.gapWing2TourIdx = 0;
   state.gapChamber = gc;
   exhibitStage.add(gc.group);
@@ -1504,19 +1547,36 @@ async function enterGapChamber(opts = {}) {
 }
 
 async function enterExhibit(exhibitId, opts = {}) {
+  const seq = ++navSeq;
   clearExhibit();
   if (state.hub) {
+    state.hub.cancelOtherHubPerformances?.();
     state.hub.cancelJourneyRecollection?.();
     state.hub.group.visible = false;
   }
   state.mode = 'exhibit';
   state.exhibitId = exhibitId;
-  state.edition = opts.edition || 'enhanced';
+  state.edition = opts.edition === 'original' ? 'original' : 'enhanced';
   state.splitActive = Boolean(opts.split);
   state.splitRatio = opts.splitRatio ?? 0.5;
+  state.timeLensActive = false;
+  xrRig.setTimeLensVisible(false);
   state.simTime = 0;
 
-  const bound = await loadBoundExhibit(exhibitId, renderer);
+  let bound;
+  try {
+    bound = await loadBoundExhibit(exhibitId, renderer);
+  } catch (err) {
+    if (seq === navSeq) {
+      hud.showToast(`Load error: ${err?.message || err}`, 5000);
+      enterHub();
+    }
+    return;
+  }
+  if (seq !== navSeq) {
+    bound?.dispose?.();
+    return;
+  }
   state.bound = bound;
 
   exhibitStage.add(bound.originalRoot);
@@ -6041,6 +6101,7 @@ const timeLensMat = new THREE.ShaderMaterial({
 timeLensScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), timeLensMat));
 
 function setTimeLens(active) {
+  if (active && state.mode !== 'exhibit') return;
   state.timeLensActive = Boolean(active);
   if (state.timeLensActive) {
     state.splitActive = false;
@@ -6067,6 +6128,8 @@ function setTimeLens(active) {
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
   state.bound?.setEditionMode(state.edition, state.splitActive);
+  hud.updateEditionUI?.(state.edition, state.splitActive, state.splitRatio);
+  updateAudioRouting();
   syncLightingAndBg();
   if (state.timeLensActive) {
     xrRig.pulseHaptic('left', 0.35, 45);
@@ -6188,7 +6251,7 @@ function applyTempleOrbToVisuals() {
   if (state.bound.fxRefs?.templeHaloMat) {
     state.bound.fxRefs.templeHaloMat.opacity = useWelcome
       ? 0.28 + tw.eyeAlignment * 0.34 + tw.heartbeatBoost * 0.25
-      : (st.active ? 0.35 + st.lightIntensity * 0.45 : 0.0);
+      : Math.max(st.active ? 0.35 + st.lightIntensity * 0.45 : 0.0, state.orbRitual.charge * 0.65);
   }
   cathedralLight.syncRingRims(Boolean(
     state.edition === 'enhanced'
@@ -6226,7 +6289,7 @@ function highlightFigureChain(alias) {
 }
 
 function updateBoneChainVisuals() {
-  clearGroup(state.highlightGroup);
+  disposeGroup(state.highlightGroup);
   if (state.exhibitId !== 'figures' || state.selectedBoneChain.length === 0 || !state.bound) return;
   const activeNodes = state.edition === 'original' ? state.bound.origNodes : state.bound.enhNodes;
   const pts = [];
@@ -6581,7 +6644,13 @@ renderer.domElement.addEventListener('wheel', () => {
   if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
 }, { passive: true });
 
+window.addEventListener('blur', () => {
+  pressedKeys.clear();
+  state.orbRitual.holdingDesktop = false;
+});
+
 window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
   const k = e.key.toLowerCase();
   // Sprint 36: intercept Shift+G BEFORE byHotkey so plain G continues playing G4 (1.498x)!
@@ -6715,6 +6784,18 @@ function refreshInspector() {
       },
       null,
       [['mode', 'hub'], ['renderer', 'Three.js + WebXR']]
+    );
+    return;
+  }
+
+  if (!state.bound) {
+    hud.renderInspector(
+      {
+        title: state.mode === 'gap' ? 'The Museum in the Gap' : 'Loading…',
+        provenanceClaims: [],
+      },
+      null,
+      [['mode', state.mode]]
     );
     return;
   }
@@ -7542,7 +7623,7 @@ window.__ZIPPIELAND__ = {
     camera.position.set(0, 6.85, 8.0);
     camera.lookAt(-2.6, 6.85, -8.6);
     camera.updateMatrixWorld(true);
-    state.hub.update(state.simTime, dt, camera);
+    state.hub.update(dt, state.simTime, camera);
     const activeAfter = Boolean(state.hub.getJourneyRecollectionState?.()?.active);
     camera.position.copy(prevPos);
     camera.quaternion.copy(prevQuat);
@@ -8063,7 +8144,7 @@ async function boot() {
   const ex = params.get('exhibit');
   if (ex) {
     await enterExhibit(ex, {
-      edition: params.get('edition') || 'enhanced',
+      edition: params.get('edition') === 'original' ? 'original' : 'enhanced',
       split: params.get('split') === '1',
       viewpoint: Number(params.get('view') || 0),
     });

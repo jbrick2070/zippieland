@@ -33,10 +33,11 @@ function copyDirRecursive(src, dest) {
  * and copying them into dist/exhibits/* during production build.
  */
 function serveCanonicalExhibits() {
+  let isBuild = false;
   const serveRoot = (rootDir) => (req, res, next) => {
     const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
     const target = path.resolve(rootDir, '.' + cleanUrl);
-    if (!target.startsWith(rootDir)) {
+    if (target !== rootDir && !target.startsWith(rootDir + path.sep)) {
       res.statusCode = 403;
       res.end('Forbidden');
       return;
@@ -52,11 +53,15 @@ function serveCanonicalExhibits() {
   };
   return {
     name: 'serve-canonical-exhibits',
+    configResolved(cfg) {
+      isBuild = cfg.command === 'build';
+    },
     configureServer(server) {
       server.middlewares.use('/exhibits', serveRoot(exhibitsRoot));
       server.middlewares.use('/commissions', serveRoot(commissionsRoot));
     },
     closeBundle() {
+      if (!isBuild) return;
       const distExhibits = path.join(__dirname, 'dist', 'exhibits');
       if (fs.existsSync(exhibitsRoot)) {
         copyDirRecursive(exhibitsRoot, distExhibits);
