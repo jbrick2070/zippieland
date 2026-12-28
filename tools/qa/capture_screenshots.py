@@ -512,22 +512,112 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "20i_gap_wing2_cathedral_of_motion.png"))
             print("Captured 20i_gap_wing2_cathedral_of_motion.png")
 
-            # 20j. WING 2 CLOSE-UP (Leviathan, First Body, Sunday Machine — viewpoint 6)
+            # 20j. WING 2 CLOSE-UP (Sunday Machine & First Body — viewpoint 6, reframed cleanly!)
             page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(6)")
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "20j_gap_wing2_closeup.png"))
             print("Captured 20j_gap_wing2_closeup.png")
 
-            # 20e. ARCHIVAL REVELATION + PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
-            page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true); }")
+            # 20k/20l. WING 2 INTERACTIVE MOTION DEMOS (all 4 tested + mid-demo archival purity!)
+            demo_metrics = {}
+            for dk in ["leviathan", "sunday_machine"]:
+                trig = page.evaluate(f"() => window.__ZIPPIELAND__.triggerGapWing2Demo('{dk}', {{ focusCamera: false }})")
+                page.evaluate("() => { for (let i = 0; i < 12; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+                st = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+                demo_metrics[dk] = {"accepted": bool(trig and trig.get("accepted")), "active": bool(st and st.get("active")), "metric": st.get("demoMetric") if st else 0}
+
+            # Heartbeat (squisher.wrl) at exact peak squish (t = 1.0 s) — capture 20l!
+            hb_trig = page.evaluate("() => window.__ZIPPIELAND__.triggerGapWing2Demo('heartbeat', { focusCamera: true })")
+            page.evaluate("() => { for (let i = 0; i < 10; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            hb_st = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            hb_em_zero = bool(
+                hb_st and all(max(abs(c) for c in em) == 0 for em in (hb_st.get("squisheeEmissives") or [[0, 0, 0]]))
+            )
+            demo_metrics["heartbeat"] = {"accepted": bool(hb_trig and hb_trig.get("accepted")), "active": bool(hb_st and hb_st.get("active")), "metric": hb_st.get("demoMetric") if hb_st else 0, "emissiveZero": hb_em_zero}
+            wait_frames(page, 8)
+            page.screenshot(path=str(OUT_DIR / "20l_gap_wing2_heartbeat_demo.png"))
+            print("Captured 20l_gap_wing2_heartbeat_demo.png")
+
+            # First Body (METALMAN.FIG) mid-stride & salute wave — capture 20k!
+            fb_trig = page.evaluate("() => window.__ZIPPIELAND__.triggerGapWing2Demo('first_body', { focusCamera: true })")
+            page.evaluate("() => { for (let i = 0; i < 9; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            fb_st = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            # Verify instant archival comparison mid-demo without stopping simulation!
+            page.evaluate("() => window.__ZIPPIELAND__.setGapHousingVisible(false, true)")
+            mid_demo_housing = page.evaluate("() => window.__ZIPPIELAND__.getGapHousingState()")
+            mid_demo_state = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            page.evaluate("() => window.__ZIPPIELAND__.setGapHousingVisible(true, true)")
+            wait_frames(page, 8)
+            page.screenshot(path=str(OUT_DIR / "20k_gap_wing2_motion_demo.png"))
+            print("Captured 20k_gap_wing2_motion_demo.png")
+            demo_metrics["first_body"] = {
+                "accepted": bool(fb_trig and fb_trig.get("accepted")),
+                "active": bool(fb_st and fb_st.get("active")),
+                "metric": fb_st.get("demoMetric") if fb_st else 0,
+                "midDemoArchivalAlpha": mid_demo_housing.get("alpha") if mid_demo_housing else None,
+                "stillRunningMidFade": bool(mid_demo_state and mid_demo_state.get("active")),
+            }
+            assertions["gap_wing2_demo_metrics"] = demo_metrics
+
+            # 7.8s continuous-gaze regression test (Astra #22 blocker fix!):
+            # Wait for first_body demo to finish cleanly while camera stays locked on first_body
+            before_gaze = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            page.evaluate("() => { for (let i = 0; i < 65; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            after_finish = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            # Look away briefly (viewpoint 0) so gaze latch clears, then gaze straight at first_body for 8.5s
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(0)")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.2)")
+            page.evaluate("() => window.__ZIPPIELAND__.setCamera([-0.88, 2.34, 14.15], [-2.2, 2.25, 19.2])")
+            pre_count = (page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()") or {}).get("triggerCount", 0)
+            # Step 2.0s -> should trigger ONCE and be active around elapsed ~0.5s
+            page.evaluate("() => { for (let i = 0; i < 20; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            gaze_mid = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            # Step 6.5s MORE (8.5s total continuous gaze!) -> MUST complete (active=False) and NOT retrigger!
+            page.evaluate("() => { for (let i = 0; i < 65; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            gaze_end = page.evaluate("() => window.__ZIPPIELAND__.getGapWing2DemoState()")
+            assertions["gap_wing2_gaze_regression"] = {
+                "beforeActive": bool(before_gaze and before_gaze.get("active")),
+                "afterFinishActive": bool(after_finish and after_finish.get("active")),
+                "preCount": pre_count,
+                "midActive": bool(gaze_mid and gaze_mid.get("active")),
+                "midCount": gaze_mid.get("triggerCount") if gaze_mid else None,
+                "endActive": bool(gaze_end and gaze_end.get("active")),
+                "endCount": gaze_end.get("triggerCount") if gaze_end else None,
+                "latchedKey": gaze_end.get("gazeLatchedKey") if gaze_end else None,
+            }
+            assertions["gap_wing2_gaze_no_restart"] = bool(
+                after_finish and gaze_mid and gaze_end
+                and after_finish.get("active") is False
+                and gaze_mid.get("active") is True
+                and gaze_mid.get("triggerCount") == pre_count + 1
+                and gaze_end.get("active") is False
+                and gaze_end.get("triggerCount") == pre_count + 1
+                and gaze_end.get("gazeLatchedKey") == "first_body"
+            )
+            assertions["gap_wing2_demos_proven"] = bool(
+                all(d["accepted"] and d["active"] and d["metric"] > 0.05 for d in demo_metrics.values())
+                and hb_em_zero
+                and demo_metrics["first_body"]["midDemoArchivalAlpha"] == 0
+                and demo_metrics["first_body"]["stillRunningMidFade"]
+                and assertions["gap_wing2_gaze_no_restart"]
+            )
+
+            # 20e. ARCHIVAL REVELATION + CHROME-FREE PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
+            page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true, { chromeFree: true }); }")
             page.evaluate("() => { for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             mid_fade = page.evaluate("() => window.__ZIPPIELAND__.getGapHousingState()")
             page.evaluate("() => { for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             end_fade = page.evaluate("() => window.__ZIPPIELAND__.getGapHousingState()")
+            exit_btn_display = page.evaluate("() => { const el = document.getElementById('btn-exit-photo'); return el ? getComputedStyle(el).display : 'missing'; }")
             assertions["gap_housing_mid_alpha"] = mid_fade["alpha"] if mid_fade else None
             assertions["gap_housing_end_alpha"] = end_fade["alpha"] if end_fade else None
+            assertions["gap_accent_lights_end_max"] = end_fade.get("accentLightsMaxIntensity") if end_fade else None
+            assertions["gap_exit_btn_display_clean"] = exit_btn_display
             assertions["gap_archival_fade_proven"] = bool(
                 mid_fade and end_fade and (0.05 < mid_fade["alpha"] < 0.95) and end_fade["alpha"] == 0
+            )
+            assertions["gap_archival_pure_chrome_free"] = bool(
+                exit_btn_display == "none" and end_fade and end_fade.get("accentLightsMaxIntensity") == 0
             )
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "20e_gap_archival_revelation.png"))
@@ -816,6 +906,12 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_archival_fade_proven"):
         print(f"FAIL: Archival fade reveal failed: mid={assertions.get('gap_housing_mid_alpha')} end={assertions.get('gap_housing_end_alpha')}")
+        failed = True
+    if not assertions.get("gap_archival_pure_chrome_free"):
+        print(f"FAIL: Archival chrome-free/accent-light check failed: btn={assertions.get('gap_exit_btn_display_clean')} maxLight={assertions.get('gap_accent_lights_end_max')}")
+        failed = True
+    if not assertions.get("gap_wing2_demos_proven"):
+        print(f"FAIL: Wing 2 motion demos failed: {assertions.get('gap_wing2_demo_metrics')} gaze={assertions.get('gap_wing2_gaze_regression')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

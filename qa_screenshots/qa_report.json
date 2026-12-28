@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 475,
+    "scuba_vm_ticks_after": 491,
     "scuba_sail_rep": 1,
     "scuba_swap_ms": 0.3,
-    "scuba_whale_moved_m": 60.892,
-    "scuba_wheel_quat_delta": 0.1752,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1753,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.224,
-      0.488,
-      0.7629
+      0.2593,
+      0.5194,
+      0.7886
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -90,9 +90,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.251,
+      "elapsed": 2.248,
       "eyeAlignment": 1,
-      "orbScale": 2.9086,
+      "orbScale": 2.9059,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6629,
-      "swing1Z": -0.2977,
-      "swing2Z": 0.2977,
+      "phase": 0.6438,
+      "swing1Z": -0.2863,
+      "swing2Z": 0.2863,
       "squishScale": [
-        0.6629,
-        1.2697,
-        1.2697
+        0.6438,
+        1.285,
+        1.285
       ],
       "squishColor": [
-        0.6742,
-        0.1629,
-        0.3258
+        0.7124,
+        0.1438,
+        0.2876
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.435,
+      "elapsed": 1.437,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -227,9 +227,49 @@
       }
     },
     "gap_breath_enforced": true,
+    "gap_wing2_demo_metrics": {
+      "leviathan": {
+        "accepted": true,
+        "active": true,
+        "metric": 0.806
+      },
+      "sunday_machine": {
+        "accepted": true,
+        "active": true,
+        "metric": 13.8872
+      },
+      "heartbeat": {
+        "accepted": true,
+        "active": true,
+        "metric": 1.5,
+        "emissiveZero": true
+      },
+      "first_body": {
+        "accepted": true,
+        "active": true,
+        "metric": 3.0009,
+        "midDemoArchivalAlpha": 0,
+        "stillRunningMidFade": true
+      }
+    },
+    "gap_wing2_gaze_regression": {
+      "beforeActive": true,
+      "afterFinishActive": false,
+      "preCount": 4,
+      "midActive": true,
+      "midCount": 5,
+      "endActive": false,
+      "endCount": 5,
+      "latchedKey": "first_body"
+    },
+    "gap_wing2_gaze_no_restart": true,
+    "gap_wing2_demos_proven": true,
     "gap_housing_mid_alpha": 0.3333,
     "gap_housing_end_alpha": 0,
+    "gap_accent_lights_end_max": 0,
+    "gap_exit_btn_display_clean": "none",
     "gap_archival_fade_proven": true,
+    "gap_archival_pure_chrome_free": true,
     "gap_high_five_pair": [
       {
         "accepted": true,
@@ -243,10 +283,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.253,
-      "cooldown": 6.797,
-      "echoOpacity": 0.3959,
-      "shockwaveRadius": 8.522,
+      "elapsed": 1.256,
+      "cooldown": 6.794,
+      "echoOpacity": 0.3956,
+      "shockwaveRadius": 8.539,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -256,7 +296,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2332
+      "waveAngle": 0.2331
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -295,7 +335,7 @@
     "hub_passport_cleared": true,
     "hub_homecoming_state": {
       "active": true,
-      "elapsed": 0.956,
+      "elapsed": 0.959,
       "stampId": "whale_whisperer",
       "sparkVisible": true,
       "ringScale": 1.0441
@@ -311,7 +351,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.554,
+      "elapsed": 1.558,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"

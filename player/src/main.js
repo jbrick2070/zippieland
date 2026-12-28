@@ -691,11 +691,13 @@ function enterHub() {
   if (state.inspectorOpen) refreshInspector();
 }
 
-function setPhotoMode(active) {
+function setPhotoMode(active, opts = {}) {
   state.photoMode = Boolean(active);
+  const chromeFree = state.photoMode && Boolean(opts.chromeFree);
   document.body.classList.toggle('photo-mode', state.photoMode);
+  document.body.classList.toggle('photo-mode-clean', chromeFree);
   const exitBtn = document.getElementById('btn-exit-photo');
-  if (exitBtn) exitBtn.classList.toggle('hidden', !state.photoMode);
+  if (exitBtn) exitBtn.classList.toggle('hidden', !state.photoMode || chromeFree);
 }
 
 const elExitPhoto = document.getElementById('btn-exit-photo');
@@ -758,7 +760,18 @@ async function enterGapChamber(opts = {}) {
       spatialAudio.playChime(659.25, [-5.1, 2.15, -2.0], 0.24);
       hud.showToast('1992 REMEMBERS YOU. · The hand waves back.', 3400);
     },
+    onWing2Demo: (info) => {
+      spatialAudio.playChime(info.chimeHz || 440, info.position, 0.28);
+      xrRig.pulseHaptic('both', 0.35, 70);
+      if (info.focusCamera && !renderer.xr.isPresenting && info.camera) {
+        camera.position.set(...info.camera.position);
+        controls.target.set(...info.camera.target);
+        controls.update();
+      }
+      hud.showToast(`${info.title} · ${info.era} — ${info.subtitle}`, 3600);
+    },
   });
+  state.gapWing2TourIdx = 0;
   state.gapChamber = gc;
   exhibitStage.add(gc.group);
   syncLightingAndBg();
@@ -793,6 +806,16 @@ async function enterGapChamber(opts = {}) {
         id: 'btn-gap-highfive',
         label: state.earnedStamps.has('time_traveler') ? 'High Five ★' : 'High Five (T)',
         onClick: () => triggerGapHighFive(),
+      },
+      {
+        id: 'btn-gap-wing2-demo',
+        label: 'Animate Wing 2',
+        onClick: () => {
+          const keys = state.gapChamber?.wing2DemoKeys || ['leviathan', 'first_body', 'sunday_machine', 'heartbeat'];
+          const k = keys[(state.gapWing2TourIdx || 0) % keys.length];
+          state.gapWing2TourIdx = ((state.gapWing2TourIdx || 0) + 1) % keys.length;
+          state.gapChamber?.triggerWing2Demo?.(k, { focusCamera: true });
+        },
       },
       {
         id: 'btn-gap-photo',
@@ -2120,7 +2143,9 @@ function handleRayInteraction(rc, phase = 'click') {
     for (const [k, slot] of state.gapChamber.slots.entries()) {
       if (rc.intersectObject(slot.sGroup, true).length > 0) {
         if (k === 'hand') triggerGapHighFive();
-        else state.gapChamber.triggerBreath(k);
+        else if (state.gapChamber.wing2DemoKeys?.includes(k)) {
+          state.gapChamber.triggerWing2Demo(k, { focusCamera: true });
+        } else state.gapChamber.triggerBreath(k);
         return;
       }
     }
@@ -2835,7 +2860,7 @@ window.__ZIPPIELAND__ = {
   getOriginalEnvHex: (id) => getOriginalExhibitEnv(id || state.exhibitId, state.bound).bgHex,
   enterGapChamber: (opts = {}) => enterGapChamber(opts),
   setGapViewpoint: (idx) => applyViewpoint(idx),
-  setPhotoMode: (active) => setPhotoMode(active),
+  setPhotoMode: (active, opts = {}) => setPhotoMode(active, opts),
   setGapHousingVisible: (visible, instant = false) => {
     state.gapHousingVisible = Boolean(visible);
     state.gapChamber?.setHousingVisible(state.gapHousingVisible, instant);
@@ -2866,6 +2891,8 @@ window.__ZIPPIELAND__ = {
   },
   getGapHighFiveState: () => state.gapChamber?.getHighFiveState?.() ?? null,
   getGapWaveBackState: () => state.gapChamber?.getWaveBackState?.() ?? null,
+  triggerGapWing2Demo: (key, opts = {}) => state.gapChamber?.triggerWing2Demo?.(key, opts) ?? { accepted: false },
+  getGapWing2DemoState: () => state.gapChamber?.getWing2DemoState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

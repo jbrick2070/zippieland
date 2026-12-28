@@ -57,16 +57,31 @@ function makePlaqueCanvas(title, subtitle, lines, accent = '#2cf0ff') {
   ctx.strokeStyle = accent;
   ctx.lineWidth = 6;
   ctx.strokeRect(10, 10, 748, 236);
-  ctx.fillStyle = accent;
-  ctx.font = 'bold 22px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(subtitle, 384, 52);
+  const fitText = (text, maxW, startPx, minPx, y) => {
+    let px = startPx;
+    ctx.font = `bold ${px}px system-ui, sans-serif`;
+    while (px > minPx && ctx.measureText(text).width > maxW) {
+      px -= 2;
+      ctx.font = `bold ${px}px system-ui, sans-serif`;
+    }
+    ctx.fillText(text, 384, y);
+  };
+  ctx.fillStyle = accent;
+  fitText(subtitle, 704, 22, 15, 52);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 42px system-ui, sans-serif';
-  ctx.fillText(title, 384, 108);
+  fitText(title, 704, 42, 26, 108);
   ctx.fillStyle = '#d4e2f4';
   ctx.font = '16px system-ui, sans-serif';
-  lines.forEach((ln, i) => ctx.fillText(ln, 384, 158 + i * 30));
+  lines.forEach((ln, i) => {
+    let px = 16;
+    ctx.font = `${px}px system-ui, sans-serif`;
+    while (px > 12 && ctx.measureText(ln).width > 704) {
+      px -= 1;
+      ctx.font = `${px}px system-ui, sans-serif`;
+    }
+    ctx.fillText(ln, 384, 158 + i * 30);
+  });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -167,6 +182,7 @@ function makePlaceholderHousing(kind, radius) {
 export async function buildGapChamber(opts = {}) {
   const onHighFiveCallback = typeof opts.onHighFive === 'function' ? opts.onHighFive : null;
   const onWaveBackCallback = typeof opts.onWaveBack === 'function' ? opts.onWaveBack : null;
+  const onWing2DemoCallback = typeof opts.onWing2Demo === 'function' ? opts.onWing2Demo : null;
   const knowsVisitor = Boolean(opts.knowsVisitor);
   const group = new THREE.Group();
   group.name = 'MuseumInTheGapChamber';
@@ -459,7 +475,7 @@ export async function buildGapChamber(opts = {}) {
 
     const relicAnchor = new THREE.Group();
     sGroup.add(relicAnchor);
-    relicSpinners.push(relicAnchor);
+    relicSpinners.push({ key: def.key, anchor: relicAnchor });
 
     // Crisp plaque cleanly below each socket (exposing Hand Oracle's magenta cuff!)
     const cardTex = makeSlotCard(def.label, def.era, def.detail, def.accent);
@@ -575,7 +591,7 @@ export async function buildGapChamber(opts = {}) {
 
     const relicAnchor = new THREE.Group();
     sGroup.add(relicAnchor);
-    relicSpinners.push(relicAnchor);
+    relicSpinners.push({ key: def.key, anchor: relicAnchor });
 
     const cardTex = makeSlotCard(def.label, def.era, def.detail, def.accent);
     const card = new THREE.Mesh(
@@ -602,13 +618,23 @@ export async function buildGapChamber(opts = {}) {
     new THREE.PlaneGeometry(5.8, 1.85),
     new THREE.MeshBasicMaterial({ map: w2BannerTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
   );
-  w2Banner.position.set(0, 6.15, 20.6);
+  w2Banner.position.set(0, 6.65, 20.6);
   w2Banner.rotation.y = Math.PI;
   sanctuaryArchGroup.add(w2Banner);
   // Wing 2 gentle daylight/studio key so roadster, whale, metalman & squishee read richly
   const w2Key = new THREE.DirectionalLight('#fff6e8', 1.65);
   w2Key.position.set(-4, 10, 6);
   group.add(w2Key);
+
+  // Leviathan silhouette rim & front fill (pushed into accentPoolLights so 20e stays pure!)
+  const leviathanRim = new THREE.PointLight('#a6f8ff', 10.5, 7.2, 1.35);
+  leviathanRim.position.set(-6.4, 3.05, 18.45);
+  group.add(leviathanRim);
+  accentPoolLights.push({ light: leviathanRim, baseIntensity: 10.5 });
+  const leviathanKey = new THREE.PointLight('#ecfcff', 7.2, 6.2, 1.35);
+  leviathanKey.position.set(-5.3, 2.55, 15.55);
+  group.add(leviathanKey);
+  accentPoolLights.push({ light: leviathanKey, baseIntensity: 7.2 });
 
   // Sanctuary Lighting
   group.add(new THREE.HemisphereLight('#d8e6ff', '#402238', 1.15));
@@ -624,6 +650,7 @@ export async function buildGapChamber(opts = {}) {
   const crownGlow = new THREE.PointLight('#2cf0ff', 8.5, 11, 1.5);
   crownGlow.position.set(0, 2.55, -3.95);
   group.add(crownGlow);
+  accentPoolLights.push({ light: crownGlow, baseIntensity: 8.5 });
   const moonBack = new THREE.PointLight('#a78bfa', 14, 16, 1.4);
   moonBack.position.set(0, 8.8, -8.5);
   group.add(moonBack);
@@ -775,6 +802,140 @@ export async function buildGapChamber(opts = {}) {
   wbBanner.visible = false;
   group.add(wbBanner);
 
+  // Wing 2 contemporary demo FX (all gated by housingFade.alpha so 20e Archival Revelation stays pure!)
+  const w2DemoKeys = ['leviathan', 'first_body', 'sunday_machine', 'heartbeat'];
+  const w2DemoMeta = {
+    leviathan: {
+      title: 'THE LEVIATHAN',
+      era: 'WHALE.PLG · c.1995 VIRTUAL SCUBA',
+      subtitle: 'Curved swim arc & sonar echo — untouched original geometry',
+      accent: '#2cf0ff',
+      duration: 6.0,
+      chimeHz: 293.66,
+      camera: { position: [-3.95, 2.38, 12.85], target: [-6.4, 2.28, 17.2] },
+    },
+    first_body: {
+      title: 'THE FIRST BODY',
+      era: 'METALMAN.FIG · JUNE 1992 (ROOM5.WLD#50)',
+      subtitle: '11-segment hierarchical walk & wave — untouched .FIG skeleton',
+      accent: '#c084fc',
+      duration: 6.0,
+      chimeHz: 392.0,
+      camera: { position: [-0.88, 2.34, 14.15], target: [-2.2, 2.12, 19.2] },
+    },
+    sunday_machine: {
+      title: 'THE SUNDAY MACHINE',
+      era: 'CAR.WLD · c.1994 ROADSTER (CAR.WLD#2)',
+      subtitle: 'Dual spinning axles & cruise bounce — untouched 4-wheel rig',
+      accent: '#ffcf56',
+      duration: 6.0,
+      chimeHz: 440.0,
+      camera: { position: [1.45, 2.40, 14.35], target: [2.2, 2.30, 19.2] },
+    },
+    heartbeat: {
+      title: 'THE HEARTBEAT',
+      era: 'SQUISHER.WRL · 1997 VRML 2.0',
+      subtitle: 'Exact 2.0 s pendulum & ColorInterpolator cycle — zero emissive override',
+      accent: '#ff47c2',
+      duration: 6.0,
+      chimeHz: 523.25,
+      camera: { position: [3.95, 2.38, 12.85], target: [6.4, 2.28, 17.2] },
+    },
+  };
+
+  let leviathanRelic = null;
+  const leviathanBasePos = new THREE.Vector3();
+  const leviathanBaseRot = new THREE.Euler();
+
+  const sonarMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uRadius1: { value: 0 },
+      uAlpha1: { value: 0 },
+      uRadius2: { value: 0 },
+      uAlpha2: { value: 0 },
+      uColor: { value: new THREE.Color('#2cf0ff') },
+    },
+    vertexShader: `varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform float uRadius1; uniform float uAlpha1;
+      uniform float uRadius2; uniform float uAlpha2;
+      uniform vec3 uColor;
+      varying vec2 vP;
+      void main() {
+        float d = length(vP);
+        float r1 = exp(-pow((d - uRadius1) / 0.055, 2.0)) * uAlpha1;
+        float r2 = exp(-pow((d - uRadius2) / 0.055, 2.0)) * uAlpha2;
+        float a = clamp(r1 + r2, 0.0, 1.0);
+        if (a < 0.005) discard;
+        gl_FragColor = vec4(uColor * 1.45, a);
+      }
+    `,
+  });
+  const sonarPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), sonarMat);
+  sonarPlane.position.z = 0.16;
+  sonarPlane.visible = false;
+  slots.get('leviathan')?.sGroup.add(sonarPlane);
+
+  const metalJoints = {};
+  const carAxles = { rear: null, front: null, rearBaseRot: null, frontBaseRot: null };
+  let carRelic = null;
+  const carBasePos = new THREE.Vector3();
+  const carBaseRot = new THREE.Euler();
+  const carHeadlight = new THREE.PointLight('#ffd27d', 0, 5.5, 1.5);
+  carHeadlight.position.set(0.2, 0.08, 1.25);
+  slots.get('sunday_machine')?.sGroup.add(carHeadlight);
+
+  let sqNodes = { swing1: null, swing2: null, squishee: null };
+  let sqDiffuseMats = [];
+  const heartbeatPulseLight = new THREE.PointLight('#ff47c2', 0, 6.2, 1.5);
+  heartbeatPulseLight.position.set(6.4, 0.85, 16.45);
+  group.add(heartbeatPulseLight);
+
+  const w2DemoCanvas = document.createElement('canvas');
+  w2DemoCanvas.width = 1024;
+  w2DemoCanvas.height = 240;
+  const w2DemoCtx = w2DemoCanvas.getContext('2d');
+  const w2DemoTex = new THREE.CanvasTexture(w2DemoCanvas);
+  w2DemoTex.colorSpace = THREE.SRGBColorSpace;
+  w2DemoTex.anisotropy = 8;
+  const w2DemoBannerMat = new THREE.MeshBasicMaterial({
+    map: w2DemoTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const w2DemoBanner = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.74), w2DemoBannerMat);
+  w2DemoBanner.visible = false;
+  group.add(w2DemoBanner);
+
+  function paintW2DemoBanner(meta) {
+    const ctx = w2DemoCtx;
+    ctx.clearRect(0, 0, 1024, 240);
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.84)';
+    ctx.fillRect(14, 14, 996, 212);
+    ctx.strokeStyle = meta.accent;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(18, 18, 988, 204);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = meta.accent;
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.fillText(meta.era, 512, 62);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 50px system-ui, sans-serif';
+    ctx.fillText(meta.title, 512, 124);
+    ctx.fillStyle = '#d4e2f4';
+    ctx.font = '24px system-ui, sans-serif';
+    ctx.fillText(meta.subtitle, 512, 182);
+    w2DemoTex.needsUpdate = true;
+  }
+
   // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
   try {
     const [roomGltf, handGltf, templeGltf, scubaGltf, carGltf, squisherGltf] = await Promise.all([
@@ -898,8 +1059,11 @@ export async function buildGapChamber(opts = {}) {
       }
     });
     if (whaleWrap.children.length > 0) {
-      const wf = centerAndScale(whaleWrap, 1.32);
-      wf.rotation.y = Math.PI * 0.25;
+      const wf = centerAndScale(whaleWrap, 1.78);
+      wf.rotation.y = Math.PI * 0.08;
+      leviathanRelic = wf;
+      leviathanBasePos.copy(wf.position);
+      leviathanBaseRot.copy(wf.rotation);
       slots.get('leviathan').relicAnchor.add(wf);
     }
 
@@ -918,8 +1082,26 @@ export async function buildGapChamber(opts = {}) {
           mat.side = THREE.DoubleSide;
           o.material = mat;
         }
+        const pid = String(o.userData?.placementId || o.name || '');
+        const segMap = {
+          'ROOM5.WLD#50.pelvis': 'pelvis',
+          'ROOM5.WLD#50.pelvis.chest': 'chest',
+          'ROOM5.WLD#50.pelvis.chest.head': 'head',
+          'ROOM5.WLD#50.pelvis.chest.left upper arm': 'lUpperArm',
+          'ROOM5.WLD#50.pelvis.chest.left upper arm.left forearm': 'lForearm',
+          'ROOM5.WLD#50.pelvis.chest.right upper arm': 'rUpperArm',
+          'ROOM5.WLD#50.pelvis.chest.right upper arm.right forearm': 'rForearm',
+          'ROOM5.WLD#50.pelvis.left thigh': 'lThigh',
+          'ROOM5.WLD#50.pelvis.left thigh.left calf': 'lCalf',
+          'ROOM5.WLD#50.pelvis.right thigh': 'rThigh',
+          'ROOM5.WLD#50.pelvis.right thigh.right calf': 'rCalf',
+        };
+        const jKey = segMap[pid];
+        if (jKey && !metalJoints[jKey]) {
+          metalJoints[jKey] = { obj: o, baseRot: o.rotation.clone(), basePos: o.position.clone() };
+        }
       });
-      const mf = centerAndScale(mc, 1.28);
+      const mf = centerAndScale(mc, 1.46);
       slots.get('first_body').relicAnchor.add(mf);
     }
 
@@ -938,13 +1120,24 @@ export async function buildGapChamber(opts = {}) {
           mat.side = THREE.DoubleSide;
           o.material = mat;
         }
+        const pid = String(o.userData?.placementId || o.name || '');
+        if (pid === 'CAR.WLD#4' && !carAxles.rear) {
+          carAxles.rear = o;
+          carAxles.rearBaseRot = o.rotation.clone();
+        } else if (pid === 'CAR.WLD#7' && !carAxles.front) {
+          carAxles.front = o;
+          carAxles.frontBaseRot = o.rotation.clone();
+        }
       });
-      const cf = centerAndScale(cc, 1.36);
-      cf.rotation.set(0.12, Math.PI * 0.28, 0);
+      const cf = centerAndScale(cc, 1.72);
+      cf.rotation.set(0.14, Math.PI * 0.30, 0);
+      carRelic = cf;
+      carBasePos.copy(cf.position);
+      carBaseRot.copy(cf.rotation);
       slots.get('sunday_machine').relicAnchor.add(cf);
     }
 
-    // 7. squisher.wrl Squishee (1997) -> The Heartbeat
+    // 7. squisher.wrl Squishee (1997) -> The Heartbeat (authentic VRML resting splay!)
     const sqClone = squisherGltf.scene.clone(true);
     sqClone.traverse((o) => {
       if (o.isMesh && o.material) {
@@ -952,8 +1145,20 @@ export async function buildGapChamber(opts = {}) {
         mat.side = THREE.DoubleSide;
         o.material = mat;
       }
+      if (o.userData?.vrmlDef === 'Swingee1') sqNodes.swing1 = o;
+      else if (o.userData?.vrmlDef === 'Swingee2') sqNodes.swing2 = o;
+      else if (o.userData?.vrmlDef === 'Squishee') sqNodes.squishee = o;
     });
-    const sf = centerAndScale(sqClone, 1.18);
+    if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5;
+    if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5;
+    if (sqNodes.squishee) {
+      sqNodes.squishee.traverse((o) => {
+        if (o.isMesh && o.material?.color) {
+          sqDiffuseMats.push({ mat: o.material, baseColor: o.material.color.clone() });
+        }
+      });
+    }
+    const sf = centerAndScale(sqClone, 1.54);
     slots.get('heartbeat').relicAnchor.add(sf);
   } catch (err) {
     console.warn('Gap chamber relic load warning:', err);
@@ -1131,7 +1336,7 @@ export async function buildGapChamber(opts = {}) {
     { id: 'eye', label: 'Orbital Eye', position: [5.0, 3.15, 2.85], target: [5.1, 1.88, -2.0] },
     { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.9, -6.2] },
     { id: 'wing2', label: 'Wing 2: Motion', position: [0, 3.05, 4.8], target: [0, 2.55, 19.2] },
-    { id: 'wing2_close', label: 'Wing 2 Close-Up', position: [-3.4, 2.55, 12.2], target: [-2.2, 2.25, 19.2] },
+    { id: 'wing2_close', label: 'Wing 2 Close-Up', position: [0.0, 2.22, 14.0], target: [0.0, 2.04, 19.2] },
   ];
 
   // Curatorial Housing Fade Reveal state (0.9 s smooth fade between enclosures & bare 1992-1997 artifacts!)
@@ -1161,6 +1366,14 @@ export async function buildGapChamber(opts = {}) {
     const visible = alpha > 0.015;
     for (const h of housingGroups) h.visible = visible;
     for (const pl of accentPoolLights) pl.light.intensity = pl.baseIntensity * alpha;
+    if (!visible) {
+      w2DemoBanner.visible = false;
+      sonarPlane.visible = false;
+      carHeadlight.intensity = 0;
+      heartbeatPulseLight.intensity = 0;
+    } else if (w2DemoBannerMat.opacity > 0) {
+      w2DemoBannerMat.opacity = Math.min(w2DemoBannerMat.opacity, alpha);
+    }
     for (const entry of housingMatCache) {
       const m = entry.mat;
       const fading = alpha < 0.995;
@@ -1180,6 +1393,7 @@ export async function buildGapChamber(opts = {}) {
     order: ['crown', 'hand', 'eye'],
     gazeKey: null,
     gazeHold: 0,
+    gazeLatchedKey: null,
     lastTime: 0,
   };
   const rayDir = new THREE.Vector3();
@@ -1200,6 +1414,96 @@ export async function buildGapChamber(opts = {}) {
   const highFive = { active: false, elapsed: 0, cooldown: 0 };
   const waveBack = { active: false, elapsed: 0, fired: false };
   const hfHandWorld = new THREE.Vector3();
+
+  const w2Demo = {
+    active: false,
+    key: null,
+    elapsed: 0,
+    duration: 6.0,
+    bannerOpacity: 0,
+    wheelAngle: 0,
+    demoMetric: 0,
+    triggerCount: 0,
+  };
+
+  function resetWing2DemoPose(key) {
+    if (key === 'leviathan') {
+      if (leviathanRelic) {
+        leviathanRelic.position.copy(leviathanBasePos);
+        leviathanRelic.rotation.copy(leviathanBaseRot);
+      }
+      sonarPlane.visible = false;
+      sonarMat.uniforms.uAlpha1.value = 0;
+      sonarMat.uniforms.uAlpha2.value = 0;
+    } else if (key === 'first_body') {
+      for (const j of Object.values(metalJoints)) {
+        j.obj.rotation.copy(j.baseRot);
+        j.obj.position.copy(j.basePos);
+      }
+    } else if (key === 'sunday_machine') {
+      if (carRelic) {
+        carRelic.position.copy(carBasePos);
+        carRelic.rotation.copy(carBaseRot);
+      }
+      if (carAxles.rear && carAxles.rearBaseRot) carAxles.rear.rotation.copy(carAxles.rearBaseRot);
+      if (carAxles.front && carAxles.frontBaseRot) carAxles.front.rotation.copy(carAxles.frontBaseRot);
+      carHeadlight.intensity = 0;
+      w2Demo.wheelAngle = 0;
+    } else if (key === 'heartbeat') {
+      if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5;
+      if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5;
+      if (sqNodes.squishee) sqNodes.squishee.scale.set(1, 1, 1);
+      for (const entry of sqDiffuseMats) entry.mat.color.copy(entry.baseColor);
+      heartbeatPulseLight.intensity = 0;
+    }
+  }
+
+  function triggerWing2Demo(key, triggerOpts = {}) {
+    const meta = w2DemoMeta[key];
+    const slot = slots.get(key);
+    if (!meta || !slot) return { accepted: false };
+    if (w2Demo.active && w2Demo.key && w2Demo.key !== key) resetWing2DemoPose(w2Demo.key);
+    resetWing2DemoPose(key);
+    w2Demo.active = true;
+    w2Demo.key = key;
+    w2Demo.elapsed = 0;
+    w2Demo.duration = meta.duration;
+    w2Demo.bannerOpacity = 0;
+    w2Demo.demoMetric = 0;
+    w2Demo.triggerCount += 1;
+    breath.gazeLatchedKey = key;
+    breath.gazeHold = 0;
+    paintW2DemoBanner(meta);
+    w2DemoBanner.position.set(slot.def.pos[0], 4.22, slot.def.pos[2]);
+    w2DemoBanner.lookAt(...meta.camera.position);
+    w2DemoBanner.visible = housingFade.alpha > 0.015;
+    onWing2DemoCallback?.({
+      key,
+      ...meta,
+      position: [...slot.def.pos],
+      focusCamera: triggerOpts.focusCamera !== false,
+    });
+    return { accepted: true, key, camera: meta.camera, title: meta.title };
+  }
+
+  function getWing2DemoState() {
+    const squisheeEmissives = sqDiffuseMats.map(({ mat }) =>
+      mat.emissive
+        ? [Number(mat.emissive.r.toFixed(4)), Number(mat.emissive.g.toFixed(4)), Number(mat.emissive.b.toFixed(4))]
+        : [0, 0, 0]
+    );
+    return {
+      active: w2Demo.active,
+      key: w2Demo.key,
+      elapsed: Number(w2Demo.elapsed.toFixed(3)),
+      duration: w2Demo.duration,
+      bannerOpacity: Number(w2Demo.bannerOpacity.toFixed(4)),
+      demoMetric: Number(w2Demo.demoMetric.toFixed(4)),
+      triggerCount: w2Demo.triggerCount,
+      gazeLatchedKey: breath.gazeLatchedKey,
+      squisheeEmissives,
+    };
+  }
 
   function triggerWaveBack() {
     if (waveBack.fired || highFive.active) return false;
@@ -1238,6 +1542,9 @@ export async function buildGapChamber(opts = {}) {
     triggerBreath,
     triggerHighFive,
     triggerWaveBack,
+    triggerWing2Demo,
+    getWing2DemoState,
+    wing2DemoKeys: w2DemoKeys,
     getWaveBackState() {
       return {
         knowsVisitor,
@@ -1286,6 +1593,7 @@ export async function buildGapChamber(opts = {}) {
       return {
         targetVisible: housingFade.target > 0.5,
         alpha: Number(housingFade.alpha.toFixed(4)),
+        accentLightsMaxIntensity: Number(Math.max(0, ...accentPoolLights.map((p) => p.light.intensity)).toFixed(4)),
       };
     },
     getArchitectureStatus() {
@@ -1306,14 +1614,43 @@ export async function buildGapChamber(opts = {}) {
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       if (oculusSpinner) oculusSpinner.rotation.z = -time * 0.06;
-      for (const hh of wing2HeartHousings) hh.rotation.z = Math.sin(time * 1.1) * 0.14;
-      relicSpinners.forEach((r, i) => {
-        if (i === 1 && handRelicObj) {
+      const hbActive = w2Demo.active && w2Demo.key === 'heartbeat';
+      const hbAmp = hbActive ? 0.24 : 0.12;
+      const hbFreq = hbActive ? 3.14159 : 1.1;
+      for (const hh of wing2HeartHousings) hh.rotation.z = Math.sin(time * hbFreq) * hbAmp;
+      relicSpinners.forEach(({ key: sKey, anchor: r }, i) => {
+        const isDemoOwner = w2Demo.active && w2Demo.key === sKey;
+        if (sKey === 'hand' && handRelicObj) {
           r.rotation.y = Math.sin(time * 0.6) * 0.35;
+        } else if (sKey === 'heartbeat') {
+          r.rotation.y = isDemoOwner ? r.rotation.y * (1 - Math.min(1, safeDt * 6)) : Math.sin(time * 0.55) * 0.24;
+        } else if (sKey === 'first_body') {
+          if (isDemoOwner) {
+            const targetY = -Math.PI * 0.32;
+            let diff = targetY - r.rotation.y;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            r.rotation.y += diff * Math.min(1, safeDt * 5.0);
+          } else {
+            r.rotation.y = -Math.PI * 0.36 + Math.sin(time * 0.52) * 0.16;
+          }
+        } else if (sKey === 'leviathan') {
+          if (isDemoOwner) {
+            const targetY = 0;
+            let diff = targetY - r.rotation.y;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            r.rotation.y += diff * Math.min(1, safeDt * 4.0);
+          } else {
+            r.rotation.y = Math.sin(time * 0.42) * 0.28;
+          }
+        } else if (isDemoOwner) {
+          const targetY = 0;
+          let diff = targetY - r.rotation.y;
+          diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+          r.rotation.y += diff * Math.min(1, safeDt * 4.0);
         } else {
           r.rotation.y = time * (i === 0 ? 0.52 : 0.38) + i * 0.8;
         }
-        r.position.y = Math.sin(time * 1.4 + i * 1.5) * 0.08;
+        r.position.y = isDemoOwner ? 0 : Math.sin(time * 1.4 + i * 1.5) * 0.08;
       });
 
       // Gentle ambient dust drift
@@ -1323,9 +1660,9 @@ export async function buildGapChamber(opts = {}) {
       }
       posAttr.needsUpdate = true;
 
-      // "The Breath Between" gaze-hold trigger (1.5s dwell) & 6s sequential wave
+      // "The Breath Between" + Wing 2 gaze-hold trigger (1.5s dwell, active-demo guard & gaze-exit latch!)
       if (breath.cooldown > 0) breath.cooldown = Math.max(0, breath.cooldown - safeDt);
-      if (activeCamera && !breath.active && breath.cooldown <= 0) {
+      if (activeCamera) {
         activeCamera.getWorldDirection(rayDir);
         let hitKey = null;
         let bestDot = 0.965;
@@ -1335,15 +1672,133 @@ export async function buildGapChamber(opts = {}) {
           const d = rayDir.dot(toSlot);
           if (d > bestDot) { bestDot = d; hitKey = k; }
         }
-        if (hitKey && hitKey === breath.gazeKey) {
-          breath.gazeHold += safeDt;
-          if (breath.gazeHold >= 1.5) {
-            triggerBreath(hitKey);
+        // Clear gaze latch once visitor looks away or moves to a different reliquary
+        if (!hitKey || hitKey !== breath.gazeLatchedKey) {
+          breath.gazeLatchedKey = null;
+        }
+        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !w2Demo.active && hitKey !== breath.gazeLatchedKey);
+        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !breath.active && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
+        if (canTriggerWing2 || canTriggerBreath) {
+          if (hitKey === breath.gazeKey) {
+            breath.gazeHold += safeDt;
+            if (breath.gazeHold >= 1.5) {
+              breath.gazeLatchedKey = hitKey;
+              breath.gazeHold = 0;
+              if (w2DemoMeta[hitKey]) triggerWing2Demo(hitKey, { focusCamera: false });
+              else triggerBreath(hitKey);
+            }
+          } else {
+            breath.gazeKey = hitKey;
             breath.gazeHold = 0;
           }
         } else {
           breath.gazeKey = hitKey;
           breath.gazeHold = 0;
+        }
+      }
+
+      // Wing 2 interactive motion demos (6.0 s, zero material overrides on archival geometry!)
+      if (w2Demo.active && w2Demo.key) {
+        w2Demo.elapsed += safeDt;
+        const t = w2Demo.elapsed;
+        const dur = w2Demo.duration;
+        const u = Math.min(1, t / dur);
+        const sIn = Math.min(1, t / 0.45);
+        const sOut = Math.min(1, (dur - t) / 0.45);
+        const sm = (v) => v * v * (3 - 2 * v);
+        const env = sm(Math.max(0, Math.min(1, Math.min(sIn, sOut))));
+        const contAlpha = housingFade.alpha;
+
+        w2Demo.bannerOpacity = env * contAlpha;
+        w2DemoBannerMat.opacity = w2Demo.bannerOpacity;
+        w2DemoBanner.visible = w2Demo.bannerOpacity > 0.01;
+
+        if (w2Demo.key === 'leviathan' && leviathanRelic) {
+          const theta = u * Math.PI * 2;
+          const ox = Math.sin(theta) * 0.22 * env;
+          const oy = Math.sin(theta * 2) * 0.12 * env;
+          const oz = Math.cos(theta) * 0.14 * env;
+          leviathanRelic.position.set(leviathanBasePos.x + ox, leviathanBasePos.y + oy, leviathanBasePos.z + oz);
+          leviathanRelic.rotation.set(
+            leviathanBaseRot.x + Math.cos(theta * 2) * 0.14 * env,
+            leviathanBaseRot.y + Math.sin(theta) * 0.36 * env,
+            leviathanBaseRot.z - Math.cos(theta) * 0.12 * env
+          );
+          const ping1 = Math.max(0, t - 0.25);
+          const ping2 = Math.max(0, t - 2.6);
+          const p1a = ping1 > 0 && ping1 < 2.2 ? (1 - ping1 / 2.2) * 0.85 * contAlpha : 0;
+          const p2a = ping2 > 0 && ping2 < 2.2 ? (1 - ping2 / 2.2) * 0.72 * contAlpha : 0;
+          sonarMat.uniforms.uRadius1.value = Math.min(0.95, ping1 * 0.44);
+          sonarMat.uniforms.uAlpha1.value = p1a;
+          sonarMat.uniforms.uRadius2.value = Math.min(0.95, ping2 * 0.44);
+          sonarMat.uniforms.uAlpha2.value = p2a;
+          sonarPlane.visible = p1a > 0.008 || p2a > 0.008;
+          w2Demo.demoMetric = Math.abs(ox) + Math.abs(oy) + Math.abs(oz) + p1a + p2a;
+        } else if (w2Demo.key === 'first_body') {
+          const stride = u * Math.PI * 6;
+          const swing = Math.sin(stride) * env;
+          const wave = Math.sin(t * 7.8) * env;
+          if (metalJoints.lThigh) metalJoints.lThigh.obj.rotation.x = metalJoints.lThigh.baseRot.x + swing * 0.42;
+          if (metalJoints.rThigh) metalJoints.rThigh.obj.rotation.x = metalJoints.rThigh.baseRot.x - swing * 0.42;
+          if (metalJoints.lCalf) metalJoints.lCalf.obj.rotation.x = metalJoints.lCalf.baseRot.x + Math.max(0, -swing) * 0.48;
+          if (metalJoints.rCalf) metalJoints.rCalf.obj.rotation.x = metalJoints.rCalf.baseRot.x + Math.max(0, swing) * 0.48;
+          if (metalJoints.lUpperArm) metalJoints.lUpperArm.obj.rotation.x = metalJoints.lUpperArm.baseRot.x - swing * 0.36;
+          if (metalJoints.rUpperArm) {
+            metalJoints.rUpperArm.obj.rotation.z = metalJoints.rUpperArm.baseRot.z + 2.02 * env;
+            metalJoints.rUpperArm.obj.rotation.x = metalJoints.rUpperArm.baseRot.x + wave * 0.14;
+          }
+          if (metalJoints.rForearm) {
+            metalJoints.rForearm.obj.rotation.z = metalJoints.rForearm.baseRot.z + 0.55 * env + wave * 0.32;
+          }
+          if (metalJoints.head) metalJoints.head.obj.rotation.x = metalJoints.head.baseRot.x + Math.sin(t * 2.4) * 0.14 * env;
+          if (metalJoints.pelvis) metalJoints.pelvis.obj.position.y = metalJoints.pelvis.basePos.y + Math.abs(Math.sin(stride)) * 0.04 * env;
+          w2Demo.demoMetric = Math.abs(swing) + Math.abs(2.02 * env) + Math.abs(wave);
+        } else if (w2Demo.key === 'sunday_machine') {
+          w2Demo.wheelAngle += safeDt * 7.5 * env;
+          if (carAxles.rear && carAxles.rearBaseRot) carAxles.rear.rotation.z = carAxles.rearBaseRot.z + w2Demo.wheelAngle;
+          if (carAxles.front && carAxles.frontBaseRot) carAxles.front.rotation.z = carAxles.frontBaseRot.z + w2Demo.wheelAngle;
+          if (carRelic) {
+            carRelic.position.y = carBasePos.y + Math.sin(t * 8.2) * 0.032 * env;
+            carRelic.rotation.x = carBaseRot.x + Math.sin(t * 4.1) * 0.035 * env;
+          }
+          carHeadlight.intensity = 6.2 * env * contAlpha;
+          w2Demo.demoMetric = w2Demo.wheelAngle + carHeadlight.intensity;
+        } else if (w2Demo.key === 'heartbeat') {
+          const phase = (t % 2.0) / 2.0;
+          const peak = phase <= 0.5 ? phase * 2 : (1.0 - phase) * 2;
+          if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5 + peak * 0.32 * env;
+          if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5 - peak * 0.32 * env;
+          if (sqNodes.squishee) {
+            sqNodes.squishee.scale.set(
+              1.0 - 0.5 * peak * env,
+              1.0 + 0.4 * peak * env,
+              1.0 + 0.4 * peak * env
+            );
+          }
+          // Authentic VRML 2.0 diffuse ColorInterpolator (NEVER modifies emissive!)
+          const r = peak * env + (1 - env) * 0;
+          const g = 0.5 * (1 - peak * env);
+          const b = 1.0 - peak * env;
+          for (const entry of sqDiffuseMats) {
+            entry.mat.color.setRGB(
+              entry.baseColor.r * (1 - env) + r * env,
+              entry.baseColor.g * (1 - env) + g * env,
+              entry.baseColor.b * (1 - env) + b * env
+            );
+          }
+          heartbeatPulseLight.intensity = (1.6 + 8.0 * peak) * env * contAlpha;
+          w2Demo.demoMetric = peak + Math.abs(1.0 - (sqNodes.squishee?.scale.x ?? 1.0));
+        }
+
+        if (t >= dur) {
+          const finishedKey = w2Demo.key;
+          resetWing2DemoPose(finishedKey);
+          w2Demo.active = false;
+          w2Demo.key = null;
+          w2Demo.bannerOpacity = 0;
+          w2Demo.demoMetric = 0;
+          w2DemoBanner.visible = false;
+          w2DemoBannerMat.opacity = 0;
         }
       }
       // "High Five Across Time" proximity warmth + 3.6s echo/shockwave/monument text

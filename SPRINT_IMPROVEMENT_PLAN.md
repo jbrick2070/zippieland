@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–21 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **37 verified screenshots**, 0 console/page errors, 21 CLI Astra read-only sign-offs — latest **`🟢 GO` · `20e` `9.7/10` · Cohesion `9.5/10` · Purity `9.6/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–22 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Wing 2 Motion Demos** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **39 verified screenshots**, 0 console/page errors, 22 CLI Astra read-only sign-offs — latest **`🟢 GO` · `20e` `9.8/10` · `20l` `9.7/10` · `20i` `9.6/10` · Motion & Craft `9.6/10` · Purity `9.8/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -140,8 +140,13 @@
 - **Astra #20 Preservation Purity Fixes:** Removed `#5ef6ff` emissive override on cloned `OrbAll` rings, lowered/compacted Wing 1 banner (`y=6.08`), and faded ALL contemporary banners, plaques, and colored floor/arch accent lights to zero during Archival Revelation (`20e`: **`9.7/10`!**).
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap).
 
-### 🔜 Sprint 22 — *Bring the Cathedral to Life* (`0` Meshy credits — from Astra #21!)
-- Make all 4 Wing 2 artifacts individually interactive (click/gaze-triggered historically grounded motion demos, dedicated close-ups, provenance reveals), plus Astra #21 polish: reframe `20j`, scale up roadster/artifacts inside their apertures, brighten *Leviathan* silhouette, and hide Photo Mode exit button during clean captures.
+### ✅ Sprint 22 — *Bring the Cathedral to Life* (`0` Meshy credits, Astra #22/#22b: **`🟢 GO` · `20e` `9.8/10` · `20l` `9.7/10` · `20i` `9.6/10` · `20j` `9.5/10` · `20k` `9.4/10` · Motion & Craft `9.6/10` · Purity `9.8/10`**)
+- **All 4 Wing 2 Reliquaries Interactive:** Click, 1.5 s gaze dwell (with active-demo guard & gaze/click exit latch), or **Animate Wing 2** tour button triggers 6.0 s historically grounded motion demos, dedicated close-up cameras, spatial chimes, light VR haptics & dynamic provenance banner fading with `housingFade.alpha`: *The Leviathan* (`WHALE.PLG` swim glide + 2 sonar pings), *The First Body* (`METALMAN.FIG` 11-segment walk + salute wave), *The Sunday Machine* (`CAR.WLD#2` dual spinning axles + bounce + warm headlight), *The Heartbeat* (`squisher.wrl` 2.0 s VRML pendulum & diffuse ColorInterpolator cycle, zero emissive override).
+- **Astra #21 + #22 Polish & Blocker Fixes:** Reframed `20j`, `measureText()` auto-fit `w2Banner`, enlarged Wing 2 artifacts + Leviathan cyan rim/key lights in `accentPoolLights`, moved `crownGlow` into `accentPoolLights` (`accentLightsMaxIntensity === 0`), chrome-free `setPhotoMode(true, { chromeFree: true })`, brighter `METALMAN.FIG` idle/front yaw, column-clear `20k` camera, and verified **8.5 s continuous-gaze regression** (`4 → 5 → 5`, `latchedKey: "first_body"`).
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 23 — *The Midnight Performance* (`0` Meshy credits — from Astra #22!)
+- Give visitors a conductor's baton triggering a synchronized **24-second cathedral symphony** across Wing 2: *The Leviathan* sends out a sonar pulse, *The Sunday Machine* answers with headlights & spinning wheels, *The First Body* marches and salutes, *The Heartbeat* brings everything into rhythm, and the finale dissolves the entire cathedral into pure archival darkness.
 
 ---
 

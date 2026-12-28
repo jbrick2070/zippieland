@@ -515,6 +515,10 @@ body.photo-mode #xray-pill {
   display: none;
 }
 
+body.photo-mode-clean #btn-exit-photo {
+  display: none !important;
+}
+
 .dock-btn:hover {
   background: rgba(44, 240, 255, 0.14);
   border-color: rgba(44, 240, 255, 0.45);
