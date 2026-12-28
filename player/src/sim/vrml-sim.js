@@ -330,6 +330,9 @@ export class TempleOrbSim {
       src.connect(g).connect(this.audioCtx.destination);
       this._activeSource = src;
       this._activeGain = g;
+      if (typeof this.onAudioStart === 'function') {
+        try { this.onAudioStart(); } catch {}
+      }
       src.onended = () => {
         if (this._activeSource === src) {
           this._activeSource = null;

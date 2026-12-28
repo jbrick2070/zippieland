@@ -328,18 +328,24 @@ export async function buildGapChamber(opts = {}) {
   const domeMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: {
+      uTime: { value: 0 },
+      uRib: { value: 0 },
+      uShimmer: { value: 0 },
+    },
     vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
       uniform float uTime;
+      uniform float uRib;
+      uniform float uShimmer;
       varying vec3 vD;
       void main() {
         float h = clamp(vD.y, 0.0, 1.0);
         vec3 col = mix(vec3(0.09, 0.05, 0.14), vec3(0.015, 0.025, 0.075), pow(h, 0.65));
         float rib = pow(abs(sin(atan(vD.x, -vD.z) * 6.0)), 24.0) * (1.0 - smoothstep(0.65, 0.98, h));
-        col += vec3(0.08, 0.22, 0.30) * rib * 0.45;
+        col += vec3(0.08, 0.22, 0.30) * rib * 0.45 * (1.0 + uRib * 0.8);
         float shimmer = exp(-pow((vD.y - 0.18) * 5.0, 2.0)) * (0.75 + 0.25 * sin(uTime * 0.6 + vD.x * 4.0));
-        col += vec3(0.28, 0.08, 0.22) * shimmer * 0.45;
+        col += vec3(0.28, 0.08, 0.22) * shimmer * 0.45 * (1.0 + uShimmer * 1.2);
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -356,6 +362,20 @@ export async function buildGapChamber(opts = {}) {
   const slots = new Map();
   const housingGroups = [];
   const accentPoolLights = [];
+  const relicPoolLights = new Map();
+  const w1Uplights = [];
+  const w2Uplights = [];
+  let w1BrassTrimMat = null;
+  let w2BrassTrimMat = null;
+  const _gapReact = {
+    gGap: 0,
+    gongWaveAge: 99,
+    fluteArcPhase: 0,
+    colA: new THREE.Color('#a78bfa'),
+    colB: new THREE.Color('#ffcf56'),
+    mpColA: new THREE.Color('#2cf0ff'),
+    mpColB: new THREE.Color('#ffcf56'),
+  };
   const relicSpinners = [];
   const legacyPedestals = [];
   const sanctuaryArchGroup = new THREE.Group();
@@ -393,7 +413,8 @@ export async function buildGapChamber(opts = {}) {
     step2.position.set(0, 0.135, -2.4);
     sanctuaryArchGroup.add(step2);
 
-    const brassTrimMat = new THREE.MeshStandardMaterial({ color: '#c8a862', roughness: 0.32, metalness: 0.82, envMapIntensity: 1.2 });
+    const brassTrimMat = new THREE.MeshStandardMaterial({ color: '#c8a862', emissive: '#c8a862', emissiveIntensity: 0, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.2 });
+    w1BrassTrimMat = brassTrimMat;
     const trim1 = new THREE.Mesh(new THREE.TorusGeometry(8.6, 0.024, 10, 96), brassTrimMat);
     trim1.rotation.x = Math.PI / 2;
     trim1.position.set(0, 0.092, -2.4);
@@ -430,6 +451,7 @@ export async function buildGapChamber(opts = {}) {
     pool.position.set(def.pos[0], 0.55, def.pos[2] + 0.35);
     group.add(pool);
     accentPoolLights.push({ light: pool, baseIntensity: 4.9 });
+    relicPoolLights.set(def.key, { light: pool, baseIntensity: 4.9 });
 
     // Reliquary Socket Group
     const sGroup = new THREE.Group();
@@ -559,7 +581,8 @@ export async function buildGapChamber(opts = {}) {
     s2.geometry.setAttribute('uv2', s2.geometry.attributes.uv);
     s2.position.set(0, 0.135, 17.5);
     sanctuaryArchGroup.add(s2);
-    const bTrim = new THREE.MeshStandardMaterial({ color: '#c8a862', roughness: 0.32, metalness: 0.82, envMapIntensity: 1.2 });
+    const bTrim = new THREE.MeshStandardMaterial({ color: '#c8a862', emissive: '#c8a862', emissiveIntensity: 0, roughness: 0.32, metalness: 0.82, envMapIntensity: 1.2 });
+    w2BrassTrimMat = bTrim;
     const t1 = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.024, 10, 96), bTrim);
     t1.rotation.x = Math.PI / 2; t1.position.set(0, 0.092, 17.5); sanctuaryArchGroup.add(t1);
     const t2 = new THREE.Mesh(new THREE.TorusGeometry(8.1, 0.024, 10, 96), bTrim);
@@ -570,6 +593,7 @@ export async function buildGapChamber(opts = {}) {
     pool.position.set(def.pos[0], 0.58, def.pos[2] - 0.35);
     group.add(pool);
     accentPoolLights.push({ light: pool, baseIntensity: 4.6 });
+    relicPoolLights.set(def.key, { light: pool, baseIntensity: 4.6 });
 
     const sGroup = new THREE.Group();
     sGroup.name = `GapSocket_${def.key}`;
@@ -1434,6 +1458,7 @@ export async function buildGapChamber(opts = {}) {
         ul.position.set(lx, 2.2, lz);
         sanctuaryArchGroup.add(ul);
         accentPoolLights.push({ light: ul, baseIntensity: inten });
+        w1Uplights.push({ light: ul, baseIntensity: inten });
       }
       // Wing 2 South Apse Cathedral of Motion (5 matching ribbed arches!)
       for (const deg of angles) {
@@ -1452,6 +1477,7 @@ export async function buildGapChamber(opts = {}) {
         ul.position.set(lx, 2.2, lz);
         sanctuaryArchGroup.add(ul);
         accentPoolLights.push({ light: ul, baseIntensity: inten });
+        w2Uplights.push({ light: ul, baseIntensity: inten });
       }
       archStatus.arch = true;
     }).catch((err) => console.warn('Gap sanctuary arch load skipped:', err)),
@@ -2005,11 +2031,18 @@ export async function buildGapChamber(opts = {}) {
         accentLightsMaxIntensity: Number(Math.max(0, ...accentPoolLights.map((p) => p.light.intensity)).toFixed(4)),
       };
     },
+    getReactiveYield() {
+      const eff = _gapReact.gGap * housingFade.alpha;
+      return {
+        gGap: Number(eff.toFixed(4)),
+        yieldGain: Number(eff.toFixed(4)),
+      };
+    },
     getArchitectureStatus() {
       return { ...archStatus };
     },
     loadCommissionGlb,
-    update(dt, time, activeCamera = null, controllerPositions = []) {
+    update(dt, time, activeCamera = null, controllerPositions = [], reactive = null) {
       const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
       // Smooth 0.9 s curatorial fade for contemporary enclosures
       if (Math.abs(housingFade.alpha - housingFade.target) > 0.001) {
@@ -2062,12 +2095,36 @@ export async function buildGapChamber(opts = {}) {
         r.position.y = isDemoOwner ? 0 : Math.sin(time * 1.4 + i * 1.5) * 0.08;
       });
 
-      // Gentle ambient dust drift
+      // Gentle ambient dust drift (modulated softly by bass/fx when reactive!)
+      const alphaNow = housingFade.alpha;
+      const rfGap = reactive;
+      let tGap = 1.0;
+      if (mp.active || encore.mode !== 'idle' || alphaNow <= 0.001) tGap = 0;
+      else if (highFive.active || waveBack.active) tGap = Math.min(tGap, 0.25);
+      else if (w2Demo.active) tGap = Math.min(tGap, 0.50);
+      else if (breath.active) tGap = Math.min(tGap, 0.70);
+      if (!rfGap) {
+        _gapReact.gGap = 0;
+      } else {
+        const aG = 1 - Math.exp(-safeDt / (tGap < _gapReact.gGap ? 0.35 : 1.0));
+        _gapReact.gGap += (tGap - _gapReact.gGap) * aG;
+      }
+      const gGap = rfGap && rfGap.active ? _gapReact.gGap * alphaNow * (rfGap.gain ?? 1.0) : 0;
+      const gBass = rfGap?.active ? (rfGap.bass ?? 0) : 0;
+      const gSyn = rfGap?.active ? (rfGap.synths ?? 0) : 0;
+      const gFx = rfGap?.active ? (rfGap.fx ?? 0) : 0;
+      const gPulse = rfGap?.active ? (rfGap.drumsPulse ?? 0) : 0;
+      const gGong = rfGap?.active ? (rfGap.gong ?? gFx * 0.8) : 0;
+      const gDidge = rfGap?.active ? (rfGap.didge ?? gBass * 0.8) : 0;
+      const gFlute = rfGap?.active ? (rfGap.flute ?? gFx * 0.8) : 0;
+      const gTabla = rfGap?.active ? (rfGap.tabla ?? gPulse * 0.7) : 0;
+      const moteAmp = 0.24 * (1 + Math.min(0.65, 0.5 * gGap * gBass));
       const posAttr = moteGeo.getAttribute('position');
       for (let i = 0; i < moteCount; i++) {
-        posAttr.array[i * 3 + 1] = moteBaseY[i * 3 + 1] + Math.sin(time * 0.45 + moteSeed[i] * 6.0) * 0.24;
+        posAttr.array[i * 3 + 1] = moteBaseY[i * 3 + 1] + Math.sin(time * 0.45 + moteSeed[i] * 6.0) * moteAmp;
       }
       posAttr.needsUpdate = true;
+      motes.material.opacity = Math.min(0.80, 0.55 * (1 + 0.4 * gGap * gFx));
 
       // "The Breath Between" + Wing 2 gaze-hold trigger (1.5s dwell, active-demo guard & gaze-exit latch!)
       if (breath.cooldown > 0) breath.cooldown = Math.max(0, breath.cooldown - safeDt);
@@ -2670,6 +2727,63 @@ export async function buildGapChamber(opts = {}) {
         if (breath.elapsed >= 6.0) {
           breath.active = false;
           for (const s of slots.values()) s.breathMat.uniforms.uIntensity.value = 0;
+        }
+      }
+
+      // Track D Ambient Cauldron audio reactivity (yields cleanly to Act V, Encore & Archival Revelation!)
+      moonBack.intensity = 14 * (1 + Math.min(0.55, gGap * (0.35 * gGong + 0.12 * gDidge)));
+      domeMat.uniforms.uRib.value = Math.min(1.0, gGap * gDidge);
+      domeMat.uniforms.uShimmer.value = Math.min(1.0, gGap * gGong);
+      if (!mp.active && encore.mode === 'idle') {
+        const upScale = 1 + Math.min(0.50, gGap * (0.20 * gSyn + 0.25 * gFlute));
+        for (const ul of w1Uplights) ul.light.intensity = ul.baseIntensity * alphaNow * upScale;
+        for (const ul of w2Uplights) ul.light.intensity = ul.baseIntensity * alphaNow * upScale;
+        const trimEm = alphaNow * gGap * Math.min(0.95, 0.6 * gTabla + 0.4 * gPulse);
+        if (w1BrassTrimMat) w1BrassTrimMat.emissiveIntensity = trimEm;
+        if (w2BrassTrimMat) w2BrassTrimMat.emissiveIntensity = trimEm;
+        const relicEnv = {
+          crown: gGong,
+          hand: (highFive.active || waveBack.active) ? 0 : gTabla,
+          eye: gFlute,
+          leviathan: gDidge,
+          first_body: gPulse,
+          sunday_machine: gTabla,
+          heartbeat: gPulse,
+        };
+        for (const [k, rec] of relicPoolLights.entries()) {
+          const isDemoPool = w2Demo.active && w2Demo.key === k;
+          const e = isDemoPool ? 0 : (relicEnv[k] ?? 0);
+          rec.light.intensity = rec.baseIntensity * alphaNow * (1 + Math.min(0.45, 0.25 * gGap * e));
+        }
+        if (!breath.active) {
+          const eyeSlot = slots.get('eye');
+          if (eyeSlot) {
+            if (gGap > 0.001 && gFlute > 0.01) {
+              _gapReact.fluteArcPhase += safeDt * 2.2;
+              eyeSlot.breathMat.uniforms.uIntensity.value = Math.min(0.22, 0.12 * gGap * gFlute);
+              eyeSlot.breathMat.uniforms.uPhase.value = _gapReact.fluteArcPhase;
+            } else {
+              eyeSlot.breathMat.uniforms.uIntensity.value = 0;
+            }
+          }
+        }
+        // Subtle Wing 2 gong floor ripple only when Midnight Performance, Encore & W2 Demo are all idle!
+        if (!w2Demo.active) {
+          if (rfGap?.active && gGap > 0.001 && gGong > 0.72 && _gapReact.gongWaveAge > 2.4) {
+            _gapReact.gongWaveAge = 0;
+          }
+          if (_gapReact.gongWaveAge < 2.4 && gGap > 0.001) {
+            _gapReact.gongWaveAge += safeDt;
+            mpFloorWaveMat.uniforms.uOrigin.value.set(0, 0);
+            mpFloorWaveMat.uniforms.uColorA.value.copy(_gapReact.colA);
+            mpFloorWaveMat.uniforms.uColorB.value.copy(_gapReact.colB);
+            mpFloorWaveMat.uniforms.uRadius.value = _gapReact.gongWaveAge * 4.5;
+            mpFloorWaveMat.uniforms.uAlpha.value = Math.max(0, 0.22 * (1 - _gapReact.gongWaveAge / 2.4) * gGap);
+            mpFloorWave.visible = true;
+          } else {
+            mpFloorWaveMat.uniforms.uAlpha.value = 0;
+            mpFloorWave.visible = false;
+          }
         }
       }
     },

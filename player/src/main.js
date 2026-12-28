@@ -59,6 +59,7 @@ const pressedKeys = new Set();
 const uwAmbience = new UnderwaterAmbience();
 const spatialAudio = new SpatialAudioEngine();
 const megatripolisSound = new MegatripolisSoundSystem({
+  studioBaseUrl: assetUrl('audio/stems/'),
   onStateChange: () => {
     if (typeof syncSoundDrawerUI === 'function') syncSoundDrawerUI();
   },
@@ -467,6 +468,13 @@ const xrRig = new XrRig(renderer, scene, camera, {
   onToggleSplit: () => setEdition(state.edition, !state.splitActive),
   onReturnHub: () => enterHub(),
   onExhibitAction: () => triggerPrimaryExhibitAction(),
+  onCycleReact: () => {
+    const order = ['subtle', 'club', 'off'];
+    const next = order[(order.indexOf(megatripolisSound.reactMode) + 1) % order.length];
+    megatripolisSound.setReactMode(next);
+    xrRig.updateWristReactLabel(next);
+    syncSoundDrawerUI();
+  },
   onRaySelect: (rc) => handleRayInteraction(rc, 'click'),
   onSessionChange: (inVR) => {
     if (inVR) {
@@ -1235,6 +1243,7 @@ function updateAudioRouting() {
 
 let _lastByoTrackSig = '';
 let _lastStemMixerSig = '';
+let _lastStudioMixerSig = '';
 let _byoSeekDragging = false;
 
 function fmtAudioTime(sec) {
@@ -1304,8 +1313,18 @@ function syncSoundDrawerUI() {
     elStatus.textContent = 'Quiet so tone1.wav stays clear — toggle Kbd Jam to groove';
   } else if (st.ducked) {
     elStatus.textContent = 'Ducked for authentic 1997 willow1.wav orb chime';
+  } else if (st.engineSource === 'studio' && st.studioFallback) {
+    elStatus.textContent = 'Studio (offline → Synth) — live 90s Web Audio active';
+  } else if (st.engineSource === 'studio' && st.studioLoading) {
+    elStatus.textContent = 'Loading studio 3D HRTF stems…';
+  } else if (st.engineSource === 'studio' && st.studioPlaying) {
+    elStatus.textContent = st.mode === 'lock'
+      ? 'Locked studio 3D stems active across all rooms'
+      : (st.reactMode === 'off' ? 'Studio 3D stems live (Lights React Off)' : 'Official studio 3D stems live — lights & head-tracking react!');
   } else {
-    elStatus.textContent = st.mode === 'lock' ? 'Locked deck active across all rooms' : 'Auto room soundtrack live — Hub lights reacting!';
+    elStatus.textContent = st.mode === 'lock'
+      ? 'Locked deck active across all rooms'
+      : (st.reactMode === 'off' ? 'Auto room soundtrack live (Lights React Off)' : 'Auto room soundtrack live — Hub lights reacting!');
   }
 
   document.querySelectorAll('.sound-mode-btn').forEach((b) => {
@@ -1327,6 +1346,21 @@ function syncSoundDrawerUI() {
     spatialBtn.classList.toggle('active', is3d);
     spatialBtn.setAttribute('aria-pressed', is3d ? 'true' : 'false');
   }
+  const reactBtn = document.getElementById('btn-sound-react');
+  if (reactBtn) {
+    const rMap = { subtle: 'Subtle', club: 'Club', off: 'Off' };
+    reactBtn.textContent = rMap[st.reactMode] || 'Subtle';
+    reactBtn.classList.toggle('active', st.reactMode !== 'off');
+    reactBtn.setAttribute('aria-pressed', st.reactMode !== 'off' ? 'true' : 'false');
+  }
+  const hapBtn = document.getElementById('btn-sound-haptics');
+  if (hapBtn) {
+    const hOn = Boolean(st.beatHapticsEnabled);
+    hapBtn.textContent = hOn ? 'Haptics: On' : 'Haptics: Off';
+    hapBtn.classList.toggle('active', hOn);
+    hapBtn.setAttribute('aria-pressed', hOn ? 'true' : 'false');
+  }
+  xrRig.updateWristReactLabel?.(st.reactMode || 'subtle');
 
   const mixerEl = document.getElementById('byo-stem-mixer');
   if (mixerEl) {
@@ -1379,10 +1413,50 @@ function syncSoundDrawerUI() {
     playBtn.textContent = st.enabled ? 'Mute Audio' : 'Play Audio';
     playBtn.classList.toggle('active', st.enabled);
   }
+  const engBtn = document.getElementById('btn-sound-engine');
+  const isStudio = st.engineSource === 'studio';
+  if (engBtn) {
+    engBtn.textContent = isStudio ? 'Studio Stems' : 'Live 90s Synth';
+    engBtn.classList.toggle('active', isStudio);
+  }
+  const cutLbl = document.getElementById('sound-cutoff-label');
+  if (cutLbl) cutLbl.textContent = isStudio ? 'DJ Filter' : '303 Cutoff';
   const drumsBtn = document.getElementById('btn-sound-drums');
   if (drumsBtn) {
+    drumsBtn.classList.toggle('hidden', isStudio);
     drumsBtn.textContent = st.liveDrumsEnabled ? 'Live Drums: On' : 'Live Drums: Off';
     drumsBtn.classList.toggle('active', st.liveDrumsEnabled);
+  }
+  const studioMixer = document.getElementById('studio-stem-mixer');
+  if (studioMixer) {
+    const showStudioMix = isStudio && st.mode !== 'byo' && !st.origMuted && st.studioStemRoles?.length > 0;
+    studioMixer.classList.toggle('hidden', !showStudioMix);
+    if (showStudioMix) {
+      const sSig = st.studioStemRoles.map((r) => r.role).join(',');
+      if (sSig !== _lastStudioMixerSig) {
+        _lastStudioMixerSig = sSig;
+        studioMixer.innerHTML = '';
+        for (const sr of st.studioStemRoles) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.studioRole = sr.role;
+          btn.className = 'byo-stem-pill';
+          btn.textContent = sr.role;
+          btn.title = `Toggle studio ${sr.role} stem`;
+          btn.addEventListener('click', () => megatripolisSound.toggleStudioStemMute(sr.role));
+          studioMixer.appendChild(btn);
+        }
+      }
+      for (const sr of st.studioStemRoles) {
+        const btn = studioMixer.querySelector(`[data-studio-role="${sr.role}"]`);
+        if (btn) {
+          btn.classList.toggle('muted', Boolean(sr.muted));
+          btn.setAttribute('aria-pressed', sr.muted ? 'false' : 'true');
+        }
+      }
+    } else {
+      _lastStudioMixerSig = '';
+    }
   }
   const kbdBtn = document.getElementById('btn-sound-kbdjam');
   if (kbdBtn) {
@@ -1553,6 +1627,19 @@ function initSoundDrawerUI() {
   document.getElementById('btn-bpm-reset')?.addEventListener('click', () => { megatripolisSound.nudgeBpm(0); syncSoundDrawerUI(); });
   document.getElementById('btn-bpm-up')?.addEventListener('click', () => { megatripolisSound.nudgeBpm(5); syncSoundDrawerUI(); });
   document.getElementById('btn-sound-play')?.addEventListener('click', () => toggleAudio());
+  document.getElementById('btn-sound-engine')?.addEventListener('click', () => {
+    megatripolisSound.setEngineSource(megatripolisSound.engineSource === 'studio' ? 'synth' : 'studio');
+  });
+  document.getElementById('btn-sound-react')?.addEventListener('click', () => {
+    const order = ['subtle', 'club', 'off'];
+    const next = order[(order.indexOf(megatripolisSound.reactMode) + 1) % order.length];
+    megatripolisSound.setReactMode(next);
+    syncSoundDrawerUI();
+  });
+  document.getElementById('btn-sound-haptics')?.addEventListener('click', () => {
+    megatripolisSound.setBeatHapticsEnabled(!megatripolisSound.beatHapticsEnabled);
+    syncSoundDrawerUI();
+  });
   document.getElementById('btn-sound-drums')?.addEventListener('click', () => {
     megatripolisSound.setLiveDrumsEnabled(!megatripolisSound.liveDrumsEnabled);
     syncSoundDrawerUI();
@@ -1891,6 +1978,7 @@ async function enterGapChamber(opts = {}) {
   if (state.hub) {
     state.hub.cancelOtherHubPerformances?.();
     state.hub.cancelJourneyRecollection?.();
+    state.hub.resetReactive?.();
     state.hub.group.visible = false;
   }
   state.mode = 'gap';
@@ -1901,6 +1989,7 @@ async function enterGapChamber(opts = {}) {
   xrRig.setTimeLensVisible(false);
   state.simTime = 0;
   state.gapHousingVisible = true;
+  megatripolisSound.setContext({ mode: 'gap', exhibitId: 'gap', edition: 'enhanced', templeAudioActive: false });
   let gc;
   try {
     gc = await buildGapChamber({
@@ -2066,6 +2155,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   if (state.hub) {
     state.hub.cancelOtherHubPerformances?.();
     state.hub.cancelJourneyRecollection?.();
+    state.hub.resetReactive?.();
     state.hub.group.visible = false;
   }
   state.mode = 'exhibit';
@@ -2076,6 +2166,8 @@ async function enterExhibit(exhibitId, opts = {}) {
   state.timeLensActive = false;
   xrRig.setTimeLensVisible(false);
   state.simTime = 0;
+  // Synchronous archival push BEFORE async GLB load so zero studio audio bleeds into Original mode!
+  megatripolisSound.setContext({ mode: 'exhibit', exhibitId, edition: state.edition, templeAudioActive: false });
 
   let bound;
   try {
@@ -2289,6 +2381,10 @@ async function enterExhibit(exhibitId, opts = {}) {
   } else if (exhibitId === 'temple') {
     const audioUrl = bound.sceneData?.audio ? assetUrl(`exhibits/temple/${bound.sceneData.audio.file}`) : null;
     state.templeOrbSim = new TempleOrbSim(bound.sceneData, audioUrl);
+    state.templeOrbSim.onAudioStart = () => {
+      megatripolisSound.setContext({ templeAudioActive: true });
+      syncSoundDrawerUI();
+    };
     cathedralLight.bind(bound);
     actionButtons.push({
       id: 'btn-temple-orb',
@@ -7398,13 +7494,10 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
   // Opus P1-4 & P1-5 fix: always use rig-parented `camera` for world pose, audio listeners,
   // Symphony pose checks, gaze rays, Gap & split planes (renderer.xr.getCamera() is parentless!)
   camera.updateWorldMatrix(true, false);
-  if (state.audioEnabled) {
-    spatialAudio.updateListener(camera);
-    megatripolisSound.updateListener(camera, state.simTime);
-  }
+  const rf = megatripolisSound.updateReactiveState(renderer.xr.isPresenting);
 
   if (state.mode === 'hub' && state.hub) {
-    state.hub.update(dt, state.simTime, camera, megatripolisSound.getReactiveEnergy());
+    state.hub.update(dt, state.simTime, camera, rf);
     if (xrRig.inVR) {
       const symPhase = state.hub.getSymphonyPhase?.();
       const pose = xrRig.getConductPoseState(camera);
@@ -7462,7 +7555,8 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
         ctrlPositions.push(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld));
       }
     }
-    state.gapChamber.update(dt, state.simTime, camera, ctrlPositions);
+    state.gapChamber.update(dt, state.simTime, camera, ctrlPositions, rf);
+    megatripolisSound.setSpatialAnchor(0, 9.95, -6.5);
   } else if (state.mode === 'exhibit' && state.bound) {
     const headPos = new THREE.Vector3();
     camera.getWorldPosition(headPos);
@@ -7599,9 +7693,38 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       controls.target.set(76, 6, 0);
     }
 
-    state.bound.updateFx(dt, state.simTime);
+    state.bound.updateFx(dt, state.simTime, rf);
+    if (state.exhibitId === 'scuba') {
+      const wn = state.bound.enhNodes?.get('SCUBA/FISH.WLD#1');
+      if (wn) megatripolisSound.setSpatialAnchor(wn.position.x, wn.position.y, wn.position.z);
+    } else if (state.exhibitId === 'car') {
+      megatripolisSound.setSpatialAnchor(0, 1.2, -2.0);
+    } else if (state.exhibitId === 'monolith') {
+      megatripolisSound.setSpatialAnchor(0, 2.0, -4.0);
+    } else if (state.exhibitId === 'temple') {
+      megatripolisSound.setSpatialAnchor(0, 2.0, 0);
+    } else {
+      megatripolisSound.setSpatialAnchor(null);
+    }
     if (state.splitActive) {
       state.bound.updateSplitPlanes(camera, state.splitRatio);
+    }
+  }
+  if (state.mode === 'hub') megatripolisSound.setSpatialAnchor(null);
+  // Update audio listeners AFTER camera/current-ride/simulation updates for zero head-tracking lag!
+  if (state.audioEnabled) {
+    camera.updateWorldMatrix(true, false);
+    spatialAudio.updateListener(camera);
+    megatripolisSound.updateListener(camera, state.simTime);
+  }
+  // Optional comfort-capped Quest VR micro-haptics on downbeat (default OFF, yields during ceremonies!)
+  if (xrRig.inVR && megatripolisSound.beatHapticsEnabled && rf.active && rf.downbeat) {
+    const yg = state.mode === 'hub'
+      ? (state.hub?.getReactiveYield?.().yieldGain ?? 1.0)
+      : (state.mode === 'gap' ? (state.gapChamber?.getReactiveYield?.().yieldGain ?? 1.0) : 1.0);
+    if (yg >= 0.9) {
+      const isClub = megatripolisSound.reactMode === 'club';
+      xrRig.pulseBeatHaptic(isClub ? 0.16 : 0.10, isClub ? 24 : 20, 1200);
     }
   }
 
@@ -7660,7 +7783,12 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       state.bound.enhancedExtrasGroup.visible = true;
       state.origLightsGroup.visible = false;
       state.enhLightsGroup.visible = true;
-      renderer.render(scene, camera);
+      try {
+        state.bound.beginReactiveFx?.();
+        renderer.render(scene, camera);
+      } finally {
+        state.bound.endReactiveFx?.();
+      }
 
       renderer.setScissorTest(false);
       renderer.setScissor(0, 0, sz.x, sz.y);
@@ -7678,7 +7806,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       state.origLightsGroup.visible = true;
       state.enhLightsGroup.visible = false;
       scene.fog = null;
-      renderer.toneMappingExposure = 1.0;
+      renderer.toneMappingExposure = origEnv.exposure;
       renderer.render(scene, camera);
 
       state.bound.originalRoot.visible = false;
@@ -7689,7 +7817,12 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       state.enhLightsGroup.visible = true;
       scene.fog = savedFog;
       renderer.toneMappingExposure = savedExp;
-      renderer.render(scene, camera);
+      try {
+        state.bound.beginReactiveFx?.();
+        renderer.render(scene, camera);
+      } finally {
+        state.bound.endReactiveFx?.();
+      }
 
       renderer.autoClear = true;
     }
@@ -7702,47 +7835,58 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     const savedBg = scene.background;
     const savedFog = scene.fog;
     const savedExp = renderer.toneMappingExposure;
+    const savedOrigLV = state.origLightsGroup.visible;
+    const savedEnhLV = state.enhLightsGroup.visible;
     const origEnv = getOriginalExhibitEnv(state.exhibitId, state.bound);
 
-    // Pass 1: Enhanced-Lite scene + glowing left-controller bezel ring
-    renderer.autoClear = true;
-    state.bound.setOriginalStencilMode(false);
-    state.bound.originalRoot.visible = false;
-    state.bound.originalExtrasGroup.visible = false;
-    state.bound.enhancedRoot.visible = true;
-    state.bound.enhancedExtrasGroup.visible = true;
-    state.origLightsGroup.visible = false;
-    state.enhLightsGroup.visible = true;
-    renderer.render(scene, camera);
+    try {
+      // Pass 1: Enhanced-Lite scene + glowing left-controller bezel ring
+      renderer.autoClear = true;
+      state.bound.setOriginalStencilMode(false);
+      state.bound.originalRoot.visible = false;
+      state.bound.originalExtrasGroup.visible = false;
+      state.bound.enhancedRoot.visible = true;
+      state.bound.enhancedExtrasGroup.visible = true;
+      state.origLightsGroup.visible = false;
+      state.enhLightsGroup.visible = true;
+      try {
+        state.bound.beginReactiveFx?.();
+        renderer.render(scene, camera);
+      } finally {
+        state.bound.endReactiveFx?.();
+      }
 
-    // Pass 2: Stamp circular 3D aperture into stencil buffer == 1
-    renderer.autoClear = false;
-    renderer.clearStencil();
-    xrRig.renderLensMask(renderer, camera);
+      // Pass 2: Stamp circular 3D aperture into stencil buffer == 1
+      renderer.autoClear = false;
+      renderer.clearStencil();
+      xrRig.renderLensMask(renderer, camera);
 
-    // Pass 3: Render Original background + scene strictly inside stencil == 1 (keep scene.background null so WebGLBackground doesn't clear stencil!)
-    renderer.clearDepth();
-    scene.background = null;
-    scene.fog = null;
-    renderer.toneMappingExposure = origEnv.exposure;
-    xrLensBgMat.uniforms.uBg.value.set(origEnv.bgHex);
-    renderer.render(xrLensBgScene, camera);
-    state.bound.originalRoot.visible = true;
-    state.bound.originalExtrasGroup.visible = true;
-    state.bound.enhancedRoot.visible = false;
-    state.bound.enhancedExtrasGroup.visible = false;
-    state.origLightsGroup.visible = true;
-    state.enhLightsGroup.visible = false;
-    state.bound.setOriginalStencilMode(true);
-    renderer.render(scene, camera);
-
-    // Restore cleanly
-    state.bound.setOriginalStencilMode(false);
-    state.bound.setEditionMode(state.edition, state.splitActive);
-    scene.background = savedBg;
-    scene.fog = savedFog;
-    renderer.toneMappingExposure = savedExp;
-    renderer.autoClear = true;
+      // Pass 3: Render Original background + scene strictly inside stencil == 1 (keep scene.background null so WebGLBackground doesn't clear stencil!)
+      renderer.clearDepth();
+      scene.background = null;
+      scene.fog = null;
+      renderer.toneMappingExposure = origEnv.exposure;
+      xrLensBgMat.uniforms.uBg.value.set(origEnv.bgHex);
+      renderer.render(xrLensBgScene, camera);
+      state.bound.originalRoot.visible = true;
+      state.bound.originalExtrasGroup.visible = true;
+      state.bound.enhancedRoot.visible = false;
+      state.bound.enhancedExtrasGroup.visible = false;
+      state.origLightsGroup.visible = true;
+      state.enhLightsGroup.visible = false;
+      state.bound.setOriginalStencilMode(true);
+      renderer.render(scene, camera);
+    } finally {
+      // Restore cleanly even on WebGL error
+      state.bound.setOriginalStencilMode(false);
+      state.bound.setEditionMode(state.edition, state.splitActive);
+      state.origLightsGroup.visible = savedOrigLV;
+      state.enhLightsGroup.visible = savedEnhLV;
+      scene.background = savedBg;
+      scene.fog = savedFog;
+      renderer.toneMappingExposure = savedExp;
+      renderer.autoClear = true;
+    }
   } else if (
     state.mode === 'exhibit'
     && (
@@ -7782,54 +7926,75 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     timeLensMat.uniforms.uOrigExposure.value = origEnv.exposure;
     timeLensMat.uniforms.uResolution.value.set(Math.max(1, sz.x), Math.max(1, sz.y));
 
-    // Pass 1: Original meshes into offscreen linear RT (transparent sky alpha = 0.0!)
-    renderer.setRenderTarget(timeLensRT);
-    scene.background = null;
-    scene.fog = null;
-    renderer.setClearColor(0x000000, 0.0);
-    renderer.toneMappingExposure = origEnv.exposure;
-    state.bound.originalRoot.visible = true;
-    state.bound.originalExtrasGroup.visible = false;
-    state.bound.enhancedRoot.visible = false;
-    state.bound.enhancedExtrasGroup.visible = false;
-    state.origLightsGroup.visible = true;
-    state.enhLightsGroup.visible = false;
-    renderer.clear();
-    renderer.render(scene, camera);
-    renderer.setClearColor(savedClearCol, savedClearAlpha);
+    const savedOrigLV = state.origLightsGroup.visible;
+    const savedEnhLV = state.enhLightsGroup.visible;
+    try {
+      // Pass 1: Original meshes into offscreen linear RT (transparent sky alpha = 0.0!)
+      renderer.setRenderTarget(timeLensRT);
+      scene.background = null;
+      scene.fog = null;
+      renderer.setClearColor(0x000000, 0.0);
+      renderer.toneMappingExposure = origEnv.exposure;
+      state.bound.originalRoot.visible = true;
+      state.bound.originalExtrasGroup.visible = false;
+      state.bound.enhancedRoot.visible = false;
+      state.bound.enhancedExtrasGroup.visible = false;
+      state.origLightsGroup.visible = true;
+      state.enhLightsGroup.visible = false;
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setClearColor(savedClearCol, savedClearAlpha);
 
-    // Pass 2: Enhanced-Lite to screen
-    renderer.setRenderTarget(null);
-    scene.background = savedBg;
-    scene.fog = savedFog;
-    renderer.toneMappingExposure = savedExp;
-    state.bound.originalRoot.visible = false;
-    state.bound.originalExtrasGroup.visible = false;
-    state.bound.enhancedRoot.visible = true;
-    state.bound.enhancedExtrasGroup.visible = true;
-    state.origLightsGroup.visible = false;
-    state.enhLightsGroup.visible = true;
-    renderer.render(scene, camera);
+      // Pass 2: Enhanced-Lite to screen
+      renderer.setRenderTarget(null);
+      scene.background = savedBg;
+      scene.fog = savedFog;
+      renderer.toneMappingExposure = savedExp;
+      state.bound.originalRoot.visible = false;
+      state.bound.originalExtrasGroup.visible = false;
+      state.bound.enhancedRoot.visible = true;
+      state.bound.enhancedExtrasGroup.visible = true;
+      state.origLightsGroup.visible = false;
+      state.enhLightsGroup.visible = true;
+      try {
+        state.bound.beginReactiveFx?.();
+        renderer.render(scene, camera);
+      } finally {
+        state.bound.endReactiveFx?.();
+      }
 
-    // Pass 3: Composite circular Time Lens portal OR iridescent Looking Glass bubble!
-    timeLensMat.uniforms.uTex.value = timeLensRT.texture;
-    timeLensMat.uniforms.uBubbleMode.value = useBubble ? 1.0 : 0.0;
-    timeLensMat.uniforms.uTime.value = state.simTime;
-    if (useBubble) {
-      timeLensMat.uniforms.uCenter.value.set(state.lookingGlass.screenCenter.x, state.lookingGlass.screenCenter.y);
-      timeLensMat.uniforms.uRadius.value = state.lookingGlass.screenRadius;
-    } else {
-      timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
-      timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
+      // Pass 3: Composite circular Time Lens portal OR iridescent Looking Glass bubble!
+      timeLensMat.uniforms.uTex.value = timeLensRT.texture;
+      timeLensMat.uniforms.uBubbleMode.value = useBubble ? 1.0 : 0.0;
+      timeLensMat.uniforms.uTime.value = state.simTime;
+      if (useBubble) {
+        timeLensMat.uniforms.uCenter.value.set(state.lookingGlass.screenCenter.x, state.lookingGlass.screenCenter.y);
+        timeLensMat.uniforms.uRadius.value = state.lookingGlass.screenRadius;
+      } else {
+        timeLensMat.uniforms.uCenter.value.set(state.timeLensPos.x, state.timeLensPos.y);
+        timeLensMat.uniforms.uRadius.value = state.timeLensRadius;
+      }
+      timeLensMat.uniforms.uAspect.value = sz.x / Math.max(1, sz.y);
+      renderer.autoClear = false;
+      renderer.render(timeLensScene, timeLensCam);
+    } finally {
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(savedClearCol, savedClearAlpha);
+      renderer.autoClear = true;
+      state.bound.setEditionMode(state.edition, state.splitActive);
+      state.origLightsGroup.visible = savedOrigLV;
+      state.enhLightsGroup.visible = savedEnhLV;
+      scene.background = savedBg;
+      scene.fog = savedFog;
+      renderer.toneMappingExposure = savedExp;
     }
-    timeLensMat.uniforms.uAspect.value = sz.x / Math.max(1, sz.y);
-    renderer.autoClear = false;
-    renderer.render(timeLensScene, timeLensCam);
-    renderer.autoClear = true;
-
-    // Restore edition visibility cleanly
-    state.bound.setEditionMode(state.edition, state.splitActive);
-    renderer.toneMappingExposure = savedExp;
+  } else if (state.mode === 'exhibit' && state.edition === 'enhanced' && state.bound) {
+    try {
+      state.bound.beginReactiveFx?.();
+      renderer.render(scene, camera);
+    } finally {
+      state.bound.endReactiveFx?.();
+    }
   } else {
     renderer.render(scene, camera);
   }
@@ -8114,9 +8279,18 @@ window.__ZIPPIELAND__ = {
   },
   getSoundSystemState: () => megatripolisSound.getDebugState(),
   getReactiveEnergy: () => megatripolisSound.getReactiveEnergy(),
+  getReactiveState: () => megatripolisSound.getReactiveState(),
+  setReactMode: (mode) => { megatripolisSound.setReactMode(mode); syncSoundDrawerUI(); },
+  setBeatHapticsEnabled: (on) => { megatripolisSound.setBeatHapticsEnabled(on); syncSoundDrawerUI(); },
+  setQaReactiveOverride: (ov) => megatripolisSound.setQaReactiveOverride(ov),
+  getSpatialPreset: (id) => megatripolisSound.getSpatialPreset(id),
+  getHubReactiveYield: () => state.hub?.getReactiveYield?.() ?? null,
+  getGapReactiveYield: () => state.gapChamber?.getReactiveYield?.() ?? null,
   openSoundDrawer: (open) => setSoundDrawerOpen(open),
   setSoundMode: (mode) => { megatripolisSound.setMode(mode); syncSoundDrawerUI(); },
   setSpatialMode: (mode) => { megatripolisSound.setSpatialMode(mode); },
+  setEngineSource: (src) => { megatripolisSound.setEngineSource(src); },
+  toggleStudioStemMute: (role) => { megatripolisSound.toggleStudioStemMute(role); },
   toggleStemMute: (role) => { megatripolisSound.toggleStemMute(role); },
   loadByoStemPackTest: (name, stemSpecs) => {
     const tr = megatripolisSound.addStemPackFromUrls(name, stemSpecs);

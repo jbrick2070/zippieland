@@ -164,6 +164,7 @@ export class XrRig {
   }
 
   pulseHaptic(handedness = 'both', intensity = 0.4, durationMs = 40) {
+    this._lastHapticAt = performance.now();
     for (const c of this.controllers) {
       const h = c.userData.handedness;
       if (handedness !== 'both' && h !== handedness) continue;
@@ -172,6 +173,16 @@ export class XrRig {
         try { act.pulse(Math.max(0, Math.min(1, intensity)), durationMs); } catch {}
       }
     }
+  }
+
+  pulseBeatHaptic(intensity = 0.10, durationMs = 20, minGapMs = 1200) {
+    if (!this.inVR) return false;
+    const now = performance.now();
+    if (now - (this._lastHapticAt || 0) < 400) return false;
+    if (now - (this._lastBeatHapticAt || 0) < minGapMs) return false;
+    this._lastBeatHapticAt = now;
+    this.pulseHaptic('both', Math.min(0.18, intensity), Math.min(28, durationMs));
+    return true;
   }
 
   getControllerRays() {
@@ -270,6 +281,7 @@ export class XrRig {
       { id: 'toggleSnap', label: 'Snap 30°', y: -0.03, color: '#b8c8e0' },
       { id: 'returnHub', label: 'Hub', y: -0.085, color: '#ff47c2' },
       { id: 'exhibitAction', label: 'Action', y: -0.14, color: '#38f2b8' },
+      { id: 'cycleReact', label: 'React: Subtle', y: -0.195, color: '#a78bfa' },
     ];
     this.wristButtons = [];
 
@@ -324,6 +336,26 @@ export class XrRig {
     btn.userData._tex.needsUpdate = true;
   }
 
+  updateWristReactLabel(mode = 'subtle') {
+    const btn = this.wristButtons.find((b) => b.userData.wristAction === 'cycleReact');
+    if (!btn) return;
+    const labelMap = { off: 'React: Off', subtle: 'React: Subtle', club: 'React: Club' };
+    const text = labelMap[mode] || 'React: Subtle';
+    const c = btn.userData._canvas;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(10, 16, 32, 0.92)';
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.strokeStyle = mode === 'off' ? '#64748b' : (mode === 'club' ? '#ff47c2' : btn.userData._color);
+    ctx.lineWidth = 4;
+    ctx.strokeRect(3, 3, 250, 58);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 32);
+    btn.userData._tex.needsUpdate = true;
+  }
+
   _onSelect(ctrl) {
     ctrl.updateWorldMatrix(true, false);
     this.tempMatrix.identity().extractRotation(ctrl.matrixWorld);
@@ -341,6 +373,7 @@ export class XrRig {
         else if (act === 'toggleSplit') this.callbacks.onToggleSplit?.();
         else if (act === 'returnHub') this.callbacks.onReturnHub?.();
         else if (act === 'exhibitAction') this.callbacks.onExhibitAction?.();
+        else if (act === 'cycleReact') this.callbacks.onCycleReact?.();
         else if (act === 'toggleSnap') {
           this.snapAngleDeg = this.snapAngleDeg === 30 ? 45 : 30;
           this._updateWristSnapLabel();

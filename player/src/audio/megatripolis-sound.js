@@ -448,6 +448,65 @@ function disconnectAfterEnd(sourceNode, nodesToDisconnect) {
 
 export const STEM_ROLES = ['drums', 'bass', 'synths', 'fx'];
 
+// Per-universe 3D acoustic presets (amalgamated Astra 6.3 + Opus blueprints!)
+export const ROOM_SPATIAL_PRESETS = {
+  hub:          { radius: 6.0, height: 0.9, halfAngleDeg: 30, orbitBars: 16, roomTrim: 0.86, irSec: 0.55, irWet: 0.08, irLowpassHz: 5600, irStyle: 'club',      anchorStrength: 0.0,  anchorMaxDist: 8 },
+  gap:          { radius: 7.4, height: 2.6, halfAngleDeg: 45, orbitBars: 32, roomTrim: 0.82, irSec: 0.75, irWet: 0.14, irLowpassHz: 4600, irStyle: 'cathedral', anchorStrength: 0.55, anchorMaxDist: 8 },
+  scuba:        { radius: 6.5, height: 1.8, halfAngleDeg: 35, orbitBars: 32, roomTrim: 0.84, irSec: 0.70, irWet: 0.13, irLowpassHz: 3200, irStyle: 'aquatic',   anchorStrength: 0.65, anchorMaxDist: 9 },
+  car:          { radius: 3.8, height: 0.5, halfAngleDeg: 14, orbitBars: 0,  roomTrim: 0.80, irSec: 0.36, irWet: 0.09, irLowpassHz: 5200, irStyle: 'arch',      anchorStrength: 0.75, anchorMaxDist: 7 },
+  figures:      { radius: 5.0, height: 1.2, halfAngleDeg: 25, orbitBars: 8,  roomTrim: 0.82, irSec: 0.45, irWet: 0.09, irLowpassHz: 5400, irStyle: 'club',      anchorStrength: 0.0,  anchorMaxDist: 8 },
+  room:         { radius: 2.8, height: 0.3, halfAngleDeg: 22, orbitBars: 16, roomTrim: 0.88, irSec: 0.22, irWet: 0.05, irLowpassHz: 6200, irStyle: 'lab',       anchorStrength: 0.0,  anchorMaxDist: 6 },
+  hand:         { radius: 2.4, height: 0.4, halfAngleDeg: 24, orbitBars: 16, roomTrim: 0.86, irSec: 0.20, irWet: 0.05, irLowpassHz: 6400, irStyle: 'lab',       anchorStrength: 0.0,  anchorMaxDist: 6 },
+  ogre_gallery: { radius: 7.0, height: 2.2, halfAngleDeg: 40, orbitBars: 32, roomTrim: 0.82, irSec: 0.72, irWet: 0.12, irLowpassHz: 4800, irStyle: 'cathedral', anchorStrength: 0.0,  anchorMaxDist: 8 },
+  slabs:        { radius: 5.6, height: 1.1, halfAngleDeg: 48, orbitBars: 32, roomTrim: 0.85, irSec: 0.55, irWet: 0.10, irLowpassHz: 4400, irStyle: 'cathedral', anchorStrength: 0.0,  anchorMaxDist: 8 },
+  monolith:     { radius: 6.0, height: 1.7, halfAngleDeg: 30, orbitBars: 16, roomTrim: 0.82, irSec: 0.65, irWet: 0.11, irLowpassHz: 4200, irStyle: 'arch',      anchorStrength: 0.65, anchorMaxDist: 8 },
+  temple:       { radius: 7.5, height: 3.0, halfAngleDeg: 52, orbitBars: 32, roomTrim: 0.80, irSec: 0.75, irWet: 0.14, irLowpassHz: 4000, irStyle: 'cathedral', anchorStrength: 0.55, anchorMaxDist: 8 },
+  castle:       { radius: 7.0, height: 2.5, halfAngleDeg: 35, orbitBars: 16, roomTrim: 0.82, irSec: 0.70, irWet: 0.12, irLowpassHz: 5000, irStyle: 'cathedral', anchorStrength: 0.0,  anchorMaxDist: 8 },
+  stairway:     { radius: 4.5, height: 1.5, halfAngleDeg: 20, orbitBars: 16, roomTrim: 0.84, irSec: 0.38, irWet: 0.08, irLowpassHz: 5200, irStyle: 'arch',      anchorStrength: 0.0,  anchorMaxDist: 8 },
+  squisher:     { radius: 3.4, height: 0.8, halfAngleDeg: 18, orbitBars: 1,  roomTrim: 0.84, irSec: 0.22, irWet: 0.06, irLowpassHz: 6000, irStyle: 'lab',       anchorStrength: 0.0,  anchorMaxDist: 6 },
+  keyboard:     { radius: 2.4, height: 0.3, halfAngleDeg: 12, orbitBars: 0,  roomTrim: 0.76, irSec: 0.12, irWet: 0.0,  irLowpassHz: 6500, irStyle: 'lab',       anchorStrength: 0.0,  anchorMaxDist: 5 },
+};
+
+function buildProceduralRoomIR(ctx, preset) {
+  const sr = ctx.sampleRate || 48000;
+  const dur = Math.max(0.08, Math.min(0.75, preset.irSec || 0.3));
+  const len = Math.max(256, Math.floor(sr * dur));
+  const buf = ctx.createBuffer(2, len, sr);
+  const style = preset.irStyle || 'club';
+  const decay = style === 'cathedral' ? 3.2 : (style === 'aquatic' ? 3.8 : (style === 'arch' ? 4.8 : 6.0));
+  for (let ch = 0; ch < 2; ch++) {
+    const out = buf.getChannelData(ch);
+    let seed = (ch === 0 ? 0x13579bdf : 0x2468ace1) ^ Math.floor(dur * 10000);
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed / 0xffffffff) * 2 - 1;
+    };
+    let lp = 0;
+    const lpAlpha = style === 'aquatic' ? 0.16 : (style === 'cathedral' ? 0.28 : 0.42);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      const env = Math.pow(1 - u, decay);
+      lp += lpAlpha * (rand() - lp);
+      out[i] = lp * env;
+    }
+    // Signature early reflection taps (especially Car's railway-arch 68 ms & 103 ms slapbacks!)
+    const taps = style === 'arch'
+      ? [[0.068, 0.55], [0.103, 0.38]]
+      : (style === 'cathedral' ? [[0.029, 0.35], [0.061, 0.28], [0.117, 0.22]] : [[0.019, 0.32], [0.041, 0.22]]);
+    for (const [sec, amp] of taps) {
+      const idx = Math.min(len - 1, Math.floor((sec + ch * 0.006) * sr));
+      out[idx] += amp * (ch === 0 ? 1 : -0.92);
+    }
+    let sumSq = 0;
+    for (let i = 0; i < len; i++) sumSq += out[i] * out[i];
+    const norm = sumSq > 1e-6 ? 0.28 / Math.sqrt(sumSq) : 1;
+    for (let i = 0; i < len; i++) out[i] *= norm;
+  }
+  return buf;
+}
+
+const PULSE_CAP = 64;
+const KIND_BEAT = 0, KIND_DOWNBEAT = 1, KIND_GONG = 2, KIND_DIDGE = 3, KIND_FLUTE = 4, KIND_TABLA = 5;
 const STEM_TOKEN_RE = /(?:^|[_\-\s.])(drums?|kick|perc(?:ussion)?|beat|snare|hi?hat|clap|tom|bass|sub|303|808|synths?|keys?|piano|organ|pad|chords?|other|guitar|melody|arp|strings?|vox|vocals?|flute|lead|fx|sfx|echo|tabla|gong|didge(?:ridoo)?)(?=[_\-\s.]|$)/i;
 
 export function detectStemRole(filename = '', fallbackIdx = 0) {
@@ -493,6 +552,98 @@ export class MegatripolisSoundSystem {
     this.delayFb = null;
     this.noiseBuffer = null;
     this.onStateChange = typeof opts.onStateChange === 'function' ? opts.onStateChange : null;
+    this.studioBaseUrl = typeof opts.studioBaseUrl === 'string' ? opts.studioBaseUrl : '';
+    this.engineSource = this.studioBaseUrl ? 'studio' : 'synth'; // 'studio' | 'synth'
+    this._studioManifest = null;
+    this._studioManifestPromise = null;
+    this._studioFailed = new Map();
+    this._studioAbort = null;
+    this._studioGen = 0;
+    this._studioLoading = false;
+    this._studioPlaying = false;
+    this._studioProfileId = null;
+    this._studioStartAt = 0;
+    this._studioLastBeatIdx = -1;
+    this._studioCache = new Map();
+    this._studioActiveSources = [];
+    this._studioRoleMuted = { drums: false, bass: false, synths: false, fx: false };
+    this._studioSum = null;
+    this._studioFilter = null;
+    this._kbdMidDip = null;
+    this._studioEntryGain = null;
+    this._duckGain = null;
+    this._archivalGate = null;
+    this._studioSpatialWet = null;
+    this._studioStereoDry = null;
+    this._studioPanners = null;
+    this._studioSubLP1 = null;
+    this._studioSubLP2 = null;
+    this._studioSubDelay = null;
+    this._studioUpperHP1 = null;
+    this._studioUpperHP2 = null;
+    this._studioSynthSplit = null;
+    this._studioFxSplit = null;
+    this._roomConvolver = null;
+    this._roomIRHp = null;
+    this._roomIRLp = null;
+    this._roomIRWet = null;
+    this._roomIRProfile = null;
+    this._spatialAnchor = { roomId: null, x: 0, y: 0, z: 0, strength: 0, maxDistance: 8, active: false };
+    this._lastPannerMoveTime = 0;
+
+    // Sprint 48: Unified zero-allocation per-stem audio reactivity bus!
+    let defaultReact = 'subtle';
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('zl.reactMode') : null;
+      if (saved === 'subtle' || saved === 'club' || saved === 'off') defaultReact = saved;
+      else if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) defaultReact = 'off';
+    } catch {}
+    this.reactMode = defaultReact;
+    this.beatHapticsEnabled = false;
+    try {
+      this.beatHapticsEnabled = typeof localStorage !== 'undefined' && localStorage.getItem('zl.beatHaptics') === '1';
+    } catch {}
+    this._qaReactiveOverride = null;
+    this._roleAnalysers = null;
+    this._roleSink = null;
+    this._roleTimeBufs = [new Float32Array(256), new Float32Array(256), new Float32Array(256), new Float32Array(256)];
+    this._masterDbBuf = new Float32Array(512);
+    this._prevMagBuf = new Float32Array(512);
+    this._prevMagValid = false;
+    this._agcPeak = new Float32Array([-65, -65, -65, -65]);
+    this._agcFloor = new Float32Array([-76, -76, -76, -76]);
+    this._agcInit = new Uint8Array(4);
+    this._fluxMean = 0;
+    this._fluxMad = 0.05;
+    this._lastAccentAt = -10;
+    this._lastReactClock = 0;
+    this._reactiveSource = 'none';
+    this._reactiveState = {
+      active: false,
+      mode: defaultReact,
+      drumsPulse: 0,
+      bass: 0,
+      synths: 0,
+      fx: 0,
+      energy: 0,
+      centroid: 0,
+      bpmPhase: 0,
+      reactLevel: 0,
+      downbeat: false,
+      gong: 0,
+      didge: 0,
+      flute: 0,
+      tabla: 0,
+      gain: 0,
+    };
+    this._compatEnergy = { active: false, bass: 0, mid: 0, high: 0, beatPulse: 0 };
+
+    // Zero-allocation 64-slot ring buffer replacing _pulseQueue.push/shift
+    this._pulseAt = new Float64Array(PULSE_CAP);
+    this._pulseStr = new Float32Array(PULSE_CAP);
+    this._pulseKind = new Uint8Array(PULSE_CAP);
+    this._pulseHead = 0;
+    this._pulseTail = 0;
 
     // Sprint 47: 3D Spatial HRTF dual-gain buses
     this.spatialMode = '3d'; // '3d' | 'stereo'
@@ -536,7 +687,7 @@ export class MegatripolisSoundSystem {
     this._barIdx = 0;
     this._prev303Freq = null;
     this._beatPulse = 0;
-    this._pulseQueue = [];
+    this._beatPulse = 0;
     this._lastReactiveAt = 0;
     this._spectrumBuf = new Uint8Array(512);
     this._padsTriggered = 0;
@@ -606,10 +757,32 @@ export class MegatripolisSoundSystem {
       this.byoGain = this.ctx.createGain();
       this.byoGain.gain.value = 0.9;
 
+      // Sprint 48: Final post-compressor archival gate + fast post-compressor Temple ducking gain!
+      this._archivalGate = this.ctx.createGain();
+      this._archivalGate.gain.value = this._isArchivalMuted() ? 0.0 : 1.0;
+      this._archivalGate.connect(this.masterGain);
+
+      this._duckGain = this.ctx.createGain();
+      this._duckGain.gain.value = 1.0;
+      this._duckGain.connect(this._archivalGate);
+
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 1024;
-      this.analyser.smoothingTimeConstant = 0.78;
+      this.analyser.smoothingTimeConstant = 0.0;
       this._spectrumBuf = new Uint8Array(this.analyser.frequencyBinCount);
+
+      // 4 permanent lightweight post-mute role analysers (fftSize=256 RMS, connected via 0-gain sink!)
+      this._roleSink = this.ctx.createGain();
+      this._roleSink.gain.value = 0.0;
+      this._roleSink.connect(this.ctx.destination);
+      this._roleAnalysers = [];
+      for (let i = 0; i < 4; i++) {
+        const an = this.ctx.createAnalyser();
+        an.fftSize = 256;
+        an.smoothingTimeConstant = 0;
+        an.connect(this._roleSink);
+        this._roleAnalysers.push(an);
+      }
 
       // Sprint 47: Dual-gain Spatial 3D HRTF <-> Stereo crossfade buses (zero click!)
       const wet = this.spatialMode === '3d' ? 1.0 : 0.0;
@@ -628,7 +801,7 @@ export class MegatripolisSoundSystem {
       this._byoSpatialWet.connect(this.byoGain);
       this._byoStereoDry.connect(this.byoGain);
 
-      // 6 dedicated 3D HRTF buses for the Megatripolis synth & Ambient Cauldron live drums
+      // 6 dedicated 3D HRTF buses for the Live 90s Synth & Ambient Cauldron live drums
       this._panners = {
         drums: this._makeHrtfPanner(0, 1.4, -6.5, 6.0, 140),
         acid: this._makeHrtfPanner(4.8, 2.0, -3.5, 5.5, 140),
@@ -646,6 +819,96 @@ export class MegatripolisSoundSystem {
         b.connect(this._synthStereoDry);
         this._buses[k] = b;
       }
+
+      // Dedicated Clean Studio 3D Stem Path (BYPASSES synthLimiter so pre-mastered Suno stems don't pump!)
+      this._studioSum = this.ctx.createGain();
+      this._studioSum.gain.value = 0.56;
+      this._studioFilter = this.ctx.createBiquadFilter();
+      this._studioFilter.type = 'lowpass';
+      this._studioFilter.Q.value = 0.9;
+      this._studioFilter.frequency.value = 20000;
+      this._kbdMidDip = this.ctx.createBiquadFilter();
+      this._kbdMidDip.type = 'peaking';
+      this._kbdMidDip.frequency.value = 1500;
+      this._kbdMidDip.Q.value = 0.8;
+      this._kbdMidDip.gain.value = 0;
+      this._studioEntryGain = this.ctx.createGain();
+      this._studioEntryGain.gain.value = 1.0;
+
+      this._studioSum.connect(this._studioFilter);
+      this._studioFilter.connect(this._kbdMidDip);
+      this._kbdMidDip.connect(this._studioEntryGain);
+      this._studioEntryGain.connect(this._duckGain);
+
+      this._studioSpatialWet = this.ctx.createGain();
+      this._studioSpatialWet.gain.value = wet;
+      this._studioStereoDry = this.ctx.createGain();
+      this._studioStereoDry.gain.value = dry;
+      this._studioSpatialWet.connect(this._studioSum);
+      this._studioStereoDry.connect(this._studioSum);
+
+      // Single shared procedural room IR ConvolverNode (<= 0.75 s Quest-capped, HP @ 180 Hz)
+      this._roomIRHp = this.ctx.createBiquadFilter();
+      this._roomIRHp.type = 'highpass';
+      this._roomIRHp.frequency.value = 180;
+      this._roomConvolver = this.ctx.createConvolver();
+      this._roomIRLp = this.ctx.createBiquadFilter();
+      this._roomIRLp.type = 'lowpass';
+      this._roomIRLp.frequency.value = 5200;
+      this._roomIRWet = this.ctx.createGain();
+      this._roomIRWet.gain.value = 0.08;
+      this._roomIRHp.connect(this._roomConvolver);
+      this._roomConvolver.connect(this._roomIRLp);
+      this._roomIRLp.connect(this._roomIRWet);
+      this._roomIRWet.connect(this._studioSum);
+
+      // 6 Studio HRTF panners: drums center, upper-bass center/front, stereo L/R synths, stereo L/R fx!
+      this._studioPanners = {
+        drums: this._makeHrtfPanner(0, 1.4, -6.0, 6.0, 140),
+        bass: this._makeHrtfPanner(0, 0.9, -5.0, 6.5, 140),
+        synthsL: this._makeHrtfPanner(-4.0, 2.3, -4.5, 5.8, 140),
+        synthsR: this._makeHrtfPanner(4.0, 2.3, -4.5, 5.8, 140),
+        fxL: this._makeHrtfPanner(-3.0, 4.2, -3.5, 6.0, 140),
+        fxR: this._makeHrtfPanner(3.0, 4.2, -3.5, 6.0, 140),
+      };
+      for (const [k, pan] of Object.entries(this._studioPanners)) {
+        pan.connect(this._studioSpatialWet);
+        if (k !== 'bass') pan.connect(this._roomIRHp);
+      }
+
+      // 4th-order Linkwitz-Riley 110 Hz centered sub-bass crossover (LP->LP + 2.7ms HRTF align vs HP->HP)
+      this._studioSubLP1 = this.ctx.createBiquadFilter();
+      this._studioSubLP2 = this.ctx.createBiquadFilter();
+      this._studioSubLP1.type = this._studioSubLP2.type = 'lowpass';
+      this._studioSubLP1.frequency.value = this._studioSubLP2.frequency.value = 110;
+      this._studioSubLP1.Q.value = this._studioSubLP2.Q.value = -3.0103;
+      this._studioSubDelay = this.ctx.createDelay(0.05);
+      this._studioSubDelay.delayTime.value = 0.0027;
+      this._studioSubLP1.connect(this._studioSubLP2);
+      this._studioSubLP2.connect(this._studioSubDelay);
+      this._studioSubDelay.connect(this._studioSum);
+
+      this._studioUpperHP1 = this.ctx.createBiquadFilter();
+      this._studioUpperHP2 = this.ctx.createBiquadFilter();
+      this._studioUpperHP1.type = this._studioUpperHP2.type = 'highpass';
+      this._studioUpperHP1.frequency.value = this._studioUpperHP2.frequency.value = 110;
+      this._studioUpperHP1.Q.value = this._studioUpperHP2.Q.value = -3.0103;
+      this._studioUpperHP1.connect(this._studioUpperHP2);
+      this._studioUpperHP2.connect(this._studioPanners.bass);
+      this._studioUpperHP2.connect(this._studioStereoDry);
+
+      // Dedicated stereo splitters for synths & fx orbiting speaker pairs (0.68 per-channel trim)
+      this._studioSynthSplit = this.ctx.createChannelSplitter(2);
+      const sgL = this.ctx.createGain(); sgL.gain.value = 0.68;
+      const sgR = this.ctx.createGain(); sgR.gain.value = 0.68;
+      this._studioSynthSplit.connect(sgL, 0); sgL.connect(this._studioPanners.synthsL);
+      this._studioSynthSplit.connect(sgR, 1); sgR.connect(this._studioPanners.synthsR);
+
+      this._studioFxSplit = this.ctx.createChannelSplitter(2);
+      const fgL = this.ctx.createGain(); fgL.gain.value = 0.68;
+      const fgR = this.ctx.createGain(); fgR.gain.value = 0.68;
+      this._studioFxSplit.connect(fgL, 0); fgL.connect(this._studioPanners.fxL);
+      this._studioFxSplit.connect(fgR, 1); fgR.connect(this._studioPanners.fxR);
 
       // Dedicated HRTF panners for synchronized multi-stem BYO packs
       this._stemPanners = {
@@ -681,7 +944,7 @@ export class MegatripolisSoundSystem {
       delayWet.connect(this._buses.chords);
 
       this.synthGain.connect(this.synthLimiter);
-      this.synthLimiter.connect(this.masterGain);
+      this.synthLimiter.connect(this._duckGain);
       this.byoGain.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
@@ -849,16 +1112,62 @@ export class MegatripolisSoundSystem {
     this._notify();
   }
 
+  setSpatialAnchor(anchor) {
+    if (!anchor || typeof anchor.x !== 'number') {
+      this._spatialAnchor.active = false;
+      return;
+    }
+    this._spatialAnchor.roomId = anchor.roomId || null;
+    this._spatialAnchor.x = anchor.x;
+    this._spatialAnchor.y = anchor.y;
+    this._spatialAnchor.z = anchor.z;
+    this._spatialAnchor.strength = Math.max(0, Math.min(1, anchor.strength ?? 0.65));
+    this._spatialAnchor.maxDistance = Math.max(2, anchor.maxDistance ?? 8);
+    this._spatialAnchor.active = true;
+  }
+
+  resetStageOrigin() {
+    this._stageOrigin.set = false;
+    this._spatialAnchor.active = false;
+  }
+
+  getSpatialPreset(id = null) {
+    const pid = id || this.getActiveProfileId();
+    return ROOM_SPATIAL_PRESETS[pid] || ROOM_SPATIAL_PRESETS.hub;
+  }
+
+  _applyRoomIR(pid) {
+    if (!this.ctx || !this._roomConvolver || this._roomIRProfile === pid) return;
+    this._roomIRProfile = pid;
+    const preset = this.getSpatialPreset(pid);
+    try {
+      this._roomConvolver.buffer = buildProceduralRoomIR(this.ctx, preset);
+      if (this._roomIRLp) this._roomIRLp.frequency.setTargetAtTime(preset.irLowpassHz, this.ctx.currentTime, 0.08);
+      if (this._roomIRWet) {
+        const w = this.spatialMode === '3d' ? preset.irWet : 0.0;
+        this._roomIRWet.gain.setTargetAtTime(w, this.ctx.currentTime, 0.12);
+      }
+    } catch {}
+  }
+
+  _pushPulse(at, strength, kind = KIND_BEAT) {
+    const nextHead = (this._pulseHead + 1) & (PULSE_CAP - 1);
+    if (nextHead === this._pulseTail) {
+      this._pulseTail = (this._pulseTail + 1) & (PULSE_CAP - 1);
+    }
+    this._pulseAt[this._pulseHead] = at;
+    this._pulseStr[this._pulseHead] = strength;
+    this._pulseKind[this._pulseHead] = kind;
+    this._pulseHead = nextHead;
+  }
+
   updateListener(camera, simTime = 0) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !camera) return;
     const t = this.ctx.currentTime;
-    if (t - this._lastListenerTime < 0.015) return;
-    this._lastListenerTime = t;
-
+    // Opus P2-3 fix: UNTHROTTLED listener update for full 72–90 Hz Quest head tracking!
     const L = this.ctx.listener;
     let pos = camera.position;
     let q = camera.quaternion;
-    // Use true world-space pose when available (critical for WebXR rig elevation & snap-turn!)
     if (typeof camera.getWorldPosition === 'function' && typeof camera.getWorldQuaternion === 'function') {
       if (typeof camera.updateWorldMatrix === 'function') camera.updateWorldMatrix(true, false);
       const mw = camera.matrixWorld?.elements;
@@ -900,42 +1209,79 @@ export class MegatripolisSoundSystem {
       L.setOrientation(fx, fy, fz, ux, uy, uz);
     }
 
-    // Smoothly follow visitor (gentle lerp when > 6 m away so SCUBA/Car WASD never snaps!)
-    if (!this._stageOrigin.set) {
+    // Throttle ONLY panner positions (~30 Hz) and update ONLY the active panner group!
+    if (this.spatialMode !== '3d' || t - this._lastPannerMoveTime < 0.032) return;
+    const dtMove = Math.min(0.25, Math.max(0.016, t - (this._lastPannerMoveTime || t)));
+    this._lastPannerMoveTime = t;
+
+    const snap = !this._stageOrigin.set;
+    if (snap) {
       this._stageOrigin = { x: pos.x, y: pos.y - 1.5, z: pos.z, set: true };
     } else {
       const dx = pos.x - this._stageOrigin.x;
       const dy = (pos.y - 1.5) - this._stageOrigin.y;
       const dz = pos.z - this._stageOrigin.z;
-      if (dx * dx + dz * dz > 36) {
-        this._stageOrigin.x += dx * 0.08;
-        this._stageOrigin.y += dy * 0.08;
-        this._stageOrigin.z += dz * 0.08;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > 25) {
+        const k = 1 - Math.exp(-dtMove / 0.4);
+        this._stageOrigin.x += dx * k;
+        this._stageOrigin.y += dy * k;
+        this._stageOrigin.z += dz * k;
       }
     }
     const ox = this._stageOrigin.x;
-    const oy = this._stageOrigin.y;
+    const oy = this._stageOrigin.y + 1.5;
     const oz = this._stageOrigin.z;
-    const theta = simTime * 0.42;
-    const phi = -simTime * 0.26;
 
-    if (this._panners) {
-      setPannerPos(this._panners.drums, ox, oy + 1.4, oz - 6.5, t);
-      setPannerPos(this._panners.acid, ox + Math.cos(theta) * 5.5, oy + 2.0, oz + Math.sin(theta) * 5.5, t);
-      setPannerPos(this._panners.chords, ox + Math.cos(phi) * 8.0, oy + 3.6, oz + Math.sin(phi) * 8.0, t);
-      setPannerPos(this._panners.liveLeft, ox - 5.2, oy + 1.6, oz - 3.5, t);
-      setPannerPos(this._panners.liveRight, ox + 5.2, oy + 1.6, oz - 3.5, t);
-      setPannerPos(this._panners.liveTop, ox, oy + 5.8, oz - 3.0, t);
+    const pid = this.getActiveProfileId();
+    const preset = this.getSpatialPreset(pid);
+    const bpm = this.getEffectiveBpm();
+    const omega = preset.orbitBars > 0 ? (2 * Math.PI * bpm) / (60 * 4 * preset.orbitBars) : 0;
+    const theta = simTime * omega;
+    const phi = -simTime * omega * 0.85;
+    const half = (preset.halfAngleDeg * Math.PI) / 180;
+
+    let fxCx = ox, fxCy = oy, fxCz = oz;
+    if (this._spatialAnchor.active && (!this._spatialAnchor.roomId || this._spatialAnchor.roomId === pid) && preset.anchorStrength > 0) {
+      const adx = this._spatialAnchor.x - ox;
+      const ady = this._spatialAnchor.y - oy;
+      const adz = this._spatialAnchor.z - oz;
+      const d = Math.hypot(adx, ady, adz);
+      const md = this._spatialAnchor.maxDistance;
+      const scale = d > 1e-4 ? (md * Math.tanh(d / md)) / d : 0;
+      const s = this._spatialAnchor.strength * preset.anchorStrength;
+      fxCx = ox + adx * scale * s;
+      fxCy = oy + ady * scale * s;
+      fxCz = oz + adz * scale * s;
     }
-    if (this._stemPanners) {
-      setPannerPos(this._stemPanners.drums, ox, oy + 1.4, oz - 6.0, t);
-      setPannerPos(this._stemPanners.bass, ox, oy + 0.9, oz - 5.0, t);
-      setPannerPos(this._stemPanners.synths, ox + Math.cos(theta * 0.7) * 6.2, oy + 2.4, oz + Math.sin(theta * 0.7) * 6.2, t);
-      setPannerPos(this._stemPanners.fx, ox + Math.cos(phi * 1.1) * 4.6, oy + 4.8, oz + Math.sin(phi * 1.1) * 4.6, t);
-    }
-    if (this._byoPaLeft && this._byoPaRight) {
-      setPannerPos(this._byoPaLeft, ox - 5.0, oy + 2.5, oz - 6.0, t);
-      setPannerPos(this._byoPaRight, ox + 5.0, oy + 2.5, oz - 6.0, t);
+
+    if (this._studioPlaying && this._studioPanners) {
+      const rS = Math.max(2.6, preset.radius);
+      const rF = Math.max(2.6, preset.radius * 0.78);
+      setPannerPos(this._studioPanners.drums, ox, oy - 0.1, oz - Math.max(4.5, rS * 0.9), t);
+      setPannerPos(this._studioPanners.bass, ox, oy - 0.5, oz - Math.max(4.0, rS * 0.8), t);
+      setPannerPos(this._studioPanners.synthsL, ox + Math.sin(theta - half) * rS, oy + preset.height * 0.6, oz - Math.cos(theta - half) * rS, t);
+      setPannerPos(this._studioPanners.synthsR, ox + Math.sin(theta + half) * rS, oy + preset.height * 0.6, oz - Math.cos(theta + half) * rS, t);
+      setPannerPos(this._studioPanners.fxL, fxCx + Math.sin(phi - half * 0.65) * rF, fxCy + preset.height, fxCz - Math.cos(phi - half * 0.65) * rF, t);
+      setPannerPos(this._studioPanners.fxR, fxCx + Math.sin(phi + half * 0.65) * rF, fxCy + preset.height, fxCz - Math.cos(phi + half * 0.65) * rF, t);
+    } else if (this._shouldSynthPlay() && this._panners) {
+      const r = Math.max(3.5, preset.radius);
+      setPannerPos(this._panners.drums, ox, oy - 0.1, oz - 6.5, t);
+      setPannerPos(this._panners.acid, ox + Math.cos(theta) * r, oy + 0.5, oz + Math.sin(theta) * r, t);
+      setPannerPos(this._panners.chords, ox + Math.cos(phi) * (r * 1.2), oy + preset.height, oz + Math.sin(phi) * (r * 1.2), t);
+      setPannerPos(this._panners.liveLeft, ox - 5.2, oy + 0.1, oz - 3.5, t);
+      setPannerPos(this._panners.liveRight, ox + 5.2, oy + 0.1, oz - 3.5, t);
+      setPannerPos(this._panners.liveTop, fxCx, fxCy + Math.max(2.6, preset.height + 1.4), fxCz - 3.0, t);
+    } else if (this.mode === 'byo' && this.byoPlaying) {
+      if (this._isCurrentTrackStemPack() && this._stemPanners) {
+        setPannerPos(this._stemPanners.drums, ox, oy - 0.1, oz - 6.0, t);
+        setPannerPos(this._stemPanners.bass, ox, oy - 0.5, oz - 5.0, t);
+        setPannerPos(this._stemPanners.synths, ox + Math.cos(theta * 0.7) * 6.2, oy + 0.9, oz + Math.sin(theta * 0.7) * 6.2, t);
+        setPannerPos(this._stemPanners.fx, fxCx + Math.cos(phi) * 4.6, fxCy + 3.0, fxCz + Math.sin(phi) * 4.6, t);
+      } else if (this._byoPaLeft && this._byoPaRight) {
+        setPannerPos(this._byoPaLeft, ox - 5.0, oy + 1.0, oz - 6.0, t);
+        setPannerPos(this._byoPaRight, ox + 5.0, oy + 1.0, oz - 6.0, t);
+      }
     }
   }
 
@@ -963,7 +1309,27 @@ export class MegatripolisSoundSystem {
     return this.context.mode === 'exhibit' && this.context.edition === 'original';
   }
 
-  _shouldSynthPlay() {
+  _applyStudioFilter(t) {
+    if (!this._studioFilter) return;
+    const n = this.cutoffNorm;
+    if (n >= 0.48 && n <= 0.52) {
+      this._studioFilter.type = 'lowpass';
+      this._studioFilter.frequency.setTargetAtTime(20000, t, 0.05);
+      this._studioFilter.Q.setTargetAtTime(0.7, t, 0.05);
+    } else if (n < 0.48) {
+      const u = Math.max(0, n / 0.48);
+      this._studioFilter.type = 'lowpass';
+      this._studioFilter.frequency.setTargetAtTime(320 * Math.pow(20000 / 320, u), t, 0.05);
+      this._studioFilter.Q.setTargetAtTime(1.1, t, 0.05);
+    } else {
+      const u = Math.min(1, (n - 0.52) / 0.48);
+      this._studioFilter.type = 'highpass';
+      this._studioFilter.frequency.setTargetAtTime(20 * Math.pow(2200 / 20, u), t, 0.05);
+      this._studioFilter.Q.setTargetAtTime(0.95, t, 0.05);
+    }
+  }
+
+  _shouldMusicPlay() {
     if (!this.enabled || this._disposed) return false;
     if (this.mode === 'byo') return false;
     if (this._isArchivalMuted()) return false;
@@ -974,13 +1340,240 @@ export class MegatripolisSoundSystem {
     return true;
   }
 
+  _isRoomStudioFailed(pid) {
+    const at = this._studioFailed.get(pid);
+    if (!at) return false;
+    if (Date.now() - at > 20000) {
+      this._studioFailed.delete(pid);
+      return false;
+    }
+    return true;
+  }
+
+  _shouldPlayStudio() {
+    const pid = this.getActiveProfileId();
+    return this._shouldMusicPlay() && this.engineSource === 'studio' && Boolean(this.studioBaseUrl) && !this._isRoomStudioFailed(pid);
+  }
+
+  _shouldSynthPlay() {
+    return this._shouldMusicPlay() && !this._shouldPlayStudio();
+  }
+
+  _stopStudioStems(immediate = false) {
+    if (this._studioAbort) {
+      try { this._studioAbort.abort(); } catch {}
+      this._studioAbort = null;
+    }
+    const sources = this._studioActiveSources;
+    this._studioActiveSources = [];
+    this._studioPlaying = false;
+    const t = this.ctx?.currentTime || 0;
+    for (const s of sources) {
+      if (immediate || !this.ctx) {
+        try { s.src.onended = null; s.src.stop(); } catch {}
+        try { s.src.disconnect(); s.gain.disconnect(); } catch {}
+      } else {
+        try {
+          s.gain.gain.cancelScheduledValues(t);
+          s.gain.gain.setTargetAtTime(0, t, 0.03);
+          s.src.onended = () => { try { s.src.disconnect(); s.gain.disconnect(); } catch {} };
+          s.src.stop(t + 0.14);
+        } catch {
+          try { s.src.disconnect(); s.gain.disconnect(); } catch {}
+        }
+      }
+    }
+  }
+
+  async _ensureStudioManifest() {
+    if (this._studioManifest) return this._studioManifest;
+    if (!this.studioBaseUrl) return null;
+    if (!this._studioManifestPromise) {
+      this._studioManifestPromise = fetch(`${this.studioBaseUrl}manifest.json`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          const ok = json && json.rooms ? json : null;
+          this._studioManifest = ok;
+          if (!ok) this._studioManifestPromise = null;
+          return ok;
+        })
+        .catch(() => {
+          this._studioManifestPromise = null;
+          return null;
+        });
+    }
+    return this._studioManifestPromise;
+  }
+
+  async _loadAndPlayStudioProfile(profileId) {
+    const gen = ++this._studioGen;
+    this._stopStudioStems(this._isArchivalMuted());
+    this._studioLoading = true;
+    this._studioProfileId = profileId;
+    this._notify();
+
+    const ctx = this._ensureCtx();
+    const manifest = await this._ensureStudioManifest();
+    if (gen !== this._studioGen || this._disposed || !this._shouldPlayStudio()) {
+      if (gen === this._studioGen) { this._studioLoading = false; this._notify(); }
+      return;
+    }
+    const entry = manifest?.rooms?.[profileId];
+    if (!ctx || !entry || !Array.isArray(entry.stems) || entry.stems.length === 0) {
+      this._studioLoading = false;
+      this._studioFailed.set(profileId, Date.now());
+      this._syncGainTargets();
+      this._notify();
+      return;
+    }
+
+    let decoded = this._studioCache.get(profileId);
+    if (!decoded) {
+      this._studioCache.clear();
+      const ac = new AbortController();
+      this._studioAbort = ac;
+      decoded = [];
+      try {
+        for (const st of entry.stems) {
+          const res = await fetch(`${this.studioBaseUrl}${st.file}`, { signal: ac.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status} ${st.file}`);
+          const arr = await res.arrayBuffer();
+          if (gen !== this._studioGen || this._disposed || !this._shouldPlayStudio()) {
+            if (gen === this._studioGen) { this._studioLoading = false; this._notify(); }
+            return;
+          }
+          const buffer = await ctx.decodeAudioData(arr);
+          if (gen !== this._studioGen || this._disposed || !this._shouldPlayStudio()) {
+            if (gen === this._studioGen) { this._studioLoading = false; this._notify(); }
+            return;
+          }
+          decoded.push({ role: st.role, buffer });
+        }
+        this._studioCache.set(profileId, decoded);
+      } catch (err) {
+        if (err?.name === 'AbortError' || gen !== this._studioGen || this._disposed) {
+          if (gen === this._studioGen) { this._studioLoading = false; this._notify(); }
+          return;
+        }
+        this._studioLoading = false;
+        this._studioFailed.set(profileId, Date.now());
+        this._syncGainTargets();
+        this._notify();
+        return;
+      } finally {
+        if (this._studioAbort === ac) this._studioAbort = null;
+      }
+    }
+
+    if (gen !== this._studioGen || this._disposed || !this._shouldPlayStudio()) {
+      if (gen === this._studioGen) { this._studioLoading = false; this._notify(); }
+      return;
+    }
+
+    this._applyRoomIR(profileId);
+    const p = MEGATRIPOLIS_PROFILES[profileId] || MEGATRIPOLIS_PROFILES.hub;
+    const preset = this.getSpatialPreset(profileId);
+    const rate = Math.max(0.75, Math.min(1.35, this.getEffectiveBpm() / p.bpm));
+    const t0 = ctx.currentTime + 0.04;
+    this._studioStartAt = t0;
+    this._studioLastBeatIdx = -1;
+
+    if (this._studioEntryGain) {
+      this._studioEntryGain.gain.cancelScheduledValues(ctx.currentTime);
+      this._studioEntryGain.gain.setValueAtTime(0.001, t0);
+      this._studioEntryGain.gain.linearRampToValueAtTime(1.0, t0 + 0.22);
+    }
+    if (this._studioSum) {
+      this._studioSum.gain.setTargetAtTime(0.56 * preset.roomTrim, ctx.currentTime, 0.08);
+    }
+
+    for (const st of decoded) {
+      const src = ctx.createBufferSource();
+      src.buffer = st.buffer;
+      src.loop = true;
+      src.playbackRate.value = rate;
+      const g = ctx.createGain();
+      g.gain.value = this._studioRoleMuted[st.role] ? 0.0 : 1.0;
+      src.connect(g);
+      const roleIdx = STEM_ROLES.indexOf(st.role);
+      if (roleIdx >= 0 && this._roleAnalysers?.[roleIdx]) {
+        g.connect(this._roleAnalysers[roleIdx]);
+      }
+      if (st.role === 'bass') {
+        g.connect(this._studioSubLP1);
+        g.connect(this._studioUpperHP1);
+      } else if (st.role === 'synths') {
+        g.connect(this._studioSynthSplit);
+        g.connect(this._studioStereoDry);
+      } else if (st.role === 'fx') {
+        g.connect(this._studioFxSplit);
+        g.connect(this._studioStereoDry);
+      } else {
+        g.connect(this._studioPanners.drums);
+        g.connect(this._studioStereoDry);
+      }
+      src.start(t0);
+      this._studioActiveSources.push({ src, gain: g, role: st.role });
+    }
+    this._studioLoading = false;
+    this._studioPlaying = true;
+    this._studioProfileId = profileId;
+    this._syncGainTargets();
+    this._notify();
+  }
+
+  setEngineSource(src) {
+    if (src !== 'studio' && src !== 'synth') return;
+    this.engineSource = src;
+    this._studioFailed.clear();
+    if (src !== 'studio') {
+      this._studioGen += 1;
+      this._stopStudioStems(false);
+      this._studioCache.clear();
+    }
+    this._syncGainTargets();
+    this._notify();
+  }
+
+  setReactMode(mode) {
+    if (mode !== 'subtle' && mode !== 'club' && mode !== 'off') return;
+    this.reactMode = mode;
+    try { localStorage.setItem('zl.reactMode', mode); } catch {}
+    if (mode === 'off') this._zeroReactiveState();
+    this._notify();
+  }
+
+  setBeatHapticsEnabled(on) {
+    this.beatHapticsEnabled = Boolean(on);
+    try { localStorage.setItem('zl.beatHaptics', this.beatHapticsEnabled ? '1' : '0'); } catch {}
+    this._notify();
+  }
+
+  setQaReactiveOverride(ov) {
+    this._qaReactiveOverride = ov && typeof ov === 'object' ? ov : null;
+  }
+
+  toggleStudioStemMute(role) {
+    if (!STEM_ROLES.includes(role)) return;
+    this._studioRoleMuted[role] = !this._studioRoleMuted[role];
+    const muted = this._studioRoleMuted[role];
+    const t = this.ctx?.currentTime || 0;
+    for (const s of this._studioActiveSources) {
+      if (s.role === role) {
+        s.gain.gain.setTargetAtTime(muted ? 0.0 : 1.0, t, 0.04);
+      }
+    }
+    this._notify();
+  }
+
   _syncGainTargets() {
     if (this._fallbackAudioEl) {
-      this._fallbackAudioEl.volume = this.enabled && this.mode === 'byo' ? this.volume : 0;
+      this._fallbackAudioEl.volume = this.enabled && this.mode === 'byo' ? (this.context.templeAudioActive ? this.volume * 0.35 : this.volume) : 0;
     }
+    const wantMusic = this._shouldMusicPlay();
+    const wantStudio = this._shouldPlayStudio();
     const shouldSynth = this._shouldSynthPlay();
-    // Opus P1-1 fix: lazily create AudioContext if audio was first enabled while synth was gated off!
-    if (!this.ctx && this.enabled && (shouldSynth || (this.mode === 'byo' && !this.byoDirectStream))) {
+    if (!this.ctx && this.enabled && (wantMusic || (this.mode === 'byo' && !this.byoDirectStream))) {
       this._ensureCtx();
     }
     if (!this.ctx || !this.masterGain) return;
@@ -989,36 +1582,76 @@ export class MegatripolisSoundSystem {
     this.masterGain.gain.setTargetAtTime(masterTarget, t, 0.08);
 
     const archival = this._isArchivalMuted();
+    if (this._archivalGate) {
+      this._archivalGate.gain.cancelScheduledValues(t);
+      if (archival) this._archivalGate.gain.setValueAtTime(0.0, t);
+      else this._archivalGate.gain.setTargetAtTime(1.0, t, 0.03);
+    }
     if (archival) {
-      // Immediate cut — zero echo/pad tail leakage into Original 1990s archival mode!
       this.synthGain.gain.cancelScheduledValues(t);
       this.synthGain.gain.setValueAtTime(0.0, t);
-      this._pulseQueue.length = 0;
-      this._beatPulse = 0;
+      this._pulseHead = this._pulseTail = 0;
+      this._zeroReactiveState();
     } else {
-      const duck = this.context.templeAudioActive && this.mode !== 'byo' ? 0.24 : 1.0;
-      const sTarget = shouldSynth ? 0.85 * duck : 0.0;
+      const sTarget = shouldSynth ? 0.85 : 0.0;
       this.synthGain.gain.setTargetAtTime(sTarget, t, 0.12);
     }
 
-    const bTarget = this.enabled && this.mode === 'byo' && !this.byoDirectStream ? 0.92 : 0.0;
-    this.byoGain.gain.setTargetAtTime(bTarget, t, 0.10);
+    if (this._duckGain) {
+      const duckTarget = this.context.templeAudioActive ? 0.22 : 1.0;
+      this._duckGain.gain.setTargetAtTime(duckTarget, t, this.context.templeAudioActive ? 0.025 : 0.45);
+    }
+    if (this._kbdMidDip) {
+      const isKbd = this.context.mode === 'exhibit' && this.context.exhibitId === 'keyboard' && this.mode !== 'byo';
+      this._kbdMidDip.gain.setTargetAtTime(isKbd ? -3.5 : 0.0, t, 0.10);
+    }
 
-    // Smooth dual-gain Spatial 3D <-> Stereo crossfade (no clicks or drops!)
+    const byoDuck = this.context.templeAudioActive ? 0.35 : 1.0;
+    const bTarget = this.enabled && this.mode === 'byo' && !this.byoDirectStream ? 0.92 * byoDuck : 0.0;
+    this.byoGain.gain.setTargetAtTime(bTarget, t, 0.08);
+
     const wetTarget = this.spatialMode === '3d' ? 1.0 : 0.0;
     const dryTarget = this.spatialMode === '3d' ? 0.0 : 1.0;
     if (this._synthSpatialWet && this._synthStereoDry) {
-      this._synthSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.08);
-      this._synthStereoDry.gain.setTargetAtTime(dryTarget, t, 0.08);
+      this._synthSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.10);
+      this._synthStereoDry.gain.setTargetAtTime(dryTarget, t, 0.10);
+    }
+    if (this._studioSpatialWet && this._studioStereoDry) {
+      this._studioSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.10);
+      this._studioStereoDry.gain.setTargetAtTime(dryTarget, t, 0.10);
     }
     if (this._byoSpatialWet && this._byoStereoDry) {
-      this._byoSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.08);
-      this._byoStereoDry.gain.setTargetAtTime(dryTarget, t, 0.08);
+      this._byoSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.10);
+      this._byoStereoDry.gain.setTargetAtTime(dryTarget, t, 0.10);
     }
+    if (this._roomIRWet) {
+      const preset = this.getSpatialPreset();
+      this._roomIRWet.gain.setTargetAtTime(this.spatialMode === '3d' ? preset.irWet : 0.0, t, 0.12);
+    }
+    this._applyStudioFilter(t);
 
-    // Sync Space Echo delay to dotted eighth note of active BPM
     const beatSec = 60 / this.getEffectiveBpm();
     this.delayNode.delayTime.setTargetAtTime(Math.min(1.2, beatSec * 0.75), t, 0.15);
+
+    if (wantStudio) {
+      const pid = this.getActiveProfileId();
+      const p = MEGATRIPOLIS_PROFILES[pid] || MEGATRIPOLIS_PROFILES.hub;
+      if (this._studioProfileId !== pid || (!this._studioPlaying && !this._studioLoading)) {
+        this._loadAndPlayStudioProfile(pid);
+      } else if (this._studioPlaying) {
+        const rate = Math.max(0.75, Math.min(1.35, this.getEffectiveBpm() / p.bpm));
+        for (const s of this._studioActiveSources) {
+          s.src.playbackRate.setTargetAtTime(rate, t, 0.08);
+        }
+      }
+    } else if (this._studioPlaying || this._studioLoading) {
+      this._studioGen += 1;
+      this._studioLoading = false;
+      this._stopStudioStems(archival || !this.enabled);
+      if (archival || !this.enabled || this.mode === 'byo') {
+        this._studioCache.clear();
+      }
+    }
 
     if (shouldSynth) {
       if (!this._wasSynthActive) {
@@ -1029,10 +1662,15 @@ export class MegatripolisSoundSystem {
       this._ensureScheduler();
     } else {
       this._stopScheduler();
-      this._beatPulse = 0;
-      this._pulseQueue.length = 0;
+      if (!this._studioPlaying) {
+        this._beatPulse = 0;
+        this._pulseHead = this._pulseTail = 0;
+      }
     }
     this._wasSynthActive = shouldSynth;
+    if (!this.enabled || this.volume <= 0.001 || this.reactMode === 'off') {
+      this._zeroReactiveState();
+    }
   }
 
   _ensureScheduler() {
@@ -1079,14 +1717,21 @@ export class MegatripolisSoundSystem {
       this._pauseAllByoEls();
       this.byoPlaying = false;
       this._beatPulse = 0;
-      this._pulseQueue.length = 0;
+      this._pulseHead = this._pulseTail = 0;
       this._stopScheduler();
     }
     this._syncGainTargets();
   }
 
   setContext(partial = {}) {
+    const prevMode = this.context.mode;
+    const prevEx = this.context.exhibitId;
     this.context = { ...this.context, ...partial };
+    if (prevMode !== this.context.mode || prevEx !== this.context.exhibitId) {
+      this.resetStageOrigin();
+      this._agcInit.fill(0);
+      this._prevMagValid = false;
+    }
     this._syncGainTargets();
   }
 
@@ -1094,12 +1739,13 @@ export class MegatripolisSoundSystem {
     if (!['auto', 'lock', 'byo'].includes(mode)) return;
     this.mode = mode;
     this._beatPulse = 0;
-    this._pulseQueue.length = 0;
+    this._pulseHead = this._pulseTail = 0;
     if (mode !== 'byo') {
       this._byoGen += 1;
       this._stemDecodingGen = 0;
       this.byoIntentPlay = false;
       this.byoPlaying = false;
+      this.byoDirectStream = false;
       this._stopActiveStems();
       this._pauseAllByoEls();
     } else if (this.byoTracks.length > 0 && this.byoIndex < 0) {
@@ -1116,6 +1762,7 @@ export class MegatripolisSoundSystem {
       this._stemDecodingGen = 0;
       this.byoIntentPlay = false;
       this.byoPlaying = false;
+      this.byoDirectStream = false;
       this._stopActiveStems();
       this._pauseAllByoEls();
     }
@@ -1128,13 +1775,17 @@ export class MegatripolisSoundSystem {
     this.volume = Math.max(0, Math.min(1, Number(val)));
     if (this.volume <= 0.001) {
       this._beatPulse = 0;
-      this._pulseQueue.length = 0;
+      this._pulseHead = 0;
+      this._pulseTail = 0;
     }
     this._syncGainTargets();
   }
 
   setCutoff(norm) {
     this.cutoffNorm = Math.max(0, Math.min(1, Number(norm)));
+    if (this._studioFilter && this.ctx) {
+      this._applyStudioFilter(this.ctx.currentTime);
+    }
   }
 
   nudgeBpm(delta) {
@@ -1297,6 +1948,10 @@ export class MegatripolisSoundSystem {
       const pan = this._stemPanners?.[st.role] || this._byoSpatialWet;
       g.connect(pan);
       g.connect(this._byoStereoDry);
+      const rIdx = STEM_ROLES.indexOf(st.role);
+      if (rIdx >= 0 && this._roleAnalysers?.[rIdx]) {
+        g.connect(this._roleAnalysers[rIdx]);
+      }
       src.start(t0, Math.min(startOff, Math.max(0, st.buffer.duration - 0.01)));
       this._stemActiveSources.push({ src, gain: g, role: st.role });
       if (st.buffer.duration > longestDur) {
@@ -1566,7 +2221,7 @@ export class MegatripolisSoundSystem {
     if (!this.enabled) {
       return { ok: false, reason: 'muted' };
     }
-    if (!this._shouldSynthPlay()) {
+    if (!this._shouldMusicPlay()) {
       return { ok: false, reason: 'quiet' };
     }
     const ctx = this._ensureCtx();
@@ -1576,7 +2231,7 @@ export class MegatripolisSoundSystem {
     const t = ctx.currentTime + 0.005;
     const p = this.getActiveProfile();
     this._padsTriggered += 1;
-    this._pulseQueue.push({ at: t, strength: 1.0 });
+    this._pushPulse(t, 1.0, padName === 'gong' ? KIND_GONG : (padName === 'tabla' ? KIND_TABLA : KIND_BEAT));
     if (padName === 'gong') {
       this._playGong(t, midiToHz(p.droneMidi), 0.30, 4.2);
     } else if (padName === 'acid') {
@@ -1618,16 +2273,15 @@ export class MegatripolisSoundSystem {
     const p = this.getActiveProfile();
     const ds = p.drumStyle;
     const revBoost = this.context.carRev && p.id === 'car' ? 1.55 : 1.0;
-    // Opus P2-8 fix: prune stale pulse timestamps when outside Hub so _pulseQueue stays bounded
-    while (this._pulseQueue.length > 0 && this._pulseQueue[0].at < t - 0.5) {
-      this._pulseQueue.shift();
+    while (this._pulseTail !== this._pulseHead && this._pulseAt[this._pulseTail] < t - 0.5) {
+      this._pulseTail = (this._pulseTail + 1) & (PULSE_CAP - 1);
     }
 
     // 1. Drums & Electronic Kits
     if (ds === 'house909' || ds === 'acid909' || ds === 'minimalDub') {
       if (s % 4 === 0) {
         this._play909Kick(t, ds === 'acid909' ? 0.62 : 0.48, ds === 'acid909' ? 0.24 : 0.19);
-        this._pulseQueue.push({ at: t, strength: 1.0 });
+        this._pushPulse(t, 1.0, s === 0 ? KIND_DOWNBEAT : KIND_BEAT);
       }
       if (s % 4 === 2) {
         this._playHat(t, true, ds === 'minimalDub' ? 0.09 : 0.14);
@@ -1643,21 +2297,21 @@ export class MegatripolisSoundSystem {
     } else if (ds === 'dub808') {
       if (s === 0 || s === 6 || s === 10) {
         this._play808Kick(t, 0.44, 0.34);
-        this._pulseQueue.push({ at: t, strength: s === 0 ? 1.0 : 0.65 });
+        this._pushPulse(t, s === 0 ? 1.0 : 0.65, s === 0 ? KIND_DOWNBEAT : KIND_BEAT);
       }
       if (s % 4 === 2) this._playHat(t, false, 0.07);
       if (s === 12) this._playClapSnare(t, 0.09);
     } else if (ds === 'tribalBreak') {
       if (s === 0 || s === 10 || s === 14) {
         this._play909Kick(t, 0.50, 0.20);
-        this._pulseQueue.push({ at: t, strength: 1.0 });
+        this._pushPulse(t, 1.0, s === 0 ? KIND_DOWNBEAT : KIND_BEAT);
       }
       if (s === 4 || s === 12) this._playClapSnare(t, 0.18);
       if (s % 2 === 0) this._playHat(t, s === 6, 0.08);
     } else if (ds === 'electro808' || ds === 'squish120') {
       if (s === 0 || s === 6 || s === 10) {
         this._play808Kick(t, 0.46, 0.26);
-        this._pulseQueue.push({ at: t, strength: 0.9 });
+        this._pushPulse(t, 0.9, s === 0 ? KIND_DOWNBEAT : KIND_BEAT);
       }
       if (s === 4 || s === 12) this._playClapSnare(t, 0.15);
       if (s % 2 === 1) this._playHat(t, false, 0.06);
@@ -1665,38 +2319,41 @@ export class MegatripolisSoundSystem {
     } else if (ds === 'ritualGoa') {
       if (s % 4 === 0) {
         this._play909Kick(t, 0.48, 0.21);
-        this._pulseQueue.push({ at: t, strength: 0.95 });
+        this._pushPulse(t, 0.95, s === 0 ? KIND_DOWNBEAT : KIND_BEAT);
       }
       if (s % 4 === 2) this._playHat(t, false, 0.09);
     } else if (ds === 'protoTrance') {
       if (s % 4 === 0) {
         this._play808Kick(t, 0.36, 0.22);
-        this._pulseQueue.push({ at: t, strength: 0.72 });
+        this._pushPulse(t, 0.72, s === 0 ? KIND_DOWNBEAT : KIND_BEAT);
       }
       if (s % 4 === 2) this._playHat(t, true, 0.07);
     } else if (ds === 'jam120') {
-      if (s % 4 === 0) this._play909Kick(t, 0.38, 0.18);
+      if (s % 4 === 0) {
+        this._play909Kick(t, 0.38, 0.18);
+        if (s === 0) this._pushPulse(t, 0.65, KIND_DOWNBEAT);
+      }
       if (s % 4 === 2) this._playHat(t, false, 0.06);
     }
 
-    // 2. Live Acoustic Drums & Ceremonial Percussion (Megatripolis Ambient Cauldron!)
     const dayanHz = midiToHz(p.droneMidi + 24);
     const bayanHz = midiToHz(p.droneMidi + 12);
     if (this.liveDrumsEnabled) {
       if (ds === 'cauldron') {
-        if (s === 0 && bar % 2 === 0) this._playDidgeridoo(t, midiToHz(p.droneMidi), stepDur * 16);
-        if (s === 0 && bar % 4 === 0) this._playGong(t, midiToHz(p.droneMidi), 0.17, 5.2);
-        if (s === 0 || s === 7 || s === 12) this._playFrameDrum(t, s === 0 ? 0.28 : 0.16);
-        if (s === 3 || s === 10 || s === 14) this._playTabla(t, 0.18, s === 10, s === 10 ? dayanHz : bayanHz);
+        if (s === 0 && bar % 2 === 0) { this._playDidgeridoo(t, midiToHz(p.droneMidi), stepDur * 16); this._pushPulse(t, 0.8, KIND_DIDGE); }
+        if (s === 0 && bar % 4 === 0) { this._playGong(t, midiToHz(p.droneMidi), 0.17, 5.2); this._pushPulse(t, 1.0, KIND_GONG); }
+        if (s === 0 || s === 7 || s === 12) { this._playFrameDrum(t, s === 0 ? 0.28 : 0.16); this._pushPulse(t, s === 0 ? 0.55 : 0.3, s === 0 ? KIND_DOWNBEAT : KIND_BEAT); }
+        if (s === 3 || s === 10 || s === 14) { this._playTabla(t, 0.18, s === 10, s === 10 ? dayanHz : bayanHz); this._pushPulse(t, 0.35, KIND_TABLA); }
         if (s === 6 || s === 15) this._playDjembe(t, s === 6 ? 0.18 : 0.14, s === 15);
         if (bar % 2 === 1 && s === 4) {
           const fn = p.scaleMidi[(bar * 3) % p.scaleMidi.length] + 24;
           this._playFlute(t, midiToHz(fn), stepDur * 5.5, 0.09);
+          this._pushPulse(t, 0.6, KIND_FLUTE);
         }
       } else if (ds === 'sacred') {
-        if (s === 0 && bar % 2 === 0) this._playGong(t, midiToHz(p.droneMidi + 12), 0.13, 6.0);
-        if (s === 0 || s === 10) this._playTabla(t, 0.13, s === 0, s === 0 ? dayanHz : bayanHz);
-        if (s === 6 && bar % 2 === 1) this._playFlute(t, midiToHz(p.scaleMidi[4] + 24), stepDur * 7, 0.07);
+        if (s === 0 && bar % 2 === 0) { this._playGong(t, midiToHz(p.droneMidi + 12), 0.13, 6.0); this._pushPulse(t, 0.9, KIND_GONG); }
+        if (s === 0 || s === 10) { this._playTabla(t, 0.13, s === 0, s === 0 ? dayanHz : bayanHz); this._pushPulse(t, 0.32, KIND_TABLA); }
+        if (s === 6 && bar % 2 === 1) { this._playFlute(t, midiToHz(p.scaleMidi[4] + 24), stepDur * 7, 0.07); this._pushPulse(t, 0.55, KIND_FLUTE); }
       } else if (ds === 'tribalBreak' || ds === 'ritualGoa') {
         if (s === 0 || s === 3 || s === 6 || s === 11) this._playDjembe(t, s === 0 ? 0.22 : 0.14, s === 6 || s === 11);
         if (s === 8 && ds === 'ritualGoa') this._playTabla(t, 0.18, true, dayanHz);
@@ -2062,7 +2719,238 @@ export class MegatripolisSoundSystem {
     mod.stop(t + dur + 0.04);
   }
 
-  // --- Spectrum & Hub Light Reactivity ---
+  _zeroReactiveState() {
+    const rs = this._reactiveState;
+    rs.active = false;
+    rs.mode = this.reactMode;
+    rs.drumsPulse = 0; rs.bass = 0; rs.synths = 0; rs.fx = 0;
+    rs.energy = 0; rs.centroid = 0; rs.bpmPhase = 0; rs.reactLevel = 0;
+    rs.downbeat = false; rs.gong = 0; rs.didge = 0; rs.flute = 0; rs.tabla = 0; rs.gain = 0;
+    this._compatEnergy.active = false;
+    this._compatEnergy.bass = 0; this._compatEnergy.mid = 0;
+    this._compatEnergy.high = 0; this._compatEnergy.beatPulse = 0;
+    this._reactiveSource = 'none';
+    this._beatPulse = 0;
+    this._prevMagValid = false;
+    this._agcInit.fill(0);
+  }
+
+  _agcNorm(roleIdx, db, dt) {
+    if (db < -76 || !Number.isFinite(db)) return 0;
+    if (!this._agcInit[roleIdx]) {
+      this._agcPeak[roleIdx] = Math.max(-65, db);
+      this._agcFloor[roleIdx] = db - 18;
+      this._agcInit[roleIdx] = 1;
+    } else {
+      const pNext = Math.max(-65, db, this._agcPeak[roleIdx] - 3.0 * dt);
+      const tauF = db < this._agcFloor[roleIdx] ? 0.25 : 12.0;
+      const aF = 1 - Math.exp(-dt / tauF);
+      this._agcPeak[roleIdx] = pNext;
+      this._agcFloor[roleIdx] = Math.min(pNext - 12, this._agcFloor[roleIdx] + aF * (db - this._agcFloor[roleIdx]));
+    }
+    const raw = (db - this._agcFloor[roleIdx] - 3) / (this._agcPeak[roleIdx] - this._agcFloor[roleIdx] + 3);
+    return raw < 0 ? 0 : (raw > 1 ? 1 : raw);
+  }
+
+  updateReactiveState(inVR = false) {
+    const rs = this._reactiveState;
+    rs.mode = this.reactMode;
+    rs.downbeat = false;
+
+    const isDirect = this.mode === 'byo' && this.byoDirectStream;
+    const hardOff = this._disposed || !this.enabled || !(this.volume > 0.001) || this.reactMode === 'off' || this._isArchivalMuted() || isDirect;
+    if (hardOff) {
+      this._zeroReactiveState();
+      return rs;
+    }
+
+    if (this._qaReactiveOverride) {
+      const ov = this._qaReactiveOverride;
+      const gain = this.reactMode === 'club' ? (inVR ? 1.3 : 1.8) : 1.0;
+      const baseDepth = this.reactMode === 'club' ? (inVR ? 0.70 : 1.0) : 0.35;
+      rs.active = ov.active !== false;
+      rs.drumsPulse = Math.max(0, Math.min(1, ov.drumsPulse ?? 0));
+      rs.bass = Math.max(0, Math.min(1, ov.bass ?? 0));
+      rs.synths = Math.max(0, Math.min(1, ov.synths ?? 0));
+      rs.fx = Math.max(0, Math.min(1, ov.fx ?? 0));
+      rs.energy = Math.max(0, Math.min(1, ov.energy ?? (0.25 * rs.drumsPulse + 0.3 * rs.bass + 0.3 * rs.synths + 0.15 * rs.fx)));
+      rs.centroid = Math.max(0, Math.min(1, ov.centroid ?? 0.5));
+      rs.bpmPhase = Math.max(0, Math.min(1, ov.bpmPhase ?? 0));
+      rs.downbeat = Boolean(ov.downbeat);
+      rs.gong = Math.max(0, Math.min(1, ov.gong ?? rs.fx));
+      rs.didge = Math.max(0, Math.min(1, ov.didge ?? rs.bass));
+      rs.flute = Math.max(0, Math.min(1, ov.flute ?? rs.fx));
+      rs.tabla = Math.max(0, Math.min(1, ov.tabla ?? rs.drumsPulse));
+      rs.reactLevel = baseDepth;
+      rs.gain = gain;
+      this._syncCompatEnergy();
+      return rs;
+    }
+
+    const useStudioStems = this._studioPlaying && this._studioActiveSources.length > 0;
+    const useByoStems = this.mode === 'byo' && this.byoPlaying && this._isCurrentTrackStemPack();
+    const useSynth = this._shouldSynthPlay();
+    const useByoMix = this.mode === 'byo' && this.byoPlaying && !useByoStems;
+    const hasSrc = useStudioStems || useByoStems || useSynth || useByoMix;
+    if (!hasSrc || !this.ctx || this.ctx.state !== 'running') {
+      this._zeroReactiveState();
+      return rs;
+    }
+
+    const audioNow = this.ctx.currentTime - (this.ctx.outputLatency || 0);
+    const dt = this._lastReactClock > 0 ? Math.min(0.1, Math.max(0.001, audioNow - this._lastReactClock)) : 0.016;
+    this._lastReactClock = audioNow;
+
+    let dRaw = 0, bRaw = 0, sRaw = 0, xRaw = 0;
+    if ((useStudioStems || useByoStems) && this._roleAnalysers) {
+      this._reactiveSource = useStudioStems ? 'studio-stems' : 'byo-stems';
+      const muteMap = useStudioStems ? this._studioRoleMuted : this._stemRoleMuted;
+      for (let r = 0; r < 4; r++) {
+        const role = STEM_ROLES[r];
+        if (muteMap[role]) continue;
+        const buf = this._roleTimeBufs[r];
+        this._roleAnalysers[r].getFloatTimeDomainData(buf);
+        let sumSq = 0;
+        for (let i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
+        const rms = Math.sqrt(sumSq / buf.length);
+        const db = 20 * Math.log10(Math.max(rms, 1e-6));
+        const norm = this._agcNorm(r, db, dt);
+        if (r === 0) dRaw = norm;
+        else if (r === 1) bRaw = norm;
+        else if (r === 2) sRaw = norm;
+        else xRaw = norm;
+      }
+      if (useStudioStems && audioNow >= this._studioStartAt) {
+        const barDur = (60 / this.getEffectiveBpm()) * 4;
+        const barFloat = (audioNow - this._studioStartAt) / barDur;
+        const barIdx = Math.floor(barFloat);
+        rs.bpmPhase = barFloat - barIdx;
+        if (barIdx > this._studioLastBeatIdx) {
+          this._studioLastBeatIdx = barIdx;
+          if (!muteMap.drums && audioNow - this._lastAccentAt >= 0.35) {
+            rs.downbeat = true;
+            this._lastAccentAt = audioNow;
+            rs.drumsPulse = Math.max(rs.drumsPulse, Math.max(0.65, dRaw));
+          }
+        }
+      }
+    } else if (this.analyser) {
+      this._reactiveSource = useSynth ? 'synth-fft' : 'byo-fft';
+      this.analyser.getFloatFrequencyData(this._masterDbBuf);
+      const sr = this.ctx.sampleRate || 48000;
+      const binHz = sr / 1024;
+      const k1 = Math.max(1, Math.min(200, Math.ceil(190 / binHz)));
+      const k2 = Math.max(k1 + 1, Math.min(260, Math.ceil(700 / binHz)));
+      const k3 = Math.max(k2 + 1, Math.min(340, Math.ceil(3200 / binHz)));
+      const k4 = Math.max(k3 + 1, Math.min(511, Math.ceil(12000 / binHz)));
+      let s0 = 0, s1 = 0, s2 = 0, s3 = 0, numC = 0, denC = 1e-5, flux = 0, denF = 1e-5;
+      for (let k = 1; k < k4; k++) {
+        const db = this._masterDbBuf[k];
+        const mag = Number.isFinite(db) ? Math.pow(10, Math.max(-100, Math.min(0, db)) / 20) : 0;
+        const m2 = mag * mag;
+        if (k < k1) s0 += m2;
+        else if (k < k2) s1 += m2;
+        else if (k < k3) s2 += m2;
+        else s3 += m2;
+        numC += k * binHz * mag;
+        denC += mag;
+        if (this._prevMagValid) {
+          const diff = mag - this._prevMagBuf[k];
+          if (diff > 0) flux += diff * (k < k1 ? 1.4 : (k < k2 ? 1.0 : (k < k3 ? 0.65 : 0.8)));
+          denF += this._prevMagBuf[k];
+        }
+        this._prevMagBuf[k] = mag;
+      }
+      this._prevMagValid = true;
+      const n0 = this._agcNorm(0, 20 * Math.log10(Math.max(Math.sqrt(s0 / k1), 1e-6)), dt);
+      const n1 = this._agcNorm(1, 20 * Math.log10(Math.max(Math.sqrt(s1 / (k2 - k1)), 1e-6)), dt);
+      const n2 = this._agcNorm(2, 20 * Math.log10(Math.max(Math.sqrt(s2 / (k3 - k2)), 1e-6)), dt);
+      const n3 = this._agcNorm(3, 20 * Math.log10(Math.max(Math.sqrt(s3 / (k4 - k3)), 1e-6)), dt);
+      dRaw = n0; bRaw = n0; sRaw = 0.30 * n1 + 0.70 * n2; xRaw = 0.15 * n2 + 0.85 * n3;
+      const cRaw = Math.max(0, Math.min(1, (numC / denC - 300) / 4900));
+      rs.centroid += (cRaw - rs.centroid) * (1 - Math.exp(-dt / (cRaw > rs.centroid ? 0.22 : 0.55)));
+      const fluxNorm = Math.min(4, flux / denF);
+      const thresh = this._fluxMean + 2.5 * this._fluxMad + 0.045;
+      if (fluxNorm > thresh && audioNow - this._lastAccentAt >= 0.35) {
+        const onset = Math.min(1, (fluxNorm - thresh) / Math.max(0.12, 3 * this._fluxMad));
+        rs.drumsPulse = Math.max(rs.drumsPulse, Math.max(0.45, onset));
+        this._lastAccentAt = audioNow;
+        if (onset > 0.75) rs.downbeat = true;
+      }
+      const aM = 1 - Math.exp(-dt / 1.5);
+      this._fluxMean += aM * (fluxNorm - this._fluxMean);
+      this._fluxMad += aM * (Math.abs(fluxNorm - this._fluxMean) - this._fluxMad);
+    }
+
+    while (this._pulseTail !== this._pulseHead && this._pulseAt[this._pulseTail] <= audioNow) {
+      const str = this._pulseStr[this._pulseTail];
+      const kind = this._pulseKind[this._pulseTail];
+      this._pulseTail = (this._pulseTail + 1) & (PULSE_CAP - 1);
+      if (kind === KIND_GONG) rs.gong = Math.max(rs.gong, str);
+      else if (kind === KIND_DIDGE) rs.didge = Math.max(rs.didge, str);
+      else if (kind === KIND_FLUTE) rs.flute = Math.max(rs.flute, str);
+      else if (kind === KIND_TABLA) rs.tabla = Math.max(rs.tabla, str);
+      else if (audioNow - this._lastAccentAt >= 0.35) {
+        rs.drumsPulse = Math.max(rs.drumsPulse, str);
+        this._lastAccentAt = audioNow;
+        if (kind === KIND_DOWNBEAT) rs.downbeat = true;
+      }
+    }
+
+    rs.drumsPulse = rs.drumsPulse * Math.exp(-dt / 0.26);
+    if (dRaw > 0.65 && dRaw > rs.drumsPulse + 0.18 && audioNow - this._lastAccentAt >= 0.35) {
+      rs.drumsPulse = dRaw;
+      this._lastAccentAt = audioNow;
+    }
+    rs.bass += (bRaw - rs.bass) * (1 - Math.exp(-dt / (bRaw > rs.bass ? 0.065 : 0.32)));
+    rs.synths += (sRaw - rs.synths) * (1 - Math.exp(-dt / (sRaw > rs.synths ? 0.14 : 0.65)));
+    rs.fx += (xRaw - rs.fx) * (1 - Math.exp(-dt / (xRaw > rs.fx ? 0.09 : 0.42)));
+    const eRaw = 0.24 * dRaw + 0.30 * bRaw + 0.30 * sRaw + 0.16 * xRaw;
+    rs.energy += (eRaw - rs.energy) * (1 - Math.exp(-dt / (eRaw > rs.energy ? 0.16 : 0.70)));
+
+    if (useStudioStems || useByoStems) {
+      rs.gong = Math.max(rs.gong * Math.exp(-dt / 2.2), rs.fx * 0.9);
+      rs.didge = Math.max(rs.didge * Math.exp(-dt / 1.5), rs.bass * 0.85);
+      rs.flute = Math.max(rs.flute * Math.exp(-dt / 1.0), rs.fx * 0.85);
+      rs.tabla = Math.max(rs.tabla * Math.exp(-dt / 0.30), Math.max(rs.drumsPulse * 0.7, rs.fx * 0.6));
+    } else {
+      rs.gong *= Math.exp(-dt / 2.4);
+      rs.didge *= Math.exp(-dt / 1.5);
+      rs.flute *= Math.exp(-dt / 1.0);
+      rs.tabla *= Math.exp(-dt / 0.32);
+    }
+
+    const vWeight = Math.min(1, this.volume / 0.35);
+    const duckWeight = this.context.templeAudioActive ? 0.49 : 1.0;
+    const baseDepth = this.reactMode === 'club' ? (inVR ? 0.70 : 1.0) : 0.35;
+    rs.reactLevel = baseDepth * vWeight * duckWeight;
+    rs.gain = this.reactMode === 'club' ? (inVR ? 1.3 : 1.8) : 1.0;
+    rs.active = true;
+    this._beatPulse = rs.drumsPulse;
+    this._syncCompatEnergy();
+    return rs;
+  }
+
+  _syncCompatEnergy() {
+    const rs = this._reactiveState;
+    const ce = this._compatEnergy;
+    ce.active = rs.active;
+    ce.bass = rs.bass;
+    ce.mid = rs.synths;
+    ce.high = rs.fx;
+    ce.beatPulse = rs.drumsPulse;
+  }
+
+  getReactiveState() {
+    return this._reactiveState;
+  }
+
+  getReactiveFrame(out) {
+    if (!out) return this._reactiveState;
+    Object.assign(out, this._reactiveState);
+    return out;
+  }
+
   getSpectrumBins() {
     const isDirect = this.mode === 'byo' && this.byoDirectStream;
     if (!this.analyser || !this.enabled || this.volume <= 0.001 || isDirect) {
@@ -2074,42 +2962,7 @@ export class MegatripolisSoundSystem {
   }
 
   getReactiveEnergy() {
-    const isDirect = this.mode === 'byo' && this.byoDirectStream;
-    const hasOutput =
-      this.enabled &&
-      this.volume > 0.001 &&
-      !isDirect &&
-      (this._shouldSynthPlay() || (this.mode === 'byo' && this.byoPlaying));
-    if (!hasOutput || !this.ctx || this.ctx.state !== 'running') {
-      this._beatPulse = 0;
-      this._pulseQueue.length = 0;
-      return { active: false, bass: 0, mid: 0, high: 0, beatPulse: 0 };
-    }
-    const now = performance.now();
-    const dt = Math.min(0.1, (now - (this._lastReactiveAt || now)) / 1000);
-    this._lastReactiveAt = now;
-    this._beatPulse = Math.max(0, this._beatPulse - dt * 3.2);
-
-    // Fire queued beat pulses at actual audio playback time (not lookahead time!)
-    const audioNow = this.ctx.currentTime - (this.ctx.outputLatency || 0);
-    while (this._pulseQueue.length > 0 && this._pulseQueue[0].at <= audioNow) {
-      const ev = this._pulseQueue.shift();
-      this._beatPulse = Math.max(this._beatPulse, ev.strength);
-    }
-
-    // With fftSize=1024 (~46.9 Hz/bin at 48 kHz): bass=1..3, mid=4..40, high=40..200
-    const bins = this.getSpectrumBins();
-    let bass = 0, mid = 0, high = 0;
-    for (let i = 1; i <= 3; i++) bass += bins[i];
-    for (let i = 4; i < 40; i++) mid += bins[i];
-    for (let i = 40; i < 200; i++) high += bins[i];
-    return {
-      active: true,
-      bass: Math.min(1, bass / (3 * 255)),
-      mid: Math.min(1, mid / (36 * 255)),
-      high: Math.min(1, high / (160 * 255)),
-      beatPulse: this._beatPulse,
-    };
+    return this._compatEnergy;
   }
 
   getDebugState() {
@@ -2144,6 +2997,19 @@ export class MegatripolisSoundSystem {
       byoLive: prog.live,
       byoSeekable: prog.seekable,
       spatialMode: this.spatialMode,
+      reactMode: this.reactMode,
+      beatHapticsEnabled: this.beatHapticsEnabled,
+      reactiveSource: this._reactiveSource,
+      engineSource: this.engineSource,
+      effectiveEngineSource: this._shouldPlayStudio() ? 'studio' : (this._shouldSynthPlay() ? 'synth' : 'none'),
+      studioFallback: this._isRoomStudioFailed(p.id),
+      studioPlaying: this._studioPlaying,
+      studioLoading: this._studioLoading,
+      studioProfileId: this._studioProfileId,
+      studioStemRoles: this._studioCache.get(this._studioProfileId || '')?.map((st) => ({
+        role: st.role,
+        muted: Boolean(this._studioRoleMuted[st.role]),
+      })) || [],
       byoIsStemPack: Boolean(currentTrack?.isStemPack),
       byoStemRoles: currentTrack?.isStemPack
         ? currentTrack.stems.map((st) => ({ role: st.role, name: st.name, muted: Boolean(this._stemRoleMuted[st.role]) }))
@@ -2154,6 +3020,30 @@ export class MegatripolisSoundSystem {
   dispose() {
     this._disposed = true;
     this._stopScheduler();
+    this._studioGen += 1;
+    this._stopStudioStems(true);
+    this._studioCache.clear();
+    this._studioFailed.clear();
+    this._studioSum = null;
+    this._studioFilter = null;
+    this._kbdMidDip = null;
+    this._studioEntryGain = null;
+    this._duckGain = null;
+    this._archivalGate = null;
+    this._studioSpatialWet = null;
+    this._studioStereoDry = null;
+    this._studioPanners = null;
+    this._studioSubLP1 = null; this._studioSubLP2 = null; this._studioSubDelay = null;
+    this._studioUpperHP1 = null; this._studioUpperHP2 = null;
+    this._studioSynthSplit = null; this._studioFxSplit = null;
+    this._roomConvolver = null; this._roomIRHp = null; this._roomIRLp = null; this._roomIRWet = null;
+    this._roomIRProfile = null;
+    if (this._roleAnalysers) {
+      for (const a of this._roleAnalysers) { try { a.disconnect(); } catch {} }
+      this._roleAnalysers = null;
+    }
+    if (this._roleSink) { try { this._roleSink.disconnect(); } catch {} this._roleSink = null; }
+    this._zeroReactiveState();
     this._byoGen += 1;
     this._stopActiveStems();
     this._detachAndClearByoEls();
@@ -2181,7 +3071,8 @@ export class MegatripolisSoundSystem {
     this.byoDirectStream = false;
     this._stemOffset = 0;
     this._stemDuration = 0;
-    this._pulseQueue.length = 0;
+    this._pulseHead = 0;
+    this._pulseTail = 0;
     this._beatPulse = 0;
     this._synthSpatialWet = null;
     this._synthStereoDry = null;

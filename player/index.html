@@ -84,6 +84,13 @@
             <span id="sound-vol-val" class="sound-val">52%</span>
             <button type="button" id="btn-sound-spatial" class="sound-mini-btn active" aria-pressed="true" title="Toggle 3D HRTF Spatial Audio vs Stereo">3D: On</button>
           </div>
+          <div class="sound-row sound-react-row">
+            <span>Lights React</span>
+            <div class="sound-mini-btns">
+              <button type="button" id="btn-sound-react" class="sound-mini-btn active" title="Cycle whole-app audio reactivity (Subtle / Club / Off)">Subtle</button>
+              <button type="button" id="btn-sound-haptics" class="sound-mini-btn" aria-pressed="false" title="Optional gentle Quest VR downbeat pulse (default Off)">Haptics: Off</button>
+            </div>
+          </div>
 
           <div id="sound-synth-panel" class="sound-section">
             <div class="sound-row">
@@ -91,8 +98,8 @@
               <select id="sound-lock-select"></select>
             </div>
             <div class="sound-row">
-              <label for="sound-cutoff-slider">303 Cutoff</label>
-              <input id="sound-cutoff-slider" type="range" min="0" max="1" step="0.02" value="0.50" aria-label="TB-303 Filter Cutoff" />
+              <label for="sound-cutoff-slider" id="sound-cutoff-label">Filter</label>
+              <input id="sound-cutoff-slider" type="range" min="0" max="1" step="0.02" value="0.50" aria-label="Filter Cutoff" />
             </div>
             <div class="sound-row">
               <span>Tempo</span>
@@ -104,9 +111,11 @@
             </div>
             <div class="sound-toggles">
               <button type="button" id="btn-sound-play" class="sound-action-btn">Play Audio</button>
-              <button type="button" id="btn-sound-drums" class="sound-action-btn active">Live Drums: On</button>
+              <button type="button" id="btn-sound-engine" class="sound-action-btn active" title="Switch between real studio 3D stems and live 90s Web Audio synth">Studio Stems</button>
+              <button type="button" id="btn-sound-drums" class="sound-action-btn active hidden">Live Drums: On</button>
               <button type="button" id="btn-sound-kbdjam" class="sound-action-btn">Kbd Jam: Off</button>
             </div>
+            <div id="studio-stem-mixer" class="byo-stem-mixer hidden" aria-label="Studio 3D Stem Role Mixer"></div>
             <div class="sound-subhead">Live Jam Pads</div>
             <div class="sound-pads">
               <button type="button" class="sound-pad-btn" data-sound-pad="gong">Gong</button>

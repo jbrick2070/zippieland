@@ -160,6 +160,7 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     if (fLower.includes('flame')) {
       const mat = createPlasmaFlameMaterial(clipPlane);
       fxRefs?.animatedShaderMats?.push(mat);
+      fxRefs?.reactiveFlameMats?.push(mat);
       return mat;
     }
     if (fLower.includes('lzrbolt')) {
@@ -176,7 +177,7 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
     const emCol = new THREE.Color(emArr[0], emArr[1], emArr[2]);
     const hasEm = emCol.r > 0 || emCol.g > 0 || emCol.b > 0;
     const opacity = Math.max(0.15, 1.0 - tr);
-    return new THREE.MeshPhysicalMaterial({
+    const mat = new THREE.MeshPhysicalMaterial({
       color: origMat?.color ? origMat.color.clone() : new THREE.Color('#ffffff'),
       emissive: emCol,
       emissiveIntensity: hasEm ? 1.55 : 0.0,
@@ -192,6 +193,8 @@ function createEnhancedMaterial(exhibitId, origMat, meshMeta, pbrLib, uwUniforms
       side: THREE.DoubleSide,
       clippingPlanes: [clipPlane],
     });
+    if (hasEm) fxRefs?.reactiveEmissiveMats?.push(mat);
+    return mat;
   }
 
   // 1997 Fairy-tale Castle: limestone masonry, crimson slate spires, lush meadow ground (same geometry!)
@@ -593,6 +596,14 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     animatedShaderMats: [],
     keyboardStageMat: null,
     oceanSurface: null,
+    reactiveEnvMats: [],
+    reactiveEmissiveMats: [],
+    reactiveBounceLights: [],
+    reactiveRingMat: null,
+    reactiveRingBaseColor: null,
+    reactiveRingBaseOpacity: null,
+    reactiveFlameMats: [],
+    carSkyMat: null,
   };
 
   const uwUniforms = exhibitId === 'scuba' ? createUnderwaterUniforms() : null;
@@ -752,6 +763,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
   } else if (exhibitId === 'car') {
     // Rayleigh/Mie sunlit sky dome + meadow terrain (NEW staging)
     const carSky = createDaylightSkyDome(enhancedClipPlane, 'daylight');
+    fxRefs.carSkyMat = carSky.material;
     enhancedExtrasGroup.add(carSky.mesh);
     const grass = new THREE.Mesh(
       new THREE.CircleGeometry(680, 64),
@@ -1062,13 +1074,16 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     floor.position.set(0, -0.07, -1.6);
     floor.receiveShadow = true;
     enhancedExtrasGroup.add(floor);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: '#2cf0ff',
+      side: THREE.DoubleSide,
+      clippingPlanes: [enhancedClipPlane],
+    });
+    fxRefs.reactiveRingMat = ringMat;
+    fxRefs.reactiveRingBaseColor = ringMat.color.clone();
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(8.9, 9.25, 64),
-      new THREE.MeshBasicMaterial({
-        color: '#2cf0ff',
-        side: THREE.DoubleSide,
-        clippingPlanes: [enhancedClipPlane],
-      })
+      ringMat
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(0, 0.01, -1.6);
@@ -1098,9 +1113,12 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     );
     plinth.position.set(0, 0.17, 0);
     enhancedExtrasGroup.add(plinth);
+    const handRingMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, clippingPlanes: [enhancedClipPlane] });
+    fxRefs.reactiveRingMat = handRingMat;
+    fxRefs.reactiveRingBaseColor = handRingMat.color.clone();
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.49, 0.54, 64),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, clippingPlanes: [enhancedClipPlane] })
+      handRingMat
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(0, 0.345, 0);
@@ -1311,7 +1329,45 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     const magGlow = new THREE.PointLight('#e030ff', 12, 14, 1.4);
     magGlow.position.set(2.0, 2.0, -5.0);
     enhancedExtrasGroup.add(magGlow);
+    fxRefs.reactiveBounceLights.push(redGlow, blueGlow, magGlow);
   }
+
+  // Track C zero-allocation reversible Enhanced-Lite-only reactive cache
+  const _rxEnvMats = [];
+  const _rxEnvSaved = [];
+  enhancedRoot.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const m = obj.material;
+    if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+      if ((exhibitId === 'car' || exhibitId === 'squisher' || exhibitId === 'hand' || exhibitId === 'ogre_gallery' || exhibitId === 'room') && !_rxEnvMats.includes(m)) {
+        _rxEnvMats.push(m);
+        _rxEnvSaved.push(m.envMapIntensity ?? 1.0);
+      }
+    }
+  });
+  const _rxState = { active: false, level: 0, bass: 0, synths: 0, fx: 0, drumsPulse: 0, energy: 0, saved: false };
+  const _rxWhite = new THREE.Color('#ffffff');
+  const _rxSaved = {
+    ringCol: new THREE.Color(),
+    sqRingCol: new THREE.Color(),
+    flameGains: fxRefs.reactiveFlameMats.map(() => 0),
+    emissive: fxRefs.reactiveEmissiveMats.map(() => 0),
+    bounce: fxRefs.reactiveBounceLights.map(() => 0),
+    fire: [...fxRefs.monolithFireMats.values()].map(() => 0),
+    fireMats: [...fxRefs.monolithFireMats.values()],
+    sealHalo: (fxRefs.stairwaySeals || []).map(() => 0),
+    shaftOps: lightShafts ? lightShafts.materials.map(() => 0) : [],
+    templeHalo: 0,
+    templeLight: 0,
+    castleGlow: 0,
+    skyHalo: 0,
+    carSkyHalo: 0,
+    caustics: 0,
+    kbdX: 0,
+    kbdY: 0,
+    bubbleScale: 1,
+    bubbleOp: 0,
+  };
 
   return {
     exhibitId,
@@ -1413,7 +1469,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
       enhancedClipPlane.setFromNormalAndCoplanarPoint(_spRight, _spOrigin);
       originalClipPlane.setFromNormalAndCoplanarPoint(_spNegRight, _spOrigin);
     },
-    updateFx(dt, time) {
+    updateFx(dt, time, reactive = null) {
       if (uwUniforms) uwUniforms.uTime.value = time;
       if (skyDome) skyDome.material.uniforms.uTime.value = time;
       if (fxRefs.oceanSurface) fxRefs.oceanSurface.material.uniforms.uTime.value = time;
@@ -1425,6 +1481,164 @@ export async function loadBoundExhibit(exhibitId, renderer) {
         for (const m of lightShafts.materials) m.uniforms.uTime.value = time;
       }
       if (microBubbles) microBubbles.update(dt, time);
+      if (reactive && reactive.active) {
+        _rxState.active = true;
+        _rxState.level = Math.max(0, Math.min(1, reactive.reactLevel ?? 0.35));
+        _rxState.bass = reactive.bass ?? 0;
+        _rxState.synths = reactive.synths ?? 0;
+        _rxState.fx = reactive.fx ?? 0;
+        _rxState.drumsPulse = reactive.drumsPulse ?? 0;
+        _rxState.energy = reactive.energy ?? 0;
+      } else {
+        _rxState.active = false;
+        _rxState.level = 0;
+      }
+    },
+    beginReactiveFx() {
+      if (!_rxState.active || _rxState.level <= 0.001 || _rxState.saved) return;
+      _rxState.saved = true;
+      const lv = _rxState.level;
+      const bass = _rxState.bass;
+      const syn = _rxState.synths;
+      const fx = _rxState.fx;
+      const pulse = _rxState.drumsPulse;
+      const en = _rxState.energy;
+
+      if (exhibitId === 'scuba') {
+        if (uwUniforms?.uCausticsStrength) {
+          _rxSaved.caustics = uwUniforms.uCausticsStrength.value;
+          uwUniforms.uCausticsStrength.value = _rxSaved.caustics * (1 + lv * (0.28 * syn + 0.22 * pulse));
+        }
+        if (lightShafts) {
+          for (let i = 0; i < lightShafts.materials.length; i++) {
+            const u = lightShafts.materials[i].uniforms?.uOpacity;
+            if (!u) continue;
+            _rxSaved.shaftOps[i] = u.value;
+            u.value = Math.min(0.95, u.value * (1 + lv * (0.35 * bass + 0.25 * en)));
+          }
+        }
+        if (microBubbles?.points?.material) {
+          _rxSaved.bubbleScale = microBubbles.points.material.size;
+          _rxSaved.bubbleOp = microBubbles.points.material.opacity;
+          microBubbles.points.material.size = _rxSaved.bubbleScale * (1 + lv * 0.28 * fx);
+          microBubbles.points.material.opacity = Math.min(1, _rxSaved.bubbleOp * (1 + lv * 0.25 * en));
+        }
+      }
+      if (fxRefs.carSkyMat?.uniforms?.uHaloIntensity) {
+        _rxSaved.carSkyHalo = fxRefs.carSkyMat.uniforms.uHaloIntensity.value;
+        fxRefs.carSkyMat.uniforms.uHaloIntensity.value = _rxSaved.carSkyHalo * (1 + lv * 0.45 * syn);
+      }
+      if (fxRefs.skyDomeMat?.uniforms?.uHaloIntensity) {
+        _rxSaved.skyHalo = fxRefs.skyDomeMat.uniforms.uHaloIntensity.value;
+        fxRefs.skyDomeMat.uniforms.uHaloIntensity.value = _rxSaved.skyHalo * (1 + lv * 0.40 * en);
+      }
+      if (fxRefs.castleDoorGlow) {
+        _rxSaved.castleGlow = fxRefs.castleDoorGlow.intensity;
+        fxRefs.castleDoorGlow.intensity = _rxSaved.castleGlow + lv * (6.0 * bass + 4.5 * pulse);
+      }
+      if (fxRefs.templeHaloMat) {
+        _rxSaved.templeHalo = fxRefs.templeHaloMat.opacity;
+        fxRefs.templeHaloMat.opacity = Math.min(0.92, _rxSaved.templeHalo + lv * (0.24 * syn + 0.16 * fx));
+      }
+      if (fxRefs.templeRitualLight) {
+        _rxSaved.templeLight = fxRefs.templeRitualLight.intensity;
+        fxRefs.templeRitualLight.intensity = _rxSaved.templeLight + lv * (3.2 * bass + 2.4 * fx);
+      }
+      if (fxRefs.stairwaySeals) {
+        for (let i = 0; i < fxRefs.stairwaySeals.length; i++) {
+          const hm = fxRefs.stairwaySeals[i].haloMat;
+          _rxSaved.sealHalo[i] = hm.opacity;
+          hm.opacity = Math.min(0.95, hm.opacity * (1 + lv * (0.35 * pulse + 0.28 * syn)));
+        }
+      }
+      if (fxRefs.squisherRingMat) {
+        _rxSaved.sqRingCol.copy(fxRefs.squisherRingMat.color);
+        fxRefs.squisherRingMat.color.lerp(_rxWhite, Math.min(0.35, lv * (0.28 * pulse + 0.18 * bass)));
+      }
+      if (fxRefs.reactiveRingMat) {
+        _rxSaved.ringCol.copy(fxRefs.reactiveRingMat.color);
+        fxRefs.reactiveRingMat.color.lerp(_rxWhite, Math.min(0.35, lv * (0.28 * pulse + 0.18 * syn)));
+      }
+      if (fxRefs.keyboardStageMat?.uniforms?.uReactive) {
+        _rxSaved.kbdX = fxRefs.keyboardStageMat.uniforms.uReactive.value.x;
+        _rxSaved.kbdY = fxRefs.keyboardStageMat.uniforms.uReactive.value.y;
+        fxRefs.keyboardStageMat.uniforms.uReactive.value.set(lv * bass, lv * pulse);
+      }
+      for (let i = 0; i < fxRefs.reactiveFlameMats.length; i++) {
+        const u = fxRefs.reactiveFlameMats[i].uniforms?.uReactiveGain;
+        if (!u) continue;
+        _rxSaved.flameGains[i] = u.value;
+        u.value = _rxSaved.flameGains[i] + lv * (0.55 * bass + 0.45 * pulse);
+      }
+      for (let i = 0; i < _rxSaved.fireMats.length; i++) {
+        const u = _rxSaved.fireMats[i].uniforms?.uIntensity;
+        if (!u) continue;
+        _rxSaved.fire[i] = u.value;
+        u.value = _rxSaved.fire[i] * (1 + lv * (0.30 * bass + 0.22 * fx));
+      }
+      for (let i = 0; i < fxRefs.reactiveEmissiveMats.length; i++) {
+        const m = fxRefs.reactiveEmissiveMats[i];
+        _rxSaved.emissive[i] = m.emissiveIntensity;
+        m.emissiveIntensity = _rxSaved.emissive[i] * (1 + lv * (0.36 * bass + 0.28 * syn));
+      }
+      for (let i = 0; i < fxRefs.reactiveBounceLights.length; i++) {
+        const l = fxRefs.reactiveBounceLights[i];
+        _rxSaved.bounce[i] = l.intensity;
+        l.intensity = _rxSaved.bounce[i] * (1 + lv * (0.32 * bass + 0.22 * pulse));
+      }
+      for (let i = 0; i < _rxEnvMats.length; i++) {
+        _rxEnvSaved[i] = _rxEnvMats[i].envMapIntensity;
+        _rxEnvMats[i].envMapIntensity = _rxEnvSaved[i] * (1 + lv * (0.35 * en + 0.25 * syn));
+      }
+    },
+    endReactiveFx() {
+      if (!_rxState.saved) return;
+      _rxState.saved = false;
+      if (exhibitId === 'scuba') {
+        if (uwUniforms?.uCausticsStrength) uwUniforms.uCausticsStrength.value = _rxSaved.caustics;
+        if (lightShafts) {
+          for (let i = 0; i < lightShafts.materials.length; i++) {
+            const u = lightShafts.materials[i].uniforms?.uOpacity;
+            if (u) u.value = _rxSaved.shaftOps[i];
+          }
+        }
+        if (microBubbles?.points?.material) {
+          microBubbles.points.material.size = _rxSaved.bubbleScale;
+          microBubbles.points.material.opacity = _rxSaved.bubbleOp;
+        }
+      }
+      if (fxRefs.carSkyMat?.uniforms?.uHaloIntensity) fxRefs.carSkyMat.uniforms.uHaloIntensity.value = _rxSaved.carSkyHalo;
+      if (fxRefs.skyDomeMat?.uniforms?.uHaloIntensity) fxRefs.skyDomeMat.uniforms.uHaloIntensity.value = _rxSaved.skyHalo;
+      if (fxRefs.castleDoorGlow) fxRefs.castleDoorGlow.intensity = _rxSaved.castleGlow;
+      if (fxRefs.templeHaloMat) fxRefs.templeHaloMat.opacity = _rxSaved.templeHalo;
+      if (fxRefs.templeRitualLight) fxRefs.templeRitualLight.intensity = _rxSaved.templeLight;
+      if (fxRefs.stairwaySeals) {
+        for (let i = 0; i < fxRefs.stairwaySeals.length; i++) {
+          fxRefs.stairwaySeals[i].haloMat.opacity = _rxSaved.sealHalo[i];
+        }
+      }
+      if (fxRefs.squisherRingMat) fxRefs.squisherRingMat.color.copy(_rxSaved.sqRingCol);
+      if (fxRefs.reactiveRingMat) fxRefs.reactiveRingMat.color.copy(_rxSaved.ringCol);
+      if (fxRefs.keyboardStageMat?.uniforms?.uReactive) {
+        fxRefs.keyboardStageMat.uniforms.uReactive.value.set(_rxSaved.kbdX, _rxSaved.kbdY);
+      }
+      for (let i = 0; i < fxRefs.reactiveFlameMats.length; i++) {
+        const u = fxRefs.reactiveFlameMats[i].uniforms?.uReactiveGain;
+        if (u) u.value = _rxSaved.flameGains[i];
+      }
+      for (let i = 0; i < _rxSaved.fireMats.length; i++) {
+        const u = _rxSaved.fireMats[i].uniforms?.uIntensity;
+        if (u) u.value = _rxSaved.fire[i];
+      }
+      for (let i = 0; i < fxRefs.reactiveEmissiveMats.length; i++) {
+        fxRefs.reactiveEmissiveMats[i].emissiveIntensity = _rxSaved.emissive[i];
+      }
+      for (let i = 0; i < fxRefs.reactiveBounceLights.length; i++) {
+        fxRefs.reactiveBounceLights[i].intensity = _rxSaved.bounce[i];
+      }
+      for (let i = 0; i < _rxEnvMats.length; i++) {
+        _rxEnvMats[i].envMapIntensity = _rxEnvSaved[i];
+      }
     },
     dispose() {
       const sharedTex = new Set();

@@ -619,6 +619,12 @@ body.photo-mode-clean #btn-exit-photo {
   padding: 2px 2px 0;
 }
 
+.sound-react-row {
+  padding: 0 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .sound-val {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;

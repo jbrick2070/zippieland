@@ -528,12 +528,16 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   // Overhead neon truss rings (Megatripolis club-meets-museum tribute, NEW)
   const archGroup = new THREE.Group();
+  const ringBases = [];
   for (let i = 0; i < 3; i++) {
     const r = 13.5 - i * 2.2;
+    const baseHex = i === 0 ? '#ff47c2' : i === 1 ? '#2cf0ff' : '#ffcf56';
+    const baseCol = new THREE.Color(baseHex);
+    ringBases.push(baseCol);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(r, 0.06, 12, 96),
       new THREE.MeshBasicMaterial({
-        color: i === 0 ? '#ff47c2' : i === 1 ? '#2cf0ff' : '#ffcf56',
+        color: baseCol.clone(),
       })
     );
     ring.rotation.x = Math.PI / 2;
@@ -541,6 +545,15 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     archGroup.add(ring);
   }
   group.add(archGroup);
+  const _reactWhite = new THREE.Color('#ffffff');
+  const _reactState = {
+    gAmb: 0,
+    gPortal: 0,
+    rippleT: 99,
+    wasIdlePortals: true,
+    moteBaseSize: 0.28,
+    moteBaseOpacity: 0.85,
+  };
 
   // Floating cyberdelic dust motes
   const moteCount = 220;
@@ -695,6 +708,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
       portalCards.set(id, {
         id,
+        idx,
         title: titleShort,
         era: manifest.era,
         authorShort,
@@ -704,6 +718,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         bannerTex: bannerBundle.tex,
         arch,
         archMat,
+        veilMat,
         pGroup,
         pFill,
       });
@@ -3361,6 +3376,35 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         linkedPortals: linked,
       };
     },
+    getReactiveYield() {
+      return {
+        gAmb: Number(_reactState.gAmb.toFixed(4)),
+        gPortal: Number(_reactState.gPortal.toFixed(4)),
+        yieldGain: Number(Math.max(_reactState.gAmb, _reactState.gPortal).toFixed(4)),
+      };
+    },
+    resetReactive() {
+      _reactState.gAmb = 0;
+      _reactState.gPortal = 0;
+      _reactState.rippleT = 99;
+      for (let i = 0; i < 3; i++) {
+        const ring = archGroup.children[i];
+        if (!ring) continue;
+        ring.scale.setScalar(1.0);
+        if (ringBases[i] && ring.material?.color) ring.material.color.copy(ringBases[i]);
+      }
+      if (floorMat.uniforms?.uPulse) floorMat.uniforms.uPulse.value = 0;
+      if (floorMat.uniforms?.uBass) floorMat.uniforms.uBass.value = 0;
+      motes.material.size = _reactState.moteBaseSize;
+      motes.material.opacity = _reactState.moteBaseOpacity;
+      astroLightWarm.intensity = 2.6;
+      astroLightRim.intensity = 1.6;
+      astroBackWarm.intensity = 3.4;
+      for (const card of portalCards.values()) {
+        if (card.veilMat?.uniforms?.uGlow) card.veilMat.uniforms.uGlow.value = 0;
+        if (card.arch) card.arch.scale.setScalar(1.0);
+      }
+    },
     syncPassport(discoveredSet, stampsSet) {
       lastDiscoveredSet = new Set(discoveredSet || []);
       lastStampsSet = new Set(stampsSet || []);
@@ -4249,9 +4293,6 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         archGroup.scale.setScalar(1.0 + symRingBoost);
       } else if (eternalEncore.phase === 'eternal_salute') {
         archGroup.scale.setScalar(1.0 + eeRingBoost);
-      } else if (reactiveEnergy?.active) {
-        const beatBreath = reactiveEnergy.bass * 0.026 + reactiveEnergy.beatPulse * 0.012;
-        archGroup.scale.setScalar(1.0 + Math.min(0.04, beatBreath));
       } else {
         archGroup.scale.setScalar(1.0);
       }
@@ -4271,14 +4312,106 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
-      if (!journeyRecollect.active && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle') {
-        const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
-        const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
+      const idleOwnsPortals = !journeyRecollect.active && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle';
+      if (!idleOwnsPortals && _reactState.wasIdlePortals && journeyRecollect.active) {
+        // Recollection writes neither pFill nor arch.scale — clear any ripple boost once!
         for (const card of portalCards.values()) {
-          if (!card.pFill) continue;
-          card.pFill.intensity = linkedSet.has(card.id)
-            ? 4.2 + Math.sin(time * 5.0) * 1.1
-            : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
+          if (card.pFill) card.pFill.intensity = 1.65;
+          if (card.arch) card.arch.scale.setScalar(1.0);
+        }
+      }
+      _reactState.wasIdlePortals = idleOwnsPortals;
+
+      // Track D Hub Ambient + Portal audio reactivity (never touches archGroup.scale, banners, plaques, or archival previews!)
+      const rf = reactiveEnergy;
+      if (!rf) {
+        _reactState.gAmb = 0;
+        _reactState.gPortal = 0;
+        _reactState.rippleT = 99;
+        for (let i = 0; i < 3; i++) {
+          const ring = archGroup.children[i];
+          if (!ring) continue;
+          ring.scale.setScalar(1.0);
+          if (ringBases[i] && ring.material?.color) ring.material.color.copy(ringBases[i]);
+        }
+        if (floorMat.uniforms?.uPulse) floorMat.uniforms.uPulse.value = 0;
+        if (floorMat.uniforms?.uBass) floorMat.uniforms.uBass.value = 0;
+        motes.material.size = _reactState.moteBaseSize;
+        motes.material.opacity = _reactState.moteBaseOpacity;
+        astroLightWarm.intensity = 2.6;
+        astroLightRim.intensity = 1.6;
+        astroBackWarm.intensity = 3.4;
+        for (const card of portalCards.values()) {
+          if (card.veilMat?.uniforms?.uGlow) card.veilMat.uniforms.uGlow.value = 0;
+          if (card.arch && idleOwnsPortals) card.arch.scale.setScalar(1.0);
+        }
+      } else {
+        let tAmb = 1.0;
+        let tPortal = 1.0;
+        if (symphony.phase !== 'idle') { tAmb = Math.min(tAmb, 0.20); tPortal = 0; }
+        if (eternalEncore.phase !== 'idle') { tAmb = Math.min(tAmb, 0.20); tPortal = 0; }
+        if (conductor.phase !== 'idle') { tAmb = Math.min(tAmb, 0.25); tPortal = 0; }
+        if (orchestra.active) { tAmb = Math.min(tAmb, 0.25); tPortal = 0; }
+        if (livingScore.replaying) { tAmb = Math.min(tAmb, 0.30); tPortal = 0; }
+        if (duet.phase !== 'idle') { tAmb = Math.min(tAmb, 0.30); tPortal = Math.min(tPortal, 0.30); }
+        if (journeyRecollect.active) { tAmb = Math.min(tAmb, 0.35); tPortal = 0; }
+        if (maestro.active) { tAmb = Math.min(tAmb, 0.50); tPortal = Math.min(tPortal, 0.50); }
+        if (constellation.ceremonyActive || homecoming.active) { tAmb = Math.min(tAmb, 0.50); tPortal = Math.min(tPortal, 0.30); }
+        if (focusedStampId || dream.active) { tAmb = Math.min(tAmb, 0.60); tPortal = Math.min(tPortal, 0.40); }
+        const aA = 1 - Math.exp(-safeDt / (tAmb < _reactState.gAmb ? 0.35 : 1.2));
+        const aP = 1 - Math.exp(-safeDt / (tPortal < _reactState.gPortal ? 0.35 : 1.2));
+        _reactState.gAmb += (tAmb - _reactState.gAmb) * aA;
+        _reactState.gPortal += (tPortal - _reactState.gPortal) * aP;
+        const rGain = rf.active ? (rf.gain ?? 1.0) : 0;
+        const gA = _reactState.gAmb * rGain;
+        const gP = _reactState.gPortal * rGain;
+        const rBass = rf.active ? (rf.bass ?? 0) : 0;
+        const rSyn = rf.active ? (rf.synths ?? rf.mid ?? 0) : 0;
+        const rFx = rf.active ? (rf.fx ?? rf.high ?? 0) : 0;
+        const rPulse = rf.active ? (rf.drumsPulse ?? rf.beatPulse ?? 0) : 0;
+        const rEnergy = rf.active ? (rf.energy ?? (rBass + rSyn + rFx) / 3) : 0;
+
+        if (rf.active && rf.downbeat) _reactState.rippleT = 0;
+        else _reactState.rippleT = Math.min(99, _reactState.rippleT + safeDt);
+
+        const rDrivers = [rPulse, rSyn, rBass];
+        for (let i = 0; i < 3; i++) {
+          const ring = archGroup.children[i];
+          if (!ring || !ringBases[i]) continue;
+          const mixAmt = Math.min(0.22, rDrivers[i] * gA * 0.22);
+          ring.material.color.copy(ringBases[i]).lerp(_reactWhite, mixAmt);
+          ring.scale.setScalar(1.0 + Math.min(0.025, 0.012 * rBass * gA));
+        }
+        if (floorMat.uniforms?.uPulse) floorMat.uniforms.uPulse.value = Math.min(1.5, rPulse * gA);
+        if (floorMat.uniforms?.uBass) floorMat.uniforms.uBass.value = Math.min(1.5, rBass * gA);
+        motes.material.size = _reactState.moteBaseSize * (1 + Math.min(0.35, 0.25 * rFx * gA));
+        motes.material.opacity = Math.min(1.0, _reactState.moteBaseOpacity * (1 + 0.12 * rEnergy * gA));
+        astroLightWarm.intensity = 2.6 * (1 + Math.min(0.45, 0.25 * rSyn * gA));
+        astroLightRim.intensity = 1.6 * (1 + Math.min(0.55, 0.30 * rFx * gA));
+        astroBackWarm.intensity = 3.4 * (1 + Math.min(0.40, 0.20 * rEnergy * gA));
+
+        const midIdx = (portalCount - 1) * 0.5;
+        if (idleOwnsPortals) {
+          const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
+          const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
+          for (const card of portalCards.values()) {
+            const waveDist = _reactState.rippleT * 18.0 - Math.abs((card.idx ?? 0) - midIdx);
+            const ripple = _reactState.rippleT < 1.2 ? Math.exp(-2.0 * waveDist * waveDist) : 0;
+            if (card.pFill) {
+              const baseFill = linkedSet.has(card.id)
+                ? 4.2 + Math.sin(time * 5.0) * 1.1
+                : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
+              card.pFill.intensity = baseFill * (1 + gP * Math.min(0.9, 0.30 * rBass + 0.35 * ripple));
+            }
+            if (card.arch) card.arch.scale.setScalar(1.0 + Math.min(0.04, gP * 0.04 * ripple));
+            if (card.veilMat?.uniforms?.uGlow) {
+              card.veilMat.uniforms.uGlow.value = Math.min(1.4, gP * (0.6 * rSyn + 0.8 * ripple));
+            }
+          }
+        } else {
+          for (const card of portalCards.values()) {
+            if (card.veilMat?.uniforms?.uGlow) card.veilMat.uniforms.uGlow.value = 0;
+          }
         }
       }
       journeyRecollect.step(safeDt, time, activeCamera);

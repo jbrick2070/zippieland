@@ -249,6 +249,7 @@ export function createKeyboardStageMaterial(clipPlane = null) {
     clippingPlanes: clipPlane ? [clipPlane] : [],
     uniforms: {
       uTime: { value: 0 },
+      uReactive: { value: new THREE.Vector2(0, 0) },
       uRipples: {
         value: [
           new THREE.Vector4(0.875, 0.0, -10.0, 0.5),
@@ -278,6 +279,7 @@ export function createKeyboardStageMaterial(clipPlane = null) {
       #include <common>
       #include <clipping_planes_pars_fragment>
       uniform float uTime;
+      uniform vec2 uReactive;
       uniform vec4 uRipples[4];
       varying vec3 vWorldPos;
       varying vec3 vWorldNormal;
@@ -299,11 +301,11 @@ export function createKeyboardStageMaterial(clipPlane = null) {
         vec2 fw = max(fwidth(vWorldPos.xz * 8.0), vec2(1e-4));
         vec2 g = abs(fract(vWorldPos.xz * 8.0 - 0.5) - 0.5) / fw;
         float gridLine = (1.0 - min(min(g.x, g.y), 1.0)) * isTop;
-        base += vec3(0.04, 0.14, 0.20) * gridLine * 0.45;
+        base += vec3(0.04, 0.14, 0.20) * gridLine * 0.45 * (1.0 + 0.18 * uReactive.x);
 
         // Clean edge trim glow on deck perimeter + subtle dark trim on vertical fascia
         float border = max(smoothstep(0.47, 0.5, abs(vUv.x - 0.5)), smoothstep(0.46, 0.5, abs(vUv.y - 0.5))) * isTop;
-        base += mix(vec3(0.12, 0.85, 1.0), vec3(1.0, 0.26, 0.74), vUv.x) * border * 0.7;
+        base += mix(vec3(0.12, 0.85, 1.0), vec3(1.0, 0.26, 0.74), vUv.x) * border * 0.7 * (1.0 + 0.22 * uReactive.y);
         base = mix(vec3(0.035, 0.045, 0.075), base, mix(0.25, 1.0, isTop));
 
         // Expanding pitch-colored spectral shockwaves (top deck only)
@@ -340,7 +342,7 @@ export function createPlasmaFlameMaterial(clipPlane = null) {
     side: THREE.DoubleSide,
     clipping: Boolean(clipPlane),
     clippingPlanes: clipPlane ? [clipPlane] : [],
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uReactiveGain: { value: 1.0 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <clipping_planes_pars_vertex>
@@ -356,13 +358,14 @@ export function createPlasmaFlameMaterial(clipPlane = null) {
       #include <common>
       #include <clipping_planes_pars_fragment>
       uniform float uTime;
+      uniform float uReactiveGain;
       varying vec3 vLocal;
       ${GLSL_NOISE}
       void main() {
         #include <clipping_planes_fragment>
         float n = zFbm(vLocal.xy * 1.8 - vec2(0.0, uTime * 3.8));
         vec3 col = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.92, 0.35), smoothstep(0.3, 0.85, n));
-        gl_FragColor = vec4(col * 1.4, 0.78 + n * 0.2);
+        gl_FragColor = vec4(col * 1.4 * uReactiveGain, 0.78 + n * 0.2);
       }
     `,
   });
@@ -379,7 +382,7 @@ export function createLaserBeamMaterial(clipPlane = null) {
     side: THREE.DoubleSide,
     clipping: Boolean(clipPlane),
     clippingPlanes: clipPlane ? [clipPlane] : [],
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uReactiveGain: { value: 1.0 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <clipping_planes_pars_vertex>
@@ -540,6 +543,8 @@ export function createHubKaleidoscopeFloor(baseTex) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      uPulse: { value: 0 },
+      uBass: { value: 0 },
       uBaseTex: { value: baseTex },
     },
     vertexShader: /* glsl */ `
@@ -551,6 +556,8 @@ export function createHubKaleidoscopeFloor(baseTex) {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform float uPulse;
+      uniform float uBass;
       uniform sampler2D uBaseTex;
       varying vec2 vUv;
       void main() {
@@ -563,10 +570,10 @@ export function createHubKaleidoscopeFloor(baseTex) {
         float wave = sin(r * 26.0 - uTime * 0.9) * cos(a * 6.0 + uTime * 0.25);
         float rings = smoothstep(0.65, 0.98, wave) * (1.0 - smoothstep(0.75, 1.0, r));
         vec3 neon = mix(vec3(0.16, 0.94, 1.0), vec3(1.0, 0.26, 0.75), 0.5 + 0.5 * sin(a * 3.0 + uTime * 0.35));
-        float pulse = smoothstep(0.15, 0.95, r) * rings * 0.22;
+        float pulse = smoothstep(0.15, 0.95, r) * rings * 0.22 * (1.0 + uPulse * 1.4);
 
         // Soft center golden glow ring
-        float centerRing = exp(-pow((r - 0.35) * 24.0, 2.0)) * (0.28 + 0.1 * sin(uTime * 1.4));
+        float centerRing = exp(-pow((r - 0.35) * 24.0, 2.0)) * (0.28 + 0.1 * sin(uTime * 1.4)) * (1.0 + uBass * 0.9);
         vec3 col = base.rgb + neon * pulse + vec3(1.0, 0.81, 0.34) * centerRing;
         gl_FragColor = vec4(col, 1.0);
       }
@@ -585,6 +592,7 @@ export function createPortalVeilMaterial(accentColor) {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
+      uGlow: { value: 0 },
       uColor: { value: accentColor.clone() },
     },
     vertexShader: /* glsl */ `
@@ -596,6 +604,7 @@ export function createPortalVeilMaterial(accentColor) {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform float uGlow;
       uniform vec3 uColor;
       varying vec2 vUv;
       ${GLSL_NOISE}
@@ -605,7 +614,7 @@ export function createPortalVeilMaterial(accentColor) {
         float a = atan(p.y, p.x);
         float swirl = zFbm(vec2(r * 3.5 - uTime * 0.65, a * 1.2 + r * 2.2));
         float rim = smoothstep(0.58, 0.98, r);
-        float veil = (rim * 0.42 + swirl * 0.16) * (1.0 - smoothstep(0.95, 1.02, r));
+        float veil = (rim * 0.42 + swirl * 0.16) * (1.0 - smoothstep(0.95, 1.02, r)) * (1.0 + uGlow * 0.5);
         vec3 col = uColor * (0.7 + swirl * 0.8);
         gl_FragColor = vec4(col * veil, veil);
       }

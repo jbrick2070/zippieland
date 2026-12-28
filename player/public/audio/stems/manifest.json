@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "rooms": {
+    "hub": {
+      "durationSec": 258.52,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "hub/drums.mp3",
+          "bytes": 2068803,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "hub/bass.mp3",
+          "bytes": 2068803,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "hub/synths.mp3",
+          "bytes": 3103148,
+          "sources": [
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "hub/fx.mp3",
+          "bytes": 2585976,
+          "sources": [
+            "Keyboard"
+          ]
+        }
+      ]
+    },
+    "gap": {
+      "durationSec": 293.68,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "gap/drums.mp3",
+          "bytes": 2350089,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "gap/bass.mp3",
+          "bytes": 2350089,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "gap/synths.mp3",
+          "bytes": 3525078,
+          "sources": [
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "gap/fx.mp3",
+          "bytes": 2937584,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "scuba": {
+      "durationSec": 283.28,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "scuba/drums.mp3",
+          "bytes": 2266915,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "scuba/bass.mp3",
+          "bytes": 2266915,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "scuba/synths.mp3",
+          "bytes": 3400317,
+          "sources": [
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "scuba/fx.mp3",
+          "bytes": 2833617,
+          "sources": [
+            "Keyboard"
+          ]
+        }
+      ]
+    },
+    "car": {
+      "durationSec": 227.88,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "car/drums.mp3",
+          "bytes": 1823669,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "car/bass.mp3",
+          "bytes": 1823669,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "car/synths.mp3",
+          "bytes": 2735448,
+          "sources": [
+            "Guitar",
+            "Synth",
+            "Other",
+            "Brass"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "car/fx.mp3",
+          "bytes": 2279560,
+          "sources": [
+            "Percussion",
+            "Woodwinds"
+          ]
+        }
+      ]
+    },
+    "figures": {
+      "durationSec": 185.0,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "figures/drums.mp3",
+          "bytes": 1480734,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "figures/bass.mp3",
+          "bytes": 1480734,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "figures/synths.mp3",
+          "bytes": 2221045,
+          "sources": [
+            "Synth",
+            "Other"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "figures/fx.mp3",
+          "bytes": 1850891,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "room": {
+      "durationSec": 159.44,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "room/drums.mp3",
+          "bytes": 1276143,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "room/bass.mp3",
+          "bytes": 1276143,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "room/synths.mp3",
+          "bytes": 1914159,
+          "sources": [
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "room/fx.mp3",
+          "bytes": 1595152,
+          "sources": [
+            "Keyboard"
+          ]
+        }
+      ]
+    },
+    "hand": {
+      "durationSec": 167.88,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "hand/drums.mp3",
+          "bytes": 1343643,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "hand/bass.mp3",
+          "bytes": 1343643,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "hand/synths.mp3",
+          "bytes": 2015409,
+          "sources": [
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "hand/fx.mp3",
+          "bytes": 1679527,
+          "sources": [
+            "Keyboard"
+          ]
+        }
+      ]
+    },
+    "ogre_gallery": {
+      "durationSec": 234.4,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "ogre_gallery/drums.mp3",
+          "bytes": 1875914,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "ogre_gallery/bass.mp3",
+          "bytes": 1875914,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "ogre_gallery/synths.mp3",
+          "bytes": 2813816,
+          "sources": [
+            "Keyboard",
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "ogre_gallery/fx.mp3",
+          "bytes": 2344866,
+          "sources": [
+            "Woodwinds",
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "slabs": {
+      "durationSec": 222.84,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "slabs/drums.mp3",
+          "bytes": 1783336,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "slabs/bass.mp3",
+          "bytes": 1783336,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "slabs/synths.mp3",
+          "bytes": 2674949,
+          "sources": [
+            "Keyboard",
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "slabs/fx.mp3",
+          "bytes": 2229144,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "monolith": {
+      "durationSec": 180.96,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "monolith/drums.mp3",
+          "bytes": 1448342,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "monolith/bass.mp3",
+          "bytes": 1448342,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "monolith/synths.mp3",
+          "bytes": 2172457,
+          "sources": [
+            "Guitar",
+            "Synth",
+            "Other"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "monolith/fx.mp3",
+          "bytes": 1810401,
+          "sources": [
+            "Percussion",
+            "Woodwinds"
+          ]
+        }
+      ]
+    },
+    "temple": {
+      "durationSec": 208.4,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "temple/drums.mp3",
+          "bytes": 1667771,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "temple/bass.mp3",
+          "bytes": 1667771,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "temple/synths.mp3",
+          "bytes": 2501600,
+          "sources": [
+            "Guitar",
+            "Keyboard",
+            "Strings",
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "temple/fx.mp3",
+          "bytes": 2084686,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "castle": {
+      "durationSec": 178.36,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "castle/drums.mp3",
+          "bytes": 1427444,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "castle/bass.mp3",
+          "bytes": 1427444,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "castle/synths.mp3",
+          "bytes": 2141110,
+          "sources": [
+            "Keyboard",
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "castle/fx.mp3",
+          "bytes": 1784278,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "stairway": {
+      "durationSec": 117.92,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "stairway/drums.mp3",
+          "bytes": 944074,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "stairway/bass.mp3",
+          "bytes": 944074,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "stairway/synths.mp3",
+          "bytes": 1416056,
+          "sources": [
+            "Keyboard",
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "stairway/fx.mp3",
+          "bytes": 1180066,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    },
+    "squisher": {
+      "durationSec": 55.2,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "squisher/drums.mp3",
+          "bytes": 442314,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "squisher/bass.mp3",
+          "bytes": 442314,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "squisher/synths.mp3",
+          "bytes": 663416,
+          "sources": [
+            "Synth"
+          ]
+        }
+      ]
+    },
+    "keyboard": {
+      "durationSec": 54.0,
+      "stems": [
+        {
+          "role": "drums",
+          "file": "keyboard/drums.mp3",
+          "bytes": 432701,
+          "sources": [
+            "Drums"
+          ]
+        },
+        {
+          "role": "bass",
+          "file": "keyboard/bass.mp3",
+          "bytes": 432701,
+          "sources": [
+            "Bass"
+          ]
+        },
+        {
+          "role": "synths",
+          "file": "keyboard/synths.mp3",
+          "bytes": 648996,
+          "sources": [
+            "Synth"
+          ]
+        },
+        {
+          "role": "fx",
+          "file": "keyboard/fx.mp3",
+          "bytes": 540850,
+          "sources": [
+            "Percussion"
+          ]
+        }
+      ]
+    }
+  }
+}
