@@ -81,14 +81,23 @@ export const FIRST_TOUCH_PINCH = {
   index_distal: [-90, 0, 0],
 };
 
+const _hrEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _hrQuat = new THREE.Quaternion();
+const _hrPA = new THREE.Vector3();
+const _hrPB = new THREE.Vector3();
+const _hrPC = new THREE.Vector3();
+const _hrWrist = new THREE.Vector3();
+const _hrV1 = new THREE.Vector3();
+const _hrV2 = new THREE.Vector3();
+
 function degToQuat(rx, ry, rz) {
-  const e = new THREE.Euler(
+  _hrEuler.set(
     THREE.MathUtils.degToRad(rx),
     THREE.MathUtils.degToRad(ry),
     THREE.MathUtils.degToRad(rz),
     'YXZ'
   );
-  return new THREE.Quaternion().setFromEuler(e);
+  return _hrQuat.setFromEuler(_hrEuler);
 }
 
 export class VirtualHandSim {
@@ -173,8 +182,9 @@ export class VirtualHandSim {
   }
 
   step(dt) {
-    this.time += dt;
-    const lerp = 1 - Math.exp(-dt * 8.5);
+    const safeDt = Math.max(0, Math.min(0.25, dt || 0));
+    this.time += safeDt;
+    const lerp = 1 - Math.exp(-safeDt * 8.5);
     for (const seg of this.segments) {
       let tx = seg.targetDeg[0];
       let ty = seg.targetDeg[1];
@@ -206,23 +216,27 @@ export class VirtualHandSim {
     if (!handSource) return false;
 
     const hand = handSource.hand;
-    const getPos = (jointName) => {
+    const readJoint = (jointName, out) => {
       const joint = hand.get(jointName);
-      if (!joint) return null;
+      if (!joint) return false;
       const pose = xrFrame.getJointPose(joint, referenceSpace);
-      if (!pose) return null;
+      if (!pose) return false;
       const p = pose.transform.position;
-      return new THREE.Vector3(p.x, p.y, p.z);
+      out.set(p.x, p.y, p.z);
+      return true;
     };
+    const hasWrist = readJoint('wrist', _hrWrist);
 
     const curlAngle = (a, b, c) => {
-      const pA = getPos(a);
-      const pB = getPos(b);
-      const pC = getPos(c);
-      if (!pA || !pB || !pC) return null;
-      const v1 = pA.sub(pB).normalize();
-      const v2 = pC.sub(pB).normalize();
-      const ang = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(v1.dot(v2), -1, 1)));
+      const okA = a === 'wrist' ? hasWrist : readJoint(a, _hrPA);
+      if (!okA || !readJoint(b, _hrPB) || !readJoint(c, _hrPC)) return null;
+      const pA = a === 'wrist' ? _hrWrist : _hrPA;
+      _hrV1.subVectors(pA, _hrPB);
+      _hrV2.subVectors(_hrPC, _hrPB);
+      if (_hrV1.lengthSq() < 1e-10 || _hrV2.lengthSq() < 1e-10) return null;
+      _hrV1.normalize();
+      _hrV2.normalize();
+      const ang = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(_hrV1.dot(_hrV2), -1, 1)));
       return -Math.max(0, 180 - ang);
     };
 
@@ -239,12 +253,15 @@ export class VirtualHandSim {
       thumb_distal: curlAngle('thumb-metacarpal', 'thumb-phalanx-distal', 'thumb-tip'),
     };
 
-    this.xrActive = true;
+    let anyValid = false;
     for (const seg of this.segments) {
       if (map[seg.role] !== null && map[seg.role] !== undefined) {
         seg.targetDeg[0] = map[seg.role];
+        anyValid = true;
       }
     }
+    if (!anyValid) return false;
+    this.xrActive = true;
     return true;
   }
 

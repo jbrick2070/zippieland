@@ -1886,7 +1886,8 @@
       "file": "prism/LINTEL.PLG",
       "sha256": "f3d84ba3c586807cb58af12bf4cb8605340fd55fc6e3008b8bdbf84a2d50fff6",
       "bytes": 221,
-      "referenced": true,
+      "referenced": false,
+      "note": "Cataloged reference only; prism_lintel uses reconstructed box architrave matching portico span.",
       "primaryStats": {
         "vertices": 6,
         "polygons": 5,

@@ -113,9 +113,8 @@ def main() -> int:
     proc = subprocess.Popen(
         server_cmd,
         cwd=str(REPO_ROOT),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
     try:
         wait_for_server(URL)

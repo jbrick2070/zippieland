@@ -22,9 +22,9 @@
     "ogreSculptures": 12,
     "domesticCabinetObjects": 4,
     "prismColumns": 6,
-    "uniquePlgVerts": 1881,
-    "uniquePlgPolys": 1556,
-    "uniquePlgTris": 3176,
+    "uniquePlgVerts": 1875,
+    "uniquePlgPolys": 1551,
+    "uniquePlgTris": 3168,
     "animationTracks": 16,
     "glbBytes": 331236
   },
@@ -44,7 +44,11 @@
   "provenanceClaims": [
     {
       "tag": "RECOVERED",
-      "claim": "12 generic OGRE 5.0 PLG models + 4 Domestic VR Cabinet furnishings (CHAIR, TABLE, LAMP1, VASE) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG (PORTICO.FIG reference cataloged)."
+      "claim": "12 generic OGRE 5.0 PLG models + 4 Domestic VR Cabinet furnishings (CHAIR, TABLE, LAMP1, VASE) and Public Domain PRISM FLUTE20.PLG columns (LINTEL.PLG & PORTICO.FIG cataloged as reference)."
+    },
+    {
+      "tag": "RECONSTRUCTED",
+      "claim": "prism_lintel uses a procedural box architrave spanning the 6 upright fluted columns (derived from PRISM portico dimensions)."
     },
     {
       "tag": "NEW",

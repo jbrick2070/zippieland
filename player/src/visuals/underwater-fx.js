@@ -294,6 +294,7 @@ export function createAmbientMicroBubbles(count = 220, clipPlane = null) {
   const positions = new Float32Array(count * 3);
   const speeds = new Float32Array(count);
   const phases = new Float32Array(count);
+  const baseX = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     // Deterministic pseudo-random distribution around the wreck
     const r1 = Math.sin(i * 12.9898 + 1.3) * 43758.5453;
@@ -303,6 +304,7 @@ export function createAmbientMicroBubbles(count = 220, clipPlane = null) {
     const u2 = r2 - Math.floor(r2);
     const u3 = r3 - Math.floor(r3);
     positions[i * 3] = -10 + u1 * 185;
+    baseX[i] = positions[i * 3];
     positions[i * 3 + 1] = -28 + u2 * 115;
     positions[i * 3 + 2] = -60 + u3 * 120;
     speeds[i] = 1.6 + u1 * 3.8;
@@ -333,8 +335,7 @@ export function createAmbientMicroBubbles(count = 220, clipPlane = null) {
     for (let i = 0; i < count; i++) {
       let y = posAttr.getY(i) + speeds[i] * dt;
       if (y > 92) y = -28;
-      const sway = Math.sin(time * 1.1 + phases[i]) * dt * 0.65;
-      posAttr.setX(i, posAttr.getX(i) + sway);
+      posAttr.setX(i, baseX[i] + Math.sin(time * 1.1 + phases[i]) * 0.65);
       posAttr.setY(i, y);
     }
     posAttr.needsUpdate = true;
@@ -385,6 +386,8 @@ export class UnderwaterAmbience {
         src.connect(filter);
         filter.connect(this.gain);
         this.gain.connect(this.ctx.destination);
+        this._src = src;
+        this._filter = filter;
         src.start();
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -394,5 +397,13 @@ export class UnderwaterAmbience {
       this.gain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.15);
       this.running = false;
     }
+  }
+
+  dispose() {
+    this.running = false;
+    if (this._src) { try { this._src.stop(); this._src.disconnect(); } catch {} this._src = null; }
+    if (this._filter) { try { this._filter.disconnect(); } catch {} this._filter = null; }
+    if (this.gain) { try { this.gain.disconnect(); } catch {} this.gain = null; }
+    if (this.ctx) { this.ctx.close().catch(() => {}); this.ctx = null; }
   }
 }

@@ -1384,7 +1384,17 @@ export async function buildGapChamber(opts = {}) {
       if (mountCfg?.offsetX) fitted.position.x += mountCfg.offsetX;
       if (mountCfg?.offsetZ) fitted.position.z += mountCfg.offsetZ;
       if (mountCfg?.rotY) fitted.rotation.y = mountCfg.rotY;
-      while (slot.housing.children.length > 0) slot.housing.remove(slot.housing.children[0]);
+      while (slot.housing.children.length > 0) {
+        const old = slot.housing.children[0];
+        slot.housing.remove(old);
+        old.traverse((obj) => {
+          if (obj.geometry) { try { obj.geometry.dispose(); } catch {} }
+          if (obj.material) {
+            const arr = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of arr) { try { m.dispose(); } catch {} }
+          }
+        });
+      }
       slot.housing.add(fitted);
       slot.loadedCommission = true;
       return true;
@@ -1571,6 +1581,11 @@ export async function buildGapChamber(opts = {}) {
       mpBanner.visible = false;
       mpFloorWave.visible = false;
       sonarPlane.visible = false;
+      shockPlane.visible = false;
+      hfBanner.visible = false;
+      wbBanner.visible = false;
+      if (handEchoObj) handEchoObj.visible = false;
+      handCuffGlow.intensity = 0;
       carHeadlight.intensity = 0;
       heartbeatPulseLight.intensity = 0;
     } else if (w2DemoBannerMat.opacity > 0) {
@@ -1818,6 +1833,7 @@ export async function buildGapChamber(opts = {}) {
   }
 
   function triggerMidnightPerformance(triggerOpts = {}) {
+    if (encore.mode !== 'idle') stopMidnightEncore(true);
     if (w2Demo.active && w2Demo.key) {
       resetWing2DemoPose(w2Demo.key);
       w2Demo.active = false;
@@ -2130,11 +2146,13 @@ export async function buildGapChamber(opts = {}) {
       if (breath.cooldown > 0) breath.cooldown = Math.max(0, breath.cooldown - safeDt);
       if (activeCamera) {
         activeCamera.getWorldDirection(rayDir);
+        const camWorldPos = _gapReact.camWorldPos || (_gapReact.camWorldPos = new THREE.Vector3());
+        activeCamera.getWorldPosition(camWorldPos);
         let hitKey = null;
         let bestDot = 0.965;
         for (const [k, s] of slots.entries()) {
           s.sGroup.getWorldPosition(slotWorld);
-          toSlot.subVectors(slotWorld, activeCamera.position).normalize();
+          toSlot.subVectors(slotWorld, camWorldPos).normalize();
           const d = rayDir.dot(toSlot);
           if (d > bestDot) { bestDot = d; hitKey = k; }
         }
@@ -2634,7 +2652,7 @@ export async function buildGapChamber(opts = {}) {
       if (waveBack.active && !highFive.active) {
         waveBack.elapsed += safeDt;
         const t = waveBack.elapsed;
-        const wEnv = Math.sin(Math.PI * Math.min(1, t / 3.2));
+        const wEnv = Math.sin(Math.PI * Math.min(1, t / 3.2)) * alphaNow;
         if (handEchoObj) {
           handEchoObj.visible = wEnv > 0.01;
           handEchoObj.scale.setScalar(1.0 + Math.min(1, t / 3.2) * 0.22);
@@ -2644,15 +2662,15 @@ export async function buildGapChamber(opts = {}) {
           for (const m of handEchoMats.wire) m.opacity = wEnv * 0.62;
         }
         shockMat.uniforms.uRadius.value = t * 4.4;
-        shockMat.uniforms.uAlpha.value = 0.48 * Math.min(1, t / 0.3) * (1 - Math.min(1, t / 2.6));
-        shockPlane.visible = t < 2.65;
+        shockMat.uniforms.uAlpha.value = 0.48 * Math.min(1, t / 0.3) * (1 - Math.min(1, t / 2.6)) * alphaNow;
+        shockPlane.visible = t < 2.65 && alphaNow > 0.015;
         let wbAlpha = 0;
         if (t < 0.4) wbAlpha = t / 0.4;
         else if (t < 2.6) wbAlpha = 1;
         else if (t < 3.2) wbAlpha = 1 - (t - 2.6) / 0.6;
-        wbBannerMat.opacity = Math.max(0, Math.min(1, wbAlpha));
+        wbBannerMat.opacity = Math.max(0, Math.min(1, wbAlpha)) * alphaNow;
         wbBanner.position.y = 4.35 + Math.min(1, t / 3.2) * 0.14;
-        wbBanner.visible = wbAlpha > 0.01;
+        wbBanner.visible = wbBannerMat.opacity > 0.01;
         handCuffGlow.intensity = 4.8 * wEnv;
         if (t >= 3.25) {
           waveBack.active = false;
@@ -2674,7 +2692,7 @@ export async function buildGapChamber(opts = {}) {
         highFive.elapsed += safeDt;
         const t = highFive.elapsed;
         const echoT = Math.min(1, t / 2.2);
-        const echoAlpha = 0.78 * Math.sin(Math.PI * echoT);
+        const echoAlpha = 0.78 * Math.sin(Math.PI * echoT) * alphaNow;
         if (handEchoObj) {
           handEchoObj.visible = echoAlpha > 0.01;
           handEchoObj.scale.setScalar(1.0 + echoT * 0.48);
@@ -2685,18 +2703,18 @@ export async function buildGapChamber(opts = {}) {
         const waveFadeIn = Math.min(1, t / 0.25);
         const waveFadeOut = 1 - Math.min(1, t / 2.8);
         shockMat.uniforms.uRadius.value = t * 6.8;
-        shockMat.uniforms.uAlpha.value = 0.85 * waveFadeIn * waveFadeOut;
-        shockPlane.visible = t < 2.85;
+        shockMat.uniforms.uAlpha.value = 0.85 * waveFadeIn * waveFadeOut * alphaNow;
+        shockPlane.visible = t < 2.85 && alphaNow > 0.015;
 
         let bAlpha = 0;
         if (t < 0.35) bAlpha = t / 0.35;
         else if (t < 2.85) bAlpha = 1;
         else if (t < 3.55) bAlpha = 1 - (t - 2.85) / 0.7;
-        hfBannerMat.opacity = Math.max(0, Math.min(1, bAlpha));
+        hfBannerMat.opacity = Math.max(0, Math.min(1, bAlpha)) * alphaNow;
         hfBanner.position.y = 4.45 + Math.min(1, t / 3.5) * 0.16;
-        hfBanner.visible = bAlpha > 0.01;
+        hfBanner.visible = hfBannerMat.opacity > 0.01;
 
-        handCuffGlow.intensity = 9.0 * Math.sin(Math.PI * Math.min(1, t / 2.6));
+        handCuffGlow.intensity = 9.0 * Math.sin(Math.PI * Math.min(1, t / 2.6)) * alphaNow;
 
         if (t >= 3.6) {
           highFive.active = false;

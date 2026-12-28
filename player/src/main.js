@@ -171,6 +171,10 @@ function toggleHubRecollect() {
   return res;
 }
 
+const _anchorPos = new THREE.Vector3();
+const _anchorObj = { roomId: null, x: 0, y: 0, z: 0 };
+const _templeTarget = new THREE.Vector3(0, 1.8, 0);
+
 const initialPassport = loadPassport();
 
 const state = {
@@ -454,9 +458,10 @@ const hud = new MuseumHUD({
   },
   onInspectorToggle: (open) => {
     state.inspectorOpen = open;
+    const ib = document.getElementById('btn-inspector');
+    if (ib) ib.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
-      document.getElementById('sound-drawer')?.classList.add('hidden');
-      document.getElementById('btn-sound-deck')?.classList.remove('active');
+      setSoundDrawerOpen(false);
       refreshInspector();
     }
   },
@@ -1764,7 +1769,11 @@ function initSoundDrawerUI() {
   }
   // Opus P2-12 fix: use pagehide with !e.persisted so bfcache back/forward never leaves audio disposed
   window.addEventListener('pagehide', (e) => {
-    if (!e.persisted) megatripolisSound.dispose();
+    if (!e.persisted) {
+      megatripolisSound.dispose();
+      spatialAudio.dispose();
+      uwAmbience.dispose?.();
+    }
   });
   syncSoundDrawerUI();
 }
@@ -7206,7 +7215,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     state.timeLensPos.y = 1.0 - e.clientY / window.innerHeight;
   }
   if (state.mode === 'hub' && state.hub) {
-    state.hub.notifyUserActivity?.();
+    state.hub.notifyUserActivity?.(true);
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
@@ -7342,7 +7351,19 @@ window.addEventListener('keydown', (e) => {
   } else if (/^[1-4]$/.test(k) && !e.repeat && state.mode === 'gap' && state.gapChamber) {
     const enc = state.gapChamber.getMidnightEncoreState?.();
     if (enc?.mode === 'recording') state.gapChamber.playEncoreNote(parseInt(k, 10));
-  } else if (k === 'e' || k === 'tab') {
+  } else if (k === 'escape') {
+    const sndOpen = !document.getElementById('sound-drawer')?.classList.contains('hidden');
+    const insOpen = !document.getElementById('inspector-drawer')?.classList.contains('hidden');
+    if (sndOpen) {
+      setSoundDrawerOpen(false);
+      document.getElementById('btn-sound-deck')?.focus();
+    } else if (insOpen) {
+      document.getElementById('inspector-drawer')?.classList.add('hidden');
+      state.inspectorOpen = false;
+      const ib = document.getElementById('btn-inspector');
+      if (ib) { ib.setAttribute('aria-expanded', 'false'); ib.focus(); }
+    }
+  } else if (k === 'e' || (k === 'tab' && (document.activeElement === document.body || document.activeElement === renderer.domElement))) {
     if (state.mode === 'exhibit') {
       e.preventDefault();
       setEdition(state.edition === 'original' ? 'enhanced' : 'original', false);
@@ -7556,7 +7577,8 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       }
     }
     state.gapChamber.update(dt, state.simTime, camera, ctrlPositions, rf);
-    megatripolisSound.setSpatialAnchor(0, 9.95, -6.5);
+    _anchorObj.roomId = 'gap'; _anchorObj.x = 0; _anchorObj.y = 9.95; _anchorObj.z = -6.5;
+    megatripolisSound.setSpatialAnchor(_anchorObj);
   } else if (state.mode === 'exhibit' && state.bound) {
     const headPos = new THREE.Vector3();
     camera.getWorldPosition(headPos);
@@ -7587,7 +7609,7 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
     }
     if (state.templeOrbSim) {
       state.templeOrbSim.step(dt);
-      const aim = xrRig.getTwoHandedAimState(new THREE.Vector3(0, 1.8, 0));
+      const aim = xrRig.getTwoHandedAimState(_templeTarget);
       stepOrbRitual(dt, state.orbRitual.holdingDesktop || (aim.bothAiming && aim.separationMeters > 0.42));
       stepTempleWelcome(dt);
       cathedralLight.step(dt, isCathedralLightModeAllowed() && !state.templeWelcome.active && !state.templeOrbSim.active);
@@ -7695,14 +7717,23 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
 
     state.bound.updateFx(dt, state.simTime, rf);
     if (state.exhibitId === 'scuba') {
-      const wn = state.bound.enhNodes?.get('SCUBA/FISH.WLD#1');
-      if (wn) megatripolisSound.setSpatialAnchor(wn.position.x, wn.position.y, wn.position.z);
+      const wn = getWhaleNode();
+      if (wn) {
+        wn.getWorldPosition(_anchorPos);
+        _anchorObj.roomId = 'scuba'; _anchorObj.x = _anchorPos.x; _anchorObj.y = _anchorPos.y; _anchorObj.z = _anchorPos.z;
+        megatripolisSound.setSpatialAnchor(_anchorObj);
+      } else {
+        megatripolisSound.setSpatialAnchor(null);
+      }
     } else if (state.exhibitId === 'car') {
-      megatripolisSound.setSpatialAnchor(0, 1.2, -2.0);
+      _anchorObj.roomId = 'car'; _anchorObj.x = 0; _anchorObj.y = 1.2; _anchorObj.z = -2.0;
+      megatripolisSound.setSpatialAnchor(_anchorObj);
     } else if (state.exhibitId === 'monolith') {
-      megatripolisSound.setSpatialAnchor(0, 2.0, -4.0);
+      _anchorObj.roomId = 'monolith'; _anchorObj.x = 0; _anchorObj.y = 2.0; _anchorObj.z = -4.0;
+      megatripolisSound.setSpatialAnchor(_anchorObj);
     } else if (state.exhibitId === 'temple') {
-      megatripolisSound.setSpatialAnchor(0, 2.0, 0);
+      _anchorObj.roomId = 'temple'; _anchorObj.x = 0; _anchorObj.y = 2.0; _anchorObj.z = 0;
+      megatripolisSound.setSpatialAnchor(_anchorObj);
     } else {
       megatripolisSound.setSpatialAnchor(null);
     }
@@ -8007,6 +8038,7 @@ window.__ZIPPIELAND__ = {
     exhibitId: state.exhibitId,
     edition: state.edition,
     splitActive: state.splitActive,
+    xrayActive: Boolean(state.xrayActive),
     splitRatio: state.splitRatio,
     simTime: state.simTime,
     vmTicks: state.vm?.ticks ?? 0,
@@ -8284,6 +8316,7 @@ window.__ZIPPIELAND__ = {
   setBeatHapticsEnabled: (on) => { megatripolisSound.setBeatHapticsEnabled(on); syncSoundDrawerUI(); },
   setQaReactiveOverride: (ov) => megatripolisSound.setQaReactiveOverride(ov),
   getSpatialPreset: (id) => megatripolisSound.getSpatialPreset(id),
+  getSpatialAnchorState: () => ({ ...megatripolisSound._spatialAnchor }),
   getHubReactiveYield: () => state.hub?.getReactiveYield?.() ?? null,
   getGapReactiveYield: () => state.gapChamber?.getReactiveYield?.() ?? null,
   openSoundDrawer: (open) => setSoundDrawerOpen(open),

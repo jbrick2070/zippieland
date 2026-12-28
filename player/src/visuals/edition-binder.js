@@ -540,18 +540,9 @@ function createOriginalMaterial(origMat, clipPlane) {
   });
 }
 
-function disableClipping(root) {
-  root.traverse((obj) => {
-    if (obj.isMesh && obj.material) {
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) m.clipping = false;
-    }
-  });
-}
-
 function setGroupClipping(root, plane) {
   root.traverse((obj) => {
-    if ((obj.isMesh || obj.isPoints || obj.isLine) && obj.material) {
+    if ((obj.isMesh || obj.isPoints || obj.isLine || obj.isSprite) && obj.material) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         m.clippingPlanes = plane ? [plane] : [];
@@ -1496,7 +1487,6 @@ export async function loadBoundExhibit(exhibitId, renderer) {
     },
     beginReactiveFx() {
       if (!_rxState.active || _rxState.level <= 0.001 || _rxState.saved) return;
-      _rxState.saved = true;
       const lv = _rxState.level;
       const bass = _rxState.bass;
       const syn = _rxState.synths;
@@ -1590,6 +1580,7 @@ export async function loadBoundExhibit(exhibitId, renderer) {
         _rxEnvSaved[i] = _rxEnvMats[i].envMapIntensity;
         _rxEnvMats[i].envMapIntensity = _rxEnvSaved[i] * (1 + lv * (0.35 * en + 0.25 * syn));
       }
+      _rxState.saved = true;
     },
     endReactiveFx() {
       if (!_rxState.saved) return;

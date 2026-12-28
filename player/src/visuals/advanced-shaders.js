@@ -382,7 +382,7 @@ export function createLaserBeamMaterial(clipPlane = null) {
     side: THREE.DoubleSide,
     clipping: Boolean(clipPlane),
     clippingPlanes: clipPlane ? [clipPlane] : [],
-    uniforms: { uTime: { value: 0 }, uReactiveGain: { value: 1.0 } },
+    uniforms: { uTime: { value: 0 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <clipping_planes_pars_vertex>

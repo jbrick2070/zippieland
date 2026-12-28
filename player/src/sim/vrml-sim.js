@@ -143,11 +143,17 @@ export class KeyboardSim {
     if (this.muted) {
       this.stopAllVoices?.();
     } else {
+      // B-06: instantiate AudioContext synchronously inside user-gesture path!
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !this.audioCtx) this.audioCtx = new AC();
+      if (this.audioCtx && this.audioCtx.state === 'suspended') {
+        this.audioCtx.resume().catch(() => {});
+      }
       this.ensureAudioLoaded().then(() => {
-        if (this.audioCtx && this.audioCtx.state === 'suspended') {
+        if (!this.muted && !this._disposed && this.audioCtx && this.audioCtx.state === 'suspended') {
           this.audioCtx.resume().catch(() => {});
         }
-      });
+      }).catch(() => {});
     }
   }
 
@@ -160,25 +166,31 @@ export class KeyboardSim {
     this.lastPlayedKey = { id: k.id, pitch: k.pitch, triggeredAt: this.time, isBlack: k.isBlack };
 
     if (!this.muted) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !this.audioCtx) this.audioCtx = new AC();
+      if (this.audioCtx && this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
       const gen = this.voiceGen;
       this.ensureAudioLoaded().then(() => {
-        if (this.muted || gen !== this.voiceGen || !this.audioCtx || !this.audioBuffer) return;
-        if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
-        const src = this.audioCtx.createBufferSource();
-        src.buffer = this.audioBuffer;
-        src.playbackRate.value = k.pitch;
-        const gain = this.audioCtx.createGain();
-        gain.gain.value = 0.42;
-        src.connect(gain);
-        gain.connect(this.audioCtx.destination);
-        this.activeVoices++;
-        this.activeSources.add(src);
-        src.onended = () => {
-          this.activeSources.delete(src);
-          this.activeVoices = Math.max(0, this.activeVoices - 1);
-        };
-        src.start();
-      });
+        try {
+          if (this.muted || this._disposed || gen !== this.voiceGen || !this.audioCtx || !this.audioBuffer) return;
+          if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
+          const src = this.audioCtx.createBufferSource();
+          src.buffer = this.audioBuffer;
+          src.playbackRate.value = k.pitch;
+          const gain = this.audioCtx.createGain();
+          gain.gain.value = 0.42;
+          src.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          this.activeVoices++;
+          this.activeSources.add(src);
+          src.onended = () => {
+            this.activeSources.delete(src);
+            this.activeVoices = Math.max(0, this.activeVoices - 1);
+            try { src.disconnect(); gain.disconnect(); } catch {}
+          };
+          src.start();
+        } catch {}
+      }).catch(() => {});
     }
 
     return k;
@@ -328,11 +340,6 @@ export class TempleOrbSim {
       const g = this.audioCtx.createGain();
       g.gain.value = 0.35;
       src.connect(g).connect(this.audioCtx.destination);
-      this._activeSource = src;
-      this._activeGain = g;
-      if (typeof this.onAudioStart === 'function') {
-        try { this.onAudioStart(); } catch {}
-      }
       src.onended = () => {
         if (this._activeSource === src) {
           this._activeSource = null;
@@ -340,7 +347,21 @@ export class TempleOrbSim {
         }
         try { src.disconnect(); g.disconnect(); } catch {}
       };
-      src.start();
+      try {
+        src.start();
+      } catch {
+        try { src.disconnect(); g.disconnect(); } catch {}
+        return;
+      }
+      if (this.muted || gen !== this._audioGen) {
+        try { src.stop(); src.disconnect(); g.disconnect(); } catch {}
+        return;
+      }
+      this._activeSource = src;
+      this._activeGain = g;
+      if (typeof this.onAudioStart === 'function') {
+        try { this.onAudioStart(); } catch {}
+      }
     } catch {}
   }
 
@@ -359,7 +380,8 @@ export class TempleOrbSim {
     if (!this.active) return;
 
     const elapsed = this.time - this.startTime;
-    const tNorm = Math.min(1.0, elapsed / this.orbScaleCycle);
+    const cycle = this.orbScaleCycle > 0 ? this.orbScaleCycle : 12.0;
+    const tNorm = Math.min(1.0, elapsed / cycle);
     this.scale = sampleKeys(this.scaleKeys, this.scaleValues, tNorm);
     this.lightIntensity = sampleKeys(this.lightKeys, this.lightValues, tNorm);
     this.orbAngle = ((elapsed / this.orbSpinCycle) % 1) * Math.PI * 2;
@@ -423,8 +445,9 @@ export class SquisherSim {
   step(deltaSeconds) {
     const dt = Math.max(0, Math.min(0.25, deltaSeconds));
     this.time += dt;
-    this.phase = (this.time % this.cycleInterval) / this.cycleInterval;
-    const curCycle = Math.floor(this.time / this.cycleInterval);
+    const ci = this.cycleInterval > 0 ? this.cycleInterval : 2.0;
+    this.phase = (this.time % ci) / ci;
+    const curCycle = Math.floor(this.time / ci);
     if (curCycle > this.lastScoredCycle && this.phase < 0.15 && this.lastJudgement !== null) {
       this.lastJudgement = null;
       this.lastHitType = null;

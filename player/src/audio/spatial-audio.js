@@ -157,7 +157,7 @@ export class SpatialAudioEngine {
     this.chimeStarts += 1;
     o.stop(ctx.currentTime + duration + 0.02);
     o.onended = () => {
-      try { p.disconnect(); g.disconnect(); } catch {}
+      try { o.disconnect(); p.disconnect(); g.disconnect(); } catch {}
     };
   }
 
@@ -214,5 +214,18 @@ export class SpatialAudioEngine {
       try { em.panner.disconnect(); } catch {}
     }
     this.emitters.clear();
+  }
+
+  dispose() {
+    this.enabled = false;
+    this.clearEmitters();
+    if (this.masterGain) {
+      try { this.masterGain.disconnect(); } catch {}
+      this.masterGain = null;
+    }
+    if (this.ctx) {
+      this.ctx.close().catch(() => {});
+      this.ctx = null;
+    }
   }
 }

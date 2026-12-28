@@ -546,6 +546,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   }
   group.add(archGroup);
   const _reactWhite = new THREE.Color('#ffffff');
+  const _linkedSet = new Set();
+  const _ceremonySet = new Set(['scuba', 'hand', 'temple']);
   const _reactState = {
     gAmb: 0,
     gPortal: 0,
@@ -959,7 +961,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   const homecoming = { active: false, elapsed: 0, stampId: null };
   const dream = { active: false, elapsed: 0, idleSeconds: 0, nextAt: 8.0, stampId: null, lastStampId: null };
 
-  function notifyUserActivity() {
+  function notifyUserActivity(isPassive = false) {
     dream.idleSeconds = 0;
     dream.nextAt = 8.0;
     if (dream.active) {
@@ -968,7 +970,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       archGroup.scale.setScalar(1.0);
       focusPassportStamp(null, true);
     }
-    if (constellation.ceremonyActive) {
+    if (!isPassive && constellation.ceremonyActive) {
       cancelConstellationCeremony();
     }
   }
@@ -4392,15 +4394,19 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
         const midIdx = (portalCount - 1) * 0.5;
         if (idleOwnsPortals) {
-          const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
-          const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
+          _linkedSet.clear();
+          const memPortals = focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : null;
+          if (memPortals) {
+            for (let i = 0; i < memPortals.length; i++) _linkedSet.add(memPortals[i]);
+          }
+          const useCeremony = constellation.ceremonyActive;
           for (const card of portalCards.values()) {
             const waveDist = _reactState.rippleT * 18.0 - Math.abs((card.idx ?? 0) - midIdx);
             const ripple = _reactState.rippleT < 1.2 ? Math.exp(-2.0 * waveDist * waveDist) : 0;
             if (card.pFill) {
-              const baseFill = linkedSet.has(card.id)
+              const baseFill = _linkedSet.has(card.id)
                 ? 4.2 + Math.sin(time * 5.0) * 1.1
-                : (ceremonySet?.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
+                : (useCeremony && _ceremonySet.has(card.id) ? 5.0 + Math.sin(time * 7.0) * 1.4 : 1.65);
               card.pFill.intensity = baseFill * (1 + gP * Math.min(0.9, 0.30 * rBass + 0.35 * ripple));
             }
             if (card.arch) card.arch.scale.setScalar(1.0 + Math.min(0.04, gP * 0.04 * ripple));

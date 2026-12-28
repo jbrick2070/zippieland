@@ -49,7 +49,7 @@
         <button id="btn-sound-deck" class="hud-chip" aria-expanded="false" aria-controls="sound-drawer" title="Megatripolis Sound System &amp; BYO Music (U)">
           Sound System
         </button>
-        <button id="btn-inspector" class="hud-chip" title="Toggle Provenance & Live VM Telemetry">
+        <button id="btn-inspector" class="hud-chip" aria-expanded="false" aria-controls="inspector-drawer" title="Toggle Provenance &amp; Live VM Telemetry">
           Provenance &amp; VM
         </button>
       </div>
@@ -85,9 +85,9 @@
             <button type="button" id="btn-sound-spatial" class="sound-mini-btn active" aria-pressed="true" title="Toggle 3D HRTF Spatial Audio vs Stereo">3D: On</button>
           </div>
           <div class="sound-row sound-react-row">
-            <span>Lights React</span>
+            <span id="sound-react-label">Lights React</span>
             <div class="sound-mini-btns">
-              <button type="button" id="btn-sound-react" class="sound-mini-btn active" title="Cycle whole-app audio reactivity (Subtle / Club / Off)">Subtle</button>
+              <button type="button" id="btn-sound-react" class="sound-mini-btn active" aria-labelledby="sound-react-label btn-sound-react" title="Cycle whole-app audio reactivity (Subtle / Club / Off)">Subtle</button>
               <button type="button" id="btn-sound-haptics" class="sound-mini-btn" aria-pressed="false" title="Optional gentle Quest VR downbeat pulse (default Off)">Haptics: Off</button>
             </div>
           </div>
@@ -126,7 +126,7 @@
           </div>
 
           <div id="sound-byo-panel" class="sound-section hidden">
-            <div id="byo-dropzone" class="byo-dropzone" aria-label="Drop audio files here or use Browse Files / Load 3D Stems">
+            <div id="byo-dropzone" class="byo-dropzone" tabindex="0" role="button" aria-label="Drop audio files here or use Browse Files / Load 3D Stems">
               <div>Drop MP3 / WAV / Stems (drums, bass, synths, fx)</div>
               <div class="byo-drop-btns">
                 <button type="button" id="btn-byo-browse" class="sound-mini-btn">Browse Files</button>
@@ -158,10 +158,10 @@
       </aside>
 
       <!-- Side Provenance & Live Telemetry Drawer -->
-      <aside id="inspector-drawer" class="hidden">
+      <aside id="inspector-drawer" class="hidden" aria-label="Provenance and Telemetry">
         <div class="drawer-head">
           <span>Provenance &amp; Telemetry</span>
-          <button id="btn-close-inspector" class="icon-btn">&times;</button>
+          <button id="btn-close-inspector" class="icon-btn" aria-label="Close Provenance &amp; Telemetry">&times;</button>
         </div>
         <div id="inspector-content"></div>
       </aside>
@@ -170,7 +170,7 @@
       <div id="xray-pill" class="hidden"></div>
 
       <!-- Live Poptext / Hint Toast -->
-      <div id="toast-banner" class="hidden"></div>
+      <div id="toast-banner" class="hidden" role="status" aria-live="polite"></div>
 
       <!-- Keyboard Exhibit Compact Waveform / Pitch HUD -->
       <div id="kbd-hud" class="hidden">

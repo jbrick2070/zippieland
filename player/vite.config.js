@@ -36,7 +36,14 @@ function copyDirRecursive(src, dest) {
 function serveCanonicalExhibits() {
   let isBuild = false;
   const serveRoot = (rootDir) => (req, res, next) => {
-    const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+    let cleanUrl;
+    try {
+      cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch {
+      res.statusCode = 400;
+      res.end('Bad Request');
+      return;
+    }
     const target = path.resolve(rootDir, '.' + cleanUrl);
     if (target !== rootDir && !target.startsWith(rootDir + path.sep)) {
       res.statusCode = 403;

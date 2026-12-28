@@ -110,9 +110,8 @@ def main() -> int:
     proc = subprocess.Popen(
         server_cmd,
         cwd=str(REPO_ROOT),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
 
     console_errors: list[str] = []
@@ -210,7 +209,8 @@ def main() -> int:
             # 5. SCUBA X-Ray Polygon Archaeology Mode
             page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setXRay(true); }")
             wait_frames(page, 8)
-            assertions["xray_enabled_clean"] = True
+            xray_on = page.evaluate("() => Boolean(window.__ZIPPIELAND__.getState().xrayActive)")
+            assertions["xray_enabled_clean"] = bool(xray_on)
             page.screenshot(path=str(OUT_DIR / "05_scuba_xray.png"))
             print("Captured 05_scuba_xray.png")
 

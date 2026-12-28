@@ -563,12 +563,13 @@ export class MegatripolisSoundSystem {
     this._studioPlaying = false;
     this._studioProfileId = null;
     this._studioStartAt = 0;
-    this._studioLastBeatIdx = -1;
+    this._studioBarPhase = 0;
     this._studioCache = new Map();
     this._studioActiveSources = [];
     this._studioRoleMuted = { drums: false, bass: false, synths: false, fx: false };
     this._studioSum = null;
-    this._studioFilter = null;
+    this._studioFilterLP = null;
+    this._studioFilterHP = null;
     this._kbdMidDip = null;
     this._studioEntryGain = null;
     this._duckGain = null;
@@ -579,10 +580,18 @@ export class MegatripolisSoundSystem {
     this._studioSubLP1 = null;
     this._studioSubLP2 = null;
     this._studioSubDelay = null;
+    this._studioSubWet = null;
+    this._studioSubDry = null;
     this._studioUpperHP1 = null;
     this._studioUpperHP2 = null;
+    this._studioSynthUpmix = null;
+    this._studioFxUpmix = null;
     this._studioSynthSplit = null;
     this._studioFxSplit = null;
+    this._studioSynthGainL = null;
+    this._studioSynthGainR = null;
+    this._studioFxGainL = null;
+    this._studioFxGainR = null;
     this._roomConvolver = null;
     this._roomIRHp = null;
     this._roomIRLp = null;
@@ -686,7 +695,6 @@ export class MegatripolisSoundSystem {
     this._stepIdx = 0;
     this._barIdx = 0;
     this._prev303Freq = null;
-    this._beatPulse = 0;
     this._beatPulse = 0;
     this._lastReactiveAt = 0;
     this._spectrumBuf = new Uint8Array(512);
@@ -823,10 +831,15 @@ export class MegatripolisSoundSystem {
       // Dedicated Clean Studio 3D Stem Path (BYPASSES synthLimiter so pre-mastered Suno stems don't pump!)
       this._studioSum = this.ctx.createGain();
       this._studioSum.gain.value = 0.56;
-      this._studioFilter = this.ctx.createBiquadFilter();
-      this._studioFilter.type = 'lowpass';
-      this._studioFilter.Q.value = 0.9;
-      this._studioFilter.frequency.value = 20000;
+      // Dual series LP + HP biquads (A-09: eliminates mid-ramp type-flip pop across deadband!)
+      this._studioFilterLP = this.ctx.createBiquadFilter();
+      this._studioFilterLP.type = 'lowpass';
+      this._studioFilterLP.Q.value = 0.7;
+      this._studioFilterLP.frequency.value = 20000;
+      this._studioFilterHP = this.ctx.createBiquadFilter();
+      this._studioFilterHP.type = 'highpass';
+      this._studioFilterHP.Q.value = 0.7;
+      this._studioFilterHP.frequency.value = 20;
       this._kbdMidDip = this.ctx.createBiquadFilter();
       this._kbdMidDip.type = 'peaking';
       this._kbdMidDip.frequency.value = 1500;
@@ -835,8 +848,9 @@ export class MegatripolisSoundSystem {
       this._studioEntryGain = this.ctx.createGain();
       this._studioEntryGain.gain.value = 1.0;
 
-      this._studioSum.connect(this._studioFilter);
-      this._studioFilter.connect(this._kbdMidDip);
+      this._studioSum.connect(this._studioFilterLP);
+      this._studioFilterLP.connect(this._studioFilterHP);
+      this._studioFilterHP.connect(this._kbdMidDip);
       this._kbdMidDip.connect(this._studioEntryGain);
       this._studioEntryGain.connect(this._duckGain);
 
@@ -876,7 +890,8 @@ export class MegatripolisSoundSystem {
         if (k !== 'bass') pan.connect(this._roomIRHp);
       }
 
-      // 4th-order Linkwitz-Riley 110 Hz centered sub-bass crossover (LP->LP + 2.7ms HRTF align vs HP->HP)
+      // 4th-order Linkwitz-Riley 110 Hz centered sub-bass crossover
+      // (A-05: 2.7 ms HRTF align delay ONLY in 3D mode; 0 ms dry sub path in Stereo mode!)
       this._studioSubLP1 = this.ctx.createBiquadFilter();
       this._studioSubLP2 = this.ctx.createBiquadFilter();
       this._studioSubLP1.type = this._studioSubLP2.type = 'lowpass';
@@ -884,9 +899,16 @@ export class MegatripolisSoundSystem {
       this._studioSubLP1.Q.value = this._studioSubLP2.Q.value = -3.0103;
       this._studioSubDelay = this.ctx.createDelay(0.05);
       this._studioSubDelay.delayTime.value = 0.0027;
+      this._studioSubWet = this.ctx.createGain();
+      this._studioSubWet.gain.value = wet;
+      this._studioSubDry = this.ctx.createGain();
+      this._studioSubDry.gain.value = dry;
       this._studioSubLP1.connect(this._studioSubLP2);
       this._studioSubLP2.connect(this._studioSubDelay);
-      this._studioSubDelay.connect(this._studioSum);
+      this._studioSubDelay.connect(this._studioSubWet);
+      this._studioSubWet.connect(this._studioSum);
+      this._studioSubLP2.connect(this._studioSubDry);
+      this._studioSubDry.connect(this._studioSum);
 
       this._studioUpperHP1 = this.ctx.createBiquadFilter();
       this._studioUpperHP2 = this.ctx.createBiquadFilter();
@@ -897,18 +919,28 @@ export class MegatripolisSoundSystem {
       this._studioUpperHP2.connect(this._studioPanners.bass);
       this._studioUpperHP2.connect(this._studioStereoDry);
 
-      // Dedicated stereo splitters for synths & fx orbiting speaker pairs (0.68 per-channel trim)
+      // A-06: Explicit 2-ch speaker-interpretation upmix before splitters so mono stems stay centered!
+      this._studioSynthUpmix = this.ctx.createGain();
+      this._studioSynthUpmix.channelCount = 2;
+      this._studioSynthUpmix.channelCountMode = 'explicit';
+      this._studioSynthUpmix.channelInterpretation = 'speakers';
       this._studioSynthSplit = this.ctx.createChannelSplitter(2);
-      const sgL = this.ctx.createGain(); sgL.gain.value = 0.68;
-      const sgR = this.ctx.createGain(); sgR.gain.value = 0.68;
-      this._studioSynthSplit.connect(sgL, 0); sgL.connect(this._studioPanners.synthsL);
-      this._studioSynthSplit.connect(sgR, 1); sgR.connect(this._studioPanners.synthsR);
+      this._studioSynthGainL = this.ctx.createGain(); this._studioSynthGainL.gain.value = 0.68;
+      this._studioSynthGainR = this.ctx.createGain(); this._studioSynthGainR.gain.value = 0.68;
+      this._studioSynthUpmix.connect(this._studioSynthSplit);
+      this._studioSynthSplit.connect(this._studioSynthGainL, 0); this._studioSynthGainL.connect(this._studioPanners.synthsL);
+      this._studioSynthSplit.connect(this._studioSynthGainR, 1); this._studioSynthGainR.connect(this._studioPanners.synthsR);
 
+      this._studioFxUpmix = this.ctx.createGain();
+      this._studioFxUpmix.channelCount = 2;
+      this._studioFxUpmix.channelCountMode = 'explicit';
+      this._studioFxUpmix.channelInterpretation = 'speakers';
       this._studioFxSplit = this.ctx.createChannelSplitter(2);
-      const fgL = this.ctx.createGain(); fgL.gain.value = 0.68;
-      const fgR = this.ctx.createGain(); fgR.gain.value = 0.68;
-      this._studioFxSplit.connect(fgL, 0); fgL.connect(this._studioPanners.fxL);
-      this._studioFxSplit.connect(fgR, 1); fgR.connect(this._studioPanners.fxR);
+      this._studioFxGainL = this.ctx.createGain(); this._studioFxGainL.gain.value = 0.68;
+      this._studioFxGainR = this.ctx.createGain(); this._studioFxGainR.gain.value = 0.68;
+      this._studioFxUpmix.connect(this._studioFxSplit);
+      this._studioFxSplit.connect(this._studioFxGainL, 0); this._studioFxGainL.connect(this._studioPanners.fxL);
+      this._studioFxSplit.connect(this._studioFxGainR, 1); this._studioFxGainR.connect(this._studioPanners.fxR);
 
       // Dedicated HRTF panners for synchronized multi-stem BYO packs
       this._stemPanners = {
@@ -1037,10 +1069,11 @@ export class MegatripolisSoundSystem {
     const gen = ++this._byoGen;
     this._pauseAllByoEls();
     const fb = this._ensureFallbackAudioEl();
-    fb.volume = this.enabled ? this.volume : 0;
+    fb.volume = this.enabled ? (this.context.templeAudioActive ? this.volume * 0.35 : this.volume) : 0;
     this._activeAudioEl = fb;
     this.byoDirectStream = true;
     this.byoError = '';
+    this._syncGainTargets();
     fb.src = track.url;
     if (this.enabled && this.byoIntentPlay) {
       fb.play().catch(() => {
@@ -1113,7 +1146,7 @@ export class MegatripolisSoundSystem {
   }
 
   setSpatialAnchor(anchor) {
-    if (!anchor || typeof anchor.x !== 'number') {
+    if (!anchor || !Number.isFinite(anchor.x) || !Number.isFinite(anchor.y) || !Number.isFinite(anchor.z)) {
       this._spatialAnchor.active = false;
       return;
     }
@@ -1310,23 +1343,33 @@ export class MegatripolisSoundSystem {
   }
 
   _applyStudioFilter(t) {
-    if (!this._studioFilter) return;
+    if (!this._studioFilterLP || !this._studioFilterHP) return;
     const n = this.cutoffNorm;
     if (n >= 0.48 && n <= 0.52) {
-      this._studioFilter.type = 'lowpass';
-      this._studioFilter.frequency.setTargetAtTime(20000, t, 0.05);
-      this._studioFilter.Q.setTargetAtTime(0.7, t, 0.05);
+      this._studioFilterLP.frequency.setTargetAtTime(20000, t, 0.05);
+      this._studioFilterLP.Q.setTargetAtTime(0.7, t, 0.05);
+      this._studioFilterHP.frequency.setTargetAtTime(20, t, 0.05);
+      this._studioFilterHP.Q.setTargetAtTime(0.7, t, 0.05);
     } else if (n < 0.48) {
       const u = Math.max(0, n / 0.48);
-      this._studioFilter.type = 'lowpass';
-      this._studioFilter.frequency.setTargetAtTime(320 * Math.pow(20000 / 320, u), t, 0.05);
-      this._studioFilter.Q.setTargetAtTime(1.1, t, 0.05);
+      this._studioFilterLP.frequency.setTargetAtTime(320 * Math.pow(20000 / 320, u), t, 0.05);
+      this._studioFilterLP.Q.setTargetAtTime(1.1, t, 0.05);
+      this._studioFilterHP.frequency.setTargetAtTime(20, t, 0.05);
+      this._studioFilterHP.Q.setTargetAtTime(0.7, t, 0.05);
     } else {
       const u = Math.min(1, (n - 0.52) / 0.48);
-      this._studioFilter.type = 'highpass';
-      this._studioFilter.frequency.setTargetAtTime(20 * Math.pow(2200 / 20, u), t, 0.05);
-      this._studioFilter.Q.setTargetAtTime(0.95, t, 0.05);
+      this._studioFilterLP.frequency.setTargetAtTime(20000, t, 0.05);
+      this._studioFilterLP.Q.setTargetAtTime(0.7, t, 0.05);
+      this._studioFilterHP.frequency.setTargetAtTime(20 * Math.pow(2200 / 20, u), t, 0.05);
+      this._studioFilterHP.Q.setTargetAtTime(0.95, t, 0.05);
     }
+  }
+
+  _resetAgcAndFlux() {
+    this._agcInit.fill(0);
+    this._prevMagValid = false;
+    this._fluxMean = 0;
+    this._fluxMad = 0.05;
   }
 
   _shouldMusicPlay() {
@@ -1394,7 +1437,8 @@ export class MegatripolisSoundSystem {
         .then((json) => {
           const ok = json && json.rooms ? json : null;
           this._studioManifest = ok;
-          if (!ok) this._studioManifestPromise = null;
+          if (ok) this._studioFailed.clear();
+          else this._studioManifestPromise = null;
           return ok;
         })
         .catch(() => {
@@ -1476,13 +1520,8 @@ export class MegatripolisSoundSystem {
     const rate = Math.max(0.75, Math.min(1.35, this.getEffectiveBpm() / p.bpm));
     const t0 = ctx.currentTime + 0.04;
     this._studioStartAt = t0;
-    this._studioLastBeatIdx = -1;
+    this._studioBarPhase = 0;
 
-    if (this._studioEntryGain) {
-      this._studioEntryGain.gain.cancelScheduledValues(ctx.currentTime);
-      this._studioEntryGain.gain.setValueAtTime(0.001, t0);
-      this._studioEntryGain.gain.linearRampToValueAtTime(1.0, t0 + 0.22);
-    }
     if (this._studioSum) {
       this._studioSum.gain.setTargetAtTime(0.56 * preset.roomTrim, ctx.currentTime, 0.08);
     }
@@ -1493,7 +1532,13 @@ export class MegatripolisSoundSystem {
       src.loop = true;
       src.playbackRate.value = rate;
       const g = ctx.createGain();
-      g.gain.value = this._studioRoleMuted[st.role] ? 0.0 : 1.0;
+      // A-07: per-source fade-in so cached room switches never hard-chop outgoing fade-outs!
+      if (this._studioRoleMuted[st.role]) {
+        g.gain.setValueAtTime(0.0, t0);
+      } else {
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(1.0, t0 + 0.22);
+      }
       src.connect(g);
       const roleIdx = STEM_ROLES.indexOf(st.role);
       if (roleIdx >= 0 && this._roleAnalysers?.[roleIdx]) {
@@ -1503,10 +1548,10 @@ export class MegatripolisSoundSystem {
         g.connect(this._studioSubLP1);
         g.connect(this._studioUpperHP1);
       } else if (st.role === 'synths') {
-        g.connect(this._studioSynthSplit);
+        g.connect(this._studioSynthUpmix);
         g.connect(this._studioStereoDry);
       } else if (st.role === 'fx') {
-        g.connect(this._studioFxSplit);
+        g.connect(this._studioFxUpmix);
         g.connect(this._studioStereoDry);
       } else {
         g.connect(this._studioPanners.drums);
@@ -1526,6 +1571,7 @@ export class MegatripolisSoundSystem {
     if (src !== 'studio' && src !== 'synth') return;
     this.engineSource = src;
     this._studioFailed.clear();
+    this._resetAgcAndFlux();
     if (src !== 'studio') {
       this._studioGen += 1;
       this._stopStudioStems(false);
@@ -1619,6 +1665,10 @@ export class MegatripolisSoundSystem {
     if (this._studioSpatialWet && this._studioStereoDry) {
       this._studioSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.10);
       this._studioStereoDry.gain.setTargetAtTime(dryTarget, t, 0.10);
+    }
+    if (this._studioSubWet && this._studioSubDry) {
+      this._studioSubWet.gain.setTargetAtTime(wetTarget, t, 0.10);
+      this._studioSubDry.gain.setTargetAtTime(dryTarget, t, 0.10);
     }
     if (this._byoSpatialWet && this._byoStereoDry) {
       this._byoSpatialWet.gain.setTargetAtTime(wetTarget, t, 0.10);
@@ -1729,8 +1779,7 @@ export class MegatripolisSoundSystem {
     this.context = { ...this.context, ...partial };
     if (prevMode !== this.context.mode || prevEx !== this.context.exhibitId) {
       this.resetStageOrigin();
-      this._agcInit.fill(0);
-      this._prevMagValid = false;
+      this._resetAgcAndFlux();
     }
     this._syncGainTargets();
   }
@@ -1740,6 +1789,7 @@ export class MegatripolisSoundSystem {
     this.mode = mode;
     this._beatPulse = 0;
     this._pulseHead = this._pulseTail = 0;
+    this._resetAgcAndFlux();
     if (mode !== 'byo') {
       this._byoGen += 1;
       this._stemDecodingGen = 0;
@@ -1757,6 +1807,7 @@ export class MegatripolisSoundSystem {
   setLockChannel(channelId) {
     if (!MEGATRIPOLIS_PROFILES[channelId]) return;
     this.lockChannelId = channelId;
+    this._resetAgcAndFlux();
     if (this.mode === 'byo') {
       this._byoGen += 1;
       this._stemDecodingGen = 0;
@@ -2001,6 +2052,7 @@ export class MegatripolisSoundSystem {
 
     if (wasCurrent) {
       this._byoGen += 1;
+      this._stemDecodingGen = 0;
       // ALWAYS stop stems, pause, detach src, and load() BEFORE revoking Blob URL!
       this._stopActiveStems();
       this._stemOffset = 0;
@@ -2056,6 +2108,7 @@ export class MegatripolisSoundSystem {
     this.byoIntentPlay = true;
     this.byoDirectStream = false;
     this.byoError = '';
+    this._resetAgcAndFlux();
     this._stopActiveStems();
     this._stemOffset = 0;
     this._pauseAllByoEls();
@@ -2820,21 +2873,24 @@ export class MegatripolisSoundSystem {
         else if (r === 2) sRaw = norm;
         else xRaw = norm;
       }
+      // A-03: Continuous phase integration — never jumps backward or freezes on BPM nudge!
       if (useStudioStems && audioNow >= this._studioStartAt) {
-        const barDur = (60 / this.getEffectiveBpm()) * 4;
-        const barFloat = (audioNow - this._studioStartAt) / barDur;
-        const barIdx = Math.floor(barFloat);
-        rs.bpmPhase = barFloat - barIdx;
-        if (barIdx > this._studioLastBeatIdx) {
-          this._studioLastBeatIdx = barIdx;
-          if (!muteMap.drums && audioNow - this._lastAccentAt >= 0.35) {
-            rs.downbeat = true;
-            this._lastAccentAt = audioNow;
-            rs.drumsPulse = Math.max(rs.drumsPulse, Math.max(0.65, dRaw));
-          }
+        const rate = this._studioActiveSources[0]?.src?.playbackRate?.value || 1.0;
+        const pRoom = MEGATRIPOLIS_PROFILES[this._studioProfileId] || this.getActiveProfile();
+        const prevBar = Math.floor(this._studioBarPhase);
+        this._studioBarPhase += dt * ((pRoom.bpm * rate) / 240);
+        const curBar = Math.floor(this._studioBarPhase);
+        rs.bpmPhase = this._studioBarPhase - curBar;
+        if (curBar > prevBar && !muteMap.drums && audioNow - this._lastAccentAt >= 0.35) {
+          rs.downbeat = true;
+          this._lastAccentAt = audioNow;
+          rs.drumsPulse = Math.max(rs.drumsPulse, Math.max(0.65, dRaw));
         }
+      } else {
+        rs.bpmPhase = 0;
       }
     } else if (this.analyser) {
+      rs.bpmPhase = 0;
       this._reactiveSource = useSynth ? 'synth-fft' : 'byo-fft';
       this.analyser.getFloatFrequencyData(this._masterDbBuf);
       const sr = this.ctx.sampleRate || 48000;
@@ -3024,8 +3080,24 @@ export class MegatripolisSoundSystem {
     this._stopStudioStems(true);
     this._studioCache.clear();
     this._studioFailed.clear();
+    // A-16: Explicitly disconnect all permanent AudioNodes before closing AudioContext
+    for (const node of [
+      this._studioSum, this._studioFilterLP, this._studioFilterHP, this._kbdMidDip,
+      this._studioEntryGain, this._duckGain, this._archivalGate,
+      this._studioSpatialWet, this._studioStereoDry,
+      this._studioSubLP1, this._studioSubLP2, this._studioSubDelay, this._studioSubWet, this._studioSubDry,
+      this._studioUpperHP1, this._studioUpperHP2,
+      this._studioSynthUpmix, this._studioFxUpmix,
+      this._studioSynthSplit, this._studioFxSplit,
+      this._studioSynthGainL, this._studioSynthGainR, this._studioFxGainL, this._studioFxGainR,
+      this._roomConvolver, this._roomIRHp, this._roomIRLp, this._roomIRWet,
+      this._byoSourceNode, this._byoUpmix, this._byoSplitter, this._byoPaLeft, this._byoPaRight,
+    ]) {
+      if (node) { try { node.disconnect(); } catch {} }
+    }
     this._studioSum = null;
-    this._studioFilter = null;
+    this._studioFilterLP = null;
+    this._studioFilterHP = null;
     this._kbdMidDip = null;
     this._studioEntryGain = null;
     this._duckGain = null;
@@ -3034,8 +3106,12 @@ export class MegatripolisSoundSystem {
     this._studioStereoDry = null;
     this._studioPanners = null;
     this._studioSubLP1 = null; this._studioSubLP2 = null; this._studioSubDelay = null;
+    this._studioSubWet = null; this._studioSubDry = null;
     this._studioUpperHP1 = null; this._studioUpperHP2 = null;
+    this._studioSynthUpmix = null; this._studioFxUpmix = null;
     this._studioSynthSplit = null; this._studioFxSplit = null;
+    this._studioSynthGainL = null; this._studioSynthGainR = null;
+    this._studioFxGainL = null; this._studioFxGainR = null;
     this._roomConvolver = null; this._roomIRHp = null; this._roomIRLp = null; this._roomIRWet = null;
     this._roomIRProfile = null;
     if (this._roleAnalysers) {

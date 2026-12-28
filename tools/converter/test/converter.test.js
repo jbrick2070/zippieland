@@ -510,3 +510,14 @@ test('Byte-identical determinism across 2 consecutive converter runs', () => {
     assert.equal(run2.get(rel), h1, `Non-deterministic output detected in exhibits/${rel}`);
   }
 });
+
+test('All 13 exhibit credits.json packages include at least one license notice', () => {
+  const exhibitsDir = path.join(repoRoot, 'exhibits');
+  const catalog = JSON.parse(fs.readFileSync(path.join(exhibitsDir, 'catalog.json'), 'utf8'));
+  assert.equal(catalog.exhibits.length, 13, 'Expected 13 exhibits in catalog.json');
+  for (const ex of catalog.exhibits) {
+    const creditsPath = path.join(exhibitsDir, ex.exhibitId, 'credits', 'credits.json');
+    const credits = JSON.parse(fs.readFileSync(creditsPath, 'utf8'));
+    assert.ok(Array.isArray(credits.notices) && credits.notices.length > 0, `${ex.exhibitId} credits.json missing license notices!`);
+  }
+});

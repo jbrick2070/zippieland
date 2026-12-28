@@ -250,19 +250,21 @@ export class XrRig {
     if (!this.leftController.visible || !this.rightController.visible) {
       return { bothAiming: false, separationMeters: 0 };
     }
-    const p0 = new THREE.Vector3();
-    const p1 = new THREE.Vector3();
-    const d0 = new THREE.Vector3(0, 0, -1);
-    const d1 = new THREE.Vector3(0, 0, -1);
-    const m = new THREE.Matrix4();
+    const p0 = this._aimP0 || (this._aimP0 = new THREE.Vector3());
+    const p1 = this._aimP1 || (this._aimP1 = new THREE.Vector3());
+    const d0 = (this._aimD0 || (this._aimD0 = new THREE.Vector3())).set(0, 0, -1);
+    const d1 = (this._aimD1 || (this._aimD1 = new THREE.Vector3())).set(0, 0, -1);
+    const t0 = this._aimT0 || (this._aimT0 = new THREE.Vector3());
+    const t1 = this._aimT1 || (this._aimT1 = new THREE.Vector3());
+    const m = this._aimMat || (this._aimMat = new THREE.Matrix4());
     this.leftController.updateMatrixWorld(true);
     this.rightController.updateMatrixWorld(true);
     p0.setFromMatrixPosition(this.leftController.matrixWorld);
     p1.setFromMatrixPosition(this.rightController.matrixWorld);
     d0.applyMatrix4(m.identity().extractRotation(this.leftController.matrixWorld)).normalize();
     d1.applyMatrix4(m.identity().extractRotation(this.rightController.matrixWorld)).normalize();
-    const t0 = targetWorldPos.clone().sub(p0).normalize();
-    const t1 = targetWorldPos.clone().sub(p1).normalize();
+    t0.subVectors(targetWorldPos, p0).normalize();
+    t1.subVectors(targetWorldPos, p1).normalize();
     return {
       bothAiming: d0.dot(t0) > 0.72 && d1.dot(t1) > 0.72,
       separationMeters: p0.distanceTo(p1),
@@ -447,7 +449,7 @@ export class XrRig {
 
       // Left hand smooth comfort teleport step along look direction
       if (source.handedness === 'left' && Math.abs(axY) > 0.3) {
-        const forward = new THREE.Vector3();
+        const forward = this._moveFwd || (this._moveFwd = new THREE.Vector3());
         this.camera.getWorldDirection(forward);
         forward.y = 0;
         forward.normalize();

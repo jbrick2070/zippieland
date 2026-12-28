@@ -109,7 +109,9 @@ function loadLedgerMap(repoRoot) {
 
 function readNoticeIfExists(repoRoot, relPath) {
   const full = path.join(repoRoot, relPath);
-  if (!fs.existsSync(full)) return null;
+  if (!fs.existsSync(full)) {
+    throw new Error(`Missing required license notice file: ${relPath}`);
+  }
   return {
     path: relPath.replace(/\\/g, '/'),
     sha256: sha256File(full),
@@ -1932,13 +1934,15 @@ export function buildOgreGalleryExhibit(repoRoot) {
       file: 'prism/LINTEL.PLG',
       sha256: sha256File(lintelPath),
       bytes: fs.statSync(lintelPath).size,
-      referenced: true,
+      referenced: false,
+      note: 'Cataloged reference only; prism_lintel uses reconstructed box architrave matching portico span.',
       primaryStats: { vertices: linBlock.vertexCount, polygons: linBlock.polyCount, triangles: linBlock.triangleCount },
     }
   );
-  totalVerts += colBlock.vertexCount + linBlock.vertexCount;
-  totalPolys += colBlock.polyCount + linBlock.polyCount;
-  totalTris += colBlock.triangleCount + linBlock.triangleCount;
+  // B-02: Do not count cataloged-only LINTEL.PLG geometry in recovered mesh totals
+  totalVerts += colBlock.vertexCount;
+  totalPolys += colBlock.polyCount;
+  totalTris += colBlock.triangleCount;
 
   // 2. Place 12 generic OGRE 5.0 sculptures on plinths in a generous 2-row amphitheater!
   const pedestalMatIdx = glb.getOrAddMaterial('ogre_plinth_mat', {
@@ -2316,7 +2320,8 @@ export function buildOgreGalleryExhibit(repoRoot) {
       },
     },
     provenanceClaims: [
-      { tag: 'RECOVERED', claim: '12 generic OGRE 5.0 PLG models + 4 Domestic VR Cabinet furnishings (CHAIR, TABLE, LAMP1, VASE) and Public Domain PRISM FLUTE20.PLG + LINTEL.PLG (PORTICO.FIG reference cataloged).' },
+      { tag: 'RECOVERED', claim: '12 generic OGRE 5.0 PLG models + 4 Domestic VR Cabinet furnishings (CHAIR, TABLE, LAMP1, VASE) and Public Domain PRISM FLUTE20.PLG columns (LINTEL.PLG & PORTICO.FIG cataloged as reference).' },
+      { tag: 'RECONSTRUCTED', claim: 'prism_lintel uses a procedural box architrave spanning the 6 upright fluted columns (derived from PRISM portico dimensions).' },
       { tag: 'NEW', claim: 'Classical courtyard plinth arrangement, turntable rotation tracks, and Enhanced-Lite gallery PBR lighting.' },
     ],
     creditsRef: 'rend386-ogre-src',
@@ -2695,7 +2700,7 @@ export function buildSlabWorldExhibit(repoRoot) {
     creator: 'David R. Nadeau',
     era: '1996',
     ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
-    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD3_LICENSE.txt')].filter(Boolean),
   };
   writeJsonDeterministic(path.join(outDir, 'credits', 'credits.json'), creditsData);
 
@@ -2794,7 +2799,7 @@ export function buildCastleExhibit(repoRoot) {
     creator: 'David R. Nadeau',
     era: '1997',
     ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
-    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD3_LICENSE.txt')].filter(Boolean),
   });
 
   const manifest = {
@@ -2905,7 +2910,7 @@ export function buildTempleExhibit(repoRoot) {
     creator: 'David R. Nadeau',
     era: '1997',
     ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
-    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD3_LICENSE.txt')].filter(Boolean),
   });
 
   const manifest = {
@@ -3013,7 +3018,7 @@ export function buildStairwayExhibit(repoRoot) {
     creator: 'David R. Nadeau',
     era: '1997',
     ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
-    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD3_LICENSE.txt')].filter(Boolean),
   });
 
   const manifest = {
@@ -3099,7 +3104,7 @@ export function buildSquisherExhibit(repoRoot) {
     creator: 'David R. Nadeau',
     era: '1997',
     ledgerEntry: ledger.get('web3d-vrml2sourcebook') || null,
-    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD_LICENSE.txt')].filter(Boolean),
+    notices: [readNoticeIfExists(repoRoot, 'credits/notices/WEB3D_BSD3_LICENSE.txt')].filter(Boolean),
   });
 
   const manifest = {
