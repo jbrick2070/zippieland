@@ -545,6 +545,18 @@ def main() -> int:
             cleared = page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp(null); return window.__ZIPPIELAND__.getPassportFocusState(); }")
             assertions["hub_passport_cleared"] = bool(cleared and cleared.get("focusedStampId") is None)
 
+            # 01c. THE MUSEUM AWAKENS — homecoming spark traveling along tether + orbital ring pulse!
+            hc_ok = page.evaluate("() => window.__ZIPPIELAND__.triggerHubHomecoming('whale_whisperer')")
+            page.evaluate("() => { for (let i = 0; i < 8; i++) window.__ZIPPIELAND__.stepSim(0.09); }")
+            wait_frames(page, 6)
+            hc_state = page.evaluate("() => window.__ZIPPIELAND__.getHubHomecomingState()")
+            assertions["hub_homecoming_state"] = hc_state
+            assertions["hub_homecoming_proven"] = bool(
+                hc_ok is True and hc_state and hc_state.get("active") is True and hc_state.get("sparkVisible") is True and hc_state.get("ringScale", 1.0) > 1.01
+            )
+            page.screenshot(path=str(OUT_DIR / "01c_hub_museum_awakens.png"))
+            print("Captured 01c_hub_museum_awakens.png")
+
             browser.close()
     finally:
         kill_proc_tree(proc)
@@ -658,6 +670,9 @@ def main() -> int:
         failed = True
     if not assertions.get("hub_passport_alive_proven"):
         print(f"FAIL: Passport Comes Alive memory card failed: state={assertions.get('hub_passport_focus_state')}")
+        failed = True
+    if not assertions.get("hub_homecoming_proven"):
+        print(f"FAIL: The Museum Awakens homecoming failed: state={assertions.get('hub_homecoming_state')}")
         failed = True
 
     return 1 if failed else 0

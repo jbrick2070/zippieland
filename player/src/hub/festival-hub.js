@@ -860,25 +860,46 @@ export async function buildFestivalHub(catalog) {
     memCtx.textAlign = 'center';
     memCtx.textBaseline = 'middle';
     memCtx.fillStyle = meta.accent;
-    memCtx.font = 'bold 40px system-ui, sans-serif';
-    memCtx.fillText(meta.title, 512, 74);
-    memCtx.fillStyle = '#a5b4fc';
-    memCtx.font = 'bold 24px system-ui, sans-serif';
+    memCtx.font = 'bold 44px system-ui, sans-serif';
+    memCtx.fillText(meta.title, 512, 70);
+    memCtx.fillStyle = '#c4d0ff';
+    memCtx.font = 'bold 28px system-ui, sans-serif';
     memCtx.fillText(meta.era, 512, 126);
     memCtx.fillStyle = '#f8fafc';
-    memCtx.font = 'italic bold 44px system-ui, sans-serif';
+    memCtx.font = 'italic bold 48px system-ui, sans-serif';
     memCtx.fillText(meta.memory, 512, 196);
     memCtx.fillStyle = meta.border;
-    memCtx.font = 'bold 22px system-ui, sans-serif';
-    memCtx.fillText(meta.action, 512, 258);
+    memCtx.font = 'bold 26px system-ui, sans-serif';
+    memCtx.fillText(meta.action, 512, 260);
     memTex.needsUpdate = true;
   }
+
+  let activeCurve = null;
+  const sparkCanvas = document.createElement('canvas');
+  sparkCanvas.width = sparkCanvas.height = 64;
+  const sctx = sparkCanvas.getContext('2d');
+  const sg = sctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  sg.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+  sg.addColorStop(0.35, 'rgba(255,215,96,0.92)');
+  sg.addColorStop(1.0, 'rgba(0,0,0,0)');
+  sctx.fillStyle = sg;
+  sctx.fillRect(0, 0, 64, 64);
+  const sparkTex = new THREE.CanvasTexture(sparkCanvas);
+  const homecomingSpark = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: sparkTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  homecomingSpark.scale.set(2.2, 2.2, 1);
+  homecomingSpark.visible = false;
+  group.add(homecomingSpark);
+
+  const homecoming = { active: false, elapsed: 0, stampId: null };
 
   function updateTetherToPortal(meta) {
     const pId = meta.portals[0];
     const card = portalCards.get(pId);
     if (!card || !card.pGroup) {
       tetherLine.visible = false;
+      activeCurve = null;
       return;
     }
     group.updateMatrixWorld(true);
@@ -888,8 +909,8 @@ export async function buildFestivalHub(catalog) {
     group.worldToLocal(end);
     const mid = start.clone().lerp(end, 0.5);
     mid.y = Math.max(start.y, end.y) + 0.6;
-    const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-    const pts = curve.getPoints(32);
+    activeCurve = new THREE.QuadraticBezierCurve3(start, mid, end);
+    const pts = activeCurve.getPoints(32);
     tetherGeo.setFromPoints(pts);
     tetherMat.color.set(meta.accent);
     tetherLine.visible = true;
@@ -932,7 +953,12 @@ export async function buildFestivalHub(catalog) {
   }
   drawLivingPassport(new Set(), new Set());
 
-  function focusPassportStamp(stampId) {
+  function focusPassportStamp(stampId, fromHomecoming = false) {
+    if (!fromHomecoming && homecoming.active && homecoming.stampId !== stampId) {
+      homecoming.active = false;
+      homecomingSpark.visible = false;
+      archGroup.scale.setScalar(1);
+    }
     if (!stampId || !STAMP_MEMORIES[stampId] || !lastStampsSet.has(stampId)) {
       if (focusedStampId !== null) {
         focusedStampId = null;
@@ -967,11 +993,31 @@ export async function buildFestivalHub(catalog) {
   const gazeRay = new THREE.Raycaster();
   const gazeCenter = new THREE.Vector2(0, 0);
 
+  function triggerHomecoming(stampId) {
+    if (!stampId || !STAMP_MEMORIES[stampId] || !lastStampsSet.has(stampId)) return false;
+    homecoming.active = true;
+    homecoming.elapsed = 0;
+    homecoming.stampId = stampId;
+    focusPassportStamp(stampId, true);
+    homecomingSpark.visible = true;
+    return true;
+  }
+
   return {
     group,
     portalTargets,
     passportTargets,
     focusPassportStamp,
+    triggerHomecoming,
+    getHomecomingState() {
+      return {
+        active: homecoming.active,
+        elapsed: Number(homecoming.elapsed.toFixed(3)),
+        stampId: homecoming.stampId,
+        sparkVisible: homecomingSpark.visible,
+        ringScale: Number(archGroup.scale.x.toFixed(4)),
+      };
+    },
     getPassportFocusState() {
       const linked = focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : [];
       return {
@@ -1023,6 +1069,31 @@ export async function buildFestivalHub(catalog) {
           gazeStampId = null;
           gazeHold = 0;
         }
+      }
+
+      // "The Museum Awakens" homecoming spark + synchronized orbital ring pulse (5.15 s)
+      if (homecoming.active) {
+        homecoming.elapsed += safeDt;
+        const ht = homecoming.elapsed;
+        if (ht <= 1.15 && activeCurve) {
+          const u = 1.0 - Math.min(1, ht / 1.15);
+          homecomingSpark.visible = true;
+          homecomingSpark.position.copy(activeCurve.getPoint(u));
+          homecomingSpark.material.opacity = 1.0;
+          homecomingSpark.scale.setScalar(1.9 + Math.sin(ht * 14.0) * 0.35);
+        } else {
+          homecomingSpark.visible = false;
+        }
+        const ringPulse = ht < 2.2 ? Math.sin((ht / 2.2) * Math.PI) : 0;
+        archGroup.scale.setScalar(1.0 + ringPulse * 0.045);
+        if (ht >= 5.15) {
+          homecoming.active = false;
+          homecomingSpark.visible = false;
+          archGroup.scale.setScalar(1.0);
+          focusPassportStamp(null, true);
+        }
+      } else {
+        archGroup.scale.setScalar(1.0);
       }
 
       // Smooth fade/scale commemorative memory card + pulsing linked portal tether

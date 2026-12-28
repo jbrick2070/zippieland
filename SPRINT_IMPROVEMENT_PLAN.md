@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–15 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + museum-wide return-visit memory loop, 13/13 automated tests, 29 verified screenshots, 0 console/page errors, 15 CLI Astra read-only sign-offs — latest **`9.5/10` overall · `9.6/10` `01b` · `9.4/10` Hub · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–16 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + personalized Hub homecoming, 13/13 automated tests, **30 verified screenshots**, 0 console/page errors, 16 CLI Astra read-only sign-offs — latest **`9.7/10` overall milestone · `9.6/10` `01c` · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -110,8 +110,12 @@
 - Interactive floating commemorative memory cards positioned inside the orbital rings (`y: 10.45, z: -7.2`) with **zero portal or pill occlusion**, curved luminous Bezier tether dropping to the linked portal, pulsing portal fill light, hover / `0.45 s` WebXR gaze dwell, and click fast-travel to SCUBA, Temple, or The Museum in the Gap (`hub_passport_alive_proven: true`).
 - Removed redundant bottom toast during SCUBA's returning-visitor greeting (`03b`: **`9.5/10`**!).
 
-### 🔜 Sprint 16 — *The Museum Awakens* (`0` Meshy credits — from Astra #15!)
-- Personalized homecoming sequence when returning to the Hub right after earning a stamp: luminous particle travels along the curved tether from the visited portal → matching pill blooms gold → memory card unfolds for `4 s` → orbital rings emit one gentle synchronized pulse (stationary camera, immediately interruptible!).
+### ✅ Sprint 16 — *The Museum Awakens* (`0` cr, Astra #16: **`9.7/10` OVERALL · `9.6/10` `01c` · 🟢 GO**)
+- Personalized homecoming sequence upon returning to Hub right after earning a stamp: luminous gold comet spark launches from visited portal up the curved Bezier tether (`0..1.15 s`) → matching pill blooms & memory card unfolds (`1.15..5.15 s`) → orbital rings pulse outward (`ringScale: 1.0441`, `hub_homecoming_proven: true`). Stationary camera & immediately interruptible.
+- Upgraded memory-card VR typography (`era: 28px`, `action: 26px`, `quote: 48px`, `title: 44px`).
+
+### 🔜 Sprint 17 — *The Museum Dreams* (`0` Meshy credits — from Astra #16!)
+- After `8 s` of Hub inactivity, softly reminisce through earned memories every `12 s` (gentle particle travel + softer glow + no consecutive repeats, immediately yielding to visitor input, stationary camera).
 
 ---
 

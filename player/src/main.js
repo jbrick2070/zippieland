@@ -114,6 +114,7 @@ const state = {
   squisherBallMeshes: null,
   discoveredWorlds: initialPassport.discovered,
   earnedStamps: initialPassport.stamps,
+  pendingHomecomingStamp: null,
   stairwayCelebration: 0,
   orbRitual: { charge: 0, holdingDesktop: false, completed: false },
   gapChamber: null,
@@ -622,6 +623,12 @@ function enterHub() {
   if (state.hub) {
     state.hub.group.visible = true;
     state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
+    if (state.pendingHomecomingStamp) {
+      const hs = state.pendingHomecomingStamp;
+      state.pendingHomecomingStamp = null;
+      state.hub.triggerHomecoming?.(hs);
+      spatialAudio.playChime(523.25, [0, 7, -8], 0.32);
+    }
   }
   camera.position.set(0, 5.8, 28.6);
   controls.target.set(0, 2.2, -5.5);
@@ -650,6 +657,7 @@ function handleGapHighFiveRewards() {
   setTimeout(() => spatialAudio.playChime(659.25, [-5.1, 2.35, -2.0], 0.32), 220);
   xrRig.pulseHaptic('both', 0.65, 110);
   state.earnedStamps.add('time_traveler');
+  state.pendingHomecomingStamp = 'time_traveler';
   savePassport();
   const b = document.getElementById('btn-gap-highfive');
   if (b) b.textContent = 'High Five ★';
@@ -1321,6 +1329,7 @@ function triggerWhaleAnswer() {
   if (ww.callsAnswered >= 3 && !ww.completed) {
     ww.completed = true;
     state.earnedStamps.add('whale_whisperer');
+    state.pendingHomecomingStamp = 'whale_whisperer';
     savePassport();
     hud.showToast('★ WHALE WHISPERER STAMP EARNED! The whale sings beneath the caustics! ★', 4000);
   } else {
@@ -1351,6 +1360,7 @@ function stepOrbRitual(dt, isCharging) {
       r.charge = 0;
       r.completed = true;
       state.earnedStamps.add('orb_keeper');
+      state.pendingHomecomingStamp = 'orb_keeper';
       savePassport();
       spatialAudio.playChime(523.25, [0, 2, 0], 0.45);
       setTimeout(() => spatialAudio.playChime(659.25, [0, 2.2, 0], 0.4), 120);
@@ -2433,6 +2443,11 @@ window.__ZIPPIELAND__ = {
     return state.hub?.focusPassportStamp?.(id) ?? false;
   },
   getPassportFocusState: () => state.hub?.getPassportFocusState?.() ?? null,
+  triggerHubHomecoming: (id) => {
+    state.hubStampLocked = false;
+    return state.hub?.triggerHomecoming?.(id) ?? false;
+  },
+  getHubHomecomingState: () => state.hub?.getHomecomingState?.() ?? null,
   chargeTempleRitual: (sec) => {
     for (let t = 0; t < sec; t += 0.1) stepOrbRitual(0.1, true);
     applyTempleOrbToVisuals();
