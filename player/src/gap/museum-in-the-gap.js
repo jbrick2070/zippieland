@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { assetUrl } from '../asset-url.js';
+import { createWhaleMigration } from './whale-migration.js';
 
 function findPlgOnAncestors(obj) {
   let cur = obj;
@@ -193,6 +194,16 @@ export async function buildGapChamber(opts = {}) {
   const group = new THREE.Group();
   group.name = 'MuseumInTheGapChamber';
   const gltfLoader = new GLTFLoader();
+  const whaleMigration = createWhaleMigration({
+    parentGroup: group,
+    sound: opts.sound || null,
+    onToast: opts.onToast || null,
+    onChime: opts.onChime || null,
+    onStateChange: opts.onMigrationStateChange || null,
+  });
+  let migMetheadSrc = null;
+  let migHandSrc = null;
+  let migWhaleSrc = null;
 
   // Monumental rose-limestone Pink Foundation Floor (echoing ROOM5.WLD BLOCK.PLG pedestal!)
   const floorTexCanvas = document.createElement('canvas');
@@ -1147,6 +1158,7 @@ export async function buildGapChamber(opts = {}) {
         }
       });
       if (metWrap.children.length > 0) {
+        migMetheadSrc = metWrap.clone(true);
         const relicHead = centerAndScale(metWrap.clone(true), 1.05);
         slots.get('crown').relicAnchor.add(relicHead);
         canopyMoon = centerAndScale(metWrap.clone(true), 3.3);
@@ -1168,6 +1180,7 @@ export async function buildGapChamber(opts = {}) {
       });
       handRelicObj = centerAndScale(handClone, 1.15);
       handRelicObj.rotation.y = 0.25;
+      migHandSrc = handRelicObj.clone(true);
       slots.get('hand').relicAnchor.add(handRelicObj);
 
       // Translucent polygonal echo of untouched HANDSM.FIG for "High Five Across Time" (never mutates original!)
@@ -1251,6 +1264,7 @@ export async function buildGapChamber(opts = {}) {
         }
       });
       if (whaleWrap.children.length > 0) {
+        migWhaleSrc = whaleWrap.clone(true);
         const wf = centerAndScale(whaleWrap, 1.78);
         wf.rotation.y = Math.PI * 0.08;
         leviathanRelic = wf;
@@ -1577,6 +1591,7 @@ export async function buildGapChamber(opts = {}) {
     for (const h of housingGroups) h.visible = visible;
     for (const pl of accentPoolLights) pl.light.intensity = pl.baseIntensity * alpha;
     if (!visible) {
+      whaleMigration.cancel();
       w2DemoBanner.visible = false;
       mpBanner.visible = false;
       mpFloorWave.visible = false;
@@ -1758,6 +1773,7 @@ export async function buildGapChamber(opts = {}) {
   }
 
   function triggerMidnightEncore(triggerOpts = {}) {
+    if (whaleMigration.isActive()) whaleMigration.cancel();
     if (w2Demo.active && w2Demo.key) {
       resetWing2DemoPose(w2Demo.key);
       w2Demo.active = false;
@@ -1833,6 +1849,7 @@ export async function buildGapChamber(opts = {}) {
   }
 
   function triggerMidnightPerformance(triggerOpts = {}) {
+    if (whaleMigration.isActive()) whaleMigration.cancel();
     if (encore.mode !== 'idle') stopMidnightEncore(true);
     if (w2Demo.active && w2Demo.key) {
       resetWing2DemoPose(w2Demo.key);
@@ -1901,6 +1918,7 @@ export async function buildGapChamber(opts = {}) {
   }
 
   function triggerWing2Demo(key, triggerOpts = {}) {
+    if (whaleMigration.isActive()) return { accepted: false, reason: 'migration' };
     const meta = w2DemoMeta[key];
     const slot = slots.get(key);
     if (!meta || !slot) return { accepted: false };
@@ -1962,6 +1980,7 @@ export async function buildGapChamber(opts = {}) {
   }
 
   function triggerHighFive() {
+    if (whaleMigration.isActive()) return false;
     if (highFive.cooldown > 0) return false;
     waveBack.active = false;
     wbBanner.visible = false;
@@ -1996,6 +2015,30 @@ export async function buildGapChamber(opts = {}) {
     stopMidnightEncore,
     getMidnightEncoreState,
     wing2DemoKeys: w2DemoKeys,
+    triggerWhaleMigration(cam = null) {
+      if (housingFade.target <= 0.5) {
+        opts.onToast?.('Turn Housings On to launch the 100 mm Whale.', 2400);
+        return false;
+      }
+      if (mp.active) stopMidnightPerformance(true);
+      if (encore.mode !== 'idle') stopMidnightEncore(true);
+      if (w2Demo.active && w2Demo.key) {
+        resetWing2DemoPose(w2Demo.key);
+        w2Demo.active = false;
+        w2Demo.key = null;
+        w2DemoBanner.visible = false;
+        w2DemoBannerMat.opacity = 0;
+      }
+      whaleMigration.setSourceAssets({ metheadObj: migMetheadSrc, whaleObj: migWhaleSrc, handObj: migHandSrc });
+      return whaleMigration.start(cam);
+    },
+    cancelWhaleMigration: () => whaleMigration.cancel(),
+    getWhaleMigrationState: () => whaleMigration.getDebugState(),
+    selectMigration: (rc, sourceId = 'desktop') => whaleMigration.select(rc, sourceId),
+    updateMigrationPointer: (rc, sourceId = 'desktop') => whaleMigration.updatePointer(rc, sourceId),
+    testMigrationRay: (sourceId, u, v) => whaleMigration.testMigrationRay(sourceId, u, v),
+    triggerMigrationCrossing: () => whaleMigration.triggerCrossingForQA(),
+    isWhaleMigrationActive: () => whaleMigration.isActive(),
     getWaveBackState() {
       return {
         knowsVisitor,
@@ -2160,8 +2203,8 @@ export async function buildGapChamber(opts = {}) {
         if (!hitKey || hitKey !== breath.gazeLatchedKey) {
           breath.gazeLatchedKey = null;
         }
-        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !w2Demo.active && !mp.active && encore.mode === 'idle' && hitKey !== breath.gazeLatchedKey);
-        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !breath.active && !mp.active && encore.mode === 'idle' && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
+        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !whaleMigration.isActive() && !w2Demo.active && !mp.active && encore.mode === 'idle' && hitKey !== breath.gazeLatchedKey);
+        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !whaleMigration.isActive() && !breath.active && !mp.active && encore.mode === 'idle' && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
         if (canTriggerWing2 || canTriggerBreath) {
           if (hitKey === breath.gazeKey) {
             breath.gazeHold += safeDt;
@@ -2646,7 +2689,7 @@ export async function buildGapChamber(opts = {}) {
         }
       }
       // "The Hand That Waves Back" — auto-triggers ONCE per return visit for ★ ONE TOUCH holders!
-      if (knowsVisitor && !waveBack.fired && !highFive.active && time >= 0.45) {
+      if (knowsVisitor && !waveBack.fired && !highFive.active && !whaleMigration.isActive() && time >= 0.45) {
         triggerWaveBack();
       }
       if (waveBack.active && !highFive.active) {
@@ -2804,8 +2847,13 @@ export async function buildGapChamber(opts = {}) {
           }
         }
       }
+      // Sprint 51: THE 100 MM WHALE update (mutually exclusive with ceremonies; hides cleanly at alpha <= 0.02!)
+      if (whaleMigration.isActive()) {
+        whaleMigration.update(safeDt, time, activeCamera, rfGap, alphaNow);
+      }
     },
     dispose() {
+      whaleMigration.dispose();
       const geos = new Set();
       const mats = new Set();
       const texs = new Set();

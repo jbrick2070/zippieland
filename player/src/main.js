@@ -588,7 +588,7 @@ const xrRig = new XrRig(renderer, scene, camera, {
       hud.showToast(`Placed ${res.role.toUpperCase()} on ${res.hostId.toUpperCase()}!`, 2200);
     }
   },
-  onRaySelect: (rc) => handleRayInteraction(rc, 'click'),
+  onRaySelect: (rc, sourceId = 'desktop') => handleRayInteraction(rc, 'click', sourceId),
   onSessionChange: (inVR) => {
     if (inVR) {
       state.savedDesktopCamPos = camera.position.clone();
@@ -2113,7 +2113,10 @@ async function enterGapChamber(opts = {}) {
   let gc;
   try {
     gc = await buildGapChamber({
-    knowsVisitor: state.earnedStamps.has('time_traveler'),
+      sound: megatripolisSound,
+      onToast: (msg, dur) => hud.showToast(msg, dur),
+      onChime: (hz) => spatialAudio.playChime(hz, [0, 2.0, -2.0], 0.32),
+      knowsVisitor: state.earnedStamps.has('time_traveler'),
     knowsMaestro: state.earnedStamps.has('midnight_maestro'),
     onHighFive: handleGapHighFiveRewards,
     onWaveBack: () => {
@@ -2254,6 +2257,18 @@ async function enterGapChamber(opts = {}) {
           if (mpSt?.active || (enc && enc.mode !== 'idle')) return;
           if (enc?.unlocked) state.gapChamber?.triggerMidnightEncore?.({ focusCamera: true });
           else state.gapChamber?.triggerMidnightPerformance?.({ focusCamera: true });
+        },
+      },
+      {
+        id: 'btn-gap-whale',
+        label: '100 mm Whale (G)',
+        onClick: () => {
+          if (state.gapChamber?.isWhaleMigrationActive?.()) {
+            state.gapChamber.cancelWhaleMigration();
+            hud.showToast('100 mm Whale closed — stems returned to orbit.', 2200);
+          } else {
+            state.gapChamber?.triggerWhaleMigration(camera);
+          }
         },
       },
       {
@@ -7149,7 +7164,7 @@ function findHitUserData(hits, key) {
   return null;
 }
 
-function handleRayInteraction(rc, phase = 'click') {
+function handleRayInteraction(rc, phase = 'click', sourceId = 'desktop') {
   if (state.mode === 'hub' && state.hub && phase === 'click') {
     const jrState = state.hub.getJourneyRecollectionState?.();
     if (jrState?.active) {
@@ -7218,6 +7233,10 @@ function handleRayInteraction(rc, phase = 'click') {
   }
 
   if (state.mode === 'gap' && state.gapChamber && phase === 'click') {
+    if (state.gapChamber.isWhaleMigrationActive?.()) {
+      state.gapChamber.selectMigration(rc, sourceId);
+      return;
+    }
     const hits = rc.intersectObject(state.gapChamber.returnPortal, false);
     if (hits.length > 0) {
       enterExhibit('room', { edition: 'enhanced', viewpoint: 0 });
@@ -7340,6 +7359,12 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       houseBand.updateDrag(raycaster);
       return;
     }
+  }
+  if (state.mode === 'gap' && state.gapChamber?.isWhaleMigrationActive?.()) {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    state.gapChamber.updateMigrationPointer(raycaster, 'desktop');
   }
   if (state.mode === 'hub' && state.hub) {
     state.hub.notifyUserActivity?.(true);
@@ -7513,6 +7538,9 @@ window.addEventListener('keydown', (e) => {
       state.inspectorOpen = false;
       const ib = document.getElementById('btn-inspector');
       if (ib) { ib.setAttribute('aria-expanded', 'false'); ib.focus(); }
+    } else if (state.mode === 'gap' && state.gapChamber?.isWhaleMigrationActive?.()) {
+      state.gapChamber.cancelWhaleMigration();
+      hud.showToast('100 mm Whale closed.', 2000);
     }
   } else if (k === 'e' || (k === 'tab' && (document.activeElement === document.body || document.activeElement === renderer.domElement))) {
     if (state.mode === 'exhibit') {
@@ -7529,6 +7557,13 @@ window.addEventListener('keydown', (e) => {
     setCRT(!state.crtActive);
   } else if (k === 'p') {
     setPhotoMode(!state.photoMode);
+  } else if (k === 'g' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
+    if (state.gapChamber.isWhaleMigrationActive?.()) {
+      state.gapChamber.cancelWhaleMigration();
+      hud.showToast('100 mm Whale closed — stems returned to orbit.', 2200);
+    } else {
+      state.gapChamber.triggerWhaleMigration(camera);
+    }
   } else if (k === 't') {
     if (state.mode === 'gap') triggerGapHighFive();
   } else if (k === 'm') {
@@ -7725,6 +7760,11 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
         if (!c.visible || !c.userData?.inputSource) continue;
         c.updateWorldMatrix(true, false);
         ctrlPositions.push(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld));
+      }
+      if (state.gapChamber.isWhaleMigrationActive?.()) {
+        for (const { id, raycaster: xrRc } of xrRig.getControllerRays()) {
+          state.gapChamber.updateMigrationPointer(xrRc, `xr_${id}`);
+        }
       }
     }
     state.gapChamber.update(dt, state.simTime, camera, ctrlPositions, rf);
@@ -8271,7 +8311,7 @@ window.__ZIPPIELAND__ = {
         roomRemembers.step(d, isRoomVisitModeAllowed());
       }
       if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
-      if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
+      if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera, [], megatripolisSound.getReactiveState());
       state.bound?.updateFx(d, state.simTime);
     }
     if (state.vm) applyVmToVisuals();
@@ -8770,6 +8810,15 @@ window.__ZIPPIELAND__ = {
   playEncoreNote: (keyOrIndex) => state.gapChamber?.playEncoreNote?.(keyOrIndex) ?? { accepted: false },
   stopMidnightEncore: () => state.gapChamber?.stopMidnightEncore?.() ?? false,
   getMidnightEncoreState: () => state.gapChamber?.getMidnightEncoreState?.() ?? null,
+  triggerWhaleMigration: () => state.gapChamber?.triggerWhaleMigration?.(camera) ?? false,
+  cancelWhaleMigration: () => state.gapChamber?.cancelWhaleMigration?.() ?? false,
+  getWhaleMigrationState: () => state.gapChamber?.getWhaleMigrationState?.() ?? null,
+  testMigrationRay: (sourceId, u, v) => state.gapChamber?.testMigrationRay?.(sourceId, u, v) ?? false,
+  triggerMigrationCrossing: () => state.gapChamber?.triggerMigrationCrossing?.() ?? false,
+  getMigrationAudioState: () => ({
+    overrideActive: Boolean(megatripolisSound.hasAnyStemWorldOverride?.()),
+    panners: megatripolisSound.getStemPannerPositions?.(),
+  }),
   triggerMaestroReplay: () => state.hub?.triggerMaestroReplay?.() ?? false,
   getMaestroConstellationState: () => state.hub?.getMaestroConstellationState?.() ?? null,
   triggerCuratorsDuet: () => state.hub?.triggerCuratorsDuet?.() ?? false,
@@ -9120,6 +9169,7 @@ async function boot() {
   state.hub.syncMaestroSong?.(state.maestroSong);
   state.hub.syncLivingScore?.(state.livingScore);
   state.hub.syncEternalEncore?.(state.eternalEncore);
+  state.hub.group.visible = false;
   scene.add(state.hub.group);
 
   const params = new URLSearchParams(window.location.search);
@@ -9130,7 +9180,7 @@ async function boot() {
       split: params.get('split') === '1',
       viewpoint: Number(params.get('view') || 0),
     });
-  } else {
+  } else if (navSeq === 0) {
     enterHub();
   }
 }

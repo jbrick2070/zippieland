@@ -421,7 +421,8 @@ export class XrRig {
     }
 
     // Forward to scene interaction handler (portals, monoliths, keyboard, figures)
-    this.callbacks.onRaySelect?.(this.raycaster);
+    const hand = ctrl.userData?.handedness || `xr-${Math.max(0, this.controllers.indexOf(ctrl))}`;
+    this.callbacks.onRaySelect?.(this.raycaster, `xr_${hand}`);
   }
 
   async isVRSupported() {
