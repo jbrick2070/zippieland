@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { assetUrl } from '../asset-url.js';
 
 function findPlgOnAncestors(obj) {
   let cur = obj;
@@ -240,10 +241,10 @@ export async function buildGapChamber(opts = {}) {
     }
   };
   const [tatamiBase, tatamiNorm, tatamiRough, tatamiAo] = await Promise.all([
-    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_basecolor.png', true, 6, 6),
-    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_normal.png', false, 6, 6),
-    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_roughness.png', false, 6, 6),
-    loadOptTex('/commissions/museum-in-the-gap/runtime/textures/gap_marble_ao.png', false, 6, 6),
+    loadOptTex(assetUrl('commissions/museum-in-the-gap/runtime/textures/gap_marble_basecolor.png'), true, 6, 6),
+    loadOptTex(assetUrl('commissions/museum-in-the-gap/runtime/textures/gap_marble_normal.png'), false, 6, 6),
+    loadOptTex(assetUrl('commissions/museum-in-the-gap/runtime/textures/gap_marble_roughness.png'), false, 6, 6),
+    loadOptTex(assetUrl('commissions/museum-in-the-gap/runtime/textures/gap_marble_ao.png'), false, 6, 6),
   ]);
 
   const floorMat = tatamiBase
@@ -1090,12 +1091,12 @@ export async function buildGapChamber(opts = {}) {
   // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
   try {
     const [roomGltf, handGltf, templeGltf, scubaGltf, carGltf, squisherGltf] = await Promise.all([
-      gltfLoader.loadAsync('/exhibits/room/original/scene.glb'),
-      gltfLoader.loadAsync('/exhibits/hand/original/scene.glb'),
-      gltfLoader.loadAsync('/exhibits/temple/original/scene.glb'),
-      gltfLoader.loadAsync('/exhibits/scuba/original/scene.glb'),
-      gltfLoader.loadAsync('/exhibits/car/original/scene.glb'),
-      gltfLoader.loadAsync('/exhibits/squisher/original/scene.glb'),
+      gltfLoader.loadAsync(assetUrl('exhibits/room/original/scene.glb')),
+      gltfLoader.loadAsync(assetUrl('exhibits/hand/original/scene.glb')),
+      gltfLoader.loadAsync(assetUrl('exhibits/temple/original/scene.glb')),
+      gltfLoader.loadAsync(assetUrl('exhibits/scuba/original/scene.glb')),
+      gltfLoader.loadAsync(assetUrl('exhibits/car/original/scene.glb')),
+      gltfLoader.loadAsync(assetUrl('exhibits/squisher/original/scene.glb')),
     ]);
 
     // 1. METHEAD.PLG (20 verts, 26 tris) — Center Relic AND colossal overhead canopy moon!
@@ -1349,17 +1350,17 @@ export async function buildGapChamber(opts = {}) {
   // Optional aperture-centered mount config + commissioned Meshy 7.5 GLBs (awaited cleanly!)
   let mountConfig = {};
   try {
-    const mRes = await fetch('/commissions/museum-in-the-gap/runtime/mount.json');
+    const mRes = await fetch(assetUrl('commissions/museum-in-the-gap/runtime/mount.json'));
     if (mRes.ok) mountConfig = await mRes.json();
   } catch {}
   await Promise.all([
-    loadCommissionGlb('crown', '/commissions/museum-in-the-gap/runtime/crown-methead.glb', mountConfig.crown),
-    loadCommissionGlb('hand', '/commissions/museum-in-the-gap/runtime/hand-oracle.glb', mountConfig.hand),
-    loadCommissionGlb('eye', '/commissions/museum-in-the-gap/runtime/orbital-eye.glb', mountConfig.eye),
-    loadCommissionGlb('leviathan', '/commissions/museum-in-the-gap/runtime/wing2-leviathan.glb', mountConfig.wing2?.leviathan),
-    loadCommissionGlb('first_body', '/commissions/museum-in-the-gap/runtime/wing2-first-body.glb', mountConfig.wing2?.first_body),
-    loadCommissionGlb('sunday_machine', '/commissions/museum-in-the-gap/runtime/wing2-sunday-machine.glb', mountConfig.wing2?.sunday_machine),
-    loadCommissionGlb('heartbeat', '/commissions/museum-in-the-gap/runtime/wing2-heartbeat.glb', mountConfig.wing2?.heartbeat),
+    loadCommissionGlb('crown', assetUrl('commissions/museum-in-the-gap/runtime/crown-methead.glb'), mountConfig.crown),
+    loadCommissionGlb('hand', assetUrl('commissions/museum-in-the-gap/runtime/hand-oracle.glb'), mountConfig.hand),
+    loadCommissionGlb('eye', assetUrl('commissions/museum-in-the-gap/runtime/orbital-eye.glb'), mountConfig.eye),
+    loadCommissionGlb('leviathan', assetUrl('commissions/museum-in-the-gap/runtime/wing2-leviathan.glb'), mountConfig.wing2?.leviathan),
+    loadCommissionGlb('first_body', assetUrl('commissions/museum-in-the-gap/runtime/wing2-first-body.glb'), mountConfig.wing2?.first_body),
+    loadCommissionGlb('sunday_machine', assetUrl('commissions/museum-in-the-gap/runtime/wing2-sunday-machine.glb'), mountConfig.wing2?.sunday_machine),
+    loadCommissionGlb('heartbeat', assetUrl('commissions/museum-in-the-gap/runtime/wing2-heartbeat.glb'), mountConfig.wing2?.heartbeat),
   ]);
 
   // Sprint 20: Load contemporary Gap Sanctuary Architecture GLBs (all fade with Archival Revelation!)
@@ -1379,7 +1380,7 @@ export async function buildGapChamber(opts = {}) {
     });
   };
   await Promise.all([
-    gltfLoader.loadAsync('/commissions/museum-in-the-gap/runtime/gap-sanctuary-arch.glb').then((gltf) => {
+    gltfLoader.loadAsync(assetUrl('commissions/museum-in-the-gap/runtime/gap-sanctuary-arch.glb')).then((gltf) => {
       const proto = gltf.scene;
       proto.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(proto);
@@ -1433,7 +1434,7 @@ export async function buildGapChamber(opts = {}) {
       archStatus.arch = true;
     }).catch((err) => console.warn('Gap sanctuary arch load skipped:', err)),
 
-    gltfLoader.loadAsync('/commissions/museum-in-the-gap/runtime/gap-celestial-oculus.glb').then((gltf) => {
+    gltfLoader.loadAsync(assetUrl('commissions/museum-in-the-gap/runtime/gap-celestial-oculus.glb')).then((gltf) => {
       const oc = gltf.scene;
       oc.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(oc);
@@ -1455,7 +1456,7 @@ export async function buildGapChamber(opts = {}) {
       archStatus.oculus = true;
     }).catch((err) => console.warn('Gap celestial oculus load skipped:', err)),
 
-    gltfLoader.loadAsync('/commissions/museum-in-the-gap/runtime/gap-altar-plinth.glb').then((gltf) => {
+    gltfLoader.loadAsync(assetUrl('commissions/museum-in-the-gap/runtime/gap-altar-plinth.glb')).then((gltf) => {
       const proto = gltf.scene;
       proto.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(proto);

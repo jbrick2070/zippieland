@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { assetUrl } from '../asset-url.js';
 import {
   createDaylightSkyDome,
   createKeyboardStageMaterial,
@@ -545,7 +546,7 @@ function setGroupClipping(root, plane) {
 }
 
 export async function loadBoundExhibit(exhibitId, renderer) {
-  const base = `/exhibits/${exhibitId}`;
+  const base = assetUrl(`exhibits/${exhibitId}`);
   const [manifest, sceneData, credits, gltf] = await Promise.all([
     fetch(`${base}/manifest.json`).then((r) => r.json()),
     fetch(`${base}/scene/scene.json`).then((r) => r.json()),

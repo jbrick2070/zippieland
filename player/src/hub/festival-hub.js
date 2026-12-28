@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { assetUrl } from '../asset-url.js';
 
 import { createHubKaleidoscopeFloor, createPortalVeilMaterial } from './../visuals/advanced-shaders.js';
 import { JourneyRecollectionController } from './journey-recollection.js';
@@ -635,8 +636,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
       // Load manifest & credits for the plaque
       const [manifest, credits] = await Promise.all([
-        fetch(`/exhibits/${id}/manifest.json`).then((r) => r.json()),
-        fetch(`/exhibits/${id}/credits/credits.json`).then((r) => r.json()),
+        fetch(assetUrl(`exhibits/${id}/manifest.json`)).then((r) => r.json()),
+        fetch(assetUrl(`exhibits/${id}/credits/credits.json`)).then((r) => r.json()),
       ]);
 
       const plaqueTex = makePlaqueTexture(manifest, credits, meta.accent);
@@ -684,7 +685,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
       // Load real converted GLB miniature hero preview spinning inside the portal!
       try {
-        const gltf = await gltfLoader.loadAsync(`/exhibits/${id}/original/scene.glb`);
+        const gltf = await gltfLoader.loadAsync(assetUrl(`exhibits/${id}/original/scene.glb`));
         const mini = gltf.scene;
         const fitted = extractHeroPreview(mini, id);
         fitted.position.set(0, 2.52, 0.0);
@@ -1183,7 +1184,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   hubCommissionTargets.push(astPlaque);
 
   // Load Astrolabe Centerpiece asynchronously (never blocks boot!)
-  gltfLoader.loadAsync('/commissions/festival-hub/runtime/hub-astrolabe-centerpiece.glb').then((gltf) => {
+  gltfLoader.loadAsync(assetUrl('commissions/festival-hub/runtime/hub-astrolabe-centerpiece.glb')).then((gltf) => {
     const model = gltf.scene;
     model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model);
@@ -1214,9 +1215,9 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   // Load Rigged & Animated Museum Curator Automaton (Idle, Big_Wave_Hello, Formal_Bow)
   Promise.all([
-    gltfLoader.loadAsync('/commissions/festival-hub/runtime/curator-idle.glb'),
-    gltfLoader.loadAsync('/commissions/festival-hub/runtime/curator-wave.glb'),
-    gltfLoader.loadAsync('/commissions/festival-hub/runtime/curator-bow.glb'),
+    gltfLoader.loadAsync(assetUrl('commissions/festival-hub/runtime/curator-idle.glb')),
+    gltfLoader.loadAsync(assetUrl('commissions/festival-hub/runtime/curator-wave.glb')),
+    gltfLoader.loadAsync(assetUrl('commissions/festival-hub/runtime/curator-bow.glb')),
   ]).then(([idleGltf, waveGltf, bowGltf]) => {
     const model = idleGltf.scene;
     model.updateMatrixWorld(true);

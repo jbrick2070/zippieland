@@ -10,6 +10,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { assetUrl } from './asset-url.js';
 import { Vr386VM } from '@shared/vr386-vm.js';
 import { SpatialAudioEngine } from './audio/spatial-audio.js';
 import { buildGapChamber } from './gap/museum-in-the-gap.js';
@@ -1659,7 +1660,7 @@ async function enterExhibit(exhibitId, opts = {}) {
       onClick: () => triggerMonolithBlink(),
     });
   } else if (exhibitId === 'keyboard') {
-    state.keyboardSim = new KeyboardSim(bound.sceneData, `/exhibits/keyboard/original/media/tone1.wav`);
+    state.keyboardSim = new KeyboardSim(bound.sceneData, assetUrl('exhibits/keyboard/original/media/tone1.wav'));
     bound.originalRoot.traverse((o) => {
       if (o.isMesh && o.parent?.userData?.keyId) {
         const kid = o.parent.userData.keyId;
@@ -1704,7 +1705,7 @@ async function enterExhibit(exhibitId, opts = {}) {
       onClick: () => triggerSlabLightMemory(),
     });
   } else if (exhibitId === 'temple') {
-    const audioUrl = bound.sceneData?.audio ? `/exhibits/temple/${bound.sceneData.audio.file}` : null;
+    const audioUrl = bound.sceneData?.audio ? assetUrl(`exhibits/temple/${bound.sceneData.audio.file}`) : null;
     state.templeOrbSim = new TempleOrbSim(bound.sceneData, audioUrl);
     cathedralLight.bind(bound);
     actionButtons.push({
@@ -7996,7 +7997,7 @@ window.__ZIPPIELAND__ = {
 
 // Boot!
 async function boot() {
-  const catalog = await fetch('/exhibits/catalog.json').then((r) => r.json());
+  const catalog = await fetch(assetUrl('exhibits/catalog.json')).then((r) => r.json());
   state.catalog = catalog;
   if (!state.gapEnvMap) state.gapEnvMap = buildProceduralEnvMap(renderer, 'studio');
   state.hub = await buildFestivalHub(catalog, state.gapEnvMap, {

@@ -1,6 +1,8 @@
 # Zippieland: Lost Worlds of VR
 
-Archival preservation, scoping, and cleared source vault for **Zippieland** — recovering early 1990s virtual worlds in paired **Original** (source-faithful) and **Enhanced** (hand-crafted modern 3D) editions, targeting native **Meta Quest 3 / 3S** first with an engine-agnostic Exhibit Package for future web and spatial-glasses reach.
+**Play free in your browser or Meta Quest WebXR:** **https://jbrick2070.github.io/zippieland/**
+
+Archival preservation museum and interactive WebXR experience for **Zippieland** — recovering **13 real 1992–1998 REND386 & VRML 2.0 virtual worlds** from untouched floppy-era archives in paired **Original** (source-faithful) and **Enhanced-Lite** (procedural PBR / lighting / shader preview) editions, complete with a handheld **1992 Time Lens (`O`)**, *The Museum in the Gap* sanctuary, and the Festival Hub (*The Museum Remembers Your Journey*, `R`).
 
 ## Repository Contents
 

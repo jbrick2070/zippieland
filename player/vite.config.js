@@ -69,11 +69,13 @@ function serveCanonicalExhibits() {
       if (fs.existsSync(hubRuntime)) {
         copyDirRecursive(hubRuntime, path.join(__dirname, 'dist', 'commissions', 'festival-hub', 'runtime'));
       }
+      fs.writeFileSync(path.join(__dirname, 'dist', '.nojekyll'), '');
     },
   };
 }
 
 export default defineConfig({
+  base: './',
   plugins: [serveCanonicalExhibits()],
   resolve: {
     alias: {

@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { assetUrl } from './asset-url.js';
 
 const canvas = document.getElementById('studio-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -52,7 +53,7 @@ window.__STUDIO__ = {
       scene.remove(activePivot);
       activePivot = null;
     }
-    const gltf = await loader.loadAsync(`/exhibits/${exhibitId}/original/scene.glb`);
+    const gltf = await loader.loadAsync(assetUrl(`exhibits/${exhibitId}/original/scene.glb`));
     gltf.scene.updateMatrixWorld(true);
 
     const wrap = new THREE.Group();
