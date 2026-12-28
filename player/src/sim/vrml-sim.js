@@ -107,6 +107,8 @@ export class KeyboardSim {
     this.muted = true;
     this.lastPlayedKey = null;
     this.activeVoices = 0;
+    this.activeSources = new Set();
+    this.voiceGen = 0;
     this.audioLoadPromise = null;
     this.demoSequence = null;
   }
@@ -152,8 +154,9 @@ export class KeyboardSim {
     this.lastPlayedKey = { id: k.id, pitch: k.pitch, triggeredAt: this.time, isBlack: k.isBlack };
 
     if (!this.muted) {
+      const gen = this.voiceGen;
       this.ensureAudioLoaded().then(() => {
-        if (!this.audioCtx || !this.audioBuffer) return;
+        if (this.muted || gen !== this.voiceGen || !this.audioCtx || !this.audioBuffer) return;
         if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
         const src = this.audioCtx.createBufferSource();
         src.buffer = this.audioBuffer;
@@ -163,7 +166,9 @@ export class KeyboardSim {
         src.connect(gain);
         gain.connect(this.audioCtx.destination);
         this.activeVoices++;
+        this.activeSources.add(src);
         src.onended = () => {
+          this.activeSources.delete(src);
           this.activeVoices = Math.max(0, this.activeVoices - 1);
         };
         src.start();
@@ -171,6 +176,19 @@ export class KeyboardSim {
     }
 
     return k;
+  }
+
+  stopAllVoices() {
+    this.voiceGen += 1;
+    for (const src of this.activeSources) {
+      try {
+        src.stop();
+      } catch {
+        // already stopped
+      }
+    }
+    this.activeSources.clear();
+    this.activeVoices = 0;
   }
 
   startDemoScale() {

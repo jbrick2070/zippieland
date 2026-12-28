@@ -206,6 +206,7 @@ export class XrRig {
     this._conductPose.leftRelY = 0;
     if (!this.inVR || !this.leftController || !this.rightController) return this._conductPose;
     if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) return this._conductPose;
+    if (!this.leftController.visible || !this.rightController.visible) return this._conductPose;
     const cam = headCam || this.camera;
     cam.updateMatrixWorld(true);
     this.leftController.updateMatrixWorld(true);

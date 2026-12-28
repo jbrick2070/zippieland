@@ -240,6 +240,23 @@ const state = {
     convergeStartPos: [],
     echoTex: null,
   },
+  keyboardMemory: {
+    phase: 'idle', // 'idle' | 'armed' | 'recording' | 'suspended' | 'replaying' | 'folding'
+    phaseElapsed: 0,
+    recordClock: 0,
+    recordedNotes: [], // up to 6 { keyId, pitch, isBlack, offset, originPos, col }
+    replayedNotes: [], // { keyId, pitch, offset }
+    nextReplayIdx: 0,
+    replayDuration: 0,
+    memoriesCompleted: 0,
+    root: null,
+    prisms: [], // up to 36 (6 columns x 6 rows)
+    sharedPrismGeo: null,
+    sharedEdgeGeo: null,
+    origExtrasBaseline: 0,
+    activeReplayCol: -1,
+    activeRippleT: 0,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -672,6 +689,9 @@ function setEdition(mode, splitActive = false) {
   if (state.monolithBlink.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelMonolithBlink();
   }
+  if (state.keyboardMemory.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelKeyboardMemory();
+  }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
   state.edition = mode;
@@ -729,12 +749,14 @@ function applyViewpoint(index) {
 }
 
 function clearExhibit() {
+  hud.hideToast?.();
   clearGroup(exhibitStage);
   clearGroup(state.highlightGroup);
   disposeLookingGlass();
   disposeDragonPuppets();
   disposeCarWind();
   disposeMonolithBlink();
+  disposeKeyboardMemory();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -747,6 +769,7 @@ function clearExhibit() {
   }
   state.vm = null;
   state.monolithSim = null;
+  state.keyboardSim?.stopAllVoices?.();
   state.keyboardSim = null;
   state.templeOrbSim = null;
   state.squisherSim = null;
@@ -1191,11 +1214,17 @@ async function enterExhibit(exhibitId, opts = {}) {
     });
     hud.drawKeyboardWaveform(null, null);
     actionButtons.push({
-      label: 'Play Octave Scale',
+      label: 'Octave',
       onClick: () => {
         if (!state.audioEnabled) toggleAudio();
+        cancelKeyboardMemory();
         state.keyboardSim?.startDemoScale();
       },
+    });
+    actionButtons.push({
+      id: 'btn-keyboard-memory',
+      label: 'Keys (⇧G)',
+      onClick: () => triggerKeyboardMemory(),
     });
   } else if (exhibitId === 'slabs') {
     actionButtons.push({
@@ -1614,6 +1643,344 @@ function stepWhaleWelcome(dt) {
   }
 }
 
+// Sprint 36: "The Keys Remember" — 1997 Keyboard 6x6 = 36 floating piano-key prisms (Enhanced only, 0 cr!)
+const KM_MAX_NOTES = 6;
+const KM_ROWS = 6;
+const KM_COL_START_HEX = new THREE.Color('#2cf0ff'); // Arctic cyan
+const KM_COL_END_HEX = new THREE.Color('#976bff');   // Electric violet
+const KM_GOLD_HEX = new THREE.Color('#ffcf56');      // Champagne gold sounding note
+const _kmTmpColor = new THREE.Color();
+
+function disposeKeyboardMemory() {
+  const km = state.keyboardMemory;
+  if (!km) return;
+  if (km.root) {
+    km.root.traverse((o) => {
+      if (o.material) o.material.dispose?.();
+    });
+    km.root.parent?.remove(km.root);
+    km.root = null;
+  }
+  if (km.sharedPrismGeo) {
+    km.sharedPrismGeo.dispose();
+    km.sharedPrismGeo = null;
+  }
+  if (km.sharedEdgeGeo) {
+    km.sharedEdgeGeo.dispose();
+    km.sharedEdgeGeo = null;
+  }
+  km.prisms = [];
+  km.recordedNotes = [];
+  km.replayedNotes = [];
+  km.nextReplayIdx = 0;
+  km.replayDuration = 0;
+  km.phase = 'idle';
+  km.phaseElapsed = 0;
+  km.recordClock = 0;
+  km.activeReplayCol = -1;
+  km.activeRippleT = 0;
+  const btn = document.getElementById('btn-keyboard-memory');
+  if (btn) btn.classList.remove('active');
+}
+
+function cancelKeyboardMemory() {
+  const km = state.keyboardMemory;
+  if (!km || km.phase === 'idle') return false;
+  state.keyboardSim?.stopAllVoices?.();
+  disposeKeyboardMemory();
+  return true;
+}
+
+function ensureKeyboardMemoryRoot() {
+  const km = state.keyboardMemory;
+  if (km.root || !state.bound) return km.root;
+  km.origExtrasBaseline = state.bound.originalExtrasGroup?.children?.length ?? 0;
+  const root = new THREE.Group();
+  root.name = 'KeyboardMemoryRoot';
+  state.bound.enhancedExtrasGroup.add(root);
+  km.root = root;
+
+  // Shared beveled procedural piano-key prism (disposed ONCE on cleanup!)
+  const shape = new THREE.Shape();
+  const hw = 0.044;
+  const hh = 0.028;
+  const r = 0.006;
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.024,
+    bevelEnabled: true,
+    bevelThickness: 0.006,
+    bevelSize: 0.005,
+    bevelSegments: 1,
+  });
+  geo.center();
+  km.sharedPrismGeo = geo;
+  km.sharedEdgeGeo = new THREE.EdgesGeometry(geo, 22);
+  return root;
+}
+
+function _getKeyboardPrismTarget(col, row) {
+  // Centered cleanly in open obsidian sky above rear black keys & well right of top-left title plaque!
+  const x = 0.90 + (col - 2.5) * 0.155;
+  const y = 0.25 + row * 0.070;
+  const zArc = -Math.pow((col - 2.5) / 2.5, 2) * 0.06;
+  const z = -0.82 - row * 0.055 + zArc;
+  return new THREE.Vector3(x, y, z);
+}
+
+function _getKeyboardKeyWorldOrigin(keyObj) {
+  const m = state.keyboardMeshesEnh.get(keyObj.id);
+  const pos = new THREE.Vector3();
+  if (m) {
+    m.updateMatrixWorld(true);
+    m.getWorldPosition(pos);
+    pos.y += 0.08;
+    return pos;
+  }
+  const t = keyObj.translation || [0.875, 0.05, 0];
+  return pos.set(t[0], (t[1] || 0) + 0.12, t[2] || 0);
+}
+
+function _spawnKeyboardMemoryColumn(note) {
+  const root = ensureKeyboardMemoryRoot();
+  const km = state.keyboardMemory;
+  if (!root || !km.sharedPrismGeo || !km.sharedEdgeGeo) return;
+
+  const col = note.col;
+  const baseCol = new THREE.Color().lerpColors(KM_COL_START_HEX, KM_COL_END_HEX, col / (KM_MAX_NOTES - 1));
+  const faceHex = note.isBlack ? '#151c2e' : '#eef6ff';
+  const faceColor = new THREE.Color(faceHex);
+
+  for (let row = 0; row < KM_ROWS; row++) {
+    const targetPos = _getKeyboardPrismTarget(col, row);
+    const mat = new THREE.MeshStandardMaterial({
+      color: faceHex,
+      emissive: baseCol.clone(),
+      emissiveIntensity: note.isBlack ? 0.55 : 0.42,
+      roughness: 0.28,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const mesh = new THREE.Mesh(km.sharedPrismGeo, mat);
+    mesh.position.copy(note.originPos);
+    mesh.scale.setScalar(0.35);
+    mesh.rotation.set(0.42, -(col - 2.5) * 0.05, 0);
+    mesh.name = `KbdMemory_${col}_${row}`;
+
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: baseCol.clone(),
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+    });
+    const edgeLine = new THREE.LineSegments(km.sharedEdgeGeo, edgeMat);
+    mesh.add(edgeLine);
+    root.add(mesh);
+
+    km.prisms.push({
+      mesh,
+      mat,
+      edgeMat,
+      baseColor: baseCol.clone(),
+      baseFaceColor: faceColor.clone(),
+      originPos: note.originPos.clone(),
+      targetPos,
+      col,
+      row,
+      spawnElapsed: 0,
+      isBlack: note.isBlack,
+    });
+  }
+}
+
+function triggerKeyboardMemory() {
+  if (
+    state.mode !== 'exhibit' ||
+    state.exhibitId !== 'keyboard' ||
+    state.edition !== 'enhanced' ||
+    state.splitActive ||
+    state.timeLensActive ||
+    !state.bound ||
+    !state.keyboardSim
+  ) {
+    return false;
+  }
+  const km = state.keyboardMemory;
+  if (km.phase !== 'idle') {
+    cancelKeyboardMemory();
+    return false;
+  }
+  if (state.keyboardSim.demoSequence) {
+    state.keyboardSim.demoSequence = null;
+  }
+  disposeKeyboardMemory();
+  km.phase = 'armed';
+  km.phaseElapsed = 0;
+  km.recordClock = 0;
+  const btn = document.getElementById('btn-keyboard-memory');
+  if (btn) btn.classList.add('active');
+  hud.showToast('The Keys Remember — play 6 notes! (Shift+G to cancel)', 3200);
+  return true;
+}
+
+function recordKeyboardMemoryNote(keyObj) {
+  const km = state.keyboardMemory;
+  if (!km || !keyObj) return false;
+  if (km.phase !== 'armed' && km.phase !== 'recording') return false;
+  if (state.edition !== 'enhanced' || state.splitActive || state.timeLensActive) return false;
+  if (km.recordedNotes.length >= KM_MAX_NOTES) return false;
+
+  const isFirst = km.recordedNotes.length === 0;
+  const offset = isFirst ? 0 : km.recordClock;
+  if (isFirst) {
+    km.phase = 'recording';
+    km.phaseElapsed = 0;
+    km.recordClock = 0;
+  }
+  const note = {
+    keyId: keyObj.id,
+    pitch: keyObj.pitch,
+    isBlack: Boolean(keyObj.isBlack),
+    offset: Number(offset.toFixed(4)),
+    originPos: _getKeyboardKeyWorldOrigin(keyObj),
+    col: km.recordedNotes.length,
+  };
+  km.recordedNotes.push(note);
+  _spawnKeyboardMemoryColumn(note);
+
+  if (km.recordedNotes.length === KM_MAX_NOTES) {
+    km.phase = 'suspended';
+    km.phaseElapsed = 0;
+    km.replayDuration = note.offset + 0.50;
+    hud.showToast('36 memories suspended — listening back…', 2600);
+  }
+  return true;
+}
+
+function playVisitorKeyboardNote(keyId) {
+  const k = state.keyboardSim?.triggerKey(keyId);
+  if (k) {
+    emitKeyboardRipple(k);
+    recordKeyboardMemoryNote(k);
+  }
+  return k;
+}
+
+function stepKeyboardMemory(dt) {
+  const km = state.keyboardMemory;
+  if (!km || state.exhibitId !== 'keyboard' || km.phase === 'idle') return;
+  if (state.edition !== 'enhanced' || state.splitActive || state.timeLensActive) {
+    cancelKeyboardMemory();
+    return;
+  }
+  const safeDt = Math.min(0.1, Math.max(0, dt));
+  km.phaseElapsed += safeDt;
+  if (km.phase === 'recording') {
+    km.recordClock += safeDt;
+  } else if (km.phase === 'suspended' && km.phaseElapsed >= 1.07) {
+    km.phase = 'replaying';
+    km.phaseElapsed = 0;
+    km.nextReplayIdx = 0;
+    km.replayedNotes = [];
+    km.activeReplayCol = -1;
+    km.activeRippleT = 0;
+    hud.showToast('The Keys Remember — replaying your exact rhythm in gold!', 2600);
+  } else if (km.phase === 'replaying') {
+    while (
+      km.nextReplayIdx < km.recordedNotes.length &&
+      km.phaseElapsed >= km.recordedNotes[km.nextReplayIdx].offset
+    ) {
+      const rn = km.recordedNotes[km.nextReplayIdx];
+      // Direct triggerKey avoids recursive recording!
+      const triggered = state.keyboardSim?.triggerKey(rn.keyId);
+      if (triggered) emitKeyboardRipple(triggered);
+      km.replayedNotes.push({
+        keyId: rn.keyId,
+        pitch: rn.pitch,
+        offset: Number(km.phaseElapsed.toFixed(4)),
+      });
+      km.activeReplayCol = rn.col;
+      km.activeRippleT = 0;
+      xrRig.pulseHaptic?.('both', 0.20, 32);
+      km.nextReplayIdx += 1;
+    }
+    if (km.activeReplayCol >= 0) {
+      km.activeRippleT += safeDt;
+    }
+    if (km.nextReplayIdx >= km.recordedNotes.length && km.phaseElapsed >= km.replayDuration) {
+      km.phase = 'folding';
+      km.phaseElapsed = 0;
+      km.activeReplayCol = -1;
+      hud.hideToast?.();
+    }
+  } else if (km.phase === 'folding' && km.phaseElapsed >= 1.15) {
+    km.memoriesCompleted += 1;
+    disposeKeyboardMemory();
+    hud.showToast('The Keys Remember — press Shift+G to compose another memory.', 2600);
+    return;
+  }
+
+  // Update all spawned prisms
+  for (let i = 0; i < km.prisms.length; i++) {
+    const p = km.prisms[i];
+    p.spawnElapsed += safeDt;
+    let alpha = 0.92;
+    let goldBoost = 0;
+
+    if (km.phase === 'recording' || km.phase === 'suspended') {
+      const delay = p.row * 0.035;
+      const u = THREE.MathUtils.clamp((p.spawnElapsed - delay) / 0.42, 0, 1);
+      const e = 1 - Math.pow(1 - u, 3);
+      p.mesh.position.lerpVectors(p.originPos, p.targetPos, e);
+      p.mesh.position.y += Math.sin(km.phaseElapsed * 2.4 + p.col * 0.65 + p.row * 0.35) * 0.012 * e;
+      p.mesh.scale.setScalar(THREE.MathUtils.lerp(0.35, 1.0, e));
+      p.mesh.rotation.set(0.42, -(p.col - 2.5) * 0.05, 0);
+      alpha = THREE.MathUtils.lerp(0.35, 0.92, e);
+    } else if (km.phase === 'replaying') {
+      const breath = Math.sin(km.phaseElapsed * 2.8 + p.col * 0.55 + p.row * 0.3) * 0.012;
+      p.mesh.position.copy(p.targetPos);
+      p.mesh.position.y += breath;
+      if (p.col === km.activeReplayCol) {
+        // Bottom-to-top 180ms champagne gold ripple across the sounding column!
+        const rowTriggerT = (p.row / (KM_ROWS - 1)) * 0.18;
+        const dtRip = km.activeRippleT - rowTriggerT;
+        if (dtRip >= 0 && dtRip < 0.65) {
+          goldBoost = Math.exp(-dtRip * 5.2);
+        }
+      }
+      p.mesh.scale.setScalar(1.0 + goldBoost * 0.24);
+      alpha = 0.92 + goldBoost * 0.08;
+    } else if (km.phase === 'folding') {
+      // Reverse cascade (col 5 -> 0, row 5 -> 0) back down into the originating keys!
+      const revIdx = ((KM_MAX_NOTES - 1 - p.col) * KM_ROWS + (KM_ROWS - 1 - p.row)) / (KM_MAX_NOTES * KM_ROWS - 1);
+      const delay = revIdx * 0.45;
+      const u = THREE.MathUtils.clamp((km.phaseElapsed - delay) / 0.68, 0, 1);
+      const e = u * u * (3 - 2 * u);
+      p.mesh.position.lerpVectors(p.targetPos, p.originPos, e);
+      p.mesh.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.25, e));
+      p.mesh.rotation.set(0.42 + e * 0.6, -(p.col - 2.5) * 0.05, 0);
+      alpha = Math.max(0, 0.92 * (1 - e));
+    }
+
+    _kmTmpColor.copy(p.baseColor).lerp(KM_GOLD_HEX, goldBoost);
+    p.mat.color.copy(p.baseFaceColor).lerp(KM_GOLD_HEX, goldBoost * 0.85);
+    p.mat.emissive.copy(_kmTmpColor);
+    p.mat.emissiveIntensity = (p.isBlack ? 0.55 : 0.42) + goldBoost * 1.15;
+    p.mat.opacity = alpha;
+    p.edgeMat.color.copy(_kmTmpColor);
+    p.edgeMat.opacity = Math.min(1, alpha * (0.9 + goldBoost * 0.2));
+  }
+}
+
 // Milestone Sprint 35: "The Monolith Blinks" — 1997 Monolith 35 polygonal mirrors & '35' glyph (Enhanced only, 0 cr!)
 const MONOLITH_BLINK_ORIGINS = [
   [0, 2.0, 0.5],
@@ -1634,9 +2001,9 @@ function disposeMonolithBlink() {
   }
   if (mb.root) {
     mb.root.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      // Astra #35 follow-up: skip Three.js shared Sprite geometry & dispose shared echoTex once below!
+      if (o.geometry && !o.isSprite) o.geometry.dispose();
       if (o.material) {
-        o.material.map?.dispose?.();
         o.material.dispose?.();
       }
     });
@@ -1964,8 +2331,17 @@ function stepMonolithBlink(dt) {
   mb.totalElapsed += safeDt;
 
   // Record circular hand pose history (48 entries) for 0-680ms delayed echoes
+  // Astra #35/#36 follow-up: require two actively connected & visible tracked controllers!
+  const bothTracked = Boolean(
+    xrRig.inVR &&
+    xrRig.controllers?.length >= 2 &&
+    xrRig.controllers[0]?.userData?.inputSource &&
+    xrRig.controllers[1]?.userData?.inputSource &&
+    xrRig.controllers[0].visible &&
+    xrRig.controllers[1].visible
+  );
   let hasVrHands = false;
-  if (xrRig.inVR && xrRig.controllers?.length >= 2) {
+  if (bothTracked) {
     xrRig.controllers[0].updateMatrixWorld(true);
     xrRig.controllers[1].updateMatrixWorld(true);
     _mbHandL.setFromMatrixPosition(xrRig.controllers[0].matrixWorld);
@@ -2438,7 +2814,7 @@ function stepCarWind(dt) {
       cw.planeGroup.rotateX(-0.08 + Math.cos(u * Math.PI * 3.0) * 0.08);
       cw.planeGroup.scale.setScalar(2.15);
     }
-  } else if (t < 8.2) {
+  } else if (t < 8.65) {
     if (cw.phase !== 'landing') {
       cw.phase = 'landing';
       if (!cw.landChimeFired) {
@@ -3692,6 +4068,7 @@ function setTimeLens(active) {
     state.splitActive = false;
     cancelWhaleLookingGlass();
     cancelMonolithBlink();
+    cancelKeyboardMemory();
   }
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
@@ -4064,8 +4441,7 @@ function handleRayInteraction(rc, phase = 'click') {
       // Exact VRML97 TouchSensor.touchTime: fires on release over the activated key!
       const targetKeyId = found?.value;
       if (targetKeyId && (phase === 'click' || targetKeyId === state.activePointerDownKeyId)) {
-        const k = state.keyboardSim.triggerKey(targetKeyId);
-        if (k) emitKeyboardRipple(k);
+        playVisitorKeyboardNote(targetKeyId);
       }
       state.activePointerDownKeyId = null;
     }
@@ -4186,11 +4562,17 @@ renderer.domElement.addEventListener('wheel', () => {
 window.addEventListener('keydown', (e) => {
   if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
   const k = e.key.toLowerCase();
+  // Sprint 36: intercept Shift+G BEFORE byHotkey so plain G continues playing G4 (1.498x)!
+  if (state.mode === 'exhibit' && state.exhibitId === 'keyboard' && e.shiftKey && k === 'g') {
+    if (!e.repeat) triggerKeyboardMemory();
+    e.preventDefault();
+    return;
+  }
   // When inside Synthesizer Keyboard, let musical hotkeys (A–K, W/E/T/Y/U) play notes without hijacking!
   if (state.exhibitId === 'keyboard' && state.keyboardSim?.byHotkey.has(k)) {
+    if (e.repeat) return;
     const keyObj = state.keyboardSim.byHotkey.get(k);
-    state.keyboardSim.triggerKey(keyObj.id);
-    emitKeyboardRipple(keyObj);
+    playVisitorKeyboardNote(keyObj.id);
     return;
   }
   pressedKeys.add(k);
@@ -4414,6 +4796,7 @@ renderer.setAnimationLoop(() => {
     }
     if (state.keyboardSim) {
       state.keyboardSim.step(dt);
+      stepKeyboardMemory(dt);
       applyKeyboardToVisuals();
     }
     if (state.handSim) {
@@ -4791,7 +5174,10 @@ window.__ZIPPIELAND__ = {
       state.simTime += d;
       if (state.vm) state.vm.step(d);
       if (state.monolithSim) state.monolithSim.step(d);
-      if (state.keyboardSim) state.keyboardSim.step(d);
+      if (state.keyboardSim) {
+        state.keyboardSim.step(d);
+        stepKeyboardMemory(d);
+      }
       if (state.handSim) state.handSim.step(d);
       if (state.templeOrbSim) state.templeOrbSim.step(d);
       if (state.squisherSim) state.squisherSim.step(d);
@@ -4820,10 +5206,40 @@ window.__ZIPPIELAND__ = {
       state.handSim.applyToNodeMap(state.bound.xrayNodes);
     }
   },
-  triggerKey: (keyId) => {
-    const k = state.keyboardSim?.triggerKey(keyId);
-    if (k) emitKeyboardRipple(k);
-    return k;
+  triggerKey: (keyId) => playVisitorKeyboardNote(keyId),
+  triggerKeyboardMemory: () => triggerKeyboardMemory(),
+  cancelKeyboardMemory: () => cancelKeyboardMemory(),
+  getKeyboardMemoryState: () => {
+    const km = state.keyboardMemory;
+    let uniqueTargets = new Set();
+    let allPrismsInFrustum = false;
+    let geometryCount = 0;
+    if (km.sharedPrismGeo) geometryCount += 1;
+    if (km.sharedEdgeGeo) geometryCount += 1;
+    if (km.prisms.length > 0) {
+      camera.updateMatrixWorld(true);
+      const pm = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const fr = new THREE.Frustum().setFromProjectionMatrix(pm);
+      allPrismsInFrustum = true;
+      for (const p of km.prisms) {
+        uniqueTargets.add(`${p.targetPos.x.toFixed(3)},${p.targetPos.y.toFixed(3)},${p.targetPos.z.toFixed(3)}`);
+        if (!fr.containsPoint(p.targetPos)) allPrismsInFrustum = false;
+      }
+    }
+    return {
+      phase: km.phase,
+      phaseElapsed: Number(km.phaseElapsed.toFixed(3)),
+      recordedCount: km.recordedNotes.length,
+      recordedNotes: km.recordedNotes.map((n) => ({ keyId: n.keyId, pitch: n.pitch, offset: n.offset, col: n.col })),
+      replayedNotes: km.replayedNotes.map((n) => ({ keyId: n.keyId, pitch: n.pitch, offset: n.offset })),
+      prismCount: km.prisms.length,
+      uniqueTargetCount: uniqueTargets.size,
+      allPrismsInFrustum,
+      activeReplayCol: km.activeReplayCol,
+      memoriesCompleted: km.memoriesCompleted,
+      geometryCount,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (km.origExtrasBaseline ?? 0)),
+    };
   },
   setXRay: (v) => setXRay(v),
   setCRT: (v) => setCRT(v),

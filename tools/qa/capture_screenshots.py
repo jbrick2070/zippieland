@@ -290,6 +290,137 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "07_keyboard.png"))
             print("Captured 07_keyboard.png")
 
+            # 07b-07e. SPRINT 36: 1997 KEYBOARD — "THE KEYS REMEMBER" (6x6 = 36 floating piano-key prisms!)
+            # Verify plain 'g' still plays G4 (1.498x) without hijacking!
+            page.keyboard.press("g")
+            g_plain_pitch = page.evaluate("() => window.__ZIPPIELAND__.getState().lastPlayedKey?.pitch ?? null")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            km_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerKeyboardMemory()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            km_split_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerKeyboardMemory()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            km_tl_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerKeyboardMemory()")
+            page.evaluate("() => window.__ZIPPIELAND__.setTimeLens(false)")
+
+            # Arm with real DOM Shift+G, play 3 notes -> 07b three-column ascent (18 prisms!)
+            page.keyboard.press("Shift+G")
+            page.evaluate("""() => {
+                window.__ZIPPIELAND__.triggerKey('C4');
+                for (let i = 0; i < 3; i++) window.__ZIPPIELAND__.stepSim(0.1);
+                window.__ZIPPIELAND__.triggerKey('E4');
+                for (let i = 0; i < 5; i++) window.__ZIPPIELAND__.stepSim(0.1);
+                window.__ZIPPIELAND__.triggerKey('G4');
+                for (let i = 0; i < 5; i++) window.__ZIPPIELAND__.stepSim(0.1);
+            }""")
+            km_ascent = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+            kbd_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "07b_keyboard_memory_ascent.png"))
+            print("Captured 07b_keyboard_memory_ascent.png")
+
+            # Play 3 more notes (incl. A5, B5 & black key Fs4 -> wait: let's show Fs4 black key contrast!) -> 07c complete 36-prism suspended crown!
+            page.evaluate("""() => {
+                for (let i = 0; i < 4; i++) window.__ZIPPIELAND__.stepSim(0.1);
+                window.__ZIPPIELAND__.triggerKey('Fs4');
+                for (let i = 0; i < 3; i++) window.__ZIPPIELAND__.stepSim(0.1);
+                window.__ZIPPIELAND__.triggerKey('A5');
+                for (let i = 0; i < 4; i++) window.__ZIPPIELAND__.stepSim(0.1);
+                window.__ZIPPIELAND__.triggerKey('C5');
+                for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1);
+            }""")
+            km_full = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "07c_keyboard_memory_36.png"))
+            print("Captured 07c_keyboard_memory_36.png")
+
+            # Step into replaying -> 07d golden replay ripple (muted visual parity!)
+            page.evaluate("() => { for (let i = 0; i < 12; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            km_replay = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "07d_keyboard_memory_replay.png"))
+            print("Captured 07d_keyboard_memory_replay.png")
+
+            # Step to folding -> 07e reverse cascade fold!
+            page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            km_fold = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "07e_keyboard_memory_fold.png"))
+            print("Captured 07e_keyboard_memory_fold.png")
+
+            # Finish fold -> idle clean disposal
+            page.evaluate("() => { for (let i = 0; i < 16; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            km_done = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+
+            # Mid-replay Shift+G cancel + 10-cycle stress rebuild
+            page.evaluate("""() => {
+                window.__ZIPPIELAND__.cancelKeyboardMemory();
+                window.__ZIPPIELAND__.triggerKeyboardMemory();
+                window.__ZIPPIELAND__.triggerKey('C4');
+                window.__ZIPPIELAND__.triggerKey('D4');
+                window.__ZIPPIELAND__.triggerKey('E4');
+                window.__ZIPPIELAND__.triggerKey('F4');
+                window.__ZIPPIELAND__.triggerKey('G4');
+                window.__ZIPPIELAND__.triggerKey('A5');
+                for (let i = 0; i < 13; i++) window.__ZIPPIELAND__.stepSim(0.1);
+            }""")
+            page.keyboard.press("Shift+G")
+            km_cancelled = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+            page.evaluate("""() => {
+                for (let c = 0; c < 10; c++) {
+                    window.__ZIPPIELAND__.triggerKeyboardMemory();
+                    window.__ZIPPIELAND__.triggerKey('C4');
+                    window.__ZIPPIELAND__.cancelKeyboardMemory();
+                }
+            }""")
+            km_stress = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
+
+            # Verify exact recorded vs replayed keyIds & rhythm intervals (<= 0.14s tolerance)
+            rec_notes = km_fold.get("recordedNotes", []) if km_fold else []
+            rep_notes = km_fold.get("replayedNotes", []) if km_fold else []
+            rhythm_ok = (
+                len(rec_notes) == 6
+                and len(rep_notes) == 6
+                and all(rec_notes[i]["keyId"] == rep_notes[i]["keyId"] for i in range(6))
+                and all(abs(rec_notes[i]["offset"] - rep_notes[i]["offset"]) <= 0.14 for i in range(6))
+            )
+
+            assertions["keyboard_memory_state"] = {
+                "g_plain_pitch": g_plain_pitch,
+                "orig_rejected": km_orig_rejected,
+                "split_rejected": km_split_rejected,
+                "tl_rejected": km_tl_rejected,
+                "ascent": km_ascent,
+                "full": km_full,
+                "replay": km_replay,
+                "fold": km_fold,
+                "done": km_done,
+                "cancelled": km_cancelled,
+                "stress_10": km_stress,
+                "rhythm_ok": rhythm_ok,
+                "keyboard_vr_right_px": kbd_vr_right,
+            }
+            assertions["keyboard_memory_proven"] = bool(
+                g_plain_pitch == 1.498
+                and km_orig_rejected is False
+                and km_split_rejected is False
+                and km_tl_rejected is False
+                and km_ascent and km_ascent.get("recordedCount") == 3 and km_ascent.get("prismCount") == 18
+                and km_full and km_full.get("phase") == "suspended"
+                and km_full.get("prismCount") == 36
+                and km_full.get("uniqueTargetCount") == 36
+                and km_full.get("allPrismsInFrustum") is True
+                and km_full.get("origUntouched") is True
+                and km_replay and km_replay.get("phase") == "replaying" and km_replay.get("activeReplayCol", -1) >= 0
+                and km_fold and km_fold.get("phase") == "folding" and rhythm_ok
+                and km_done and km_done.get("phase") == "idle"
+                and km_done.get("memoriesCompleted", 0) >= 1
+                and km_done.get("geometryCount") == 0
+                and km_done.get("prismCount") == 0
+                and km_cancelled and km_cancelled.get("phase") == "idle" and km_cancelled.get("geometryCount") == 0
+                and km_stress and km_stress.get("geometryCount") == 0 and km_stress.get("origUntouched") is True
+                and kbd_vr_right <= 1438
+            )
+
             # 8. Figures (Robot w/ bone chain, 3DMan running, flying Dragon w/ plasma breath)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('figures', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'figures' && window.__ZIPPIELAND__.getState().vmTicks > 0")
@@ -371,8 +502,8 @@ def main() -> int:
             car_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
             page.screenshot(path=str(OUT_DIR / "09b_car_wind_airplane.png"))
             print("Captured 09b_car_wind_airplane.png")
-            # 09c. Car Wind Landing touchdown close-up (Astra #34 polish: t ~ 7.55s, safely inside landing [5.6..8.2s]!)
-            page.evaluate("() => { for (let i = 0; i < 36; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            # 09c. Car Wind Landing touchdown close-up (Astra #35 polish: t ~ 8.25s inside 0.45s final dashboard hold!)
+            page.evaluate("() => { for (let i = 0; i < 43; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             page.evaluate("""() => {
               const s = window.__ZIPPIELAND__.getCarWindState();
               if (s && s.carCenter && s.carForward && s.carSide) {
@@ -389,7 +520,7 @@ def main() -> int:
             cw_land = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
             page.screenshot(path=str(OUT_DIR / "09c_car_wind_landing.png"))
             print("Captured 09c_car_wind_landing.png")
-            page.evaluate("() => { for (let i = 0; i < 16; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.evaluate("() => { for (let i = 0; i < 10; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             cw_done = page.evaluate("() => window.__ZIPPIELAND__.getCarWindState()")
             assertions["car_wind_state"] = {
                 "orig_rejected": cw_orig_rejected,
@@ -1732,6 +1863,9 @@ def main() -> int:
         failed = True
     if not assertions.get("monolith_blink_proven"):
         print(f"FAIL: Sprint 35 Monolith Blinks failed: {assertions.get('monolith_blink_state')}")
+        failed = True
+    if not assertions.get("keyboard_memory_proven"):
+        print(f"FAIL: Sprint 36 Keyboard Memory failed: {assertions.get('keyboard_memory_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
