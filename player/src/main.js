@@ -2218,12 +2218,26 @@ function handleRayInteraction(rc, phase = 'click') {
         if (state.hub.triggerMaestroReplay?.()) {
           hud.showToast("Conducting your Maestro's Constellation in harmony!", 3200);
         }
+      } else if (commHit.value === 'conductor_baton') {
+        if (state.hub.triggerPortalConductor?.()) {
+          hud.showToast('The Portal Conductor · Sweep portals for 8s!', 3400);
+        } else {
+          hud.showToast('The Portal Conductor cancelled.', 2000);
+        }
       }
       return;
     }
     const hits = rc.intersectObjects(state.hub.portalTargets, false);
     const found = findHitUserData(hits, 'portalExhibitId');
-    if (found) enterExhibit(found.value);
+    if (found) {
+      const condState = state.hub.getPortalConductorState?.();
+      if (condState && condState.phase !== 'idle') {
+        // Consume portal clicks / XR selects while conducting — zero accidental navigation!
+        if (condState.phase === 'conducting') state.hub.handleConductorRay?.('click', found.value);
+        return;
+      }
+      enterExhibit(found.value);
+    }
     return;
   }
 
@@ -2335,17 +2349,26 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     state.timeLensPos.x = e.clientX / window.innerWidth;
     state.timeLensPos.y = 1.0 - e.clientY / window.innerHeight;
   }
-  if (state.mode === 'hub' && state.hub && !state.hubStampLocked) {
+  if (state.mode === 'hub' && state.hub) {
     state.hub.notifyUserActivity?.();
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(state.hub.passportTargets || [], false);
-    const found = findHitUserData(hits, 'passportStampId');
-    if (found && state.earnedStamps.has(found.value)) {
-      state.hub.focusPassportStamp?.(found.value);
-    } else if (state.hub.getPassportFocusState?.().focusedStampId) {
-      state.hub.focusPassportStamp?.(null);
+    const condState = state.hub.getPortalConductorState?.();
+    if (condState && condState.phase === 'conducting') {
+      const portalHits = raycaster.intersectObjects(state.hub.portalTargets, false);
+      const pFound = findHitUserData(portalHits, 'portalExhibitId');
+      state.hub.handleConductorRay?.('mouse', pFound ? pFound.value : null);
+      return;
+    }
+    if (!state.hubStampLocked) {
+      const hits = raycaster.intersectObjects(state.hub.passportTargets || [], false);
+      const found = findHitUserData(hits, 'passportStampId');
+      if (found && state.earnedStamps.has(found.value)) {
+        state.hub.focusPassportStamp?.(found.value);
+      } else if (state.hub.getPassportFocusState?.().focusedStampId) {
+        state.hub.focusPassportStamp?.(null);
+      }
     }
   }
 });
@@ -2384,7 +2407,13 @@ window.addEventListener('keydown', (e) => {
   }
   pressedKeys.add(k);
   if (k === 'h') enterHub();
-  else if (k === 'o' && !e.repeat && state.mode === 'hub' && state.hub) {
+  else if (k === 'g' && !e.repeat && state.mode === 'hub' && state.hub) {
+    if (state.hub.triggerPortalConductor?.()) {
+      hud.showToast('The Portal Conductor · Sweep portals for 8s! (G to cancel)', 3400);
+    } else {
+      hud.showToast('The Portal Conductor cancelled.', 2000);
+    }
+  } else if (k === 'o' && !e.repeat && state.mode === 'hub' && state.hub) {
     if (state.hub.triggerPortalOrchestra?.()) {
       hud.showToast('The Portal Orchestra · All 13 worlds in concert!', 3400);
     }
@@ -2519,7 +2548,16 @@ renderer.setAnimationLoop(() => {
   xrRig.update(dt);
 
   if (state.mode === 'hub' && state.hub) {
-    state.hub.update(dt, state.simTime, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
+    const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+    state.hub.update(dt, state.simTime, activeCam);
+    const condState = state.hub.getPortalConductorState?.();
+    if (condState && condState.phase === 'conducting' && xrRig.inVR) {
+      for (const { id, raycaster: xrRc } of xrRig.getControllerRays()) {
+        const portalHits = xrRc.intersectObjects(state.hub.portalTargets, false);
+        const pFound = findHitUserData(portalHits, 'portalExhibitId');
+        state.hub.handleConductorRay?.(id, pFound ? pFound.value : null);
+      }
+    }
   } else if (state.mode === 'gap' && state.gapChamber) {
     const ctrlPositions = [];
     if (xrRig.inVR && xrRig.controllers) {
@@ -3023,6 +3061,10 @@ window.__ZIPPIELAND__ = {
   getCuratorsDuetState: () => state.hub?.getCuratorsDuetState?.() ?? null,
   triggerPortalOrchestra: () => state.hub?.triggerPortalOrchestra?.() ?? false,
   getPortalOrchestraState: () => state.hub?.getPortalOrchestraState?.() ?? null,
+  triggerPortalConductor: () => state.hub?.triggerPortalConductor?.() ?? false,
+  cancelPortalConductor: () => state.hub?.cancelPortalConductor?.() ?? false,
+  sweepPortalConductor: (rayId, portalId) => state.hub?.handleConductorRay?.(rayId, portalId) ?? { accepted: false },
+  getPortalConductorState: () => state.hub?.getPortalConductorState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

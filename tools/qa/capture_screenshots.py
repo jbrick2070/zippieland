@@ -901,6 +901,95 @@ def main() -> int:
                 and orch_done.get("allPortalsRestored") is True
             )
 
+            # 01j. THE PORTAL CONDUCTOR — real DOM 'g', sweep debounce, XR parity, reverse replay, GPU cleanup! (Sprint 28!)
+            page.keyboard.press("g")
+            cond_start = page.evaluate("() => window.__ZIPPIELAND__.getPortalConductorState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.9)")
+            r1 = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('mouse', 'scuba')")
+            r_hover = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('mouse', 'scuba')")
+            page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('mouse', null)")
+            r_cool = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('mouse', 'scuba')")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.5)")
+            r2 = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('right', 'figures')")  # XR ray parity!
+            # Click directly on a visible portal arch (SCUBA on far left or Castle on right) while conducting -> must stay in hub!
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.35)")
+            page.mouse.click(250, 440)
+            cond_mode_after_click = page.evaluate("() => window.__ZIPPIELAND__.getState().mode")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.45)")
+            r3 = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('mouse', 'castle')")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.2)")
+            r4 = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('left', 'squisher')")
+            cond_rec = page.evaluate("() => window.__ZIPPIELAND__.getPortalConductorState()")
+            # Advance into curator_reversing (~11.9s global -> right after 2nd reversed note fires so golden trail & fill glow!)
+            page.evaluate("() => { for (let i = 0; i < 56; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            cond_rev = page.evaluate("() => window.__ZIPPIELAND__.getPortalConductorState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01j_hub_portal_conductor.png"))
+            print("Captured 01j_hub_portal_conductor.png")
+            # Finish reverse replay (to 17.2s > 16.0s)
+            page.evaluate("() => { for (let i = 0; i < 52; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            cond_done = page.evaluate("() => window.__ZIPPIELAND__.getPortalConductorState()")
+
+            # Empty-recording recovery
+            page.keyboard.press("g")
+            page.evaluate("() => { for (let i = 0; i < 82; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            cond_empty = page.evaluate("() => window.__ZIPPIELAND__.getPortalConductorState()")
+
+            # Immediate cancel on G + 10-cycle GPU geometry leak check
+            for _ in range(10):
+                page.keyboard.press("g")
+                page.evaluate("() => { window.__ZIPPIELAND__.sweepPortalConductor('mouse', 'monolith'); window.__ZIPPIELAND__.sweepPortalConductor('mouse', 'temple'); }")
+                page.keyboard.press("g")
+            cond_after_10 = page.evaluate("() => window.__ZIPPIELAND__.getPortalConductorState()")
+
+            expected_rev = [x["id"] for x in reversed(cond_rec.get("recorded", []))] if cond_rec else []
+            expected_times = [round(16.0 - x["t"], 3) for x in reversed(cond_rec.get("recorded", []))] if cond_rec else []
+            actual_times = cond_done.get("replayedTimes", []) if cond_done else []
+            mirror_ok = (
+                len(actual_times) == len(expected_times)
+                and len(actual_times) >= 4
+                and all(abs(a - e) <= 0.16 for a, e in zip(actual_times, expected_times))
+            )
+            assertions["portal_conductor_state"] = {
+                "start": cond_start,
+                "hover_blocked": r_hover,
+                "cooldown_blocked": r_cool,
+                "mode_after_click": cond_mode_after_click,
+                "recorded": cond_rec,
+                "reversing": cond_rev,
+                "done": cond_done,
+                "expected_rev": expected_rev,
+                "expected_times": expected_times,
+                "mirror_ok": mirror_ok,
+                "empty_recovery": cond_empty,
+                "after_10_cycles": cond_after_10,
+            }
+            assertions["portal_conductor_proven"] = bool(
+                cond_start and cond_start.get("phase") == "conducting" and cond_start.get("curatorAction") == "wave"
+                and r1.get("accepted") is True
+                and r_hover.get("accepted") is False and r_hover.get("reason") == "stationary_hover"
+                and r_cool.get("accepted") is False and r_cool.get("reason") == "cooldown"
+                and r2.get("accepted") is True and r3.get("accepted") is True and r4.get("accepted") is True
+                and cond_mode_after_click == "hub"
+                and cond_rev and cond_rev.get("phase") == "curator_reversing"
+                and cond_rev.get("curatorAction") == "bow"
+                and cond_rev.get("trailGeometryCount") == 1
+                and cond_rev.get("peakFillIntensity", 0) > 4.0
+                and cond_done and cond_done.get("phase") == "idle"
+                and cond_done.get("replayedOrder") == expected_rev
+                and mirror_ok
+                and cond_done.get("allPortalsRestored") is True
+                and cond_done.get("peakFillIntensity") == 1.65
+                and cond_done.get("trailGeometryCount") == 0
+                and cond_done.get("conductorsCompleted", 0) >= 1
+                and cond_empty and cond_empty.get("phase") == "idle"
+                and cond_empty.get("allPortalsRestored") is True
+                and cond_empty.get("trailGeometryCount") == 0
+                and cond_after_10 and cond_after_10.get("phase") == "idle"
+                and cond_after_10.get("allPortalsRestored") is True
+                and cond_after_10.get("trailGeometryCount") == 0
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -1146,6 +1235,9 @@ def main() -> int:
         failed = True
     if not assertions.get("portal_orchestra_proven"):
         print(f"FAIL: Sprint 27 Portal Orchestra failed: {assertions.get('portal_orchestra_state')}")
+        failed = True
+    if not assertions.get("portal_conductor_proven"):
+        print(f"FAIL: Sprint 28 Portal Conductor failed: {assertions.get('portal_conductor_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

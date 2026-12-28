@@ -155,6 +155,23 @@ export class XrRig {
     }
   }
 
+  getControllerRays() {
+    if (!this.inVR || !this.controllers) return [];
+    const rays = [];
+    const rot = new THREE.Matrix4();
+    for (let i = 0; i < this.controllers.length; i++) {
+      const c = this.controllers[i];
+      if (!c.userData.inputSource) continue;
+      c.updateMatrixWorld(true);
+      const rc = new THREE.Raycaster();
+      rot.identity().extractRotation(c.matrixWorld);
+      rc.ray.origin.setFromMatrixPosition(c.matrixWorld);
+      rc.ray.direction.set(0, 0, -1).applyMatrix4(rot).normalize();
+      rays.push({ id: c.userData.handedness || `xr-${i}`, raycaster: rc });
+    }
+    return rays;
+  }
+
   getTwoHandedAimState(targetWorldPos) {
     if (!this.inVR || this.controllers.length < 2) {
       return { bothAiming: false, separationMeters: 0 };

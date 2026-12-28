@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 479,
+    "scuba_vm_ticks_after": 483,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.4,
-    "scuba_whale_moved_m": 58.591,
-    "scuba_wheel_quat_delta": 0.1684,
+    "scuba_swap_ms": 0.2,
+    "scuba_whale_moved_m": 59.674,
+    "scuba_wheel_quat_delta": 0.1718,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2287,
-      0.4922,
-      0.7663
+      0.2386,
+      0.5009,
+      0.7735
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -90,9 +90,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.25,
+      "elapsed": 2.247,
       "eyeAlignment": 1,
-      "orbScale": 2.9074,
+      "orbScale": 2.9046,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +103,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.402,
+      "elapsed": 5.403,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6635,
-      "swing1Z": -0.2981,
-      "swing2Z": 0.2981,
+      "phase": 0.6671,
+      "swing1Z": -0.3003,
+      "swing2Z": 0.3003,
       "squishScale": [
-        0.6635,
-        1.2692,
-        1.2692
+        0.6671,
+        1.2663,
+        1.2663
       ],
       "squishColor": [
-        0.673,
-        0.1635,
-        0.327
+        0.6657,
+        0.1671,
+        0.3343
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.435,
+      "elapsed": 1.441,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -292,7 +292,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.709,
+        "elapsed": 22.663,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -494,10 +494,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.254,
-      "cooldown": 6.796,
+      "elapsed": 1.253,
+      "cooldown": 6.797,
       "echoOpacity": 0.3959,
-      "shockwaveRadius": 8.524,
+      "shockwaveRadius": 8.521,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -507,7 +507,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2332
+      "waveAngle": 0.2331
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -647,6 +647,213 @@
       }
     },
     "portal_orchestra_proven": true,
+    "portal_conductor_state": {
+      "start": {
+        "phase": "conducting",
+        "elapsed": 0,
+        "recordedCount": 0,
+        "recorded": [],
+        "replayedOrder": [],
+        "replayedTimes": [],
+        "conductorsCompleted": 0,
+        "trailGeometryCount": 0,
+        "trailPointCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "wave"
+      },
+      "hover_blocked": {
+        "accepted": false,
+        "reason": "stationary_hover"
+      },
+      "cooldown_blocked": {
+        "accepted": false,
+        "reason": "cooldown"
+      },
+      "mode_after_click": "hub",
+      "recorded": {
+        "phase": "conducting",
+        "elapsed": 6.45,
+        "recordedCount": 5,
+        "recorded": [
+          {
+            "id": "scuba",
+            "t": 0.9
+          },
+          {
+            "id": "figures",
+            "t": 2.4
+          },
+          {
+            "id": "scuba",
+            "t": 2.8
+          },
+          {
+            "id": "castle",
+            "t": 4.25
+          },
+          {
+            "id": "squisher",
+            "t": 6.45
+          }
+        ],
+        "replayedOrder": [],
+        "replayedTimes": [],
+        "conductorsCompleted": 0,
+        "trailGeometryCount": 1,
+        "trailPointCount": 5,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "reversing": {
+        "phase": "curator_reversing",
+        "elapsed": 12,
+        "recordedCount": 5,
+        "recorded": [
+          {
+            "id": "scuba",
+            "t": 0.9
+          },
+          {
+            "id": "figures",
+            "t": 2.4
+          },
+          {
+            "id": "scuba",
+            "t": 2.8
+          },
+          {
+            "id": "castle",
+            "t": 4.25
+          },
+          {
+            "id": "squisher",
+            "t": 6.45
+          }
+        ],
+        "replayedOrder": [
+          "squisher",
+          "castle"
+        ],
+        "replayedTimes": [
+          9.6,
+          11.8
+        ],
+        "conductorsCompleted": 0,
+        "trailGeometryCount": 1,
+        "trailPointCount": 2,
+        "peakFillIntensity": 6.4,
+        "allPortalsRestored": false,
+        "ringScale": 1.036,
+        "curatorAction": "bow"
+      },
+      "done": {
+        "phase": "idle",
+        "elapsed": 0,
+        "recordedCount": 5,
+        "recorded": [
+          {
+            "id": "scuba",
+            "t": 0.9
+          },
+          {
+            "id": "figures",
+            "t": 2.4
+          },
+          {
+            "id": "scuba",
+            "t": 2.8
+          },
+          {
+            "id": "castle",
+            "t": 4.25
+          },
+          {
+            "id": "squisher",
+            "t": 6.45
+          }
+        ],
+        "replayedOrder": [
+          "squisher",
+          "castle",
+          "scuba",
+          "figures",
+          "scuba"
+        ],
+        "replayedTimes": [
+          9.6,
+          11.8,
+          13.2,
+          13.6,
+          15.1
+        ],
+        "conductorsCompleted": 1,
+        "trailGeometryCount": 0,
+        "trailPointCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "expected_rev": [
+        "squisher",
+        "castle",
+        "scuba",
+        "figures",
+        "scuba"
+      ],
+      "expected_times": [
+        9.55,
+        11.75,
+        13.2,
+        13.6,
+        15.1
+      ],
+      "mirror_ok": true,
+      "empty_recovery": {
+        "phase": "idle",
+        "elapsed": 0,
+        "recordedCount": 0,
+        "recorded": [],
+        "replayedOrder": [],
+        "replayedTimes": [],
+        "conductorsCompleted": 1,
+        "trailGeometryCount": 0,
+        "trailPointCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "after_10_cycles": {
+        "phase": "idle",
+        "elapsed": 0,
+        "recordedCount": 2,
+        "recorded": [
+          {
+            "id": "monolith",
+            "t": 0
+          },
+          {
+            "id": "temple",
+            "t": 0
+          }
+        ],
+        "replayedOrder": [],
+        "replayedTimes": [],
+        "conductorsCompleted": 1,
+        "trailGeometryCount": 0,
+        "trailPointCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      }
+    },
+    "portal_conductor_proven": true,
     "hub_passport_focus_state": {
       "focusedStampId": "time_traveler",
       "cardOpacity": 1,
@@ -682,7 +889,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.555,
+      "elapsed": 1.6,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"
