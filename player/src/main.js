@@ -58,6 +58,7 @@ function loadPassport() {
   let discovered = new Set();
   let stamps = new Set();
   let maestroSong = [];
+  let livingScore = [];
   try {
     const rawP = localStorage.getItem('zippieland_passport');
     if (rawP) {
@@ -78,8 +79,17 @@ function loadPassport() {
           .slice(0, 32);
       }
     }
+    const rawL = localStorage.getItem('zippieland_living_score');
+    if (rawL) {
+      const arr = JSON.parse(rawL);
+      if (Array.isArray(arr)) {
+        livingScore = arr
+          .filter((n) => n && typeof n.id === 'string' && Number.isFinite(Number(n.t)))
+          .slice(0, 32);
+      }
+    }
   } catch {}
-  return { discovered, stamps, maestroSong };
+  return { discovered, stamps, maestroSong, livingScore };
 }
 
 function savePassport() {
@@ -87,6 +97,7 @@ function savePassport() {
     localStorage.setItem('zippieland_passport', JSON.stringify([...state.discoveredWorlds]));
     localStorage.setItem('zippieland_stamps', JSON.stringify([...state.earnedStamps]));
     localStorage.setItem('zippieland_maestro_song', JSON.stringify(state.maestroSong || []));
+    localStorage.setItem('zippieland_living_score', JSON.stringify(state.livingScore || []));
   } catch {}
 }
 
@@ -126,6 +137,7 @@ const state = {
   discoveredWorlds: initialPassport.discovered,
   earnedStamps: initialPassport.stamps,
   maestroSong: initialPassport.maestroSong,
+  livingScore: initialPassport.livingScore,
   pendingHomecomingStamp: null,
   stairwayCelebration: 0,
   orbRitual: { charge: 0, holdingDesktop: false, completed: false },
@@ -2220,9 +2232,11 @@ function handleRayInteraction(rc, phase = 'click') {
         }
       } else if (commHit.value === 'conductor_baton') {
         if (state.hub.triggerPortalConductor?.()) {
-          hud.showToast('The Portal Conductor · Sweep portals for 8s!', 3400);
-        } else {
-          hud.showToast('The Portal Conductor cancelled.', 2000);
+          hud.showToast('The Portal Conductor · Sweep portals for 8s! (G to cancel)', 3400);
+        }
+      } else if (commHit.value === 'living_score') {
+        if (state.hub.triggerLivingScoreReplay?.()) {
+          hud.showToast('The Living Score · Curator retracing your stars in gold!', 3600);
         }
       }
       return;
@@ -2230,10 +2244,10 @@ function handleRayInteraction(rc, phase = 'click') {
     const hits = rc.intersectObjects(state.hub.portalTargets, false);
     const found = findHitUserData(hits, 'portalExhibitId');
     if (found) {
-      const condState = state.hub.getPortalConductorState?.();
-      if (condState && condState.phase !== 'idle') {
-        // Consume portal clicks / XR selects while conducting — zero accidental navigation!
-        if (condState.phase === 'conducting') state.hub.handleConductorRay?.('click', found.value);
+      const condPhase = state.hub.getPortalConductorPhase?.();
+      if (condPhase && condPhase !== 'idle') {
+        // Consume portal clicks / XR selects while conducting — cooldown-only bypass for repeated clicks!
+        if (condPhase === 'conducting') state.hub.handleConductorRay?.('click', found.value, { bypassHover: true });
         return;
       }
       enterExhibit(found.value);
@@ -2354,8 +2368,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const condState = state.hub.getPortalConductorState?.();
-    if (condState && condState.phase === 'conducting') {
+    const condPhase = state.hub.getPortalConductorPhase?.();
+    if (condPhase === 'conducting') {
       const portalHits = raycaster.intersectObjects(state.hub.portalTargets, false);
       const pFound = findHitUserData(portalHits, 'portalExhibitId');
       state.hub.handleConductorRay?.('mouse', pFound ? pFound.value : null);
@@ -2410,8 +2424,10 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'g' && !e.repeat && state.mode === 'hub' && state.hub) {
     if (state.hub.triggerPortalConductor?.()) {
       hud.showToast('The Portal Conductor · Sweep portals for 8s! (G to cancel)', 3400);
-    } else {
-      hud.showToast('The Portal Conductor cancelled.', 2000);
+    }
+  } else if (k === 'f' && !e.repeat && state.mode === 'hub' && state.hub) {
+    if (state.hub.triggerLivingScoreReplay?.()) {
+      hud.showToast('The Living Score · Curator retracing your stars in gold!', 3600);
     }
   } else if (k === 'o' && !e.repeat && state.mode === 'hub' && state.hub) {
     if (state.hub.triggerPortalOrchestra?.()) {
@@ -2550,8 +2566,7 @@ renderer.setAnimationLoop(() => {
   if (state.mode === 'hub' && state.hub) {
     const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
     state.hub.update(dt, state.simTime, activeCam);
-    const condState = state.hub.getPortalConductorState?.();
-    if (condState && condState.phase === 'conducting' && xrRig.inVR) {
+    if (xrRig.inVR && state.hub.getPortalConductorPhase?.() === 'conducting') {
       for (const { id, raycaster: xrRc } of xrRig.getControllerRays()) {
         const portalHits = xrRc.intersectObjects(state.hub.portalTargets, false);
         const pFound = findHitUserData(portalHits, 'portalExhibitId');
@@ -3063,8 +3078,12 @@ window.__ZIPPIELAND__ = {
   getPortalOrchestraState: () => state.hub?.getPortalOrchestraState?.() ?? null,
   triggerPortalConductor: () => state.hub?.triggerPortalConductor?.() ?? false,
   cancelPortalConductor: () => state.hub?.cancelPortalConductor?.() ?? false,
-  sweepPortalConductor: (rayId, portalId) => state.hub?.handleConductorRay?.(rayId, portalId) ?? { accepted: false },
+  sweepPortalConductor: (rayId, portalId, opts) => state.hub?.handleConductorRay?.(rayId, portalId, opts) ?? { accepted: false },
   getPortalConductorState: () => state.hub?.getPortalConductorState?.() ?? null,
+  syncLivingScore: (notes) => state.hub?.syncLivingScore?.(notes, true),
+  triggerLivingScoreReplay: () => state.hub?.triggerLivingScoreReplay?.() ?? false,
+  cancelLivingScoreReplay: () => state.hub?.cancelLivingScoreReplay?.() ?? false,
+  getLivingScoreState: () => state.hub?.getLivingScoreState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
@@ -3180,9 +3199,28 @@ async function boot() {
         setTimeout(() => spatialAudio.playChime(note.harmonicHz, note.position || [0, 12, -5], 0.16), 75);
       }
     },
+    onLivingScoreSaved: (notes) => {
+      state.livingScore = Array.isArray(notes) ? notes.map((n) => ({ id: n.id, t: Number(n.t) })) : [];
+      savePassport();
+    },
+    onLivingScoreHaptic: () => {
+      xrRig.pulseHaptic?.('both', 0.24, 40);
+    },
+    onConductorPhase: (phase, info) => {
+      if (phase === 'curator_reversing') {
+        hud.showToast('The Curator answers your sweep in reverse!', 3200);
+      } else if (phase === 'idle' && info?.reason === 'completed') {
+        hud.showToast(`BRAVO! Living Score preserved (${info.count} stars — press F to replay).`, 4200);
+      } else if (phase === 'idle' && info?.reason === 'empty') {
+        hud.showToast('No portals swept — restored cleanly.', 2400);
+      } else if (phase === 'idle' && info?.reason === 'cancelled') {
+        hud.showToast('The Portal Conductor cancelled.', 2000);
+      }
+    },
   });
   state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
   state.hub.syncMaestroSong?.(state.maestroSong);
+  state.hub.syncLivingScore?.(state.livingScore);
   scene.add(state.hub.group);
 
   const params = new URLSearchParams(window.location.search);

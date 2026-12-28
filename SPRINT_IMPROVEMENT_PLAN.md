@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–28 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra & Portal Conductor**, 13/13 automated tests, **47 verified screenshots**, 0 console/page errors, 28 CLI Astra read-only reviews — **`10/10` Archival Purity × 4**, Interactivity & Delight **`9.8/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–29 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor & Living Score**, 13/13 automated tests, **48 verified screenshots**, 0 console/page errors, 29 CLI Astra read-only reviews — **`10/10` Archival Purity × 5**, `01j` **`9.7/10`**, `01k` **`9.6/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -174,9 +174,14 @@
 - **Verified Telemetry:** `portal_conductor_proven: true`, `replayedOrder: ["squisher","castle","scuba","figures","scuba"]`, `replayedTimes: [9.6,11.8,13.2,13.6,15.1]` vs `[9.55,11.75,13.2,13.6,15.1]` (`mirror_ok: true`), `47/47` screenshots, `0` errors.
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 29 — *The Living Score* (`0` Meshy credits — from Astra #28!)
-- Transform each conducted performance into a luminous overhead constellation (colored stars spaced by rhythm) where the Curator retraces its stars backward in gold with synchronized spatial notes & gentle VR haptics, preserving the visitor's latest composition for replay.
-- **Fold in Astra #28 minor polish items:** (1) subtle idle sparkle on the golden baton for default-camera discoverability, (2) phase-synced toast clearing/updating when entering `curator_reversing`, (3) repeated same-portal clicks bypassing `stationary_hover` (cooldown-only gating), and (4) reusable XR raycasters + lightweight active-phase check without per-frame allocations.
+### ✅ Sprint 29 — *The Living Score* (`0` Meshy credits, Astra #29: **`01j` `9.7/10` · `01k` `9.6/10` · Musical Cohesion `9.5/10` · **Archival Purity `10/10` (5th straight!)**`**)
+- Persists each completed Portal Conductor performance (`localStorage` `zippieland_living_score`, aligned `CONDUCTOR_MAX_NOTES = 32` — zero silent note loss!) as a luminous overhead star constellation spaced by rhythm (`y = 9.05..9.77, z = -6.2`, cleanly below orbital rings, auto-hidden when Passport cards focus).
+- Press **`F`** in Hub (or click the constellation) to launch a **`5.5 s` gold reverse retrace** with an additive `TubeGeometry` ribbon, matching portal fill pulses (`peakFillIntensity: 5.051`, `ringScale: 1.03`), spatial chimes, gentle WebXR haptics, Curator `bow`, and clean restoration (`trailGeometryCount: 0`, `allPortalsRestored: true`).
+- **All 4 Astra #28 + all 5 Astra #29 items resolved & verified:** Baton tip idle sparkle, phase-synced toasts, cooldown-only repeated clicks (`bypassHover: true`), zero-allocation `_rayEntryPool` & phase getters, `F`/`G`/`O` overlap cancellation guards (`cancelled_by_o`), instant visibility restore on cancel, and full `page.reload()` persistence (`reloaded: { visible: true, starCount: 5 }`).
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 30 — *The Symphony of Thirty* (`0` Meshy credits — milestone #30 from Astra #29!)
+- Conduct time itself! Raise both VR controllers (or press desktop hotkey) to summon **30 luminous beats** around the Hub: left hand controls tempo, right conducts the 13 portals. At beat 30, the visitor's Living Score blossoms into a **3D golden crown overhead** while the Curator bows and the entire museum answers in harmony (procedural geometry, spatial chimes, synchronized haptics, `0` Meshy credits)!
 
 ---
 

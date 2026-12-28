@@ -28,6 +28,13 @@ export class XrRig {
     this.inVR = false;
     this.raycaster = new THREE.Raycaster();
     this.tempMatrix = new THREE.Matrix4();
+    this._rays = [];
+    this._raycasterPool = [new THREE.Raycaster(), new THREE.Raycaster()];
+    this._rayEntryPool = [
+      { id: '', raycaster: this._raycasterPool[0] },
+      { id: '', raycaster: this._raycasterPool[1] },
+    ];
+    this._rotMat = new THREE.Matrix4();
 
     // Controllers — dynamically track real inputSource.handedness!
     this.controllers = [];
@@ -156,20 +163,22 @@ export class XrRig {
   }
 
   getControllerRays() {
-    if (!this.inVR || !this.controllers) return [];
-    const rays = [];
-    const rot = new THREE.Matrix4();
+    this._rays.length = 0;
+    if (!this.inVR || !this.controllers) return this._rays;
     for (let i = 0; i < this.controllers.length; i++) {
       const c = this.controllers[i];
       if (!c.userData.inputSource) continue;
       c.updateMatrixWorld(true);
-      const rc = new THREE.Raycaster();
-      rot.identity().extractRotation(c.matrixWorld);
+      const rc = this._raycasterPool[i] || (this._raycasterPool[i] = new THREE.Raycaster());
+      const entry = this._rayEntryPool[i] || (this._rayEntryPool[i] = { id: '', raycaster: rc });
+      this._rotMat.identity().extractRotation(c.matrixWorld);
       rc.ray.origin.setFromMatrixPosition(c.matrixWorld);
-      rc.ray.direction.set(0, 0, -1).applyMatrix4(rot).normalize();
-      rays.push({ id: c.userData.handedness || `xr-${i}`, raycaster: rc });
+      rc.ray.direction.set(0, 0, -1).applyMatrix4(this._rotMat).normalize();
+      entry.id = c.userData.handedness || `xr-${i}`;
+      entry.raycaster = rc;
+      this._rays.push(entry);
     }
-    return rays;
+    return this._rays;
   }
 
   getTwoHandedAimState(targetWorldPos) {

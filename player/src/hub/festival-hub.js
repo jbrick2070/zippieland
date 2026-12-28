@@ -471,6 +471,9 @@ function fitPreviewObject(obj, maxDim = 1.95) {
 
 export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   const onMaestroNoteCallback = typeof opts.onMaestroNote === 'function' ? opts.onMaestroNote : null;
+  const onLivingScoreSavedCallback = typeof opts.onLivingScoreSaved === 'function' ? opts.onLivingScoreSaved : null;
+  const onLivingScoreHapticCallback = typeof opts.onLivingScoreHaptic === 'function' ? opts.onLivingScoreHaptic : null;
+  const onConductorPhaseCallback = typeof opts.onConductorPhase === 'function' ? opts.onConductorPhase : null;
   const group = new THREE.Group();
   group.name = 'ZippielandFestivalHub';
   const gltfLoader = new GLTFLoader();
@@ -1588,6 +1591,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerMaestroReplay() {
     if (maestro.song.length === 0) return false;
+    if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
     if (orchestra.active) cancelPortalOrchestra();
     dream.idleSeconds = 0;
@@ -1706,6 +1710,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerCuratorsDuet() {
     if (maestro.stars.length === 0 || duet.phase !== 'idle') return false;
+    if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
     if (orchestra.active) cancelPortalOrchestra();
     dream.idleSeconds = 0;
@@ -1916,6 +1921,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerPortalOrchestra() {
     if (orchestra.active || sortedExhibits.length === 0) return false;
+    if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
     dream.idleSeconds = 0;
     dream.active = false;
@@ -2002,7 +2008,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   // Sprint 28: "The Portal Conductor" — sweep portals yourself & Curator replays in reverse! (0 cr!)
   const CONDUCTOR_DURATION = 8.0;
   const CONDUCTOR_COOLDOWN = 0.25;
-  const CONDUCTOR_MAX_NOTES = 64;
+  const CONDUCTOR_MAX_NOTES = 32; // aligned with Living Score persistence limit (zero silent note loss!)
 
   // Procedural golden conductor's baton beside the Curator (zero AI meshes!)
   const batonGroup = new THREE.Group();
@@ -2042,7 +2048,20 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   bShaft.position.y = 0.48;
   const bTip = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), batonTipMat);
   bTip.position.y = 0.82;
-  bBatonPivot.add(bHandle, bShaft, bTip);
+  // Astra #28 polish: subtle additive sparkle at baton tip for default-camera discoverability
+  const batonIdleSpark = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: sparkTex,
+      color: '#ffcf56',
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  batonIdleSpark.position.y = 0.82;
+  batonIdleSpark.scale.set(0.46, 0.46, 1);
+  bBatonPivot.add(bHandle, bShaft, bTip, batonIdleSpark);
   const bHit = new THREE.Mesh(
     new THREE.CylinderGeometry(0.45, 0.45, 1.75, 12),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
@@ -2181,6 +2200,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecomingSpark.visible = false;
     maestro.active = false;
     if (constellation.ceremonyActive) cancelConstellationCeremony();
+    if (livingScore.replaying) cancelLivingScoreReplay();
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
     if (orchestra.active) cancelPortalOrchestra();
     focusPassportStamp(null, true);
@@ -2221,9 +2241,11 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     conductor.trailPoints = [];
     conductor.bravoShown = false;
     restoreConductorVisuals();
+    livingScoreGroup.visible = livingScore.stars.length > 0 && !focusedStampId && !orchestra.active;
     if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
     else maestroGroup.visible = conductor.hadMaestroVisible;
     if (curatorLoaded) playCuratorAction('idle');
+    onConductorPhaseCallback?.('idle', { reason: 'cancelled', count: conductor.recorded.length });
     return true;
   }
 
@@ -2269,12 +2291,13 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     return true;
   }
 
-  function handleConductorRay(rayId = 'mouse', portalId = null) {
+  function handleConductorRay(rayId = 'mouse', portalId = null, opts = {}) {
     if (conductor.phase !== 'conducting') return { accepted: false, reason: 'not_conducting' };
+    const bypassHover = Boolean(opts && opts.bypassHover);
     const prev = conductor.prevPortalByRay.has(rayId) ? conductor.prevPortalByRay.get(rayId) : null;
     conductor.prevPortalByRay.set(rayId, portalId || null);
     if (!portalId) return { accepted: false, reason: 'no_hit' };
-    if (portalId === prev) return { accepted: false, reason: 'stationary_hover' };
+    if (!bypassHover && portalId === prev) return { accepted: false, reason: 'stationary_hover' };
     if (!portalCards.has(portalId)) return { accepted: false, reason: 'unknown_portal' };
     const lastHit = conductor.cooldownByPortal.get(portalId);
     if (lastHit !== undefined && conductor.clock - lastHit < CONDUCTOR_COOLDOWN - 1e-6) {
@@ -2290,6 +2313,14 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     const remSec = Math.max(1, Math.ceil(CONDUCTOR_DURATION - conductor.elapsed));
     paintConductorBanner(`YOUR TURN · ${remSec}s · ${conductor.recorded.length} ${conductor.recorded.length === 1 ? 'NOTE' : 'NOTES'}`, '#2cf0ff');
     return { accepted: true, id: portalId, t, count: conductor.recorded.length };
+  }
+
+  function getPortalOrchestraPhase() {
+    return orchestra.phase;
+  }
+
+  function getPortalConductorPhase() {
+    return conductor.phase;
   }
 
   function getPortalConductorState() {
@@ -2315,6 +2346,273 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       conductorsCompleted: conductor.conductorsCompleted,
       trailGeometryCount: condTrailGroup.children.length,
       trailPointCount: conductor.trailPoints.length,
+      peakFillIntensity: Number(peakFillIntensity.toFixed(3)),
+      allPortalsRestored,
+      ringScale: Number(archGroup.scale.x.toFixed(4)),
+      curatorAction,
+    };
+  }
+
+  // Sprint 29: "The Living Score" — persisted overhead constellation of the visitor's conducted performance (0 cr!)
+  const livingScoreGroup = new THREE.Group();
+  livingScoreGroup.name = 'LivingScoreConstellation';
+  livingScoreGroup.visible = false;
+  group.add(livingScoreGroup);
+
+  const livingScoreStarsGroup = new THREE.Group();
+  livingScoreGroup.add(livingScoreStarsGroup);
+
+  const livingScoreTrailGroup = new THREE.Group();
+  livingScoreGroup.add(livingScoreTrailGroup);
+
+  const livingScoreSpark = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: sparkTex,
+      color: '#ffcf56',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  livingScoreSpark.scale.set(1.9, 1.9, 1);
+  livingScoreSpark.visible = false;
+  livingScoreGroup.add(livingScoreSpark);
+
+  const livingScoreHitPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(14.0, 2.0),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+  );
+  livingScoreHitPlane.position.set(0, 9.85, -6.0);
+  livingScoreHitPlane.lookAt(0, 5.8, 28.6);
+  livingScoreHitPlane.userData.hubCommissionId = 'living_score';
+  livingScoreGroup.add(livingScoreHitPlane);
+
+  const livingScore = {
+    notes: [], // persisted { id, t }[]
+    stars: [], // { id, t, pos, halo, core, flare }
+    staffLine: null,
+    replaying: false,
+    elapsed: 0,
+    duration: 5.5,
+    nextRevIdx: 0,
+    replayedOrder: [],
+    trailPts: [],
+    trailMesh: null,
+    trailMat: null,
+    pulses: new Map(),
+    replaysCompleted: 0,
+    hadMaestroVisible: false,
+    ringBoost: 0,
+  };
+
+  function clearLivingScoreTrail() {
+    while (livingScoreTrailGroup.children.length > 0) {
+      const ch = livingScoreTrailGroup.children[0];
+      if (ch.geometry) ch.geometry.dispose();
+      livingScoreTrailGroup.remove(ch);
+    }
+    livingScore.trailMesh = null;
+    if (livingScore.trailMat) {
+      livingScore.trailMat.dispose();
+      livingScore.trailMat = null;
+    }
+  }
+
+  function rebuildLivingScoreTrail() {
+    if (livingScore.trailPts.length < 2) return;
+    const curve = new THREE.CatmullRomCurve3(livingScore.trailPts);
+    const geom = new THREE.TubeGeometry(curve, 64, 0.055, 8, false);
+    if (!livingScore.trailMat) {
+      livingScore.trailMat = new THREE.MeshBasicMaterial({
+        color: '#ffcf56',
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+    }
+    if (livingScore.trailMesh) {
+      livingScore.trailMesh.geometry.dispose();
+      livingScore.trailMesh.geometry = geom;
+    } else {
+      const mesh = new THREE.Mesh(geom, livingScore.trailMat);
+      livingScoreTrailGroup.add(mesh);
+      livingScore.trailMesh = mesh;
+    }
+  }
+
+  function clearLivingScoreStars() {
+    while (livingScoreStarsGroup.children.length > 0) {
+      const ch = livingScoreStarsGroup.children[0];
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material && ch.material.dispose) ch.material.dispose(); // preserves shared sparkTex
+      livingScoreStarsGroup.remove(ch);
+    }
+    livingScore.stars = [];
+    livingScore.staffLine = null;
+  }
+
+  function syncLivingScore(notes, notifySave = false) {
+    const clean = Array.isArray(notes)
+      ? notes
+          .filter((n) => n && portalCards.has(n.id) && Number.isFinite(Number(n.t)))
+          .map((n) => ({ id: n.id, t: Math.max(0, Math.min(CONDUCTOR_DURATION, Number(n.t))) }))
+          .sort((a, b) => a.t - b.t)
+          .slice(0, 32)
+      : [];
+    livingScore.notes = clean;
+    livingScore.replaying = false;
+    livingScore.elapsed = 0;
+    livingScore.nextRevIdx = 0;
+    livingScore.trailPts = [];
+    livingScore.pulses.clear();
+    livingScore.ringBoost = 0;
+    livingScoreSpark.visible = false;
+    clearLivingScoreTrail();
+    clearLivingScoreStars();
+    if (clean.length === 0) {
+      livingScoreGroup.visible = false;
+      if (notifySave) onLivingScoreSavedCallback?.([]);
+      return;
+    }
+    const pts = [];
+    clean.forEach((n) => {
+      const card = portalCards.get(n.id);
+      const pIdx = Math.max(0, sortedExhibits.findIndex((e) => e.exhibitId === n.id));
+      const u = clean.length === 1 ? 0.5 : (n.t / CONDUCTOR_DURATION);
+      const sx = -6.4 + u * 12.8;
+      const sy = 9.05 + (pIdx / Math.max(1, sortedExhibits.length - 1)) * 0.72 + Math.sin(u * Math.PI) * 0.16;
+      const sz = -6.2;
+      const pos = new THREE.Vector3(sx, sy, sz);
+      pts.push(pos);
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: sparkTex,
+          color: card?.accent || '#2cf0ff',
+          transparent: true,
+          opacity: 0.82,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      halo.position.copy(pos);
+      halo.scale.set(1.25, 1.25, 1);
+      livingScoreStarsGroup.add(halo);
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.14, 0),
+        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, toneMapped: false })
+      );
+      core.position.copy(pos);
+      core.userData.hubCommissionId = 'living_score';
+      livingScoreStarsGroup.add(core);
+      livingScore.stars.push({ id: n.id, t: n.t, pos, halo, core, flare: 0, baseColor: card?.accent || '#2cf0ff' });
+    });
+    if (pts.length >= 2) {
+      const lm = new THREE.LineBasicMaterial({
+        color: '#8ef0ff',
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lm);
+      livingScoreStarsGroup.add(line);
+      livingScore.staffLine = { line, mat: lm };
+    }
+    livingScoreGroup.visible = true;
+    if (notifySave) onLivingScoreSavedCallback?.(clean.map((n) => ({ ...n })));
+  }
+
+  function restoreLivingScorePortals() {
+    for (const card of portalCards.values()) {
+      const disc = Boolean(lastDiscoveredSet.has(card.id));
+      card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
+      card.arch.scale.setScalar(1.0);
+      card.pFill.color.set(card.accent);
+      card.pFill.intensity = 1.65;
+    }
+    for (const s of livingScore.stars) {
+      s.flare = 0;
+      s.halo.material.color.set(s.baseColor);
+      s.halo.scale.set(1.25, 1.25, 1);
+    }
+    if (livingScore.staffLine) livingScore.staffLine.mat.color.set('#8ef0ff');
+    clearLivingScoreTrail();
+    livingScoreSpark.visible = false;
+  }
+
+  function cancelLivingScoreReplay() {
+    if (!livingScore.replaying) return false;
+    livingScore.replaying = false;
+    livingScore.elapsed = 0;
+    livingScore.ringBoost = 0;
+    livingScore.trailPts = [];
+    livingScore.pulses.clear();
+    restoreLivingScorePortals();
+    if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
+    else maestroGroup.visible = livingScore.hadMaestroVisible;
+    if (curatorLoaded) playCuratorAction('idle');
+    return true;
+  }
+
+  function triggerLivingScoreReplay() {
+    if (livingScore.stars.length === 0) return false;
+    if (livingScore.replaying) {
+      cancelLivingScoreReplay();
+      return false;
+    }
+    if (conductor.phase !== 'idle') cancelPortalConductor();
+    if (orchestra.active) cancelPortalOrchestra();
+    if (duet.phase !== 'idle') cancelCuratorsDuet(true);
+    if (constellation.ceremonyActive) cancelConstellationCeremony();
+    dream.idleSeconds = 0;
+    dream.active = false;
+    homecoming.active = false;
+    homecomingSpark.visible = false;
+    maestro.active = false;
+    focusPassportStamp(null, true);
+    restoreLivingScorePortals();
+
+    livingScore.replaying = true;
+    livingScore.elapsed = 0;
+    livingScore.nextRevIdx = 0;
+    livingScore.replayedOrder = [];
+    livingScore.trailPts = [];
+    livingScore.pulses.clear();
+    livingScore.ringBoost = 0;
+    livingScore.hadMaestroVisible = maestroGroup.visible;
+    maestroGroup.visible = true;
+    livingScoreGroup.visible = true;
+    if (livingScore.staffLine) livingScore.staffLine.mat.color.set('#ffcf56');
+    paintConductorBanner(`★ LIVING SCORE · ${livingScore.stars.length} STARS IN GOLD ★`, '#ffcf56');
+    if (curatorLoaded) playCuratorAction('bow');
+    return true;
+  }
+
+  function getLivingScorePhase() {
+    return livingScore.replaying ? 'replaying' : 'idle';
+  }
+
+  function getLivingScoreState() {
+    let allPortalsRestored = true;
+    let peakFillIntensity = 0;
+    for (const card of portalCards.values()) {
+      const fi = card.pFill?.intensity ?? 0;
+      if (fi > peakFillIntensity) peakFillIntensity = fi;
+      if (Math.abs(fi - 1.65) > 0.01 || Math.abs(card.arch.scale.x - 1.0) > 0.005) {
+        allPortalsRestored = false;
+      }
+    }
+    return {
+      visible: livingScoreGroup.visible,
+      starCount: livingScore.stars.length,
+      replaying: livingScore.replaying,
+      elapsed: Number(livingScore.elapsed.toFixed(3)),
+      replayedOrder: [...livingScore.replayedOrder],
+      replaysCompleted: livingScore.replaysCompleted,
+      trailGeometryCount: livingScoreTrailGroup.children.length,
       peakFillIntensity: Number(peakFillIntensity.toFixed(3)),
       allPortalsRestored,
       ringScale: Number(archGroup.scale.x.toFixed(4)),
@@ -2379,6 +2677,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   function triggerConstellationCeremony() {
     const unlocked = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => lastStampsSet.has(id));
     if (!unlocked) return false;
+    if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
     if (orchestra.active) cancelPortalOrchestra();
     constellation.unlocked = true;
@@ -2404,7 +2703,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     return true;
   }
 
-    hubCommissionTargets.push(mHitPlane, mCapBanner);
+    hubCommissionTargets.push(mHitPlane, mCapBanner, livingScoreHitPlane);
     return {
     group,
     portalTargets,
@@ -2425,11 +2724,18 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     getCuratorsDuetState,
     triggerPortalOrchestra,
     cancelPortalOrchestra,
+    getPortalOrchestraPhase,
     getPortalOrchestraState,
     triggerPortalConductor,
     cancelPortalConductor,
     handleConductorRay,
+    getPortalConductorPhase,
     getPortalConductorState,
+    syncLivingScore,
+    triggerLivingScoreReplay,
+    cancelLivingScoreReplay,
+    getLivingScorePhase,
+    getLivingScoreState,
     getHubCommissionState() {
       return {
         astrolabeLoaded,
@@ -2746,6 +3052,17 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       bBatonPivot.rotation.z = conductor.phase === 'conducting'
         ? -0.45 + Math.sin(time * 5.2) * 0.24
         : (conductor.phase === 'curator_reversing' ? -0.35 + Math.sin(time * 3.6) * 0.16 : -0.58 + Math.sin(time * 1.4) * 0.04);
+      // Astra #28 polish: gentle idle sparkle pulsing at baton tip
+      batonIdleSpark.material.color.set(
+        conductor.phase === 'conducting' ? '#2cf0ff' : '#ffcf56'
+      );
+      const spPulse = conductor.phase === 'idle'
+        ? 0.42 + Math.sin(time * 3.4) * 0.14
+        : 0.72 + Math.sin(time * 10.0) * 0.20;
+      batonIdleSpark.scale.set(spPulse, spPulse, 1);
+      batonIdleSpark.material.opacity = conductor.phase === 'idle'
+        ? 0.62 + Math.sin(time * 3.4) * 0.28
+        : 0.95;
       let condRingBoost = 0;
       if (conductor.phase !== 'idle') {
         conductor.elapsed += safeDt;
@@ -2772,6 +3089,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
               if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
               else maestroGroup.visible = conductor.hadMaestroVisible;
               if (curatorLoaded) playCuratorAction('idle');
+              onConductorPhaseCallback?.('idle', { reason: 'empty', count: 0 });
             } else {
               conductor.phase = 'curator_reversing';
               conductor.elapsed = 0;
@@ -2792,6 +3110,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
               batonTipMat.color.set('#ffcf56');
               paintConductorBanner('THE CURATOR ANSWERS', '#ffcf56');
               if (curatorLoaded) playCuratorAction('bow');
+              onConductorPhaseCallback?.('curator_reversing', { count: conductor.recorded.length });
             }
           }
         } else if (conductor.phase === 'curator_reversing') {
@@ -2820,10 +3139,13 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
             conductor.pulses.clear();
             conductor.trailPoints = [];
             conductor.conductorsCompleted += 1;
+            const savedCopy = conductor.recorded.map((n) => ({ ...n })).slice(0, CONDUCTOR_MAX_NOTES);
             restoreConductorVisuals();
+            syncLivingScore(savedCopy, true);
             if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
             else maestroGroup.visible = conductor.hadMaestroVisible;
             if (curatorLoaded) playCuratorAction('idle');
+            onConductorPhaseCallback?.('idle', { reason: 'completed', count: savedCopy.length });
           }
         }
 
@@ -2845,6 +3167,97 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
             card.arch.scale.setScalar(1.0 + pVal * 0.14);
             card.pFill.intensity = 1.65 + pVal * 6.5;
           }
+        }
+      }
+
+      // Sprint 29: The Living Score — idle star twinkle + gold reverse retrace replay!
+      let lsRingBoost = 0;
+      const shouldShowLS = livingScore.stars.length > 0 && !focusedStampId && !orchestra.active && conductor.phase === 'idle';
+      livingScoreGroup.visible = shouldShowLS || livingScore.replaying;
+      if (livingScore.stars.length > 0 && !livingScore.replaying) {
+        livingScore.stars.forEach((s, idx) => {
+          const tw = 0.88 + 0.16 * Math.sin(time * 2.2 + idx * 0.8);
+          s.halo.scale.set(1.25 * tw, 1.25 * tw, 1);
+          s.core.rotation.y += safeDt * 1.4;
+        });
+      }
+      if (livingScore.replaying) {
+        livingScore.elapsed += safeDt;
+        const lt = livingScore.elapsed;
+        const stars = livingScore.stars;
+        const n = stars.length;
+        const stepSec = Math.min(0.85, (livingScore.duration - 0.9) / Math.max(1, n));
+        while (livingScore.nextRevIdx < n && livingScore.nextRevIdx * stepSec <= lt) {
+          const sIdx = (n - 1) - livingScore.nextRevIdx; // exact reverse!
+          const s = stars[sIdx];
+          livingScore.nextRevIdx += 1;
+          livingScore.replayedOrder.push(s.id);
+          s.flare = 1.0;
+          s.halo.material.color.set('#ffcf56');
+          livingScore.pulses.set(s.id, 1.1);
+          const pPos = getPortalLocalCenter(s.id);
+          const hz = getPortalNoteHz(s.id);
+          onMaestroNoteCallback?.({
+            key: s.id,
+            hz,
+            harmonicHz: hz * 1.498,
+            position: pPos ? [pPos.x, pPos.y, pPos.z] : [s.pos.x, s.pos.y, s.pos.z],
+          });
+          onLivingScoreHapticCallback?.();
+          livingScoreSpark.visible = true;
+          livingScoreSpark.position.copy(s.pos);
+          livingScoreSpark.material.opacity = 1.0;
+          const tp = s.pos.clone();
+          if (livingScore.trailPts.length > 0 && livingScore.trailPts[livingScore.trailPts.length - 1].distanceTo(tp) < 0.05) {
+            tp.y += 0.25;
+          }
+          livingScore.trailPts.push(tp);
+          rebuildLivingScoreTrail();
+        }
+        // Glide spark between consecutive retraced stars
+        if (n >= 2 && livingScore.nextRevIdx > 0 && livingScore.nextRevIdx < n) {
+          const sA = stars[(n - 1) - (livingScore.nextRevIdx - 1)];
+          const sB = stars[(n - 1) - livingScore.nextRevIdx];
+          const frac = Math.max(0, Math.min(1, (lt - (livingScore.nextRevIdx - 1) * stepSec) / Math.max(0.01, stepSec)));
+          livingScoreSpark.position.lerpVectors(sA.pos, sB.pos, frac);
+        }
+        for (const s of stars) {
+          if (s.flare > 0) {
+            s.flare = Math.max(0, s.flare - safeDt * 1.2);
+            const sc = 1.25 + s.flare * 1.15;
+            s.halo.scale.set(sc, sc, 1);
+            s.core.rotation.y += safeDt * 5.0;
+          }
+        }
+        const u = Math.min(1, lt / livingScore.duration);
+        lsRingBoost = 0.030 * Math.sin(Math.PI * u);
+        livingScore.ringBoost = lsRingBoost;
+        for (const card of portalCards.values()) {
+          const rem = livingScore.pulses.get(card.id) || 0;
+          let pVal = 0;
+          if (rem > 0) {
+            const next = Math.max(0, rem - safeDt);
+            livingScore.pulses.set(card.id, next);
+            pVal = Math.sin(Math.PI * (1 - next / 1.1));
+            card.archMat.color.set('#ffcf56').lerp(new THREE.Color(card.accent), 1 - pVal * 0.85);
+          } else {
+            const disc = Boolean(lastDiscoveredSet.has(card.id));
+            card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
+          }
+          card.arch.scale.setScalar(1.0 + pVal * 0.11);
+          card.pFill.intensity = 1.65 + pVal * 4.5;
+        }
+        if (lt >= livingScore.duration) {
+          livingScore.replaying = false;
+          livingScore.elapsed = 0;
+          livingScore.ringBoost = 0;
+          livingScore.trailPts = [];
+          livingScore.pulses.clear();
+          livingScore.replaysCompleted += 1;
+          restoreLivingScorePortals();
+          if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
+          else maestroGroup.visible = livingScore.hadMaestroVisible;
+          if (curatorLoaded) playCuratorAction('idle');
         }
       }
 
@@ -2938,7 +3351,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
-      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && !orchestra.active && conductor.phase === 'idle' && (!focusedStampId || dream.active)) {
+      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && (!focusedStampId || dream.active)) {
         // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
         dream.idleSeconds += safeDt;
         if (!dream.active && dream.idleSeconds >= dream.nextAt) {
@@ -2983,6 +3396,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         archGroup.scale.setScalar(1.0 + orchRingBoost);
       } else if (conductor.phase === 'curator_reversing') {
         archGroup.scale.setScalar(1.0 + condRingBoost);
+      } else if (livingScore.replaying) {
+        archGroup.scale.setScalar(1.0 + lsRingBoost);
       } else {
         archGroup.scale.setScalar(1.0);
       }
@@ -3002,7 +3417,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
-      if (!orchestra.active && conductor.phase === 'idle') {
+      if (!orchestra.active && conductor.phase === 'idle' && !livingScore.replaying) {
         const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
         const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
         for (const card of portalCards.values()) {

@@ -990,6 +990,75 @@ def main() -> int:
                 and cond_after_10.get("trailGeometryCount") == 0
             )
 
+            # 01k. THE LIVING SCORE — persisted overhead constellation, gold reverse retrace & repeated-click fix! (Sprint 29!)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.05)")
+            ls_saved = page.evaluate("() => window.__ZIPPIELAND__.getLivingScoreState()")
+            ls_storage_raw = page.evaluate("() => localStorage.getItem('zippieland_living_score')")
+            # Verify Astra #28 repeated same-portal click bypasses hover (cooldown-only)
+            page.keyboard.press("g")
+            click_a = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('click', 'castle', { bypassHover: true })")
+            click_b_cool = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('click', 'castle', { bypassHover: true })")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.32)")
+            click_c_ok = page.evaluate("() => window.__ZIPPIELAND__.sweepPortalConductor('click', 'castle', { bypassHover: true })")
+            page.keyboard.press("g")  # cancel cleanly (does NOT overwrite saved Living Score!)
+
+            # Trigger real DOM 'f' key to retrace the preserved Living Score backward in gold!
+            page.keyboard.press("f")
+            ls_start = page.evaluate("() => window.__ZIPPIELAND__.getLivingScoreState()")
+            page.evaluate("() => { for (let i = 0; i < 28; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            ls_mid = page.evaluate("() => window.__ZIPPIELAND__.getLivingScoreState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01k_hub_living_score.png"))
+            print("Captured 01k_hub_living_score.png")
+            page.evaluate("() => { for (let i = 0; i < 32; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            ls_done = page.evaluate("() => window.__ZIPPIELAND__.getLivingScoreState()")
+            ls_storage_after = page.evaluate("() => localStorage.getItem('zippieland_living_score')")
+
+            # Verify overlap guard: pressing O during F replay cancels Living Score cleanly before starting Orchestra!
+            page.keyboard.press("f")
+            page.keyboard.press("o")
+            ls_cancelled_by_o = page.evaluate("() => window.__ZIPPIELAND__.getLivingScoreState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(12.2)")  # finish orchestra cleanly
+
+            # Verify full browser reload restores Living Score from localStorage!
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_function("() => window.__ZIPPIELAND__ && window.__ZIPPIELAND__.getLivingScoreState()?.starCount === 5")
+            ls_reloaded = page.evaluate("() => window.__ZIPPIELAND__.getLivingScoreState()")
+
+            ls_expected_rev = [x["id"] for x in reversed(cond_rec.get("recorded", []))] if cond_rec else []
+            assertions["living_score_state"] = {
+                "saved": ls_saved,
+                "click_repeat": [click_a, click_b_cool, click_c_ok],
+                "start": ls_start,
+                "mid": ls_mid,
+                "done": ls_done,
+                "cancelled_by_o": ls_cancelled_by_o,
+                "reloaded": ls_reloaded,
+                "expected_rev": ls_expected_rev,
+                "persisted": bool(ls_storage_raw and ls_storage_raw == ls_storage_after),
+            }
+            assertions["living_score_proven"] = bool(
+                ls_saved and ls_saved.get("visible") is True
+                and ls_saved.get("starCount") == len(ls_expected_rev)
+                and click_a.get("accepted") is True
+                and click_b_cool.get("accepted") is False and click_b_cool.get("reason") == "cooldown"
+                and click_c_ok.get("accepted") is True
+                and ls_start and ls_start.get("replaying") is True and ls_start.get("curatorAction") == "bow"
+                and ls_mid and ls_mid.get("replaying") is True
+                and ls_mid.get("trailGeometryCount") == 1
+                and ls_mid.get("peakFillIntensity", 0) > 3.0
+                and ls_done and ls_done.get("replaying") is False
+                and ls_done.get("replayedOrder") == ls_expected_rev
+                and ls_done.get("replaysCompleted", 0) >= 1
+                and ls_done.get("trailGeometryCount") == 0
+                and ls_done.get("allPortalsRestored") is True
+                and ls_done.get("peakFillIntensity") == 1.65
+                and ls_done.get("curatorAction") == "idle"
+                and ls_cancelled_by_o and ls_cancelled_by_o.get("replaying") is False
+                and ls_reloaded and ls_reloaded.get("starCount") == 5
+                and bool(ls_storage_raw and ls_storage_raw == ls_storage_after)
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -1238,6 +1307,9 @@ def main() -> int:
         failed = True
     if not assertions.get("portal_conductor_proven"):
         print(f"FAIL: Sprint 28 Portal Conductor failed: {assertions.get('portal_conductor_state')}")
+        failed = True
+    if not assertions.get("living_score_proven"):
+        print(f"FAIL: Sprint 29 Living Score failed: {assertions.get('living_score_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 483,
+    "scuba_vm_ticks_after": 489,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 59.674,
-    "scuba_wheel_quat_delta": 0.1718,
+    "scuba_swap_ms": 0.3,
+    "scuba_whale_moved_m": 60.756,
+    "scuba_wheel_quat_delta": 0.1752,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2386,
-      0.5009,
-      0.7735
+      0.2235,
+      0.4875,
+      0.7625
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -90,9 +90,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.247,
+      "elapsed": 2.248,
       "eyeAlignment": 1,
-      "orbScale": 2.9046,
+      "orbScale": 2.9058,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +103,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.403,
+      "elapsed": 5.401,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6671,
-      "swing1Z": -0.3003,
-      "swing2Z": 0.3003,
+      "phase": 0.6649,
+      "swing1Z": -0.299,
+      "swing2Z": 0.299,
       "squishScale": [
-        0.6671,
-        1.2663,
-        1.2663
+        0.6649,
+        1.268,
+        1.268
       ],
       "squishColor": [
-        0.6657,
-        0.1671,
-        0.3343
+        0.6701,
+        0.1649,
+        0.3299
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.441,
+      "elapsed": 1.433,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -292,7 +292,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.663,
+        "elapsed": 22.707,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -507,7 +507,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2331
+      "waveAngle": 0.2333
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -585,13 +585,13 @@
       },
       "intertwined": {
         "phase": "intertwined",
-        "elapsed": 1.95,
+        "elapsed": 2,
         "curatorNotesPlayed": 4,
         "visitorNoteCount": 3,
         "bridgeCount": 4,
         "duetsCompleted": 0,
         "maestroStarCount": 4,
-        "ringScale": 1.047,
+        "ringScale": 1.0473,
         "curatorAction": "bow"
       },
       "done": {
@@ -674,7 +674,7 @@
       "mode_after_click": "hub",
       "recorded": {
         "phase": "conducting",
-        "elapsed": 6.45,
+        "elapsed": 6.4,
         "recordedCount": 5,
         "recorded": [
           {
@@ -687,15 +687,15 @@
           },
           {
             "id": "scuba",
-            "t": 2.8
+            "t": 2.75
           },
           {
             "id": "castle",
-            "t": 4.25
+            "t": 4.2
           },
           {
             "id": "squisher",
-            "t": 6.45
+            "t": 6.4
           }
         ],
         "replayedOrder": [],
@@ -723,15 +723,15 @@
           },
           {
             "id": "scuba",
-            "t": 2.8
+            "t": 2.75
           },
           {
             "id": "castle",
-            "t": 4.25
+            "t": 4.2
           },
           {
             "id": "squisher",
-            "t": 6.45
+            "t": 6.4
           }
         ],
         "replayedOrder": [
@@ -765,15 +765,15 @@
           },
           {
             "id": "scuba",
-            "t": 2.8
+            "t": 2.75
           },
           {
             "id": "castle",
-            "t": 4.25
+            "t": 4.2
           },
           {
             "id": "squisher",
-            "t": 6.45
+            "t": 6.4
           }
         ],
         "replayedOrder": [
@@ -786,7 +786,7 @@
         "replayedTimes": [
           9.6,
           11.8,
-          13.2,
+          13.3,
           13.6,
           15.1
         ],
@@ -806,9 +806,9 @@
         "scuba"
       ],
       "expected_times": [
-        9.55,
-        11.75,
-        13.2,
+        9.6,
+        11.8,
+        13.25,
         13.6,
         15.1
       ],
@@ -854,6 +854,124 @@
       }
     },
     "portal_conductor_proven": true,
+    "living_score_state": {
+      "saved": {
+        "visible": true,
+        "starCount": 5,
+        "replaying": false,
+        "elapsed": 0,
+        "replayedOrder": [],
+        "replaysCompleted": 0,
+        "trailGeometryCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "click_repeat": [
+        {
+          "accepted": true,
+          "id": "castle",
+          "t": 0,
+          "count": 1
+        },
+        {
+          "accepted": false,
+          "reason": "cooldown"
+        },
+        {
+          "accepted": true,
+          "id": "castle",
+          "t": 0.32,
+          "count": 2
+        }
+      ],
+      "start": {
+        "visible": true,
+        "starCount": 5,
+        "replaying": true,
+        "elapsed": 0,
+        "replayedOrder": [],
+        "replaysCompleted": 0,
+        "trailGeometryCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "bow"
+      },
+      "mid": {
+        "visible": true,
+        "starCount": 5,
+        "replaying": true,
+        "elapsed": 2.8,
+        "replayedOrder": [
+          "squisher",
+          "castle",
+          "scuba",
+          "figures"
+        ],
+        "replaysCompleted": 0,
+        "trailGeometryCount": 1,
+        "peakFillIntensity": 5.051,
+        "allPortalsRestored": false,
+        "ringScale": 1.03,
+        "curatorAction": "bow"
+      },
+      "done": {
+        "visible": true,
+        "starCount": 5,
+        "replaying": false,
+        "elapsed": 0,
+        "replayedOrder": [
+          "squisher",
+          "castle",
+          "scuba",
+          "figures",
+          "scuba"
+        ],
+        "replaysCompleted": 1,
+        "trailGeometryCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "cancelled_by_o": {
+        "visible": true,
+        "starCount": 5,
+        "replaying": false,
+        "elapsed": 0,
+        "replayedOrder": [],
+        "replaysCompleted": 1,
+        "trailGeometryCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "wave"
+      },
+      "reloaded": {
+        "visible": true,
+        "starCount": 5,
+        "replaying": false,
+        "elapsed": 0,
+        "replayedOrder": [],
+        "replaysCompleted": 0,
+        "trailGeometryCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "expected_rev": [
+        "squisher",
+        "castle",
+        "scuba",
+        "figures",
+        "scuba"
+      ],
+      "persisted": true
+    },
+    "living_score_proven": true,
     "hub_passport_focus_state": {
       "focusedStampId": "time_traveler",
       "cardOpacity": 1,
@@ -889,7 +1007,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.6,
+      "elapsed": 1.554,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"
