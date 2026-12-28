@@ -57,6 +57,7 @@ const STAIRWAY_SEALS_TARGETS = ['temple', 'ogre_gallery', 'castle', 'monolith', 
 function loadPassport() {
   let discovered = new Set();
   let stamps = new Set();
+  let maestroSong = [];
   try {
     const rawP = localStorage.getItem('zippieland_passport');
     if (rawP) {
@@ -68,14 +69,24 @@ function loadPassport() {
       const arr = JSON.parse(rawS);
       if (Array.isArray(arr)) stamps = new Set(arr.filter((x) => typeof x === 'string'));
     }
+    const rawM = localStorage.getItem('zippieland_maestro_song');
+    if (rawM) {
+      const arr = JSON.parse(rawM);
+      if (Array.isArray(arr)) {
+        maestroSong = arr
+          .filter((n) => n && typeof n.key === 'string' && Number.isFinite(Number(n.t)))
+          .slice(0, 32);
+      }
+    }
   } catch {}
-  return { discovered, stamps };
+  return { discovered, stamps, maestroSong };
 }
 
 function savePassport() {
   try {
     localStorage.setItem('zippieland_passport', JSON.stringify([...state.discoveredWorlds]));
     localStorage.setItem('zippieland_stamps', JSON.stringify([...state.earnedStamps]));
+    localStorage.setItem('zippieland_maestro_song', JSON.stringify(state.maestroSong || []));
   } catch {}
 }
 
@@ -114,6 +125,7 @@ const state = {
   squisherBallMeshes: null,
   discoveredWorlds: initialPassport.discovered,
   earnedStamps: initialPassport.stamps,
+  maestroSong: initialPassport.maestroSong,
   pendingHomecomingStamp: null,
   stairwayCelebration: 0,
   orbRitual: { charge: 0, holdingDesktop: false, completed: false },
@@ -665,12 +677,14 @@ function enterHub() {
   if (state.hub) {
     state.hub.group.visible = true;
     state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
+    state.hub.syncMaestroSong?.(state.maestroSong);
     if (state.pendingHomecomingStamp) {
       const hs = state.pendingHomecomingStamp;
       state.pendingHomecomingStamp = null;
       const allThree = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => state.earnedStamps.has(id));
       if (hs === 'midnight_maestro') {
         state.hub.triggerHomecoming?.('midnight_maestro');
+        if (state.maestroSong?.length > 0) state.hub.triggerMaestroReplay?.();
         spatialAudio.playChime(293.66, [-4, 8, -8], 0.28);
         setTimeout(() => spatialAudio.playChime(369.99, [0, 9, -8], 0.28), 120);
         setTimeout(() => spatialAudio.playChime(440.0, [4, 8, -8], 0.28), 240);
@@ -817,10 +831,14 @@ async function enterGapChamber(opts = {}) {
         hud.showToast('No notes played — press B to try conducting again!', 2800);
       }
     },
-    onMidnightMaestro: () => {
+    onMidnightMaestro: (info) => {
       state.earnedStamps.add('midnight_maestro');
+      if (Array.isArray(info?.notes) && info.notes.length > 0) {
+        state.maestroSong = info.notes.map((n) => ({ key: n.key, t: Number(n.t) }));
+      }
       state.pendingHomecomingStamp = 'midnight_maestro';
       savePassport();
+      state.hub?.syncMaestroSong?.(state.maestroSong);
       const b = document.getElementById('btn-gap-midnight');
       if (b) b.textContent = 'Encore ★';
       spatialAudio.playChime(293.66, [0, 2.8, 17.5], 0.30);
@@ -2196,6 +2214,10 @@ function handleRayInteraction(rc, phase = 'click') {
       } else if (commHit.value === 'astrolabe') {
         spatialAudio.playChime(523.25, [0, 1.5, -2.2], 0.28);
         hud.showToast('Archival Astrolabe Centerpiece (Contemporary Commission)', 2800);
+      } else if (commHit.value === 'maestro_constellation') {
+        if (state.hub.triggerMaestroReplay?.()) {
+          hud.showToast("Conducting your Maestro's Constellation in harmony!", 3200);
+        }
       }
       return;
     }
@@ -2983,6 +3005,8 @@ window.__ZIPPIELAND__ = {
   playEncoreNote: (keyOrIndex) => state.gapChamber?.playEncoreNote?.(keyOrIndex) ?? { accepted: false },
   stopMidnightEncore: () => state.gapChamber?.stopMidnightEncore?.() ?? false,
   getMidnightEncoreState: () => state.gapChamber?.getMidnightEncoreState?.() ?? null,
+  triggerMaestroReplay: () => state.hub?.triggerMaestroReplay?.() ?? false,
+  getMaestroConstellationState: () => state.hub?.getMaestroConstellationState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
@@ -3091,8 +3115,16 @@ async function boot() {
   const catalog = await fetch('/exhibits/catalog.json').then((r) => r.json());
   state.catalog = catalog;
   if (!state.gapEnvMap) state.gapEnvMap = buildProceduralEnvMap(renderer, 'studio');
-  state.hub = await buildFestivalHub(catalog, state.gapEnvMap);
+  state.hub = await buildFestivalHub(catalog, state.gapEnvMap, {
+    onMaestroNote: (note) => {
+      spatialAudio.playChime(note.hz || 440, note.position || [0, 12, -5], 0.26);
+      if (note.harmonicHz) {
+        setTimeout(() => spatialAudio.playChime(note.harmonicHz, note.position || [0, 12, -5], 0.16), 75);
+      }
+    },
+  });
   state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
+  state.hub.syncMaestroSong?.(state.maestroSong);
   scene.add(state.hub.group);
 
   const params = new URLSearchParams(window.location.search);

@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–24 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Interactive Midnight Encore Orchestra** + **Hub Meshy Commissions & 4-Stamp Living Passport** + **The Constellation of Memory**, 13/13 automated tests, **43 verified screenshots**, 0 console/page errors, 24 CLI Astra read-only sign-offs — latest **`🟢 GO` · Interactivity `9.8/10` · Purity `9.9/10` · `20o` `9.6/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–25 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Interactive Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport & Personal Maestro's Constellation**, 13/13 automated tests, **44 verified screenshots**, 0 console/page errors, 25 CLI Astra read-only sign-offs — latest **`🟢 GO` · **Archival Purity `10/10`** · Emotional Arc `9.7/10` · `01g` `9.5/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -155,8 +155,12 @@
 - Astra #24 fixes applied: saved/restored `encore.preHousingVisible`, ignored relic clicks during replay, removed duplicate Curator bow in `enterHub()`, and added real DOM `'1'` key Playwright check.
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 25 — *The Maestro's Constellation* (`0` Meshy credits — from Astra #24!)
-- Persist the visitor's latest Encore composition alongside `midnight_maestro` in `localStorage`. On returning home to the Hub, render its colored note sequence as a **personal star constellation** above the portals! Each star illuminates in recorded rhythm while the Curator conducts the replay — click the constellation anytime to hear it again.
+### ✅ Sprint 25 — *The Maestro's Constellation* (`0` Meshy credits, Astra #25: **`🟢 GO` · `01g` `9.5/10` · `01_hub` `9.2/10` · Emotional Arc & Polish `9.7/10` · **Archival Purity `10/10`**!**)
+- Persists latest Encore composition in `localStorage` (`zippieland_maestro_song`, max 32 notes) and renders it above the Hub orbital rings as a personal clickable musical-staff constellation (4 tiered relic rows, diamond cores, timestamp-interpolated traveling spark, GPU disposal on rebuild, clickable banner beneath the 4-pill Living Passport, Curator `wave → bow`, spatial chimes harmonized in fifths).
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 26 — *The Curator's Duet* (`0` Meshy credits — from Astra #25!)
+- After the visitor's constellation finishes, the Curator raises a hand and answers their melody with a **second golden constellation** across the Hub sky. Visitors respond using keys `1–4`, creating a playful musical conversation ending with both constellations intertwining, orbital rings pulsing together, and a synchronized bow!
 
 ---
 

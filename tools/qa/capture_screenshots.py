@@ -805,7 +805,32 @@ def main() -> int:
             )
             page.evaluate("() => window.__ZIPPIELAND__.cancelHubHomecoming()")
 
+            # 01g. THE MAESTRO'S CONSTELLATION — persisted composition in Hub sky conducted by Curator! (Sprint 25!)
+            mc_persisted = page.evaluate("() => window.__ZIPPIELAND__.getMaestroConstellationState()")
+            mc_trig = page.evaluate("() => window.__ZIPPIELAND__.triggerMaestroReplay()")
+            page.evaluate("() => { for (let i = 0; i < 46; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mc_mid = page.evaluate("() => window.__ZIPPIELAND__.getMaestroConstellationState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01g_hub_maestro_constellation.png"))
+            print("Captured 01g_hub_maestro_constellation.png")
+            page.evaluate("() => { for (let i = 0; i < 40; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            mc_done = page.evaluate("() => window.__ZIPPIELAND__.getMaestroConstellationState()")
+            assertions["maestro_constellation_state"] = {
+                "persisted": mc_persisted,
+                "mid": mc_mid,
+                "done": mc_done,
+            }
+            assertions["maestro_constellation_proven"] = bool(
+                mc_persisted and mc_persisted.get("visible") is True and mc_persisted.get("starCount") == 4
+                and mc_trig is True
+                and mc_mid and mc_mid.get("active") is True and mc_mid.get("replayedNotes") == 4
+                and mc_mid.get("curatorAction") == "wave"
+                and mc_done and mc_done.get("active") is False and mc_done.get("replaysCompleted", 0) >= 1
+                and mc_done.get("curatorAction") == "bow"
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
+            page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
             wait_frames(page, 8)
             pf = page.evaluate("() => window.__ZIPPIELAND__.getPassportFocusState()")
@@ -1040,6 +1065,9 @@ def main() -> int:
             f"vr_right={assertions.get('gap_dock_vr_right_px')} "
             f"bow={assertions.get('hub_maestro_bow_proven')}"
         )
+        failed = True
+    if not assertions.get("maestro_constellation_proven"):
+        print(f"FAIL: Sprint 25 Maestro's Constellation failed: {assertions.get('maestro_constellation_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

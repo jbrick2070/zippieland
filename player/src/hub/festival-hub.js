@@ -469,7 +469,8 @@ function fitPreviewObject(obj, maxDim = 1.95) {
   return spin;
 }
 
-export async function buildFestivalHub(catalog, envMap = null) {
+export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
+  const onMaestroNoteCallback = typeof opts.onMaestroNote === 'function' ? opts.onMaestroNote : null;
   const group = new THREE.Group();
   group.name = 'ZippielandFestivalHub';
   const gltfLoader = new GLTFLoader();
@@ -1423,6 +1424,193 @@ export async function buildFestivalHub(catalog, envMap = null) {
     constellationTrails.push({ portalId: td.portalId, curve, mat, comet });
   }
 
+  // Sprint 25: "The Maestro's Constellation" — visitor's persisted Encore melody written across the Hub sky!
+  const MAESTRO_META = {
+    leviathan: { color: '#2cf0ff', row: 0, hz: 293.66 },
+    first_body: { color: '#c084fc', row: 1, hz: 392.00 },
+    sunday_machine: { color: '#ffcf56', row: 2, hz: 440.00 },
+    heartbeat: { color: '#ff47c2', row: 3, hz: 523.25 },
+  };
+  const maestroGroup = new THREE.Group();
+  maestroGroup.name = 'MaestrosConstellation';
+  maestroGroup.visible = false;
+  group.add(maestroGroup);
+
+  const maestroStarsGroup = new THREE.Group();
+  maestroGroup.add(maestroStarsGroup);
+
+  const mCapCanvas = document.createElement('canvas');
+  mCapCanvas.width = 1024;
+  mCapCanvas.height = 112;
+  const mCapCtx = mCapCanvas.getContext('2d');
+  const mCapTex = new THREE.CanvasTexture(mCapCanvas);
+  mCapTex.colorSpace = THREE.SRGBColorSpace;
+  mCapTex.anisotropy = 8;
+  const mCapMat = new THREE.MeshBasicMaterial({
+    map: mCapTex,
+    transparent: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const mCapBanner = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 0.96), mCapMat);
+  mCapBanner.position.set(0, 6.18, -8.4);
+  mCapBanner.lookAt(0, 5.8, 28.6);
+  mCapBanner.userData.hubCommissionId = 'maestro_constellation';
+  maestroGroup.add(mCapBanner);
+
+  const mHitPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(17.5, 4.6),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+  );
+  mHitPlane.position.set(0, 13.6, -4.6);
+  mHitPlane.userData.hubCommissionId = 'maestro_constellation';
+  maestroGroup.add(mHitPlane);
+
+  const mSpark = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: sparkTex,
+      color: '#ffdf7e',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  mSpark.scale.set(2.2, 2.2, 1);
+  mSpark.visible = false;
+  maestroGroup.add(mSpark);
+
+  const maestro = {
+    song: [],
+    stars: [],
+    melodyLine: null,
+    active: false,
+    elapsed: 0,
+    duration: 8.2,
+    replayIdx: 0,
+    replayedNotes: 0,
+    replaysCompleted: 0,
+  };
+
+  function paintMaestroCaption(playing, count) {
+    mCapCtx.clearRect(0, 0, 1024, 112);
+    mCapCtx.fillStyle = 'rgba(8, 10, 26, 0.98)';
+    mCapCtx.fillRect(6, 6, 1012, 100);
+    mCapCtx.strokeStyle = playing ? '#ffcf56' : '#c084fc';
+    mCapCtx.lineWidth = 6;
+    mCapCtx.strokeRect(9, 9, 1006, 94);
+    mCapCtx.textAlign = 'center';
+    mCapCtx.textBaseline = 'middle';
+    mCapCtx.fillStyle = playing ? '#ffcf56' : '#f0e8ff';
+    mCapCtx.font = 'bold 30px system-ui, sans-serif';
+    mCapCtx.fillText(
+      playing
+        ? `♪ CONDUCTING YOUR ${count}-NOTE ENCORE CONSTELLATION ♪`
+        : `★ MAESTRO'S CONSTELLATION · ${count} NOTES · CLICK TO REPLAY`,
+      512,
+      56
+    );
+    mCapTex.needsUpdate = true;
+  }
+
+  function syncMaestroSong(notes) {
+    const clean = Array.isArray(notes)
+      ? notes
+          .filter((n) => n && MAESTRO_META[n.key] && Number.isFinite(Number(n.t)))
+          .map((n) => ({ key: n.key, t: Math.max(0, Math.min(8.0, Number(n.t))) }))
+          .sort((a, b) => a.t - b.t)
+          .slice(0, 32)
+      : [];
+    maestro.song = clean;
+    maestro.active = false;
+    maestro.elapsed = 0;
+    maestro.replayIdx = 0;
+    maestro.replayedNotes = 0;
+    mSpark.visible = false;
+    while (maestroStarsGroup.children.length > 0) {
+      const child = maestroStarsGroup.children[0];
+      if (child.geometry) child.geometry.dispose();
+      if (child.material && child.material.dispose) child.material.dispose(); // preserves shared sparkTex!
+      maestroStarsGroup.remove(child);
+    }
+    maestro.stars = [];
+    maestro.melodyLine = null;
+    if (clean.length === 0) {
+      maestroGroup.visible = false;
+      return;
+    }
+    const pts = [];
+    clean.forEach((n, idx) => {
+      const meta = MAESTRO_META[n.key];
+      const u = clean.length === 1 ? 0.5 : (n.t / 8.0);
+      const sx = -7.2 + u * 14.4;
+      const sy = 12.6 + meta.row * 0.72 + Math.sin(u * Math.PI) * 0.65;
+      const sz = -4.8 + Math.sin(u * Math.PI) * 0.55;
+      const pos = new THREE.Vector3(sx, sy, sz);
+      pts.push(pos);
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: sparkTex,
+          color: meta.color,
+          transparent: true,
+          opacity: 0.78,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      halo.position.copy(pos);
+      halo.scale.set(1.5, 1.5, 1);
+      maestroStarsGroup.add(halo);
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.18, 0),
+        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92, toneMapped: false })
+      );
+      core.position.copy(pos);
+      maestroStarsGroup.add(core);
+      maestro.stars.push({ key: n.key, t: n.t, pos, halo, core, flare: 0, meta, idx });
+    });
+    if (pts.length >= 2) {
+      const lm = new THREE.LineBasicMaterial({
+        color: '#c084fc',
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lm);
+      maestroStarsGroup.add(line);
+      maestro.melodyLine = { line, mat: lm, pts };
+    }
+    paintMaestroCaption(false, clean.length);
+    maestroGroup.visible = true;
+  }
+
+  function triggerMaestroReplay() {
+    if (maestro.song.length === 0) return false;
+    dream.idleSeconds = 0;
+    dream.active = false;
+    maestro.active = true;
+    maestro.elapsed = 0;
+    maestro.replayIdx = 0;
+    maestro.replayedNotes = 0;
+    for (const s of maestro.stars) s.flare = 0;
+    paintMaestroCaption(true, maestro.song.length);
+    if (curatorLoaded) playCuratorAction('wave');
+    return true;
+  }
+
+  function getMaestroConstellationState() {
+    return {
+      visible: maestroGroup.visible,
+      starCount: maestro.stars.length,
+      active: maestro.active,
+      elapsed: Number(maestro.elapsed.toFixed(3)),
+      replayedNotes: maestro.replayedNotes,
+      replaysCompleted: maestro.replaysCompleted,
+      curatorAction,
+    };
+  }
+
   // Ceremony inscription plaque
   const constCanvas = document.createElement('canvas');
   constCanvas.width = 1024;
@@ -1503,7 +1691,8 @@ export async function buildFestivalHub(catalog, envMap = null) {
     return true;
   }
 
-  return {
+    hubCommissionTargets.push(mHitPlane, mCapBanner);
+    return {
     group,
     portalTargets,
     passportTargets,
@@ -1514,6 +1703,9 @@ export async function buildFestivalHub(catalog, envMap = null) {
     playCuratorAction,
     triggerConstellationCeremony,
     cancelConstellationCeremony,
+    syncMaestroSong,
+    triggerMaestroReplay,
+    getMaestroConstellationState,
     getHubCommissionState() {
       return {
         astrolabeLoaded,
@@ -1588,6 +1780,72 @@ export async function buildFestivalHub(catalog, envMap = null) {
       }
       if (astrolabePivot) astrolabePivot.rotation.y = time * 0.14;
       if (curatorMixer) curatorMixer.update(safeDt);
+
+      // Sprint 25: Maestro's Constellation live replay & ambient twinkle
+      if (maestroGroup.visible && maestro.stars.length > 0) {
+        if (maestro.active) {
+          maestro.elapsed += safeDt;
+          while (maestro.replayIdx < maestro.stars.length && maestro.stars[maestro.replayIdx].t <= maestro.elapsed) {
+            const st = maestro.stars[maestro.replayIdx];
+            maestro.replayIdx += 1;
+            maestro.replayedNotes += 1;
+            st.flare = 1.15;
+            onMaestroNoteCallback?.({
+              key: st.key,
+              hz: st.meta.hz,
+              harmonicHz: st.meta.hz * 1.498,
+              position: [st.pos.x, st.pos.y, st.pos.z],
+            });
+          }
+          // Traveling golden spark gliding accurately between adjacent note timestamps
+          if (maestro.stars.length >= 2) {
+            const first = maestro.stars[0];
+            const last = maestro.stars[maestro.stars.length - 1];
+            mSpark.visible = true;
+            if (maestro.elapsed <= first.t) {
+              mSpark.position.copy(first.pos);
+            } else if (maestro.elapsed >= last.t) {
+              mSpark.position.copy(last.pos);
+            } else {
+              let segI = 0;
+              for (let i = 0; i < maestro.stars.length - 1; i++) {
+                if (maestro.elapsed >= maestro.stars[i].t && maestro.elapsed <= maestro.stars[i + 1].t) {
+                  segI = i;
+                  break;
+                }
+              }
+              const sA = maestro.stars[segI];
+              const sB = maestro.stars[segI + 1];
+              const span = Math.max(0.001, sB.t - sA.t);
+              const frac = Math.max(0, Math.min(1, (maestro.elapsed - sA.t) / span));
+              mSpark.position.lerpVectors(sA.pos, sB.pos, frac);
+            }
+            mSpark.material.opacity = 0.95;
+            mSpark.scale.setScalar(2.4 + Math.sin(maestro.elapsed * 14) * 0.35);
+          }
+          if (maestro.melodyLine) maestro.melodyLine.mat.opacity = 0.85;
+          if (maestro.elapsed >= maestro.duration) {
+            maestro.active = false;
+            maestro.elapsed = 0;
+            maestro.replaysCompleted += 1;
+            mSpark.visible = false;
+            paintMaestroCaption(false, maestro.stars.length);
+            if (curatorLoaded) playCuratorAction('bow');
+          }
+        } else if (maestro.melodyLine) {
+          maestro.melodyLine.mat.opacity = 0.42 + Math.sin(time * 1.3) * 0.1;
+        }
+        for (let i = 0; i < maestro.stars.length; i++) {
+          const st = maestro.stars[i];
+          if (st.flare > 0) st.flare = Math.max(0, st.flare - safeDt);
+          const f = st.flare > 0 ? Math.sin(Math.PI * (1 - st.flare / 1.15)) : 0;
+          const tw = 0.72 + Math.sin(time * 2.2 + i * 1.3) * 0.16;
+          st.halo.scale.setScalar(1.45 + f * 2.15 + Math.sin(time * 2.0 + i) * 0.12);
+          st.halo.material.opacity = Math.min(1, tw * 0.72 + f * 0.6);
+          st.core.scale.setScalar(1.0 + f * 1.4);
+          st.core.rotation.y = time * 1.6 + i;
+        }
+      }
 
       // Sprint 19: Constellation of Memory animation & ceremony
       let constTrailSurge = 0;
@@ -1679,7 +1937,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
-      } else if (lastStampsSet.size > 0 && (!focusedStampId || dream.active)) {
+      } else if (lastStampsSet.size > 0 && !maestro.active && (!focusedStampId || dream.active)) {
         // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
         dream.idleSeconds += safeDt;
         if (!dream.active && dream.idleSeconds >= dream.nextAt) {

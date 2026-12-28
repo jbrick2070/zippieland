@@ -2527,7 +2527,10 @@ export async function buildGapChamber(opts = {}) {
           housingFade.target = encore.preHousingVisible ? 1 : 0;
           housingFade.alpha = housingFade.target;
           applyHousingAlpha(housingFade.alpha);
-          onMidnightMaestroCallback?.({ noteCount: encore.notes.length });
+          onMidnightMaestroCallback?.({
+            noteCount: encore.notes.length,
+            notes: encore.notes.map((n) => ({ ...n })),
+          });
         }
       }
       // "High Five Across Time" proximity warmth + 3.6s echo/shockwave/monument text
