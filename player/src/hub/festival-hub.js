@@ -893,6 +893,27 @@ export async function buildFestivalHub(catalog) {
   group.add(homecomingSpark);
 
   const homecoming = { active: false, elapsed: 0, stampId: null };
+  const dream = { active: false, elapsed: 0, idleSeconds: 0, nextAt: 8.0, stampId: null, lastStampId: null };
+
+  function notifyUserActivity() {
+    dream.idleSeconds = 0;
+    dream.nextAt = 8.0;
+    if (dream.active) {
+      dream.active = false;
+      homecomingSpark.visible = false;
+      archGroup.scale.setScalar(1.0);
+      focusPassportStamp(null, true);
+    }
+  }
+
+  function pickNextDreamStamp() {
+    const earned = [...lastStampsSet].filter((id) => Boolean(STAMP_MEMORIES[id]));
+    if (earned.length === 0) return null;
+    if (earned.length === 1) return dream.lastStampId === earned[0] ? null : earned[0];
+    const pool = earned.filter((id) => id !== dream.lastStampId);
+    const nextIdx = Math.floor(dream.idleSeconds * 7.3) % pool.length;
+    return pool[nextIdx] || pool[0];
+  }
 
   function updateTetherToPortal(meta) {
     const pId = meta.portals[0];
@@ -1009,6 +1030,16 @@ export async function buildFestivalHub(catalog) {
     passportTargets,
     focusPassportStamp,
     triggerHomecoming,
+    notifyUserActivity,
+    getDreamState() {
+      return {
+        active: dream.active,
+        elapsed: Number(dream.elapsed.toFixed(3)),
+        idleSeconds: Number(dream.idleSeconds.toFixed(3)),
+        stampId: dream.stampId,
+        lastStampId: dream.lastStampId,
+      };
+    },
     getHomecomingState() {
       return {
         active: homecoming.active,
@@ -1031,6 +1062,7 @@ export async function buildFestivalHub(catalog) {
     syncPassport(discoveredSet, stampsSet) {
       lastDiscoveredSet = new Set(discoveredSet || []);
       lastStampsSet = new Set(stampsSet || []);
+      if (lastStampsSet.size === 0) dream.lastStampId = null;
       if (focusedStampId && !lastStampsSet.has(focusedStampId)) focusedStampId = null;
       drawLivingPassport(lastDiscoveredSet, lastStampsSet);
       for (const card of portalCards.values()) {
@@ -1073,6 +1105,8 @@ export async function buildFestivalHub(catalog) {
 
       // "The Museum Awakens" homecoming spark + synchronized orbital ring pulse (5.15 s)
       if (homecoming.active) {
+        dream.active = false;
+        dream.idleSeconds = 0;
         homecoming.elapsed += safeDt;
         const ht = homecoming.elapsed;
         if (ht <= 1.15 && activeCurve) {
@@ -1092,12 +1126,49 @@ export async function buildFestivalHub(catalog) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
+      } else if (lastStampsSet.size > 0 && (!focusedStampId || dream.active)) {
+        // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
+        dream.idleSeconds += safeDt;
+        if (!dream.active && dream.idleSeconds >= dream.nextAt) {
+          const nextId = pickNextDreamStamp();
+          if (nextId) {
+            dream.active = true;
+            dream.elapsed = 0;
+            dream.stampId = nextId;
+            dream.lastStampId = nextId;
+            focusPassportStamp(nextId, true);
+          }
+          dream.nextAt = dream.idleSeconds + 12.0;
+        }
+        if (dream.active) {
+          dream.elapsed += safeDt;
+          const dtDream = dream.elapsed;
+          if (dtDream <= 1.35 && activeCurve) {
+            const u = 1.0 - Math.min(1, dtDream / 1.35);
+            homecomingSpark.visible = true;
+            homecomingSpark.position.copy(activeCurve.getPoint(u));
+            homecomingSpark.material.opacity = 0.65;
+            homecomingSpark.scale.setScalar(1.45 + Math.sin(dtDream * 8.0) * 0.2);
+          } else {
+            homecomingSpark.visible = false;
+          }
+          const softPulse = dtDream < 2.6 ? Math.sin((dtDream / 2.6) * Math.PI) : 0;
+          archGroup.scale.setScalar(1.0 + softPulse * 0.018);
+          if (dtDream >= 5.0) {
+            dream.active = false;
+            homecomingSpark.visible = false;
+            archGroup.scale.setScalar(1.0);
+            focusPassportStamp(null, true);
+          }
+        } else {
+          archGroup.scale.setScalar(1.0);
+        }
       } else {
         archGroup.scale.setScalar(1.0);
       }
 
-      // Smooth fade/scale commemorative memory card + pulsing linked portal tether
-      const targetA = focusedStampId ? 1 : 0;
+      // Smooth fade/scale commemorative memory card + crisper pulsing linked portal tether
+      const targetA = focusedStampId ? (dream.active ? 0.84 : 1.0) : 0;
       const step = safeDt / 0.25;
       if (Math.abs(memCardAlpha - targetA) > 0.001) {
         memCardAlpha = memCardAlpha < targetA ? Math.min(targetA, memCardAlpha + step) : Math.max(targetA, memCardAlpha - step);
@@ -1109,7 +1180,7 @@ export async function buildFestivalHub(catalog) {
       memCard.scale.setScalar(0.92 + memCardAlpha * 0.08);
       memCard.position.y = 10.45 + Math.sin(time * 1.6) * 0.08;
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
-      tetherMat.opacity = memCardAlpha * (0.65 + 0.25 * Math.sin(time * 4.5));
+      tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
       const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
       for (const card of portalCards.values()) {

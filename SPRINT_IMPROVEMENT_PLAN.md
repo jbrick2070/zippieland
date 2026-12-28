@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–16 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + personalized Hub homecoming, 13/13 automated tests, **30 verified screenshots**, 0 console/page errors, 16 CLI Astra read-only sign-offs — latest **`9.7/10` overall milestone · `9.6/10` `01c` · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–17 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + personalized Hub homecoming + autonomous idle reminiscence, 13/13 automated tests, **31 verified screenshots**, 0 console/page errors, 17 CLI Astra read-only sign-offs — latest **`01d` `9.6/10` · COMPLETE 31-SHOT ARC `9.8/10` · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -114,8 +114,13 @@
 - Personalized homecoming sequence upon returning to Hub right after earning a stamp: luminous gold comet spark launches from visited portal up the curved Bezier tether (`0..1.15 s`) → matching pill blooms & memory card unfolds (`1.15..5.15 s`) → orbital rings pulse outward (`ringScale: 1.0441`, `hub_homecoming_proven: true`). Stationary camera & immediately interruptible.
 - Upgraded memory-card VR typography (`era: 28px`, `action: 26px`, `quote: 48px`, `title: 44px`).
 
-### 🔜 Sprint 17 — *The Museum Dreams* (`0` Meshy credits — from Astra #16!)
-- After `8 s` of Hub inactivity, softly reminisce through earned memories every `12 s` (gentle particle travel + softer glow + no consecutive repeats, immediately yielding to visitor input, stationary camera).
+### ✅ Sprint 17 — *The Museum Dreams* (`0` cr, Astra #17: **`01d` `9.6/10` · COMPLETE 31-SHOT ARC `9.8/10` · 🟢 GO**)
+- Autonomous idle Hub reminiscence after `8 s` (`12 s` cadence, softer `0.84` memory card, `0.65` comet spark, `1.018` ring breath, boosted curved tether).
+- **All Astra #17 QA findings fixed & verified:** `notifyUserActivity()` wired into `pointermove`, `pointerdown`, `wheel`, and `keydown`; single-stamp & multi-stamp no-repeat enforced (`dream.lastStampId` reset only when earned set clears); verified with real Playwright DOM events (`hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`: `time_traveler` → `orb_keeper`).
+- Total Meshy spend unchanged: **`88 / 3,000 cr`** (`97.07%` remaining).
+
+### 🔜 Sprint 18 — *The Temple Remembers* 🔮 (`0` Meshy credits — from Astra #17!)
+- On returning to `temple` (`temple.wrl`) holding **`★ ORB KEEPER`** (Enhanced-only, Original 100% untouched): sequential cyan ripple through marble columns toward the altar, brief luminous ring alignment + single orb heartbeat with existing spatial audio, and once-per-visit inscription **`THE ORB REMEMBERS YOUR TOUCH. / 1997 · The keeper has returned.`** (`15b_temple_remembers.png`).
 
 ---
 

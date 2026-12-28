@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–16 Report
+# Zippieland — Vertical Slice & Sprints A–17 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (30 PNGs incl. The Museum Awakens!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (31 PNGs incl. The Museum Dreams!)
 npm run qa:screenshots
 ```
 
@@ -97,17 +97,18 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych & Sprints 11–16:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `hub_homecoming_proven: true` (`sparkVisible: true`, `ringScale: 1.0441`), `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
+- **Museum in the Gap Triptych & Sprints 11–17:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `hub_homecoming_proven: true` (`sparkVisible: true`, `ringScale: 1.0441`), `hub_dream_proven: true`, `hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`, `hub_dream_interrupted: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 30 Verified Screenshots (`1440 × 900`)
+## 4. All 31 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 13-Portal Festival Hub (**`9.4/10`**) w/ crisp pill-badged 3-stamp Living Passport banner
    - [01b_hub_passport_alive.png](qa_screenshots/01b_hub_passport_alive.png) — **The Passport Comes Alive** (**`9.3/10`**, enlarged VR memory-card typography inside orbital rings + curved portal tether!)
    - [01c_hub_museum_awakens.png](qa_screenshots/01c_hub_museum_awakens.png) — **The Museum Awakens** (**`9.6/10`**, luminous gold homecoming comet traveling from SCUBA portal + synchronized orbital ring pulse!)
+   - [01d_hub_museum_dreams.png](qa_screenshots/01d_hub_museum_dreams.png) — **The Museum Dreams** (**`9.6/10`**, autonomous idle reminiscence after `8 s`, `12 s` cadence, real `keydown`/`pointerdown`/`wheel` interrupts & strict no-repeat verified!)
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
 3. [03_scuba_enhanced.png](qa_screenshots/03_scuba_enhanced.png) — Virtual SCUBA Enhanced-Lite (Snell's Window, Beer-Lambert RGB fog, chromatic caustics, god-rays)
    - [03b_scuba_whale_remembers.png](qa_screenshots/03b_scuba_whale_remembers.png) — **The Whale That Knows You** (**`9.5/10`**, returning-visitor greeting, luminous cyan bubbles, `THE OCEAN REMEMBERS YOU.`)
@@ -155,7 +156,8 @@ npm run qa:screenshots
 13. **Consult #13 (Sprint 13 *The Hand That Waves Back* QA):** [research/Astra_Sprint13_WaveBack_QA.md](research/Astra_Sprint13_WaveBack_QA.md) — **`9.3/10` OVERALL · `9.7/10` `20g` · `9.8/10` EMOTIONAL ARC — 🟢 GO!**
 14. **Consult #14 (Sprint 14 *The Whale That Knows You* QA):** [research/Astra_Sprint14_WhaleRemembers_QA.md](research/Astra_Sprint14_WhaleRemembers_QA.md) — **`9.3/10` OVERALL · `9.5/10` `03b` · `8.8/10` Hub (+0.3!) · `9.6/10` MUSEUM MEMORY LOOP — 🟢 GO!**
 15. **Consult #15 (Sprint 15 *The Passport Comes Alive* QA):** [research/Astra_Sprint15_PassportAlive_QA.md](research/Astra_Sprint15_PassportAlive_QA.md) — **`9.5/10` OVERALL · `9.6/10` `01b` · `9.5/10` `03b` · `9.4/10` Hub (+0.6!) — 🟢 GO!**
-16. **Consult #16 (Sprint 16 *The Museum Awakens* QA):** [research/Astra_Sprint16_Homecoming_QA.md](research/Astra_Sprint16_Homecoming_QA.md) — **`9.7/10` OVERALL MILESTONE · `9.6/10` `01c` · `9.3/10` `01b` — 🟢 GO!** Verified personalized homecoming comet from SCUBA portal, synchronized orbital ring pulse (`ringScale: 1.0441`), bumped VR memory-card fonts, `30` screenshots, `0` errors, `88/3,000 cr` (**97.07% budget remaining**). Next zero-credit sprint queued: **Sprint 17 — *The Museum Dreams***!
+16. **Consult #16 (Sprint 16 *The Museum Awakens* QA):** [research/Astra_Sprint16_Homecoming_QA.md](research/Astra_Sprint16_Homecoming_QA.md) — **`9.7/10` OVERALL MILESTONE · `9.6/10` `01c` · `9.3/10` `01b` — 🟢 GO!** Verified personalized homecoming comet from SCUBA portal, synchronized orbital ring pulse (`ringScale: 1.0441`), bumped VR memory-card fonts, `30` screenshots, `0` errors, `88/3,000 cr` (**97.07% budget remaining**).
+17. **Consult #17 (Sprint 17 *The Museum Dreams* QA):** [research/Astra_Sprint17_Dreams_QA.md](research/Astra_Sprint17_Dreams_QA.md) — **`01d`: `9.6/10` · COMPLETE 31-SHOT MUSEUM ARC: `9.8/10`!!** All Astra #17 technical items closed (`keydown`, stationary `pointerdown`, and passive `wheel` interrupts wired & verified via real Playwright DOM events; single-stamp & multi-stamp no-repeat enforced; `31` screenshots, `0` errors, `88/3,000 cr`). Next zero-credit sprint queued: **Sprint 18 — *The Temple Remembers*** (`15b_temple_remembers.png`)!
 
 ---
 

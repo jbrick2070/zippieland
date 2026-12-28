@@ -557,6 +557,44 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "01c_hub_museum_awakens.png"))
             print("Captured 01c_hub_museum_awakens.png")
 
+            # 01d. THE MUSEUM DREAMS — autonomous idle reminiscence after 8s, instant yield on real input!
+            page.evaluate("() => { window.__ZIPPIELAND__.cancelHubHomecoming(); window.__ZIPPIELAND__.stepSim(9.1); }")
+            wait_frames(page, 6)
+            dr_state = page.evaluate("() => window.__ZIPPIELAND__.getHubDreamState()")
+            assertions["hub_dream_state"] = dr_state
+            assertions["hub_dream_proven"] = bool(dr_state and dr_state.get("active") is True and dr_state.get("stampId") is not None)
+            page.screenshot(path=str(OUT_DIR / "01d_hub_museum_dreams.png"))
+            print("Captured 01d_hub_museum_dreams.png")
+
+            # Verify real keydown interrupts dream
+            page.keyboard.press("Shift")
+            after_key = page.evaluate("() => window.__ZIPPIELAND__.getHubDreamState()")
+            assertions["hub_dream_after_key"] = after_key
+            assertions["hub_dream_keydown_interrupted"] = bool(
+                after_key and after_key.get("active") is False and after_key.get("idleSeconds", 99) < 0.25
+            )
+
+            # Move pointer to neutral corner BEFORE re-entering dream so pointermove cannot mask pointerdown!
+            page.mouse.move(20, 20)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(9.1)")
+            dr_state2 = page.evaluate("() => window.__ZIPPIELAND__.getHubDreamState()")
+            assertions["hub_dream_state_2"] = dr_state2
+            assertions["hub_dream_no_repeat_multi"] = bool(
+                dr_state and dr_state2 and dr_state2.get("active") is True and dr_state2.get("stampId") != dr_state.get("stampId")
+            )
+
+            # Verify real stationary pointerdown interrupts dream
+            page.mouse.down()
+            page.mouse.up()
+            after_pd = page.evaluate("() => window.__ZIPPIELAND__.getHubDreamState()")
+            assertions["hub_dream_after_pointerdown"] = after_pd
+            assertions["hub_dream_pointerdown_interrupted"] = bool(
+                after_pd and after_pd.get("active") is False and after_pd.get("idleSeconds", 99) < 0.25
+            )
+            assertions["hub_dream_interrupted"] = bool(
+                assertions["hub_dream_keydown_interrupted"] and assertions["hub_dream_pointerdown_interrupted"]
+            )
+
             browser.close()
     finally:
         kill_proc_tree(proc)
@@ -673,6 +711,21 @@ def main() -> int:
         failed = True
     if not assertions.get("hub_homecoming_proven"):
         print(f"FAIL: The Museum Awakens homecoming failed: state={assertions.get('hub_homecoming_state')}")
+        failed = True
+    if (
+        not assertions.get("hub_dream_proven")
+        or not assertions.get("hub_dream_interrupted")
+        or not assertions.get("hub_dream_keydown_interrupted")
+        or not assertions.get("hub_dream_pointerdown_interrupted")
+        or not assertions.get("hub_dream_no_repeat_multi")
+    ):
+        print(
+            f"FAIL: The Museum Dreams failed: state={assertions.get('hub_dream_state')} "
+            f"state2={assertions.get('hub_dream_state_2')} "
+            f"key_int={assertions.get('hub_dream_keydown_interrupted')} "
+            f"pd_int={assertions.get('hub_dream_pointerdown_interrupted')} "
+            f"no_repeat={assertions.get('hub_dream_no_repeat_multi')}"
+        )
         failed = True
 
     return 1 if failed else 0

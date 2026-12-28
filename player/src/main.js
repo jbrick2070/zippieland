@@ -1861,6 +1861,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     state.timeLensPos.y = 1.0 - e.clientY / window.innerHeight;
   }
   if (state.mode === 'hub' && state.hub && !state.hubStampLocked) {
+    state.hub.notifyUserActivity?.();
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
@@ -1874,6 +1875,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   }
 });
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
   pointerDownPos = { x: e.clientX, y: e.clientY };
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -1891,8 +1893,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     handleRayInteraction(raycaster, 'click');
   }
 });
+renderer.domElement.addEventListener('wheel', () => {
+  if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
+}, { passive: true });
 
 window.addEventListener('keydown', (e) => {
+  if (state.mode === 'hub' && state.hub) state.hub.notifyUserActivity?.();
   const k = e.key.toLowerCase();
   // When inside Synthesizer Keyboard, let musical hotkeys (A–K, W/E/T/Y/U) play notes without hijacking!
   if (state.exhibitId === 'keyboard' && state.keyboardSim?.byHotkey.has(k)) {
@@ -2448,6 +2454,13 @@ window.__ZIPPIELAND__ = {
     return state.hub?.triggerHomecoming?.(id) ?? false;
   },
   getHubHomecomingState: () => state.hub?.getHomecomingState?.() ?? null,
+  notifyHubActivity: () => { state.hub?.notifyUserActivity?.(); return state.hub?.getDreamState?.() ?? null; },
+  getHubDreamState: () => state.hub?.getDreamState?.() ?? null,
+  cancelHubHomecoming: () => {
+    state.hubStampLocked = false;
+    state.hub?.focusPassportStamp?.(null);
+    state.hub?.notifyUserActivity?.();
+  },
   chargeTempleRitual: (sec) => {
     for (let t = 0; t < sec; t += 0.1) stepOrbRitual(0.1, true);
     applyTempleOrbToVisuals();
