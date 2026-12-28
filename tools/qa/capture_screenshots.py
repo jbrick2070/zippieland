@@ -1059,6 +1059,78 @@ def main() -> int:
                 and bool(ls_storage_raw and ls_storage_raw == ls_storage_after)
             )
 
+            # 01l. THE SYMPHONY OF THIRTY — 30 luminous halo beats, tempo bounds, 3D Golden Crown finale! (Sprint 30!)
+            page.keyboard.press("y")
+            sym_start = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState()")
+            page.keyboard.press("ArrowUp")
+            sym_up = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState().tempo")
+            sym_hi = page.evaluate("() => window.__ZIPPIELAND__.setSymphonyTempo(5.0)")
+            sym_lo = page.evaluate("() => window.__ZIPPIELAND__.setSymphonyTempo(0.1)")
+            page.evaluate("() => window.__ZIPPIELAND__.setSymphonyTempo(1.5)")
+            page.evaluate("() => window.__ZIPPIELAND__.queueSymphonyPortal('castle')")
+            page.mouse.click(250, 440)  # portal click while conducting_30 -> must stay in hub!
+            sym_mode_after_click = page.evaluate("() => window.__ZIPPIELAND__.getState().mode")
+            # At 1.5x tempo (90 BPM * 1.5 = 135 BPM -> 0.4444s/beat -> 30 beats = 13.333s)
+            # Step 141 * 0.1 = 14.1s -> ~0.77s into crown_finale (exact Astra #30 shot!)
+            page.evaluate("() => { for (let i = 0; i < 141; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sym_crown = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01l_hub_symphony_of_thirty.png"))
+            print("Captured 01l_hub_symphony_of_thirty.png")
+            # Finish 4.0s finale cleanly
+            page.evaluate("() => { for (let i = 0; i < 42; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            sym_done = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState()")
+
+            # Mutual exclusion: pressing O during Symphony cancels Symphony cleanly!
+            page.keyboard.press("y")
+            page.keyboard.press("o")
+            sym_cancelled_by_o = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState()")
+            page.evaluate("() => { for (let i = 0; i < 124; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+
+            # 5-cycle cancel GPU disposal check
+            for _ in range(5):
+                page.keyboard.press("y")
+                page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.2)")
+                page.keyboard.press("y")
+            sym_after_5 = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState()")
+
+            assertions["symphony_of_thirty_state"] = {
+                "start": sym_start,
+                "tempo_up": sym_up,
+                "tempo_hi": sym_hi,
+                "tempo_lo": sym_lo,
+                "mode_after_click": sym_mode_after_click,
+                "crown": sym_crown,
+                "done": sym_done,
+                "cancelled_by_o": sym_cancelled_by_o,
+                "after_5_cycles": sym_after_5,
+            }
+            assertions["symphony_of_thirty_proven"] = bool(
+                sym_start and sym_start.get("phase") == "conducting_30"
+                and sym_start.get("haloGeometryCount") == 1
+                and sym_start.get("curatorAction") == "wave"
+                and sym_up == 1.15 and sym_hi == 1.8 and sym_lo == 0.6
+                and sym_mode_after_click == "hub"
+                and sym_crown and sym_crown.get("phase") == "crown_finale"
+                and sym_crown.get("beatsCompleted") == 30
+                and sym_crown.get("playedCount") == 30
+                and sym_crown.get("crownVisible") is True
+                and sym_crown.get("crownGeometryCount", 0) > 0
+                and sym_crown.get("peakFillIntensity", 0) > 4.5
+                and sym_crown.get("curatorAction") == "bow"
+                and sym_done and sym_done.get("phase") == "idle"
+                and sym_done.get("symphoniesCompleted", 0) >= 1
+                and sym_done.get("haloGeometryCount") == 0
+                and sym_done.get("crownGeometryCount") == 0
+                and sym_done.get("allPortalsRestored") is True
+                and sym_done.get("peakFillIntensity") == 1.65
+                and sym_done.get("curatorAction") == "idle"
+                and sym_cancelled_by_o and sym_cancelled_by_o.get("phase") == "idle"
+                and sym_after_5 and sym_after_5.get("phase") == "idle"
+                and sym_after_5.get("haloGeometryCount") == 0
+                and sym_after_5.get("crownGeometryCount") == 0
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -1310,6 +1382,9 @@ def main() -> int:
         failed = True
     if not assertions.get("living_score_proven"):
         print(f"FAIL: Sprint 29 Living Score failed: {assertions.get('living_score_state')}")
+        failed = True
+    if not assertions.get("symphony_of_thirty_proven"):
+        print(f"FAIL: Sprint 30 Symphony of Thirty failed: {assertions.get('symphony_of_thirty_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

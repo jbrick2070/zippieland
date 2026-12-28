@@ -138,6 +138,8 @@ const state = {
   earnedStamps: initialPassport.stamps,
   maestroSong: initialPassport.maestroSong,
   livingScore: initialPassport.livingScore,
+  symphonyVrHold: 0,
+  symphonyVrLatched: false,
   pendingHomecomingStamp: null,
   stairwayCelebration: 0,
   orbRitual: { charge: 0, holdingDesktop: false, completed: false },
@@ -2244,6 +2246,11 @@ function handleRayInteraction(rc, phase = 'click') {
     const hits = rc.intersectObjects(state.hub.portalTargets, false);
     const found = findHitUserData(hits, 'portalExhibitId');
     if (found) {
+      const symPhase = state.hub.getSymphonyPhase?.();
+      if (symPhase && symPhase !== 'idle') {
+        if (symPhase === 'conducting_30') state.hub.queueSymphonyPortal?.(found.value);
+        return;
+      }
       const condPhase = state.hub.getPortalConductorPhase?.();
       if (condPhase && condPhase !== 'idle') {
         // Consume portal clicks / XR selects while conducting — cooldown-only bypass for repeated clicks!
@@ -2368,6 +2375,13 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
+    const symPhase = state.hub.getSymphonyPhase?.();
+    if (symPhase === 'conducting_30') {
+      const portalHits = raycaster.intersectObjects(state.hub.portalTargets, false);
+      const pFound = findHitUserData(portalHits, 'portalExhibitId');
+      if (pFound) state.hub.queueSymphonyPortal?.(pFound.value);
+      return;
+    }
     const condPhase = state.hub.getPortalConductorPhase?.();
     if (condPhase === 'conducting') {
       const portalHits = raycaster.intersectObjects(state.hub.portalTargets, false);
@@ -2429,6 +2443,14 @@ window.addEventListener('keydown', (e) => {
     if (state.hub.triggerLivingScoreReplay?.()) {
       hud.showToast('The Living Score · Curator retracing your stars in gold!', 3600);
     }
+  } else if (k === 'y' && !e.repeat && state.mode === 'hub' && state.hub) {
+    state.hub.triggerSymphonyOfThirty?.();
+  } else if (e.key === 'ArrowUp' && state.mode === 'hub' && state.hub?.getSymphonyPhase?.() === 'conducting_30') {
+    e.preventDefault();
+    state.hub.nudgeSymphonyTempo?.(0.15);
+  } else if (e.key === 'ArrowDown' && state.mode === 'hub' && state.hub?.getSymphonyPhase?.() === 'conducting_30') {
+    e.preventDefault();
+    state.hub.nudgeSymphonyTempo?.(-0.15);
   } else if (k === 'o' && !e.repeat && state.mode === 'hub' && state.hub) {
     if (state.hub.triggerPortalOrchestra?.()) {
       hud.showToast('The Portal Orchestra · All 13 worlds in concert!', 3400);
@@ -2566,11 +2588,36 @@ renderer.setAnimationLoop(() => {
   if (state.mode === 'hub' && state.hub) {
     const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
     state.hub.update(dt, state.simTime, activeCam);
-    if (xrRig.inVR && state.hub.getPortalConductorPhase?.() === 'conducting') {
-      for (const { id, raycaster: xrRc } of xrRig.getControllerRays()) {
-        const portalHits = xrRc.intersectObjects(state.hub.portalTargets, false);
-        const pFound = findHitUserData(portalHits, 'portalExhibitId');
-        state.hub.handleConductorRay?.(id, pFound ? pFound.value : null);
+    if (xrRig.inVR) {
+      const symPhase = state.hub.getSymphonyPhase?.();
+      const pose = xrRig.getConductPoseState(activeCam);
+      if (symPhase === 'idle') {
+        if (pose.bothRaisedAboveHead && !state.symphonyVrLatched) {
+          state.symphonyVrHold += dt;
+          if (state.symphonyVrHold >= 0.6) {
+            state.hub.triggerSymphonyOfThirty?.();
+            state.symphonyVrLatched = true;
+          }
+        } else if (!pose.bothRaisedAboveHead) {
+          state.symphonyVrHold = 0;
+          state.symphonyVrLatched = false;
+        }
+      } else if (symPhase === 'conducting_30') {
+        const u = Math.max(0, Math.min(1, (pose.leftRelY + 0.55) / 0.90));
+        state.hub.setSymphonyTempo?.(0.6 + u * 1.2);
+        for (const { id, raycaster: xrRc } of xrRig.getControllerRays()) {
+          if (id === 'left') continue;
+          const portalHits = xrRc.intersectObjects(state.hub.portalTargets, false);
+          const pFound = findHitUserData(portalHits, 'portalExhibitId');
+          if (pFound) state.hub.queueSymphonyPortal?.(pFound.value);
+        }
+      }
+      if (state.hub.getPortalConductorPhase?.() === 'conducting') {
+        for (const { id, raycaster: xrRc } of xrRig.getControllerRays()) {
+          const portalHits = xrRc.intersectObjects(state.hub.portalTargets, false);
+          const pFound = findHitUserData(portalHits, 'portalExhibitId');
+          state.hub.handleConductorRay?.(id, pFound ? pFound.value : null);
+        }
       }
     }
   } else if (state.mode === 'gap' && state.gapChamber) {
@@ -3084,6 +3131,12 @@ window.__ZIPPIELAND__ = {
   triggerLivingScoreReplay: () => state.hub?.triggerLivingScoreReplay?.() ?? false,
   cancelLivingScoreReplay: () => state.hub?.cancelLivingScoreReplay?.() ?? false,
   getLivingScoreState: () => state.hub?.getLivingScoreState?.() ?? null,
+  triggerSymphonyOfThirty: () => state.hub?.triggerSymphonyOfThirty?.() ?? false,
+  cancelSymphonyOfThirty: () => state.hub?.cancelSymphonyOfThirty?.() ?? false,
+  setSymphonyTempo: (m) => state.hub?.setSymphonyTempo?.(m) ?? 1.0,
+  nudgeSymphonyTempo: (d) => state.hub?.nudgeSymphonyTempo?.(d) ?? 1.0,
+  queueSymphonyPortal: (id) => state.hub?.queueSymphonyPortal?.(id) ?? false,
+  getSymphonyState: () => state.hub?.getSymphonyState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
@@ -3215,6 +3268,17 @@ async function boot() {
         hud.showToast('No portals swept — restored cleanly.', 2400);
       } else if (phase === 'idle' && info?.reason === 'cancelled') {
         hud.showToast('The Portal Conductor cancelled.', 2000);
+      }
+    },
+    onSymphonyPhase: (phase, info) => {
+      if (phase === 'conducting_30') {
+        hud.showToast('The Symphony of Thirty · Sweep portals, ↑/↓ tempo, Y to cancel', 3800);
+      } else if (phase === 'crown_finale') {
+        hud.showToast('★ Beat 30 · The Golden Crown awakens in harmony! ★', 4000);
+      } else if (phase === 'idle' && info?.reason === 'completed') {
+        hud.showToast('Symphony of Thirty complete — all 13 portals restored.', 3000);
+      } else if (phase === 'idle' && info?.reason === 'cancelled') {
+        hud.showToast('The Symphony of Thirty cancelled.', 2000);
       }
     },
   });

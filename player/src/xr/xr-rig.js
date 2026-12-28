@@ -35,6 +35,10 @@ export class XrRig {
       { id: '', raycaster: this._raycasterPool[1] },
     ];
     this._rotMat = new THREE.Matrix4();
+    this._vHead = new THREE.Vector3();
+    this._vCtrl0 = new THREE.Vector3();
+    this._vCtrl1 = new THREE.Vector3();
+    this._conductPose = { bothRaisedAboveHead: false, leftRelY: 0 };
 
     // Controllers — dynamically track real inputSource.handedness!
     this.controllers = [];
@@ -179,6 +183,25 @@ export class XrRig {
       this._rays.push(entry);
     }
     return this._rays;
+  }
+
+  getConductPoseState(headCam) {
+    this._conductPose.bothRaisedAboveHead = false;
+    this._conductPose.leftRelY = 0;
+    if (!this.inVR || !this.leftController || !this.rightController) return this._conductPose;
+    if (!this.leftController.userData.inputSource || !this.rightController.userData.inputSource) return this._conductPose;
+    const cam = headCam || this.camera;
+    cam.updateMatrixWorld(true);
+    this.leftController.updateMatrixWorld(true);
+    this.rightController.updateMatrixWorld(true);
+    cam.getWorldPosition(this._vHead);
+    this._vCtrl0.setFromMatrixPosition(this.leftController.matrixWorld);
+    this._vCtrl1.setFromMatrixPosition(this.rightController.matrixWorld);
+    const lRel = this._vCtrl0.y - this._vHead.y;
+    const rRel = this._vCtrl1.y - this._vHead.y;
+    this._conductPose.leftRelY = lRel;
+    this._conductPose.bothRaisedAboveHead = lRel > 0.10 && rRel > 0.10;
+    return this._conductPose;
   }
 
   getTwoHandedAimState(targetWorldPos) {

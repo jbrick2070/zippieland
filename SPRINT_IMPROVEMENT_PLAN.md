@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–29 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor & Living Score**, 13/13 automated tests, **48 verified screenshots**, 0 console/page errors, 29 CLI Astra read-only reviews — **`10/10` Archival Purity × 5**, `01j` **`9.7/10`**, `01k` **`9.6/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–30 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score & Symphony of Thirty**, 13/13 automated tests, **49 verified screenshots**, 0 console/page errors, 30 CLI Astra read-only reviews — **`10/10` Archival Purity × 6**, Monumentality & Joy **`9.8/10`**, `01l` **`9.5/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -180,8 +180,14 @@
 - **All 4 Astra #28 + all 5 Astra #29 items resolved & verified:** Baton tip idle sparkle, phase-synced toasts, cooldown-only repeated clicks (`bypassHover: true`), zero-allocation `_rayEntryPool` & phase getters, `F`/`G`/`O` overlap cancellation guards (`cancelled_by_o`), instant visibility restore on cancel, and full `page.reload()` persistence (`reloaded: { visible: true, starCount: 5 }`).
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 30 — *The Symphony of Thirty* (`0` Meshy credits — milestone #30 from Astra #29!)
-- Conduct time itself! Raise both VR controllers (or press desktop hotkey) to summon **30 luminous beats** around the Hub: left hand controls tempo, right conducts the 13 portals. At beat 30, the visitor's Living Score blossoms into a **3D golden crown overhead** while the Curator bows and the entire museum answers in harmony (procedural geometry, spatial chimes, synchronized haptics, `0` Meshy credits)!
+### ✅ Sprint 30 — *The Symphony of Thirty* (`0` Meshy credits, Milestone #30! Astra #30: **`🟢 GO` · `01l` `9.5/10` · Monumentality & Joy `9.8/10` · Technical Craft `9.2/10` · **Archival Purity `10/10` (6th straight!)**`**)
+- Press **`Y`** inside Festival Hub (or raise both VR controllers `> 10 cm` above headset height for `0.6 s` with lower-before-retrigger latch — zero-allocation `XrRig.getConductPoseState()`!).
+- Summons **30 instanced golden octahedra beats** around a horizontal halo (`R = 6.5, y = 11.55, z = -2.2`, 90 BPM), **`↑/↓`** or left-hand tempo control (`0.6×–1.8×`), mouse/right-controller portal-sweep queueing harmonized in fifths, full mutual exclusion across all Hub performances, and at **Beat 30** reveals a **procedural 3D Golden Crown** (`(0, 14.5, -2.2)`, 2 gold torus bands, 10 alternating tapered spires, 10 cyan jewels, 5 spire tip flares, Curator `bow`, `peakFillIntensity: 5.042`, `ringScale: 1.0287`), followed by clean teardown (`haloGeometryCount: 0, crownGeometryCount: 0, 1.65`).
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 31 — *The Eternal Encore* (`0` Meshy credits — from Astra #30!)
+- Replay the visitor's exact **30-portal symphony** beneath the Golden Crown with the Curator conducting the remembered sequence and a final synchronized 13-portal salute.
+- **Fold in Astra #30 minor polish items:** (1) add `4–6%` vertical headroom above the Golden Crown glow, (2) explicitly call `InstancedMesh.dispose()` on halo teardown, and (3) skip redundant banner repaints when formatted tempo is unchanged.
 
 ---
 

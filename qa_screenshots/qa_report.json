@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 489,
+    "scuba_vm_ticks_after": 491,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.3,
-    "scuba_whale_moved_m": 60.756,
-    "scuba_wheel_quat_delta": 0.1752,
+    "scuba_swap_ms": 0.4,
+    "scuba_whale_moved_m": 61.298,
+    "scuba_wheel_quat_delta": 0.1768,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2235,
-      0.4875,
-      0.7625
+      0.2246,
+      0.4885,
+      0.7633
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -92,7 +92,7 @@
       "active": true,
       "elapsed": 2.248,
       "eyeAlignment": 1,
-      "orbScale": 2.9058,
+      "orbScale": 2.9057,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +103,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.401,
+      "elapsed": 5.4,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6649,
-      "swing1Z": -0.299,
-      "swing2Z": 0.299,
+      "phase": 0.6661,
+      "swing1Z": -0.2996,
+      "swing2Z": 0.2996,
       "squishScale": [
-        0.6649,
-        1.268,
-        1.268
+        0.6661,
+        1.2672,
+        1.2672
       ],
       "squishColor": [
-        0.6701,
-        0.1649,
-        0.3299
+        0.6679,
+        0.1661,
+        0.3321
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.433,
+      "elapsed": 1.439,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -292,7 +292,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.707,
+        "elapsed": 22.705,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -505,9 +505,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.313,
+      "elapsed": 1.364,
       "bannerOpacity": 1,
-      "waveAngle": 0.2333
+      "waveAngle": 0.2396
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -674,7 +674,7 @@
       "mode_after_click": "hub",
       "recorded": {
         "phase": "conducting",
-        "elapsed": 6.4,
+        "elapsed": 6.45,
         "recordedCount": 5,
         "recorded": [
           {
@@ -695,7 +695,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.4
+            "t": 6.45
           }
         ],
         "replayedOrder": [],
@@ -731,7 +731,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.4
+            "t": 6.45
           }
         ],
         "replayedOrder": [
@@ -773,7 +773,7 @@
           },
           {
             "id": "squisher",
-            "t": 6.4
+            "t": 6.45
           }
         ],
         "replayedOrder": [
@@ -806,7 +806,7 @@
         "scuba"
       ],
       "expected_times": [
-        9.6,
+        9.55,
         11.8,
         13.25,
         13.6,
@@ -972,6 +972,93 @@
       "persisted": true
     },
     "living_score_proven": true,
+    "symphony_of_thirty_state": {
+      "start": {
+        "phase": "conducting_30",
+        "beatsCompleted": 0,
+        "totalBeats": 30,
+        "tempo": 1,
+        "finaleElapsed": 0,
+        "crownVisible": false,
+        "haloGeometryCount": 1,
+        "crownGeometryCount": 0,
+        "symphoniesCompleted": 0,
+        "playedCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "wave"
+      },
+      "tempo_up": 1.15,
+      "tempo_hi": 1.8,
+      "tempo_lo": 0.6,
+      "mode_after_click": "hub",
+      "crown": {
+        "phase": "crown_finale",
+        "beatsCompleted": 30,
+        "totalBeats": 30,
+        "tempo": 1.5,
+        "finaleElapsed": 0.7,
+        "crownVisible": true,
+        "haloGeometryCount": 1,
+        "crownGeometryCount": 27,
+        "symphoniesCompleted": 0,
+        "playedCount": 30,
+        "peakFillIntensity": 5.042,
+        "allPortalsRestored": false,
+        "ringScale": 1.0287,
+        "curatorAction": "bow"
+      },
+      "done": {
+        "phase": "idle",
+        "beatsCompleted": 0,
+        "totalBeats": 30,
+        "tempo": 1.5,
+        "finaleElapsed": 0,
+        "crownVisible": false,
+        "haloGeometryCount": 0,
+        "crownGeometryCount": 0,
+        "symphoniesCompleted": 1,
+        "playedCount": 30,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      },
+      "cancelled_by_o": {
+        "phase": "idle",
+        "beatsCompleted": 0,
+        "totalBeats": 30,
+        "tempo": 1,
+        "finaleElapsed": 0,
+        "crownVisible": false,
+        "haloGeometryCount": 0,
+        "crownGeometryCount": 0,
+        "symphoniesCompleted": 1,
+        "playedCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "wave"
+      },
+      "after_5_cycles": {
+        "phase": "idle",
+        "beatsCompleted": 0,
+        "totalBeats": 30,
+        "tempo": 1,
+        "finaleElapsed": 0,
+        "crownVisible": false,
+        "haloGeometryCount": 0,
+        "crownGeometryCount": 0,
+        "symphoniesCompleted": 1,
+        "playedCount": 0,
+        "peakFillIntensity": 1.65,
+        "allPortalsRestored": true,
+        "ringScale": 1,
+        "curatorAction": "idle"
+      }
+    },
+    "symphony_of_thirty_proven": true,
     "hub_passport_focus_state": {
       "focusedStampId": "time_traveler",
       "cardOpacity": 1,
@@ -1007,7 +1094,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.554,
+      "elapsed": 1.6,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"
