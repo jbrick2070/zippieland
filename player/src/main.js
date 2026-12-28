@@ -242,6 +242,21 @@ function toggleHouseBand() {
   return true;
 }
 
+function syncHubQuartetBtn() {
+  const btn = document.getElementById('btn-hub-quartet');
+  if (!btn) return;
+  const active = Boolean(state.hub?.isQuartetActive?.());
+  btn.classList.toggle('active', active);
+  btn.textContent = active ? 'Close Quartet (B)' : 'Quartet (B)';
+}
+
+function toggleImpossibleQuartet() {
+  if (state.mode !== 'hub' || !state.hub) return { ok: false, reason: 'notHub' };
+  const res = state.hub.triggerImpossibleQuartet?.(camera);
+  syncHubQuartetBtn();
+  return res;
+}
+
 function computeArchivalNodeDigest() {
   const b = state.bound;
   if (!b) return 'none';
@@ -569,7 +584,7 @@ const xrRig = new XrRig(renderer, scene, camera, {
     xrRig.updateWristReactLabel(next);
     syncSoundDrawerUI();
   },
-  onToggleHouseBand: () => toggleHouseBand(),
+  onToggleHouseBand: () => (state.mode === 'hub' ? toggleImpossibleQuartet() : toggleHouseBand()),
   onGrabProbe: (ctrl, rc) => {
     if (!houseBand.isRevealed()) return null;
     const hit = houseBand.hitTestStone(rc);
@@ -1994,6 +2009,7 @@ function enterHub() {
   state.timeLensActive = false;
   if (state.hub) {
     state.hub.group.visible = true;
+    state.hub.cancelImpossibleQuartet?.();
     state.hub.cancelJourneyRecollection?.();
     state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
     state.hub.syncMaestroSong?.(state.maestroSong);
@@ -2026,12 +2042,20 @@ function enterHub() {
   if (xrRig.inVR) xrRig.setRigPosition(0, 4.2, 28.6);
   syncLightingAndBg();
   updateAudioRouting();
-  hud.setHubMode([{
-    id: 'btn-hub-recollect',
-    label: 'Recollect (R)',
-    onClick: () => toggleHubRecollect(),
-  }]);
+  hud.setHubMode([
+    {
+      id: 'btn-hub-recollect',
+      label: 'Recollect (R)',
+      onClick: () => toggleHubRecollect(),
+    },
+    {
+      id: 'btn-hub-quartet',
+      label: 'Quartet (B)',
+      onClick: () => toggleImpossibleQuartet(),
+    },
+  ]);
   syncHubRecollectBtn();
+  syncHubQuartetBtn();
   hud.updateArchaeologyUI(false, state.crtActive, '');
   if (state.inspectorOpen) refreshInspector();
 }
@@ -2097,6 +2121,7 @@ async function enterGapChamber(opts = {}) {
   clearExhibit();
   if (state.hub) {
     state.hub.cancelOtherHubPerformances?.();
+    state.hub.cancelImpossibleQuartet?.();
     state.hub.cancelJourneyRecollection?.();
     state.hub.resetReactive?.();
     state.hub.group.visible = false;
@@ -2289,6 +2314,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   clearExhibit();
   if (state.hub) {
     state.hub.cancelOtherHubPerformances?.();
+    state.hub.cancelImpossibleQuartet?.();
     state.hub.cancelJourneyRecollection?.();
     state.hub.resetReactive?.();
     state.hub.group.visible = false;
@@ -7515,6 +7541,8 @@ window.addEventListener('keydown', (e) => {
     }
   } else if (/^[1-4]$/.test(k) && !e.repeat && state.mode === 'hub' && state.hub) {
     state.hub.playDuetNote?.(parseInt(k, 10));
+  } else if (k === 'b' && !e.repeat && state.mode === 'hub' && state.hub) {
+    toggleImpossibleQuartet();
   } else if (k === 'b' && !e.repeat && state.mode === 'exhibit') {
     toggleHouseBand();
   } else if (k === 'b' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
@@ -7538,6 +7566,10 @@ window.addEventListener('keydown', (e) => {
       state.inspectorOpen = false;
       const ib = document.getElementById('btn-inspector');
       if (ib) { ib.setAttribute('aria-expanded', 'false'); ib.focus(); }
+    } else if (state.mode === 'hub' && state.hub?.isQuartetActive?.()) {
+      state.hub.cancelImpossibleQuartet();
+      syncHubQuartetBtn();
+      hud.showToast('Impossible Quartet dismissed.', 2000);
     } else if (state.mode === 'gap' && state.gapChamber?.isWhaleMigrationActive?.()) {
       state.gapChamber.cancelWhaleMigration();
       hud.showToast('100 mm Whale closed.', 2000);
@@ -8310,7 +8342,7 @@ window.__ZIPPIELAND__ = {
       if (state.exhibitId === 'room') {
         roomRemembers.step(d, isRoomVisitModeAllowed());
       }
-      if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
+      if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera, megatripolisSound.getReactiveState());
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera, [], megatripolisSound.getReactiveState());
       state.bound?.updateFx(d, state.simTime);
     }
@@ -8528,6 +8560,14 @@ window.__ZIPPIELAND__ = {
     return res;
   },
   getHouseBandState: () => houseBand.getState(),
+  getHouseBandCaptures: () => houseBand.getCapturedPoses(),
+  triggerImpossibleQuartet: () => toggleImpossibleQuartet(),
+  cancelImpossibleQuartet: () => {
+    const r = state.hub?.cancelImpossibleQuartet?.() ?? false;
+    syncHubQuartetBtn();
+    return r;
+  },
+  getQuartetState: () => state.hub?.getQuartetState?.() ?? null,
   getArchivalNodeDigest: () => computeArchivalNodeDigest(),
   getHubReactiveYield: () => state.hub?.getReactiveYield?.() ?? null,
   getGapReactiveYield: () => state.gapChamber?.getReactiveYield?.() ?? null,
@@ -9113,6 +9153,18 @@ async function boot() {
   state.catalog = catalog;
   if (!state.gapEnvMap) state.gapEnvMap = buildProceduralEnvMap(renderer, 'studio');
   state.hub = await buildFestivalHub(catalog, state.gapEnvMap, {
+    sound: megatripolisSound,
+    getHouseBandCaptures: () => houseBand.getCapturedPoses(),
+    isQuartetEligible: () => {
+      if (state.mode !== 'hub') return { ok: false, reason: 'notHub' };
+      if (!state.audioEnabled) return { ok: false, reason: 'audioOff' };
+      if (megatripolisSound.spatialMode !== '3d') return { ok: false, reason: 'stereo' };
+      if (!megatripolisSound._studioPlaying && !megatripolisSound._studioLoading) return { ok: false, reason: 'notStudio' };
+      return { ok: true };
+    },
+    onToast: (msg, dur) => hud.showToast(msg, dur),
+    onChime: (hz) => spatialAudio.playChime(hz, [0, 3.0, 12.0], 0.30),
+    onQuartetStateChange: () => syncHubQuartetBtn(),
     onJourneyStateChange: () => syncHubRecollectBtn(),
     onMaestroNote: (note) => {
       spatialAudio.playChime(note.hz || 440, note.position || [0, 12, -5], 0.26);

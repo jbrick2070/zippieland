@@ -16,6 +16,7 @@ import { assetUrl } from '../asset-url.js';
 
 import { createHubKaleidoscopeFloor, createPortalVeilMaterial } from './../visuals/advanced-shaders.js';
 import { JourneyRecollectionController } from './journey-recollection.js';
+import { createImpossibleQuartet } from './impossible-quartet.js';
 
 const PORTAL_META = {
   scuba: { accent: '#2cf0ff', label: 'c. 1995 · REND386', short: 'SCUBA', author: 'McKenzie', order: 0 },
@@ -3243,6 +3244,26 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       if (card.pFill) card.pFill.intensity = 1.65;
     }
     if (except !== 'recollect' && journeyRecollect.active) journeyRecollect.cancel();
+    if (except !== 'quartet' && quartet.isActive()) quartet.cancel();
+  }
+
+  const quartet = createImpossibleQuartet({
+    hubGroup: group,
+    sound: opts.sound || null,
+    getCaptures: opts.getHouseBandCaptures || null,
+    isEligible: opts.isQuartetEligible || null,
+    onToast: opts.onToast || null,
+    onChime: opts.onChime || null,
+    onStateChange: opts.onQuartetStateChange || null,
+  });
+
+  function triggerImpossibleQuartet(cam = null) {
+    if (quartet.isActive()) {
+      quartet.cancel();
+      return { ok: true, cancelled: true };
+    }
+    cancelOtherHubPerformances('quartet');
+    return quartet.trigger(cam);
   }
 
   function syncShowcases(completedIds = []) {
@@ -3327,6 +3348,10 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     syncShowcases,
     triggerJourneyRecollection,
     cancelJourneyRecollection,
+    triggerImpossibleQuartet,
+    cancelImpossibleQuartet: () => quartet.cancel(),
+    getQuartetState: () => quartet.getState(),
+    isQuartetActive: () => quartet.isActive(),
     hoverJourneyRay: (ray, sourceId) => journeyRecollect.hoverRay(ray, sourceId),
     hoverJourneyProximity: (worldPos, sourceId) => journeyRecollect.hoverProximity(worldPos, sourceId),
     resolveJourneyXrHover: (rays, proxPoints) => journeyRecollect.resolveXrHover(rays, proxPoints),
@@ -4314,7 +4339,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
-      const idleOwnsPortals = !journeyRecollect.active && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle';
+      const idleOwnsPortals = !journeyRecollect.active && !quartet.isActive() && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle';
       if (!idleOwnsPortals && _reactState.wasIdlePortals && journeyRecollect.active) {
         // Recollection writes neither pFill nor arch.scale — clear any ripple boost once!
         for (const card of portalCards.values()) {
@@ -4357,6 +4382,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         if (livingScore.replaying) { tAmb = Math.min(tAmb, 0.30); tPortal = 0; }
         if (duet.phase !== 'idle') { tAmb = Math.min(tAmb, 0.30); tPortal = Math.min(tPortal, 0.30); }
         if (journeyRecollect.active) { tAmb = Math.min(tAmb, 0.35); tPortal = 0; }
+        if (quartet.isActive()) { tAmb = Math.min(tAmb, 0.30); tPortal = 0; }
         if (maestro.active) { tAmb = Math.min(tAmb, 0.50); tPortal = Math.min(tPortal, 0.50); }
         if (constellation.ceremonyActive || homecoming.active) { tAmb = Math.min(tAmb, 0.50); tPortal = Math.min(tPortal, 0.30); }
         if (focusedStampId || dream.active) { tAmb = Math.min(tAmb, 0.60); tPortal = Math.min(tPortal, 0.40); }
@@ -4421,6 +4447,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         }
       }
       journeyRecollect.step(safeDt, time, activeCamera);
+      quartet.update(safeDt, time, activeCamera, rf);
     },
   };
 }

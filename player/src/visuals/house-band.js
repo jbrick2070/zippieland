@@ -18,7 +18,7 @@ import * as THREE from 'three';
 const STORAGE_KEY = 'zippieland_house_band_v1';
 const MAX_SHELLS_PER_ROOM = 24;
 const MAX_SHELLS_PER_HOST = 6;
-const ROLE_ORDER = ['drums', 'bass', 'synths', 'fx'];
+export const ROLE_ORDER = ['drums', 'bass', 'synths', 'fx'];
 
 export const ROLE_COLORS = {
   drums: '#ff47c2',
@@ -208,6 +208,82 @@ function collectHostMeshes(root, limit = MAX_SHELLS_PER_HOST) {
   return out;
 }
 
+const _bakeV0 = new THREE.Vector3();
+const _bakeV1 = new THREE.Vector3();
+const _bakeV2 = new THREE.Vector3();
+const _bakeMin = new THREE.Vector3();
+const _bakeMax = new THREE.Vector3();
+const _bakeCenter = new THREE.Vector3();
+
+function bakeHostPose(hostObj, maxTris = 1024) {
+  if (!hostObj) return null;
+  hostObj.updateWorldMatrix(true, true);
+  const rawMeshes = [];
+  let totalTris = 0;
+  hostObj.traverseVisible((o) => {
+    if (!o.isMesh || !o.visible || !o.geometry) return;
+    const pos = o.geometry.attributes?.position;
+    if (!pos) return;
+    const idx = o.geometry.index;
+    const tc = Math.floor((idx ? idx.count : pos.count) / 3);
+    if (tc <= 0) return;
+    rawMeshes.push({ mesh: o, pos, idx, tc });
+    totalTris += tc;
+  });
+  if (totalTris === 0) return null;
+
+  const stride = totalTris > maxTris ? Math.ceil(totalTris / maxTris) : 1;
+  const kept = [];
+  _bakeMin.set(Infinity, Infinity, Infinity);
+  _bakeMax.set(-Infinity, -Infinity, -Infinity);
+  let triCursor = 0;
+
+  for (const rm of rawMeshes) {
+    const mw = rm.mesh.matrixWorld;
+    for (let t = 0; t < rm.tc; t++) {
+      if (triCursor++ % stride !== 0) continue;
+      if (kept.length >= maxTris * 9) break;
+      const i0 = rm.idx ? rm.idx.getX(t * 3) : t * 3;
+      const i1 = rm.idx ? rm.idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = rm.idx ? rm.idx.getX(t * 3 + 2) : t * 3 + 2;
+      _bakeV0.fromBufferAttribute(rm.pos, i0).applyMatrix4(mw);
+      _bakeV1.fromBufferAttribute(rm.pos, i1).applyMatrix4(mw);
+      _bakeV2.fromBufferAttribute(rm.pos, i2).applyMatrix4(mw);
+      _bakeMin.min(_bakeV0).min(_bakeV1).min(_bakeV2);
+      _bakeMax.max(_bakeV0).max(_bakeV1).max(_bakeV2);
+      kept.push(_bakeV0.x, _bakeV0.y, _bakeV0.z, _bakeV1.x, _bakeV1.y, _bakeV1.z, _bakeV2.x, _bakeV2.y, _bakeV2.z);
+    }
+  }
+  const triCount = Math.floor(kept.length / 9);
+  if (triCount === 0) return null;
+
+  _bakeCenter.addVectors(_bakeMin, _bakeMax).multiplyScalar(0.5);
+  const sx = _bakeMax.x - _bakeMin.x;
+  const sy = _bakeMax.y - _bakeMin.y;
+  const sz = _bakeMax.z - _bakeMin.z;
+  const maxDim = Math.max(sx, sy, sz, 0.001);
+  const inv = 1.0 / maxDim;
+
+  const positions = new Float32Array(triCount * 9);
+  for (let i = 0; i < triCount * 9; i += 3) {
+    positions[i] = (kept[i] - _bakeCenter.x) * inv;
+    positions[i + 1] = (kept[i + 1] - _bakeCenter.y) * inv;
+    positions[i + 2] = (kept[i + 2] - _bakeCenter.z) * inv;
+  }
+  const tmpGeo = new THREE.BufferGeometry();
+  tmpGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  tmpGeo.computeVertexNormals();
+  const normals = new Float32Array(tmpGeo.attributes.normal.array);
+  tmpGeo.dispose();
+
+  return {
+    positions,
+    normals,
+    triCount,
+    normalizedSpan: [Number((sx * inv).toFixed(3)), Number((sy * inv).toFixed(3)), Number((sz * inv).toFixed(3))],
+  };
+}
+
 export function createHouseBand({ scene, sound, getBound, getContext, storage = null, onStamp = null, onChime = null, onChange = null }) {
   const overlayGroup = new THREE.Group();
   overlayGroup.name = 'HouseBandOverlay';
@@ -311,6 +387,7 @@ export function createHouseBand({ scene, sound, getBound, getContext, storage = 
   let revealFade = 0;
   let smoothVals = { drums: 0, bass: 0, synths: 0, fx: 0 };
   let threadBase = new THREE.Vector3();
+  const capturedPoses = {}; // session-only baked sculptures: role -> { role, exhibitId, hostId, label, era, pose, capturedAt }
 
   function loadStorage() {
     if (!storage) return {};
@@ -492,10 +569,26 @@ export function createHouseBand({ scene, sound, getBound, getContext, storage = 
     const saved = all[activeExhibitId];
     placements = {};
     if (saved && typeof saved === 'object') {
-      const validHosts = new Set(getResolvedHosts().map((h) => h.id));
+      const resolvedHosts = getResolvedHosts();
+      const hostById = new Map(resolvedHosts.map((h) => [h.id, h]));
       for (const r of ROLE_ORDER) {
-        if (typeof saved[r] === 'string' && validHosts.has(saved[r])) {
+        if (typeof saved[r] === 'string' && hostById.has(saved[r])) {
           placements[r] = saved[r];
+          if (!capturedPoses[r]) {
+            const h = hostById.get(saved[r]);
+            const baked = bakeHostPose(h.obj, 1024);
+            if (baked) {
+              capturedPoses[r] = {
+                role: r,
+                exhibitId: activeExhibitId,
+                hostId: h.id,
+                label: h.label,
+                era: h.era,
+                pose: baked,
+                capturedAt: Math.round(performance.now()),
+              };
+            }
+          }
         }
       }
     }
@@ -507,6 +600,8 @@ export function createHouseBand({ scene, sound, getBound, getContext, storage = 
 
   function inhabit(role, hostId, { persist = true } = {}) {
     if (!ROLE_ORDER.includes(role)) return { ok: false, reason: 'badRole' };
+    const el = checkEligibility();
+    if (!el.ok) return el;
     if (!revealed) {
       const r = reveal(true);
       if (!r.ok) return r;
@@ -518,6 +613,17 @@ export function createHouseBand({ scene, sound, getBound, getContext, storage = 
     placements[role] = hostId;
     host.obj.updateWorldMatrix(true, false);
     host.obj.getWorldPosition(_tmpPos);
+    // Sprint 52: capture independent pose snapshot for THE IMPOSSIBLE QUARTET (zero retained refs!)
+    const baked = bakeHostPose(host.obj, 1024);
+    capturedPoses[role] = {
+      role,
+      exhibitId: activeExhibitId,
+      hostId: host.id,
+      label: host.label,
+      era: host.era,
+      pose: baked,
+      capturedAt: Math.round(performance.now()),
+    };
     sound?.setStemWorldOverride?.(role, { x: _tmpPos.x, y: _tmpPos.y, z: _tmpPos.z });
     rebuildShells();
     updateFullHouseFlag();
@@ -531,6 +637,7 @@ export function createHouseBand({ scene, sound, getBound, getContext, storage = 
     if (!ROLE_ORDER.includes(role)) return false;
     if (!placements[role]) return false;
     delete placements[role];
+    delete capturedPoses[role];
     sound?.setStemWorldOverride?.(role, null, { immediate: false });
     rebuildShells();
     updateFullHouseFlag();
@@ -824,6 +931,13 @@ export function createHouseBand({ scene, sound, getBound, getContext, storage = 
     setVisible,
     resetForNavigation,
     getState,
+    getCapturedPoses: () => {
+      const out = {};
+      for (const r of ROLE_ORDER) {
+        if (capturedPoses[r]) out[r] = { ...capturedPoses[r] };
+      }
+      return out;
+    },
     dispose,
     isRevealed: () => revealed,
     isDragging: () => Boolean(draggingRole),
