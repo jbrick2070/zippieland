@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–25 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Interactive Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport & Personal Maestro's Constellation**, 13/13 automated tests, **44 verified screenshots**, 0 console/page errors, 25 CLI Astra read-only sign-offs — latest **`🟢 GO` · **Archival Purity `10/10`** · Emotional Arc `9.7/10` · `01g` `9.5/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–26 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation & Curator's Duet**, 13/13 automated tests, **45 verified screenshots**, 0 console/page errors, 26 CLI Astra read-only reviews — **`10/10` Archival Purity × 2**, Playfulness **`9.8/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -159,8 +159,12 @@
 - Persists latest Encore composition in `localStorage` (`zippieland_maestro_song`, max 32 notes) and renders it above the Hub orbital rings as a personal clickable musical-staff constellation (4 tiered relic rows, diamond cores, timestamp-interpolated traveling spark, GPU disposal on rebuild, clickable banner beneath the 4-pill Living Passport, Curator `wave → bow`, spatial chimes harmonized in fifths).
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 26 — *The Curator's Duet* (`0` Meshy credits — from Astra #25!)
-- After the visitor's constellation finishes, the Curator raises a hand and answers their melody with a **second golden constellation** across the Hub sky. Visitors respond using keys `1–4`, creating a playful musical conversation ending with both constellations intertwining, orbital rings pulsing together, and a synchronized bow!
+### ✅ Sprint 26 — *The Curator's Duet* (`0` Meshy credits, Astra #26: **Playfulness `9.8/10` · **Archival Purity `10/10`** · `01h` `9.2/10`**)
+- Press **`J`** (Jam — moved off WASD `D` with `phase !== 'idle'` guard!) inside Festival Hub to launch a 3-phase musical conversation keeping the visitor's original persisted constellation untouched (`songImmutable: true`): golden 4-note counterpoint constellation (`wave`) → `5.5 s` live **`1–4`** reply turn (12 non-overlapping slots) → **intertwined finale** weaving 4 Bezier bridge filaments, pulsing orbital rings (`ringScale: 1.047`), enlarged `11.6×1.28` banner, and Curator formal bow.
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 27 — *The Portal Orchestra* (`0` Meshy credits — from Astra #26!)
+- Let visitors conduct all **13 Hub portals** after completing a duet: each portal becomes a spatial instrument inspired by its recovered world, rims pulse on beat, luminous trails race between participating worlds, and all 13 illuminate together for a curtain call before returning to their archival state!
 
 ---
 

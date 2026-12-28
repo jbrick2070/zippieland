@@ -2384,7 +2384,13 @@ window.addEventListener('keydown', (e) => {
   }
   pressedKeys.add(k);
   if (k === 'h') enterHub();
-  else if (k === 'b' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
+  else if (k === 'j' && !e.repeat && state.mode === 'hub' && state.hub) {
+    if (state.hub.triggerCuratorsDuet?.()) {
+      hud.showToast("The Curator's Duet · Golden counterpoint awakened!", 3400);
+    }
+  } else if (/^[1-4]$/.test(k) && !e.repeat && state.mode === 'hub' && state.hub) {
+    state.hub.playDuetNote?.(parseInt(k, 10));
+  } else if (k === 'b' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
     const enc = state.gapChamber.getMidnightEncoreState?.();
     const mpSt = state.gapChamber.getMidnightPerformanceState?.();
     if (!mpSt?.active && (!enc || enc.mode === 'idle')) {
@@ -3007,6 +3013,10 @@ window.__ZIPPIELAND__ = {
   getMidnightEncoreState: () => state.gapChamber?.getMidnightEncoreState?.() ?? null,
   triggerMaestroReplay: () => state.hub?.triggerMaestroReplay?.() ?? false,
   getMaestroConstellationState: () => state.hub?.getMaestroConstellationState?.() ?? null,
+  triggerCuratorsDuet: () => state.hub?.triggerCuratorsDuet?.() ?? false,
+  playDuetNote: (k) => state.hub?.playDuetNote?.(k) ?? { accepted: false },
+  cancelCuratorsDuet: (hide = true) => state.hub?.cancelCuratorsDuet?.(hide),
+  getCuratorsDuetState: () => state.hub?.getCuratorsDuetState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];

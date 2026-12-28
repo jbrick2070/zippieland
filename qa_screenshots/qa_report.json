@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 482,
+    "scuba_vm_ticks_after": 481,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.3,
-    "scuba_whale_moved_m": 60.756,
-    "scuba_wheel_quat_delta": 0.175,
+    "scuba_swap_ms": 0.1,
+    "scuba_whale_moved_m": 59.674,
+    "scuba_wheel_quat_delta": 0.1717,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,9 +20,9 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2242,
-      0.4882,
-      0.763
+      0.2121,
+      0.4774,
+      0.7542
     ],
     "keyboard_g4_pitch": 1.498,
     "room_metalman_check": {
@@ -90,9 +90,9 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 2.247,
+      "elapsed": 2.254,
       "eyeAlignment": 1,
-      "orbScale": 2.9044,
+      "orbScale": 2.9109,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -103,7 +103,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.399,
+      "elapsed": 5.415,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -127,18 +127,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6678,
-      "swing1Z": -0.3007,
-      "swing2Z": 0.3007,
+      "phase": 0.639,
+      "swing1Z": -0.2834,
+      "swing2Z": 0.2834,
       "squishScale": [
-        0.6678,
-        1.2658,
-        1.2658
+        0.639,
+        1.2888,
+        1.2888
       ],
       "squishColor": [
-        0.6644,
-        0.1678,
-        0.3356
+        0.722,
+        0.139,
+        0.278
       ],
       "score": 100,
       "combo": 1,
@@ -183,7 +183,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.433,
+      "elapsed": 1.438,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -292,7 +292,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.754,
+        "elapsed": 22.705,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -496,8 +496,8 @@
       "active": true,
       "elapsed": 1.253,
       "cooldown": 6.797,
-      "echoOpacity": 0.3959,
-      "shockwaveRadius": 8.522,
+      "echoOpacity": 0.396,
+      "shockwaveRadius": 8.52,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -507,7 +507,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2332
+      "waveAngle": 0.233
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -560,6 +560,54 @@
       }
     },
     "maestro_constellation_proven": true,
+    "curators_duet_state": {
+      "answering": {
+        "phase": "curator_answering",
+        "elapsed": 0,
+        "curatorNotesPlayed": 0,
+        "visitorNoteCount": 0,
+        "bridgeCount": 0,
+        "duetsCompleted": 0,
+        "maestroStarCount": 4,
+        "ringScale": 1,
+        "curatorAction": "wave"
+      },
+      "turn": {
+        "phase": "visitor_turn",
+        "elapsed": 0.2,
+        "curatorNotesPlayed": 4,
+        "visitorNoteCount": 0,
+        "bridgeCount": 0,
+        "duetsCompleted": 0,
+        "maestroStarCount": 4,
+        "ringScale": 1,
+        "curatorAction": "wave"
+      },
+      "intertwined": {
+        "phase": "intertwined",
+        "elapsed": 1.95,
+        "curatorNotesPlayed": 4,
+        "visitorNoteCount": 3,
+        "bridgeCount": 4,
+        "duetsCompleted": 0,
+        "maestroStarCount": 4,
+        "ringScale": 1.047,
+        "curatorAction": "bow"
+      },
+      "done": {
+        "phase": "idle",
+        "elapsed": 0,
+        "curatorNotesPlayed": 4,
+        "visitorNoteCount": 3,
+        "bridgeCount": 4,
+        "duetsCompleted": 1,
+        "maestroStarCount": 4,
+        "ringScale": 1,
+        "curatorAction": "bow"
+      },
+      "songImmutable": true
+    },
+    "curators_duet_proven": true,
     "hub_passport_focus_state": {
       "focusedStampId": "time_traveler",
       "cardOpacity": 1,

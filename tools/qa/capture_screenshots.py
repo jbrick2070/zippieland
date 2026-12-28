@@ -829,6 +829,49 @@ def main() -> int:
                 and mc_done.get("curatorAction") == "bow"
             )
 
+            # 01h. THE CURATOR'S DUET — real DOM 'j' trigger (no WASD 'd' conflict!), mid-duet guard & immutability! (Sprint 26!)
+            song_before = page.evaluate("() => localStorage.getItem('zippieland_maestro_song')")
+            page.keyboard.press("j")
+            duet_ans = page.evaluate("() => window.__ZIPPIELAND__.getCuratorsDuetState()")
+            page.evaluate("() => { for (let i = 0; i < 44; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            duet_turn = page.evaluate("() => window.__ZIPPIELAND__.getCuratorsDuetState()")
+            # Real DOM keyboard replies 1, 3, 4! Also press 'j' mid-duet to verify non-restart guard!
+            page.keyboard.press("1")
+            page.evaluate("() => { for (let i = 0; i < 5; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.keyboard.press("j")  # must NOT restart active duet or erase replies!
+            page.keyboard.press("3")
+            page.evaluate("() => { for (let i = 0; i < 5; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.keyboard.press("4")
+            page.evaluate("() => { for (let i = 0; i < 47; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            page.evaluate("() => { for (let i = 0; i < 16; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            duet_inter = page.evaluate("() => window.__ZIPPIELAND__.getCuratorsDuetState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01h_hub_curators_duet.png"))
+            print("Captured 01h_hub_curators_duet.png")
+            page.evaluate("() => { for (let i = 0; i < 34; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            duet_done = page.evaluate("() => window.__ZIPPIELAND__.getCuratorsDuetState()")
+            song_after = page.evaluate("() => localStorage.getItem('zippieland_maestro_song')")
+            page.evaluate("() => window.__ZIPPIELAND__.cancelCuratorsDuet(true)")
+            assertions["curators_duet_state"] = {
+                "answering": duet_ans,
+                "turn": duet_turn,
+                "intertwined": duet_inter,
+                "done": duet_done,
+                "songImmutable": bool(song_before and song_before == song_after),
+            }
+            assertions["curators_duet_proven"] = bool(
+                duet_ans and duet_ans.get("phase") == "curator_answering" and duet_ans.get("curatorAction") == "wave"
+                and duet_turn and duet_turn.get("phase") == "visitor_turn" and duet_turn.get("curatorNotesPlayed") == 4
+                and duet_inter and duet_inter.get("phase") == "intertwined"
+                and duet_inter.get("visitorNoteCount") == 3
+                and duet_inter.get("bridgeCount") == 4
+                and duet_inter.get("maestroStarCount") == 4
+                and duet_inter.get("curatorAction") == "bow"
+                and duet_inter.get("ringScale", 1.0) > 1.01
+                and duet_done and duet_done.get("phase") == "idle" and duet_done.get("duetsCompleted", 0) >= 1
+                and bool(song_before and song_before == song_after)
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -1068,6 +1111,9 @@ def main() -> int:
         failed = True
     if not assertions.get("maestro_constellation_proven"):
         print(f"FAIL: Sprint 25 Maestro's Constellation failed: {assertions.get('maestro_constellation_state')}")
+        failed = True
+    if not assertions.get("curators_duet_proven"):
+        print(f"FAIL: Sprint 26 Curator's Duet failed: {assertions.get('curators_duet_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

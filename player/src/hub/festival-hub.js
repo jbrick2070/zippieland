@@ -1452,8 +1452,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     side: THREE.DoubleSide,
     toneMapped: false,
   });
-  const mCapBanner = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 0.96), mCapMat);
-  mCapBanner.position.set(0, 6.18, -8.4);
+  const mCapBanner = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.28), mCapMat);
+  mCapBanner.position.set(0, 6.08, -8.4);
   mCapBanner.lookAt(0, 5.8, 28.6);
   mCapBanner.userData.hubCommissionId = 'maestro_constellation';
   maestroGroup.add(mCapBanner);
@@ -1502,11 +1502,11 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     mCapCtx.textAlign = 'center';
     mCapCtx.textBaseline = 'middle';
     mCapCtx.fillStyle = playing ? '#ffcf56' : '#f0e8ff';
-    mCapCtx.font = 'bold 30px system-ui, sans-serif';
+    mCapCtx.font = 'bold 34px system-ui, sans-serif';
     mCapCtx.fillText(
       playing
         ? `♪ CONDUCTING YOUR ${count}-NOTE ENCORE CONSTELLATION ♪`
-        : `★ MAESTRO'S CONSTELLATION · ${count} NOTES · CLICK TO REPLAY`,
+        : `★ MAESTRO'S CONSTELLATION · ${count} NOTES · J TO DUET`,
       512,
       56
     );
@@ -1611,6 +1611,224 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     };
   }
 
+  // Sprint 26: "The Curator's Duet" — golden answering constellation + live 1–4 call-and-response (0 cr!)
+  const DUET_ORDER = ['leviathan', 'first_body', 'sunday_machine', 'heartbeat'];
+  const curatorDuetGroup = new THREE.Group();
+  curatorDuetGroup.name = 'CuratorsDuetConstellation';
+  curatorDuetGroup.visible = false;
+  group.add(curatorDuetGroup);
+
+  const duetDynamicGroup = new THREE.Group();
+  curatorDuetGroup.add(duetDynamicGroup);
+
+  const duetSpark = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: sparkTex,
+      color: '#ffe38a',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  duetSpark.scale.set(2.3, 2.3, 1);
+  duetSpark.visible = false;
+  curatorDuetGroup.add(duetSpark);
+
+  const duet = {
+    phase: 'idle', // 'idle' | 'curator_answering' | 'visitor_turn' | 'intertwined'
+    elapsed: 0,
+    curatorStars: [],
+    visitorStars: [],
+    bridges: [],
+    curatorLine: null,
+    answerIdx: 0,
+    curatorNotesPlayed: 0,
+    visitorNotes: [],
+    duetsCompleted: 0,
+    ringBoost: 0,
+  };
+
+  function clearDuetDynamic() {
+    while (duetDynamicGroup.children.length > 0) {
+      const ch = duetDynamicGroup.children[0];
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material && ch.material.dispose) ch.material.dispose(); // preserves shared sparkTex!
+      duetDynamicGroup.remove(ch);
+    }
+    duet.curatorStars = [];
+    duet.visitorStars = [];
+    duet.bridges = [];
+    duet.curatorLine = null;
+    duetSpark.visible = false;
+  }
+
+  function paintDuetBanner(line, accent = '#ffcf56') {
+    mCapCtx.clearRect(0, 0, 1024, 112);
+    mCapCtx.fillStyle = 'rgba(8, 10, 26, 0.98)';
+    mCapCtx.fillRect(6, 6, 1012, 100);
+    mCapCtx.strokeStyle = accent;
+    mCapCtx.lineWidth = 6;
+    mCapCtx.strokeRect(9, 9, 1006, 94);
+    mCapCtx.textAlign = 'center';
+    mCapCtx.textBaseline = 'middle';
+    mCapCtx.fillStyle = accent;
+    mCapCtx.font = 'bold 36px system-ui, sans-serif';
+    mCapCtx.fillText(line, 512, 56);
+    mCapTex.needsUpdate = true;
+  }
+
+  function spawnDuetStar(pos, color, size = 1.65) {
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: sparkTex,
+        color,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    halo.position.copy(pos);
+    halo.scale.set(size, size, 1);
+    duetDynamicGroup.add(halo);
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.16, 0),
+      new THREE.MeshBasicMaterial({ color: '#fff8df', transparent: true, opacity: 0.95, toneMapped: false })
+    );
+    core.position.copy(pos);
+    duetDynamicGroup.add(core);
+    return { pos: pos.clone(), halo, core, flare: 1.0 };
+  }
+
+  function triggerCuratorsDuet() {
+    if (maestro.stars.length === 0 || duet.phase !== 'idle') return false;
+    dream.idleSeconds = 0;
+    dream.active = false;
+    maestro.active = false;
+    clearDuetDynamic();
+    duet.phase = 'curator_answering';
+    duet.elapsed = 0;
+    duet.answerIdx = 0;
+    duet.curatorNotesPlayed = 0;
+    duet.visitorNotes = [];
+    duet.ringBoost = 0;
+
+    // Build a 4-note golden counterpoint constellation mirroring the visitor's untouched melody!
+    const ansCount = Math.min(4, Math.max(2, maestro.stars.length));
+    const pts = [];
+    for (let i = 0; i < ansCount; i++) {
+      const src = maestro.stars[Math.min(maestro.stars.length - 1, i)];
+      const ansRow = (src.meta.row + 1) % 4;
+      const u = ansCount === 1 ? 0.5 : i / (ansCount - 1);
+      const gx = 6.2 - u * 12.4;
+      const gy = 11.95 + ansRow * 0.52 + Math.cos(u * Math.PI) * 0.42;
+      const gz = -4.35;
+      const p = new THREE.Vector3(gx, gy, gz);
+      pts.push(p);
+      const st = spawnDuetStar(p, '#ffcf56', 1.25);
+      st.flare = 0;
+      st.halo.material.opacity = 0.25;
+      st.t = 0.35 + i * 0.90;
+      st.hz = src.meta.hz * 1.498;
+      st.key = DUET_ORDER[ansRow];
+      duet.curatorStars.push(st);
+    }
+    if (pts.length >= 2) {
+      const mat = new THREE.LineBasicMaterial({
+        color: '#ffcf56',
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
+      duetDynamicGroup.add(line);
+      duet.curatorLine = { line, mat };
+    }
+    curatorDuetGroup.visible = true;
+    paintDuetBanner('♪ CURATOR ANSWERS · GOLDEN COUNTERPOINT ♪', '#ffcf56');
+    if (curatorLoaded) playCuratorAction('wave');
+    return true;
+  }
+
+  function playDuetNote(keyOrIndex) {
+    if (duet.phase !== 'visitor_turn') return { accepted: false, reason: 'not_visitor_turn' };
+    let key = null;
+    if (typeof keyOrIndex === 'number') key = DUET_ORDER[keyOrIndex - 1] || null;
+    else if (MAESTRO_META[keyOrIndex]) key = keyOrIndex;
+    if (!key) return { accepted: false, reason: 'unknown_note' };
+    if (duet.visitorNotes.length >= 12) return { accepted: false, reason: 'cap_reached' };
+    const meta = MAESTRO_META[key];
+    const idx = duet.visitorNotes.length;
+    const vx = -6.0 + idx * 1.09; // cleanly spaces all 12 replies with zero overlap!
+    const vy = 12.85 + meta.row * 0.45;
+    const vz = -4.1;
+    const star = spawnDuetStar(new THREE.Vector3(vx, vy, vz), meta.color, 1.95);
+    duet.visitorStars.push(star);
+    duet.visitorNotes.push({ key, t: Number(duet.elapsed.toFixed(3)) });
+    onMaestroNoteCallback?.({
+      key,
+      hz: meta.hz,
+      harmonicHz: meta.hz * 1.498,
+      position: [vx, vy, vz],
+    });
+    paintDuetBanner(`♪ YOUR REPLY (${duet.visitorNotes.length}) · KEEP PLAYING 1–4 ♪`, meta.color);
+    return { accepted: true, key, count: duet.visitorNotes.length };
+  }
+
+  function beginDuetIntertwine() {
+    duet.phase = 'intertwined';
+    duet.elapsed = 0;
+    // Weave golden/violet bridge filaments linking untouched Maestro stars <-> Curator golden stars!
+    const pairs = Math.min(maestro.stars.length, duet.curatorStars.length);
+    for (let i = 0; i < pairs; i++) {
+      const a = maestro.stars[i].pos;
+      const b = duet.curatorStars[i].pos;
+      const mid = a.clone().lerp(b, 0.5);
+      mid.y += (i % 2 === 0 ? 0.55 : -0.45);
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      const bm = new THREE.LineBasicMaterial({
+        color: i % 2 === 0 ? '#ffcf56' : '#c084fc',
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(20)), bm);
+      duetDynamicGroup.add(line);
+      duet.bridges.push({ line, mat: bm });
+    }
+    paintDuetBanner('★ DUET IN HARMONY · 1992 – 2026 INTERTWINED ★', '#ffcf56');
+    if (curatorLoaded) playCuratorAction('bow');
+  }
+
+  function cancelCuratorsDuet(hideGroup = true) {
+    duet.phase = 'idle';
+    duet.elapsed = 0;
+    duet.ringBoost = 0;
+    duetSpark.visible = false;
+    if (hideGroup) {
+      clearDuetDynamic();
+      curatorDuetGroup.visible = false;
+    }
+    if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
+  }
+
+  function getCuratorsDuetState() {
+    return {
+      phase: duet.phase,
+      elapsed: Number(duet.elapsed.toFixed(3)),
+      curatorNotesPlayed: duet.curatorNotesPlayed,
+      visitorNoteCount: duet.visitorNotes.length,
+      bridgeCount: duet.bridges.length,
+      duetsCompleted: duet.duetsCompleted,
+      maestroStarCount: maestro.stars.length,
+      ringScale: Number(archGroup.scale.x.toFixed(4)),
+      curatorAction,
+    };
+  }
+
   // Ceremony inscription plaque
   const constCanvas = document.createElement('canvas');
   constCanvas.width = 1024;
@@ -1706,6 +1924,10 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     syncMaestroSong,
     triggerMaestroReplay,
     getMaestroConstellationState,
+    triggerCuratorsDuet,
+    playDuetNote,
+    cancelCuratorsDuet,
+    getCuratorsDuetState,
     getHubCommissionState() {
       return {
         astrolabeLoaded,
@@ -1847,6 +2069,77 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         }
       }
 
+      // Sprint 26: Curator's Duet — golden answer -> visitor 1–4 turn -> intertwined crescendo!
+      let duetRingBoost = 0;
+      if (duet.phase === 'curator_answering') {
+        duet.elapsed += safeDt;
+        while (duet.answerIdx < duet.curatorStars.length && duet.curatorStars[duet.answerIdx].t <= duet.elapsed) {
+          const st = duet.curatorStars[duet.answerIdx];
+          duet.answerIdx += 1;
+          duet.curatorNotesPlayed += 1;
+          st.flare = 1.15;
+          onMaestroNoteCallback?.({
+            key: st.key,
+            hz: st.hz,
+            harmonicHz: st.hz * 0.75,
+            position: [st.pos.x, st.pos.y, st.pos.z],
+          });
+        }
+        if (duet.curatorStars.length >= 2) {
+          const first = duet.curatorStars[0];
+          const last = duet.curatorStars[duet.curatorStars.length - 1];
+          duetSpark.visible = true;
+          if (duet.elapsed <= first.t) duetSpark.position.copy(first.pos);
+          else if (duet.elapsed >= last.t) duetSpark.position.copy(last.pos);
+          else {
+            let si = 0;
+            for (let i = 0; i < duet.curatorStars.length - 1; i++) {
+              if (duet.elapsed >= duet.curatorStars[i].t && duet.elapsed <= duet.curatorStars[i + 1].t) { si = i; break; }
+            }
+            const a = duet.curatorStars[si];
+            const b = duet.curatorStars[si + 1];
+            const fr = Math.max(0, Math.min(1, (duet.elapsed - a.t) / Math.max(0.001, b.t - a.t)));
+            duetSpark.position.lerpVectors(a.pos, b.pos, fr);
+          }
+          duetSpark.material.opacity = 0.95;
+        }
+        if (duet.curatorLine) duet.curatorLine.mat.opacity = 0.75;
+        if (duet.elapsed >= 4.2) {
+          duet.phase = 'visitor_turn';
+          duet.elapsed = 0;
+          duetSpark.visible = false;
+          paintDuetBanner('♪ YOUR TURN · PRESS KEYS 1–4 TO ANSWER ♪', '#2cf0ff');
+        }
+      } else if (duet.phase === 'visitor_turn') {
+        duet.elapsed += safeDt;
+        if (duet.elapsed >= 5.5) beginDuetIntertwine();
+      } else if (duet.phase === 'intertwined') {
+        duet.elapsed += safeDt;
+        const env = Math.sin(Math.PI * Math.min(1, duet.elapsed / 4.5));
+        duetRingBoost = 0.048 * env;
+        duet.ringBoost = duetRingBoost;
+        for (const b of duet.bridges) b.mat.opacity = 0.35 + 0.65 * env;
+        if (duet.curatorLine) duet.curatorLine.mat.opacity = 0.85;
+        if (duet.elapsed >= 4.5) {
+          duet.duetsCompleted += 1;
+          duet.phase = 'idle';
+          duet.elapsed = 0;
+          duet.ringBoost = 0;
+          for (const b of duet.bridges) b.mat.opacity = 0.25;
+          paintMaestroCaption(false, maestro.stars.length);
+        }
+      }
+      if (curatorDuetGroup.visible) {
+        for (const st of [...duet.curatorStars, ...duet.visitorStars]) {
+          if (st.flare > 0) st.flare = Math.max(0, st.flare - safeDt);
+          const f = st.flare > 0 ? Math.sin(Math.PI * (1 - st.flare / 1.15)) : 0;
+          st.halo.scale.setScalar(1.35 + f * 2.15 + Math.sin(time * 2.1) * 0.08);
+          st.halo.material.opacity = Math.min(1, 0.58 + f * 0.42);
+          st.core.scale.setScalar(1.0 + f * 1.25);
+          st.core.rotation.y = -time * 1.7;
+        }
+      }
+
       // Sprint 19: Constellation of Memory animation & ceremony
       let constTrailSurge = 0;
       let constRingBoost = 0;
@@ -1937,7 +2230,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
-      } else if (lastStampsSet.size > 0 && !maestro.active && (!focusedStampId || dream.active)) {
+      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && (!focusedStampId || dream.active)) {
         // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
         dream.idleSeconds += safeDt;
         if (!dream.active && dream.idleSeconds >= dream.nextAt) {
@@ -1976,6 +2269,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         }
       } else if (constellation.ceremonyActive) {
         archGroup.scale.setScalar(1.0 + constRingBoost);
+      } else if (duet.phase === 'intertwined') {
+        archGroup.scale.setScalar(1.0 + duetRingBoost);
       } else {
         archGroup.scale.setScalar(1.0);
       }
