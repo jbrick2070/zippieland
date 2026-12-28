@@ -646,6 +646,67 @@ def main() -> int:
                 and mp_settled.get("housingAlpha") == 1
             )
 
+            # 20o / 20p. THE MIDNIGHT ENCORE — 8 s record + 8 s harmonized replay + MIDNIGHT MAESTRO stamp (Sprint 24!)
+            vr_btn_right = page.evaluate("() => { const b = document.getElementById('btn-vr'); return b ? b.getBoundingClientRect().right : 9999; }")
+            assertions["gap_dock_vr_right_px"] = vr_btn_right
+            assertions["gap_dock_fits_1440"] = bool(vr_btn_right <= 1440)
+
+            enc_trig = page.evaluate("() => window.__ZIPPIELAND__.triggerMidnightEncore({ focusCamera: true })")
+            page.evaluate("() => { for (let i = 0; i < 5; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            # Prove real DOM keyboard input ('1' -> leviathan) works alongside programmatic notes
+            page.keyboard.press("1")
+            n1_state = page.evaluate("() => window.__ZIPPIELAND__.getMidnightEncoreState()")
+            n1 = {"accepted": bool(n1_state and n1_state.get("noteCount") == 1 and n1_state["notes"][0]["key"] == "leviathan")}
+            page.evaluate("() => { for (let i = 0; i < 13; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            n2 = page.evaluate("() => window.__ZIPPIELAND__.playEncoreNote(3)")
+            page.evaluate("() => { for (let i = 0; i < 14; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            n3 = page.evaluate("() => window.__ZIPPIELAND__.playEncoreNote(2)")
+            page.evaluate("() => { for (let i = 0; i < 12; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            n4 = page.evaluate("() => window.__ZIPPIELAND__.playEncoreNote(4)")
+            page.evaluate("() => { for (let i = 0; i < 4; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            enc_rec = page.evaluate("() => window.__ZIPPIELAND__.getMidnightEncoreState()")
+            wait_frames(page, 4)
+            page.screenshot(path=str(OUT_DIR / "20o_midnight_encore_recording.png"))
+            print("Captured 20o_midnight_encore_recording.png")
+
+            # Finish recording -> enters replaying automatically, advance into mid-replay climax!
+            page.evaluate("() => { for (let i = 0; i < 36; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            enc_rep_start = page.evaluate("() => window.__ZIPPIELAND__.getMidnightEncoreState()")
+            page.evaluate("() => { for (let i = 0; i < 46; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            enc_rep_mid = page.evaluate("() => window.__ZIPPIELAND__.getMidnightEncoreState()")
+            wait_frames(page, 4)
+            page.screenshot(path=str(OUT_DIR / "20p_midnight_encore_maestro.png"))
+            print("Captured 20p_midnight_encore_maestro.png")
+
+            # Finish replay -> awards persistent MIDNIGHT MAESTRO stamp!
+            page.evaluate("() => { for (let i = 0; i < 40; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            enc_done = page.evaluate("() => window.__ZIPPIELAND__.getMidnightEncoreState()")
+            enc_stamps = page.evaluate("() => window.__ZIPPIELAND__.getEarnedStamps()")
+            enc_em_zero = bool(
+                enc_rep_mid and all(max(abs(c) for c in em) == 0 for em in (enc_rep_mid.get("squisheeEmissives") or [[0, 0, 0]]))
+            )
+            assertions["midnight_encore_state"] = {
+                "notesAccepted": [bool(x and x.get("accepted")) for x in [n1, n2, n3, n4]],
+                "recording": enc_rec,
+                "replayStartMode": enc_rep_start.get("mode") if enc_rep_start else None,
+                "replayMid": enc_rep_mid,
+                "done": enc_done,
+                "emissiveZero": enc_em_zero,
+                "maestroStamped": "midnight_maestro" in (enc_stamps or []),
+            }
+            assertions["midnight_encore_proven"] = bool(
+                enc_trig and enc_trig.get("accepted")
+                and all(bool(x and x.get("accepted")) for x in [n1, n2, n3, n4])
+                and enc_rec and enc_rec.get("noteCount") == 4 and enc_rec.get("mode") == "recording"
+                and enc_rep_start and enc_rep_start.get("mode") == "replaying"
+                and enc_rep_mid and enc_rep_mid.get("replayedNotes", 0) >= 3
+                and enc_em_zero
+                and enc_done and enc_done.get("mode") == "idle"
+                and enc_done.get("replaysCompleted", 0) >= 1
+                and enc_done.get("maestroAwarded") is True
+                and "midnight_maestro" in (enc_stamps or [])
+            )
+
             # 20e. ARCHIVAL REVELATION + CHROME-FREE PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
             page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true, { chromeFree: true }); }")
             page.evaluate("() => { for (let i = 0; i < 6; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
@@ -727,10 +788,22 @@ def main() -> int:
             assertions["passport_restored_count"] = restored_count
             assertions["restored_stamps"] = restored_stamps
             assertions["passport_restored_ok"] = bool(
-                restored_count >= 8 and "whale_whisperer" in restored_stamps and "orb_keeper" in restored_stamps and "time_traveler" in restored_stamps
+                restored_count >= 8
+                and "whale_whisperer" in restored_stamps
+                and "orb_keeper" in restored_stamps
+                and "time_traveler" in restored_stamps
+                and "midnight_maestro" in restored_stamps
             )
             page.screenshot(path=str(OUT_DIR / "01_hub.png"))
             print("Re-captured 01_hub.png (live Living Passport lit!)")
+
+            # Verify MIDNIGHT MAESTRO homecoming triggers the Hub Curator's celebratory bow!
+            maestro_hc = page.evaluate("() => window.__ZIPPIELAND__.triggerHubHomecoming('midnight_maestro')")
+            maestro_comm = page.evaluate("() => window.__ZIPPIELAND__.getHubCommissionState()")
+            assertions["hub_maestro_bow_proven"] = bool(
+                maestro_hc is True and maestro_comm and maestro_comm.get("curatorAction") == "bow"
+            )
+            page.evaluate("() => window.__ZIPPIELAND__.cancelHubHomecoming()")
 
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -959,6 +1032,14 @@ def main() -> int:
         failed = True
     if not assertions.get("midnight_performance_proven"):
         print(f"FAIL: Midnight Performance symphony failed: {assertions.get('midnight_performance_state')}")
+        failed = True
+    if not assertions.get("midnight_encore_proven") or not assertions.get("gap_dock_fits_1440") or not assertions.get("hub_maestro_bow_proven"):
+        print(
+            f"FAIL: Sprint 24 Midnight Encore failed: "
+            f"encore={assertions.get('midnight_encore_state')} "
+            f"vr_right={assertions.get('gap_dock_vr_right_px')} "
+            f"bow={assertions.get('hub_maestro_bow_proven')}"
+        )
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

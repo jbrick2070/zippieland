@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–23 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos & 24 s Midnight Performance Symphony** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **41 verified screenshots**, 0 console/page errors, 23 CLI Astra read-only sign-offs — latest **`🟢 GO` · `20m` `9.5/10` · `20n` `9.2/10` · Purity `9.7/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–24 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Interactive Midnight Encore Orchestra** + **Hub Meshy Commissions & 4-Stamp Living Passport** + **The Constellation of Memory**, 13/13 automated tests, **43 verified screenshots**, 0 console/page errors, 24 CLI Astra read-only sign-offs — latest **`🟢 GO` · Interactivity `9.8/10` · Purity `9.9/10` · `20o` `9.6/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -150,8 +150,13 @@
 - Tightened Gap dock labels so `Enter VR` fits cleanly at `1440 px` and synced active `Wing 2` viewpoint highlight.
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 24 — *The Midnight Encore* (`0` Meshy credits — from Astra #23!)
-- Let visitors conduct their own cathedral orchestra: each Wing 2 relic responds to a numbered key (`1–4`) or VR click/selection with its signature movement, spatial chime, and colored floor ripple. Record `8 s` of visitor gestures, then replay their composition in harmony! Award a **`MIDNIGHT MAESTRO`** passport stamp and trigger a celebratory Hub curator bow on return.
+### ✅ Sprint 24 — *The Midnight Encore* (`0` Meshy credits, Astra #24: **`🟢 GO` · `20o` `9.6/10` · `20p` `9.4/10` · `01_hub` `9.3/10` · Interactivity & Delight `9.8/10` · Purity `9.9/10`**)
+- Interactive **`8.0 s` record (`1–4` keys / Wing 2 click) + `8.0 s` harmonized-in-fifths replay** cathedral orchestra with live colored note-pip timeline banner, per-relic dais ripples, zero emissive override on `squisher.wrl`, persistent 4th Living Passport stamp (**`★ MIDNIGHT MAESTRO`**), balanced 4-pill Hub banner w/ `measureText()` auto-fit, and celebratory Hub Curator bow on return.
+- Astra #24 fixes applied: saved/restored `encore.preHousingVisible`, ignored relic clicks during replay, removed duplicate Curator bow in `enterHub()`, and added real DOM `'1'` key Playwright check.
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 25 — *The Maestro's Constellation* (`0` Meshy credits — from Astra #24!)
+- Persist the visitor's latest Encore composition alongside `midnight_maestro` in `localStorage`. On returning home to the Hub, render its colored note sequence as a **personal star constellation** above the portals! Each star illuminates in recorded rhythm while the Curator conducts the replay — click the constellation anytime to hear it again.
 
 ---
 

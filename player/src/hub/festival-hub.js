@@ -784,6 +784,16 @@ export async function buildFestivalHub(catalog, envMap = null) {
       portals: ['hand', 'room'],
       action: 'Click to return to The Museum in the Gap →',
     },
+    midnight_maestro: {
+      id: 'midnight_maestro',
+      title: '★ MIDNIGHT MAESTRO',
+      era: '1992–1997 · WING 2 · YOUR ENCORE',
+      memory: '“You conducted the cathedral.”',
+      accent: '#c084fc',
+      border: '#ffcf56',
+      portals: ['room', 'scuba'],
+      action: 'Click to return to The Museum in the Gap →',
+    },
   };
 
   let lastDiscoveredSet = new Set();
@@ -793,12 +803,13 @@ export async function buildFestivalHub(catalog, envMap = null) {
   let gazeStampId = null;
   let gazeHold = 0;
 
-  // 3 invisible raycast hit planes aligned to the 3 pill badges on lpBanner
+  // 4 invisible raycast hit planes aligned to the 4 pill badges on lpBanner
   const passportTargets = [];
   const pillHitDefs = [
-    { id: 'whale_whisperer', x: -3.88, w: 3.82 },
-    { id: 'orb_keeper', x: 0.17, w: 3.10 },
-    { id: 'time_traveler', x: 3.68, w: 3.00 },
+    { id: 'whale_whisperer', x: -4.36, w: 3.05 },
+    { id: 'orb_keeper', x: -1.43, w: 2.53 },
+    { id: 'time_traveler', x: 1.26, w: 2.53 },
+    { id: 'midnight_maestro', x: 4.27, w: 3.19 },
   ];
   for (const ph of pillHitDefs) {
     const hit = new THREE.Mesh(
@@ -946,6 +957,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
     const hasWhale = Boolean(stampsSet?.has('whale_whisperer'));
     const hasOrb = Boolean(stampsSet?.has('orb_keeper'));
     const hasTouch = Boolean(stampsSet?.has('time_traveler'));
+    const hasMaestro = Boolean(stampsSet?.has('midnight_maestro'));
     lpCtx.clearRect(0, 0, 1024, 160);
     lpCtx.fillStyle = 'rgba(6, 10, 26, 0.92)';
     lpCtx.fillRect(6, 8, 1012, 144);
@@ -959,11 +971,11 @@ export async function buildFestivalHub(catalog, envMap = null) {
     lpCtx.fillText(`LIVING PASSPORT  ·  ${discCount} / ${portalCount} WORLDS`, 512, 50);
 
     const pills = [
-      { id: 'whale_whisperer', label: hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', active: hasWhale, x: 186, w: 320, col: '#ffcf56' },
-      { id: 'orb_keeper', label: hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', active: hasOrb, x: 526, w: 260, col: '#ffcf56' },
-      { id: 'time_traveler', label: hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', active: hasTouch, x: 822, w: 252, col: '#ff6ad5' },
+      { id: 'whale_whisperer', label: hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', active: hasWhale, x: 146, w: 256, col: '#ffcf56' },
+      { id: 'orb_keeper', label: hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', active: hasOrb, x: 392, w: 212, col: '#ffcf56' },
+      { id: 'time_traveler', label: hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', active: hasTouch, x: 618, w: 212, col: '#ff6ad5' },
+      { id: 'midnight_maestro', label: hasMaestro ? '★ MIDNIGHT MAESTRO' : '☆ MIDNIGHT MAESTRO', active: hasMaestro, x: 870, w: 268, col: '#c084fc' },
     ];
-    lpCtx.font = 'bold 26px system-ui, sans-serif';
     for (const p of pills) {
       const isFoc = p.active && focusedStampId === p.id;
       lpCtx.fillStyle = isFoc ? 'rgba(48, 30, 74, 0.98)' : (p.active ? 'rgba(28, 22, 48, 0.95)' : 'rgba(18, 24, 38, 0.75)');
@@ -971,6 +983,12 @@ export async function buildFestivalHub(catalog, envMap = null) {
       lpCtx.strokeStyle = isFoc ? '#ffffff' : (p.active ? p.col : 'rgba(100,116,139,0.5)');
       lpCtx.lineWidth = isFoc ? 4 : (p.active ? 3 : 2);
       lpCtx.strokeRect(p.x - p.w / 2, 84, p.w, 48);
+      let px = 21;
+      lpCtx.font = `bold ${px}px system-ui, sans-serif`;
+      while (px > 14 && lpCtx.measureText(p.label).width > p.w - 16) {
+        px -= 1;
+        lpCtx.font = `bold ${px}px system-ui, sans-serif`;
+      }
       lpCtx.fillStyle = isFoc ? '#ffffff' : (p.active ? p.col : '#7c8ba1');
       lpCtx.fillText(p.label, p.x, 109);
     }
@@ -1481,6 +1499,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
     homecoming.stampId = stampId;
     focusPassportStamp(stampId, true);
     homecomingSpark.visible = true;
+    if (stampId === 'midnight_maestro') playCuratorAction('bow');
     return true;
   }
 
@@ -1621,7 +1640,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
       // WebXR gaze dwell auto-focus (0.45 s looking straight at a passport badge)
       if (activeCamera && lastStampsSet.size > 0 && activeCamera.isPerspectiveCamera) {
         gazeRay.setFromCamera(gazeCenter, activeCamera);
-        const pillHits = gazeRay.intersectObjects(passportTargets.slice(0, 3), false);
+        const pillHits = gazeRay.intersectObjects(passportTargets.slice(0, 4), false);
         const hitId = pillHits[0]?.object?.userData?.passportStampId || null;
         if (hitId && lastStampsSet.has(hitId)) {
           if (hitId === gazeStampId) {

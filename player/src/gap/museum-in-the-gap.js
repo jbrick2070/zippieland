@@ -184,7 +184,11 @@ export async function buildGapChamber(opts = {}) {
   const onWaveBackCallback = typeof opts.onWaveBack === 'function' ? opts.onWaveBack : null;
   const onWing2DemoCallback = typeof opts.onWing2Demo === 'function' ? opts.onWing2Demo : null;
   const onMidnightCueCallback = typeof opts.onMidnightCue === 'function' ? opts.onMidnightCue : null;
+  const onEncoreUnlockedCallback = typeof opts.onEncoreUnlocked === 'function' ? opts.onEncoreUnlocked : null;
+  const onEncoreEventCallback = typeof opts.onEncoreEvent === 'function' ? opts.onEncoreEvent : null;
+  const onMidnightMaestroCallback = typeof opts.onMidnightMaestro === 'function' ? opts.onMidnightMaestro : null;
   const knowsVisitor = Boolean(opts.knowsVisitor);
+  const knowsMaestro = Boolean(opts.knowsMaestro);
   const group = new THREE.Group();
   group.name = 'MuseumInTheGapChamber';
   const gltfLoader = new GLTFLoader();
@@ -1002,6 +1006,65 @@ export async function buildGapChamber(opts = {}) {
     mpTex.needsUpdate = true;
   }
 
+  // Sprint 24: "The Midnight Encore" — interactive 8 s record + 8 s replay orchestra (0 cr!)
+  const ENCORE_INSTRUMENTS = [
+    { key: 'leviathan', index: 1, label: '1 WHALE', accent: '#2cf0ff', hz: 293.66, origin: [-6.4, 0.3] },
+    { key: 'first_body', index: 2, label: '2 BODY', accent: '#c084fc', hz: 392.00, origin: [-2.2, -1.7] },
+    { key: 'sunday_machine', index: 3, label: '3 CAR', accent: '#ffcf56', hz: 440.00, origin: [2.2, -1.7] },
+    { key: 'heartbeat', index: 4, label: '4 HEART', accent: '#ff47c2', hz: 523.25, origin: [6.4, 0.3] },
+  ];
+  const ENCORE_BY_KEY = Object.fromEntries(ENCORE_INSTRUMENTS.map((i) => [i.key, i]));
+
+  function paintEncoreBanner(mode, notes, progress01) {
+    const ctx = mpCtx;
+    const isReplay = mode === 'replaying';
+    const accent = isReplay ? '#ffcf56' : '#c084fc';
+    ctx.clearRect(0, 0, 1024, 220);
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.88)';
+    ctx.fillRect(16, 12, 992, 196);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(20, 16, 984, 188);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 23px system-ui, sans-serif';
+    ctx.fillText(
+      isReplay ? 'ENCORE REPLAY · HARMONIZED IN FIFTHS' : 'THE MIDNIGHT ENCORE · 1 WHALE · 2 BODY · 3 CAR · 4 HEART',
+      512,
+      48
+    );
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 38px system-ui, sans-serif';
+    ctx.fillText(
+      isReplay ? 'YOUR CATHEDRAL SYMPHONY' : 'CONDUCT YOUR ORCHESTRA (1–4 OR CLICK)',
+      512,
+      98
+    );
+    // Live colored note pips timeline across [0..8s]
+    const barX = 64;
+    const barW = 896;
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(barX, 134, barW, 30);
+    for (const n of notes) {
+      const meta = ENCORE_BY_KEY[n.key];
+      if (!meta) continue;
+      const nx = barX + (Math.max(0, Math.min(8.0, n.t)) / 8.0) * barW;
+      ctx.beginPath();
+      ctx.arc(nx, 149, isReplay ? 10 : 8, 0, Math.PI * 2);
+      ctx.fillStyle = meta.accent;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isReplay ? '#ffffff' : 'rgba(10,8,22,0.85)';
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(barX, 180, barW, 10);
+    ctx.fillStyle = accent;
+    ctx.fillRect(barX, 180, barW * Math.max(0, Math.min(1, progress01)), 10);
+    mpTex.needsUpdate = true;
+  }
+
   function paintW2DemoBanner(meta) {
     const ctx = w2DemoCtx;
     ctx.clearRect(0, 0, 1024, 240);
@@ -1562,6 +1625,25 @@ export async function buildGapChamber(opts = {}) {
     runCount: 0,
   };
 
+  const encore = {
+    unlocked: knowsMaestro,
+    mode: 'idle', // 'idle' | 'recording' | 'replaying'
+    elapsed: 0,
+    recordDuration: 8.0,
+    replayDuration: 8.0,
+    notes: [],
+    replayIdx: 0,
+    replayedNotes: 0,
+    pulses: { leviathan: 0, first_body: 0, sunday_machine: 0, heartbeat: 0 },
+    floorWaveOrigin: [0, 0],
+    floorWaveAge: 99,
+    floorWaveColor: '#2cf0ff',
+    replaysCompleted: 0,
+    maestroAwarded: knowsMaestro,
+    preHousingVisible: true,
+    lastPaintedKey: '',
+  };
+
   function resetAllWing2Poses() {
     for (const k of w2DemoKeys) resetWing2DemoPose(k);
     for (const k of w2DemoKeys) {
@@ -1575,6 +1657,115 @@ export async function buildGapChamber(opts = {}) {
     mp.floorWaveAlpha = 0;
     mp.bannerOpacity = 0;
     mp.relicsActive = { leviathan: false, sunday_machine: false, first_body: false, heartbeat: false };
+    encore.pulses = { leviathan: 0, first_body: 0, sunday_machine: 0, heartbeat: 0 };
+    encore.floorWaveAge = 99;
+  }
+
+  function fireEncoreImpulse(key, isReplay) {
+    const meta = ENCORE_BY_KEY[key];
+    const slot = slots.get(key);
+    if (!meta || !slot) return false;
+    encore.pulses[key] = 1.15;
+    encore.floorWaveOrigin = [...meta.origin];
+    encore.floorWaveAge = 0;
+    encore.floorWaveColor = meta.accent;
+    onEncoreEventCallback?.({
+      kind: isReplay ? 'replay_note' : 'record_note',
+      key,
+      hz: meta.hz,
+      harmonicHz: isReplay ? meta.hz * 1.498 : null,
+      position: [...slot.def.pos],
+    });
+    return true;
+  }
+
+  function stopMidnightEncore(restoreHousings = true) {
+    if (encore.mode === 'idle') return false;
+    encore.mode = 'idle';
+    encore.elapsed = 0;
+    encore.replayIdx = 0;
+    resetAllWing2Poses();
+    if (restoreHousings) {
+      housingFade.target = encore.preHousingVisible ? 1 : 0;
+      housingFade.alpha = housingFade.target;
+      applyHousingAlpha(housingFade.alpha);
+    }
+    return true;
+  }
+
+  function triggerMidnightEncore(triggerOpts = {}) {
+    if (w2Demo.active && w2Demo.key) {
+      resetWing2DemoPose(w2Demo.key);
+      w2Demo.active = false;
+      w2Demo.key = null;
+      w2DemoBanner.visible = false;
+      w2DemoBannerMat.opacity = 0;
+    }
+    if (mp.active) {
+      mp.active = false;
+      mp.act = 0;
+      mp.elapsed = 0;
+    }
+    resetAllWing2Poses();
+    encore.preHousingVisible = housingFade.target > 0.5;
+    encore.unlocked = true;
+    encore.mode = 'recording';
+    encore.elapsed = 0;
+    encore.notes = [];
+    encore.replayIdx = 0;
+    encore.replayedNotes = 0;
+    encore.lastPaintedKey = '';
+    housingFade.target = 1;
+    if (housingFade.alpha < 0.99) {
+      housingFade.alpha = 1;
+      applyHousingAlpha(1);
+    }
+    paintEncoreBanner('recording', [], 0);
+    mpBanner.visible = true;
+    mpBannerMat.opacity = 1;
+    onEncoreEventCallback?.({
+      kind: 'start_recording',
+      camera: mpCamera,
+      focusCamera: triggerOpts.focusCamera !== false,
+    });
+    return { accepted: true, mode: 'recording', duration: encore.recordDuration, camera: mpCamera };
+  }
+
+  function playEncoreNote(keyOrIndex) {
+    if (encore.mode !== 'recording') return { accepted: false, reason: 'not_recording' };
+    let key = null;
+    if (typeof keyOrIndex === 'number') {
+      const found = ENCORE_INSTRUMENTS.find((i) => i.index === keyOrIndex);
+      key = found ? found.key : null;
+    } else if (ENCORE_BY_KEY[keyOrIndex]) {
+      key = keyOrIndex;
+    }
+    if (!key) return { accepted: false, reason: 'unknown_instrument' };
+    if (encore.notes.length >= 32) return { accepted: false, reason: 'cap_reached' };
+    encore.notes.push({ key, t: Number(encore.elapsed.toFixed(3)) });
+    encore.lastPaintedKey = '';
+    fireEncoreImpulse(key, false);
+    return { accepted: true, key, count: encore.notes.length, t: Number(encore.elapsed.toFixed(3)) };
+  }
+
+  function getMidnightEncoreState() {
+    const squisheeEmissives = sqDiffuseMats.map(({ mat }) =>
+      mat.emissive
+        ? [Number(mat.emissive.r.toFixed(4)), Number(mat.emissive.g.toFixed(4)), Number(mat.emissive.b.toFixed(4))]
+        : [0, 0, 0]
+    );
+    return {
+      unlocked: encore.unlocked,
+      mode: encore.mode,
+      elapsed: Number(encore.elapsed.toFixed(3)),
+      noteCount: encore.notes.length,
+      replayedNotes: encore.replayedNotes,
+      replaysCompleted: encore.replaysCompleted,
+      maestroAwarded: encore.maestroAwarded,
+      pulses: { ...encore.pulses },
+      notes: encore.notes.map((n) => ({ ...n })),
+      squisheeEmissives,
+    };
   }
 
   function triggerMidnightPerformance(triggerOpts = {}) {
@@ -1649,6 +1840,7 @@ export async function buildGapChamber(opts = {}) {
     const slot = slots.get(key);
     if (!meta || !slot) return { accepted: false };
     if (mp.active) stopMidnightPerformance(true);
+    if (encore.mode !== 'idle') stopMidnightEncore();
     if (w2Demo.active && w2Demo.key && w2Demo.key !== key) resetWing2DemoPose(w2Demo.key);
     resetWing2DemoPose(key);
     w2Demo.active = true;
@@ -1734,6 +1926,10 @@ export async function buildGapChamber(opts = {}) {
     triggerMidnightPerformance,
     stopMidnightPerformance,
     getMidnightPerformanceState,
+    triggerMidnightEncore,
+    playEncoreNote,
+    stopMidnightEncore,
+    getMidnightEncoreState,
     wing2DemoKeys: w2DemoKeys,
     getWaveBackState() {
       return {
@@ -1804,12 +2000,12 @@ export async function buildGapChamber(opts = {}) {
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       if (oculusSpinner) oculusSpinner.rotation.z = -time * 0.06;
-      const hbActive = (w2Demo.active && w2Demo.key === 'heartbeat') || (mp.active && mp.relicsActive.heartbeat);
+      const hbActive = (w2Demo.active && w2Demo.key === 'heartbeat') || (mp.active && mp.relicsActive.heartbeat) || (encore.mode !== 'idle' && encore.pulses.heartbeat > 0.01);
       const hbAmp = hbActive ? 0.24 : 0.12;
       const hbFreq = hbActive ? 3.14159 : 1.1;
       for (const hh of wing2HeartHousings) hh.rotation.z = Math.sin(time * hbFreq) * hbAmp;
       relicSpinners.forEach(({ key: sKey, anchor: r }, i) => {
-        const isDemoOwner = (w2Demo.active && w2Demo.key === sKey) || (mp.active && mp.relicsActive[sKey]);
+        const isDemoOwner = (w2Demo.active && w2Demo.key === sKey) || (mp.active && mp.relicsActive[sKey]) || (encore.mode !== 'idle' && encore.pulses[sKey] > 0.01);
         if (sKey === 'hand' && handRelicObj) {
           r.rotation.y = Math.sin(time * 0.6) * 0.35;
         } else if (sKey === 'heartbeat') {
@@ -1866,8 +2062,8 @@ export async function buildGapChamber(opts = {}) {
         if (!hitKey || hitKey !== breath.gazeLatchedKey) {
           breath.gazeLatchedKey = null;
         }
-        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !w2Demo.active && !mp.active && hitKey !== breath.gazeLatchedKey);
-        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !breath.active && !mp.active && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
+        const canTriggerWing2 = Boolean(hitKey && w2DemoMeta[hitKey] && !w2Demo.active && !mp.active && encore.mode === 'idle' && hitKey !== breath.gazeLatchedKey);
+        const canTriggerBreath = Boolean(hitKey && !w2DemoMeta[hitKey] && !breath.active && !mp.active && encore.mode === 'idle' && breath.cooldown <= 0 && hitKey !== breath.gazeLatchedKey);
         if (canTriggerWing2 || canTriggerBreath) {
           if (hitKey === breath.gazeKey) {
             breath.gazeHold += safeDt;
@@ -2187,6 +2383,151 @@ export async function buildGapChamber(opts = {}) {
           housingFade.target = mp.preHousingVisible ? 1 : 0;
           housingFade.alpha = housingFade.target;
           applyHousingAlpha(housingFade.alpha);
+          if (!encore.unlocked) {
+            encore.unlocked = true;
+            onEncoreUnlockedCallback?.();
+          }
+        }
+      }
+
+      // Sprint 24: "The Midnight Encore" — interactive 8 s record + 8 s harmonized replay!
+      if (encore.mode !== 'idle') {
+        encore.elapsed += safeDt;
+        const contAlpha = housingFade.alpha;
+        const isReplay = encore.mode === 'replaying';
+        const dur = isReplay ? encore.replayDuration : encore.recordDuration;
+
+        if (isReplay) {
+          while (encore.replayIdx < encore.notes.length && encore.notes[encore.replayIdx].t <= encore.elapsed) {
+            const n = encore.notes[encore.replayIdx];
+            encore.replayIdx += 1;
+            encore.replayedNotes += 1;
+            fireEncoreImpulse(n.key, true);
+          }
+        }
+
+        const bucket = Math.floor(encore.elapsed * 10);
+        const pKey = `${encore.mode}:${encore.notes.length}:${bucket}`;
+        if (pKey !== encore.lastPaintedKey) {
+          encore.lastPaintedKey = pKey;
+          paintEncoreBanner(encore.mode, encore.notes, encore.elapsed / dur);
+        }
+        mpBannerMat.opacity = contAlpha;
+        mpBanner.visible = contAlpha > 0.01;
+
+        // Advance per-relic impulse decays (1.15 s burst each)
+        for (const k of w2DemoKeys) {
+          if (encore.pulses[k] > 0) encore.pulses[k] = Math.max(0, encore.pulses[k] - safeDt);
+        }
+        const envFor = (k) => {
+          const rem = encore.pulses[k];
+          if (rem <= 0) return 0;
+          return Math.sin(Math.PI * (1 - rem / 1.15));
+        };
+
+        const levE = envFor('leviathan');
+        if (leviathanRelic) {
+          const theta = (1 - encore.pulses.leviathan / 1.15) * Math.PI * 2;
+          leviathanRelic.position.set(
+            leviathanBasePos.x + Math.sin(theta) * 0.22 * levE,
+            leviathanBasePos.y + Math.sin(theta * 2) * 0.10 * levE,
+            leviathanBasePos.z + Math.cos(theta) * 0.12 * levE
+          );
+          leviathanRelic.rotation.set(
+            leviathanBaseRot.x + Math.cos(theta) * 0.12 * levE,
+            leviathanBaseRot.y + Math.sin(theta) * 0.30 * levE,
+            leviathanBaseRot.z
+          );
+          sonarMat.uniforms.uRadius1.value = Math.min(0.95, (1 - encore.pulses.leviathan / 1.15) * 0.95);
+          sonarMat.uniforms.uAlpha1.value = levE * 0.9 * contAlpha;
+          sonarMat.uniforms.uAlpha2.value = 0;
+          sonarPlane.visible = levE > 0.02 && contAlpha > 0.015;
+        }
+
+        const fbE = envFor('first_body');
+        if (metalJoints.rUpperArm) metalJoints.rUpperArm.obj.rotation.z = metalJoints.rUpperArm.baseRot.z + 2.02 * fbE;
+        if (metalJoints.rForearm) metalJoints.rForearm.obj.rotation.z = metalJoints.rForearm.baseRot.z + 0.55 * fbE + Math.sin(encore.elapsed * 14) * 0.28 * fbE;
+        if (metalJoints.lThigh) metalJoints.lThigh.obj.rotation.x = metalJoints.lThigh.baseRot.x + 0.36 * fbE;
+        if (metalJoints.rThigh) metalJoints.rThigh.obj.rotation.x = metalJoints.rThigh.baseRot.x - 0.36 * fbE;
+        if (metalJoints.head) metalJoints.head.obj.rotation.x = metalJoints.head.baseRot.x + 0.18 * fbE;
+        if (metalJoints.pelvis) metalJoints.pelvis.obj.position.y = metalJoints.pelvis.basePos.y + 0.045 * fbE;
+
+        const carE = envFor('sunday_machine');
+        if (carE > 0) {
+          w2Demo.wheelAngle += safeDt * 12.0 * carE;
+          if (carAxles.rear && carAxles.rearBaseRot) carAxles.rear.rotation.z = carAxles.rearBaseRot.z + w2Demo.wheelAngle;
+          if (carAxles.front && carAxles.frontBaseRot) carAxles.front.rotation.z = carAxles.frontBaseRot.z + w2Demo.wheelAngle;
+        }
+        if (carRelic) {
+          carRelic.position.y = carBasePos.y + 0.048 * carE;
+          carRelic.rotation.x = carBaseRot.x - 0.04 * carE;
+        }
+        carHeadlight.intensity = 9.0 * carE * contAlpha;
+
+        const hbE = envFor('heartbeat');
+        if (sqNodes.swing1) sqNodes.swing1.rotation.z = -0.5 + hbE * 0.34;
+        if (sqNodes.swing2) sqNodes.swing2.rotation.z = 0.5 - hbE * 0.34;
+        if (sqNodes.squishee) {
+          sqNodes.squishee.scale.set(1.0 - 0.5 * hbE, 1.0 + 0.4 * hbE, 1.0 + 0.4 * hbE);
+        }
+        // Authentic diffuse ColorInterpolator ONLY (never mutates emissive!)
+        for (const entry of sqDiffuseMats) {
+          entry.mat.color.setRGB(
+            entry.baseColor.r * (1 - hbE) + hbE,
+            entry.baseColor.g * (1 - hbE) + 0.5 * (1 - hbE) * hbE,
+            entry.baseColor.b * (1 - hbE) + (1 - hbE) * hbE
+          );
+        }
+        heartbeatPulseLight.intensity = 10.5 * hbE * contAlpha;
+
+        // Breath rings flash in sync with each played instrument
+        w2DemoKeys.forEach((k, idx) => {
+          const s = slots.get(k);
+          if (!s) return;
+          const ev = envFor(k);
+          s.breathMat.uniforms.uIntensity.value = ev * 0.9 * contAlpha;
+          s.breathMat.uniforms.uPhase.value = encore.elapsed * 5.0 + idx;
+        });
+
+        // Dais floor ripple from last struck relic
+        encore.floorWaveAge += safeDt;
+        const fw = mpFloorWaveMat.uniforms;
+        if (encore.floorWaveAge < 1.65) {
+          fw.uOrigin.value.set(encore.floorWaveOrigin[0], encore.floorWaveOrigin[1]);
+          fw.uRadius.value = encore.floorWaveAge * 6.5;
+          fw.uAlpha.value = (1 - encore.floorWaveAge / 1.65) * (isReplay ? 0.9 : 0.75) * contAlpha;
+          fw.uColorA.value.set(encore.floorWaveColor);
+          fw.uColorB.value.set(isReplay ? '#ffcf56' : '#ffffff');
+          mpFloorWave.visible = fw.uAlpha.value > 0.008;
+        } else {
+          fw.uAlpha.value = 0;
+          mpFloorWave.visible = false;
+        }
+
+        // Phase transitions
+        if (encore.mode === 'recording' && encore.elapsed >= encore.recordDuration) {
+          if (encore.notes.length === 0) {
+            stopMidnightEncore();
+            onEncoreEventCallback?.({ kind: 'empty_recording' });
+          } else {
+            resetAllWing2Poses();
+            encore.mode = 'replaying';
+            encore.elapsed = 0;
+            encore.replayIdx = 0;
+            encore.replayedNotes = 0;
+            encore.lastPaintedKey = '';
+            onEncoreEventCallback?.({ kind: 'start_replay', count: encore.notes.length });
+          }
+        } else if (encore.mode === 'replaying' && encore.elapsed >= encore.replayDuration) {
+          encore.mode = 'idle';
+          encore.elapsed = 0;
+          encore.replaysCompleted += 1;
+          encore.maestroAwarded = true;
+          resetAllWing2Poses();
+          housingFade.target = encore.preHousingVisible ? 1 : 0;
+          housingFade.alpha = housingFade.target;
+          applyHousingAlpha(housingFade.alpha);
+          onMidnightMaestroCallback?.({ noteCount: encore.notes.length });
         }
       }
       // "High Five Across Time" proximity warmth + 3.6s echo/shockwave/monument text

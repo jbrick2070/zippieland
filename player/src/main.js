@@ -669,7 +669,13 @@ function enterHub() {
       const hs = state.pendingHomecomingStamp;
       state.pendingHomecomingStamp = null;
       const allThree = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => state.earnedStamps.has(id));
-      if (allThree && state.hub.triggerConstellationCeremony?.()) {
+      if (hs === 'midnight_maestro') {
+        state.hub.triggerHomecoming?.('midnight_maestro');
+        spatialAudio.playChime(293.66, [-4, 8, -8], 0.28);
+        setTimeout(() => spatialAudio.playChime(369.99, [0, 9, -8], 0.28), 120);
+        setTimeout(() => spatialAudio.playChime(440.0, [4, 8, -8], 0.28), 240);
+        setTimeout(() => spatialAudio.playChime(587.33, [0, 10, -8], 0.34), 380);
+      } else if (allThree && state.hub.triggerConstellationCeremony?.()) {
         spatialAudio.playChime(261.63, [-6, 9, -9], 0.28);
         setTimeout(() => spatialAudio.playChime(329.63, [0, 11, -9], 0.28), 140);
         setTimeout(() => spatialAudio.playChime(392.0, [6, 9, -9], 0.28), 280);
@@ -755,6 +761,7 @@ async function enterGapChamber(opts = {}) {
   state.gapHousingVisible = true;
   const gc = await buildGapChamber({
     knowsVisitor: state.earnedStamps.has('time_traveler'),
+    knowsMaestro: state.earnedStamps.has('midnight_maestro'),
     onHighFive: handleGapHighFiveRewards,
     onWaveBack: () => {
       spatialAudio.playChime(659.25, [-5.1, 2.15, -2.0], 0.24);
@@ -783,6 +790,45 @@ async function enterGapChamber(opts = {}) {
         hud.setActiveViewpointButton(5);
       }
       if (cue.act === 1) hud.showToast('The Midnight Performance · 24 s Cathedral Symphony begun!', 3400);
+    },
+    onEncoreUnlocked: () => {
+      const b = document.getElementById('btn-gap-midnight');
+      if (b && !state.earnedStamps.has('midnight_maestro')) b.textContent = 'Encore (B) ✦';
+      hud.showToast('Encore Unlocked! Press B to conduct your own 8 s cathedral orchestra.', 4000);
+    },
+    onEncoreEvent: (ev) => {
+      if (ev.kind === 'start_recording') {
+        if (ev.focusCamera && !renderer.xr.isPresenting && ev.camera) {
+          camera.position.set(...ev.camera.position);
+          controls.target.set(...ev.camera.target);
+          controls.update();
+          hud.setActiveViewpointButton(5);
+        }
+        hud.showToast('Encore Recording (8 s) — Press 1–4 or click Wing 2 relics!', 3600);
+      } else if (ev.kind === 'record_note' || ev.kind === 'replay_note') {
+        spatialAudio.playChime(ev.hz || 440, ev.position || [0, 2.35, 18.2], 0.28);
+        if (ev.harmonicHz) {
+          setTimeout(() => spatialAudio.playChime(ev.harmonicHz, ev.position || [0, 2.35, 18.2], 0.18), 75);
+        }
+        xrRig.pulseHaptic('both', ev.kind === 'replay_note' ? 0.36 : 0.24, 55);
+      } else if (ev.kind === 'start_replay') {
+        hud.showToast(`Replaying your ${ev.count}-note cathedral composition in harmony!`, 3400);
+      } else if (ev.kind === 'empty_recording') {
+        hud.showToast('No notes played — press B to try conducting again!', 2800);
+      }
+    },
+    onMidnightMaestro: () => {
+      state.earnedStamps.add('midnight_maestro');
+      state.pendingHomecomingStamp = 'midnight_maestro';
+      savePassport();
+      const b = document.getElementById('btn-gap-midnight');
+      if (b) b.textContent = 'Encore ★';
+      spatialAudio.playChime(293.66, [0, 2.8, 17.5], 0.30);
+      setTimeout(() => spatialAudio.playChime(369.99, [0, 2.8, 17.5], 0.28), 110);
+      setTimeout(() => spatialAudio.playChime(440.0, [0, 2.8, 17.5], 0.28), 220);
+      setTimeout(() => spatialAudio.playChime(587.33, [0, 3.0, 17.5], 0.34), 340);
+      xrRig.pulseHaptic('both', 0.65, 120);
+      hud.showToast("★ MIDNIGHT MAESTRO STAMP EARNED! Return to Hub for the Curator's bow.", 4200);
     },
   });
   state.gapWing2TourIdx = 0;
@@ -833,8 +879,14 @@ async function enterGapChamber(opts = {}) {
       },
       {
         id: 'btn-gap-midnight',
-        label: 'Conduct (B)',
-        onClick: () => state.gapChamber?.triggerMidnightPerformance?.({ focusCamera: true }),
+        label: state.earnedStamps.has('midnight_maestro') ? 'Encore ★' : 'Conduct (B)',
+        onClick: () => {
+          const enc = state.gapChamber?.getMidnightEncoreState?.();
+          const mpSt = state.gapChamber?.getMidnightPerformanceState?.();
+          if (mpSt?.active || (enc && enc.mode !== 'idle')) return;
+          if (enc?.unlocked) state.gapChamber?.triggerMidnightEncore?.({ focusCamera: true });
+          else state.gapChamber?.triggerMidnightPerformance?.({ focusCamera: true });
+        },
       },
       {
         id: 'btn-gap-photo',
@@ -2131,7 +2183,7 @@ function handleRayInteraction(rc, phase = 'click') {
     if (stampHit && state.earnedStamps.has(stampHit.value)) {
       if (stampHit.value === 'whale_whisperer') enterExhibit('scuba', { edition: 'enhanced', viewpoint: 0 });
       else if (stampHit.value === 'orb_keeper') enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 });
-      else if (stampHit.value === 'time_traveler') enterGapChamber({ descent: true });
+      else if (stampHit.value === 'time_traveler' || stampHit.value === 'midnight_maestro') enterGapChamber({ descent: true });
       return;
     }
     const cHits = rc.intersectObjects(state.hub.hubCommissionTargets || [], false);
@@ -2163,7 +2215,9 @@ function handleRayInteraction(rc, phase = 'click') {
       if (rc.intersectObject(slot.sGroup, true).length > 0) {
         if (k === 'hand') triggerGapHighFive();
         else if (state.gapChamber.wing2DemoKeys?.includes(k)) {
-          state.gapChamber.triggerWing2Demo(k, { focusCamera: true });
+          const enc = state.gapChamber.getMidnightEncoreState?.();
+          if (enc?.mode === 'recording') state.gapChamber.playEncoreNote(k);
+          else if (!enc || enc.mode === 'idle') state.gapChamber.triggerWing2Demo(k, { focusCamera: true });
         } else state.gapChamber.triggerBreath(k);
         return;
       }
@@ -2309,7 +2363,15 @@ window.addEventListener('keydown', (e) => {
   pressedKeys.add(k);
   if (k === 'h') enterHub();
   else if (k === 'b' && !e.repeat && state.mode === 'gap' && state.gapChamber) {
-    state.gapChamber.triggerMidnightPerformance?.({ focusCamera: true });
+    const enc = state.gapChamber.getMidnightEncoreState?.();
+    const mpSt = state.gapChamber.getMidnightPerformanceState?.();
+    if (!mpSt?.active && (!enc || enc.mode === 'idle')) {
+      if (enc?.unlocked && !e.shiftKey) state.gapChamber.triggerMidnightEncore?.({ focusCamera: true });
+      else state.gapChamber.triggerMidnightPerformance?.({ focusCamera: true });
+    }
+  } else if (/^[1-4]$/.test(k) && !e.repeat && state.mode === 'gap' && state.gapChamber) {
+    const enc = state.gapChamber.getMidnightEncoreState?.();
+    if (enc?.mode === 'recording') state.gapChamber.playEncoreNote(parseInt(k, 10));
   } else if (k === 'e' || k === 'tab') {
     if (state.mode === 'exhibit') {
       e.preventDefault();
@@ -2917,6 +2979,10 @@ window.__ZIPPIELAND__ = {
   triggerMidnightPerformance: (opts = {}) => state.gapChamber?.triggerMidnightPerformance?.(opts) ?? { accepted: false },
   stopMidnightPerformance: () => state.gapChamber?.stopMidnightPerformance?.() ?? false,
   getMidnightPerformanceState: () => state.gapChamber?.getMidnightPerformanceState?.() ?? null,
+  triggerMidnightEncore: (opts = {}) => state.gapChamber?.triggerMidnightEncore?.(opts) ?? { accepted: false },
+  playEncoreNote: (keyOrIndex) => state.gapChamber?.playEncoreNote?.(keyOrIndex) ?? { accepted: false },
+  stopMidnightEncore: () => state.gapChamber?.stopMidnightEncore?.() ?? false,
+  getMidnightEncoreState: () => state.gapChamber?.getMidnightEncoreState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
