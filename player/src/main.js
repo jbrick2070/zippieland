@@ -19,6 +19,7 @@ import { KeyboardSim, MonolithSim, SquisherSim, TempleOrbSim } from './sim/vrml-
 import { MuseumHUD } from './ui/hud.js';
 import { loadBoundExhibit } from './visuals/edition-binder.js';
 import { CastleAwakensController } from './visuals/castle-awakens.js';
+import { CathedralOfLightController } from './visuals/cathedral-of-light.js';
 import { FirstTouchController } from './visuals/first-touch.js';
 import { buildProceduralEnvMap } from './visuals/procedural-pbr.js';
 import { UnderwaterAmbience } from './visuals/underwater-fx.js';
@@ -415,6 +416,56 @@ const castleAwakens = new CastleAwakensController({
   hud,
   onStateChange: () => syncCastleDrawBtn(),
 });
+
+const cathedralLight = new CathedralOfLightController({
+  hud,
+  onStateChange: () => syncCathedralLightBtn(),
+});
+
+function isCathedralLightModeAllowed() {
+  return (
+    state.mode === 'exhibit' &&
+    state.exhibitId === 'temple' &&
+    state.edition === 'enhanced' &&
+    !state.splitActive &&
+    !state.timeLensActive &&
+    !state.xrayActive &&
+    Boolean(state.bound)
+  );
+}
+
+function isCathedralLightEligible() {
+  const tw = state.templeWelcome;
+  const welcomeBlocking = Boolean(tw?.active || (tw?.knowsVisitor && !tw?.fired));
+  const ritualBlocking = Boolean(state.orbRitual?.holdingDesktop || (state.orbRitual?.charge ?? 0) > 0);
+  const orbBlocking = Boolean(state.templeOrbSim?.active);
+  return isCathedralLightModeAllowed() && !welcomeBlocking && !ritualBlocking && !orbBlocking;
+}
+
+function syncCathedralLightBtn() {
+  const btn = document.getElementById('btn-temple-light');
+  if (btn) {
+    btn.disabled = !isCathedralLightEligible() && !cathedralLight.isActive();
+    btn.classList.toggle('active', cathedralLight.isActive());
+  }
+}
+
+function triggerCathedralLight() {
+  if (cathedralLight.isActive()) {
+    cancelCathedralLight();
+    return true;
+  }
+  if (!isCathedralLightEligible()) return false;
+  const ok = cathedralLight.trigger();
+  syncCathedralLightBtn();
+  return ok;
+}
+
+function cancelCathedralLight() {
+  const ok = cathedralLight.cancel();
+  syncCathedralLightBtn();
+  return ok;
+}
 
 function isCastleDrawEligible() {
   return (
@@ -838,9 +889,11 @@ function setXRay(enabled) {
     cancelSlabLightMemory();
     cancelFirstTouch();
     cancelCastleDraw();
+    cancelCathedralLight();
   }
   syncFirstTouchBtn();
   syncCastleDrawBtn();
+  syncCathedralLightBtn();
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -897,6 +950,7 @@ function setEdition(mode, splitActive = false) {
   }
   if (mode !== 'enhanced' || splitActive) {
     cancelCastleDraw();
+    cancelCathedralLight();
   }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
@@ -907,6 +961,7 @@ function setEdition(mode, splitActive = false) {
   hud.updateEditionUI(state.edition, state.splitActive, state.splitRatio);
   syncFirstTouchBtn();
   syncCastleDrawBtn();
+  syncCathedralLightBtn();
   updateAudioRouting();
   state.lastToggleElapsedMs = performance.now() - t0;
   if (state.inspectorOpen) refreshInspector();
@@ -970,6 +1025,7 @@ function clearExhibit() {
   disposeSlabLightMemory();
   firstTouch.dispose(state.bound, state.handSim);
   castleAwakens.dispose();
+  cathedralLight.dispose();
   document.body.classList.remove('exhibit-hand');
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
@@ -1461,20 +1517,28 @@ async function enterExhibit(exhibitId, opts = {}) {
   } else if (exhibitId === 'temple') {
     const audioUrl = bound.sceneData?.audio ? `/exhibits/temple/${bound.sceneData.audio.file}` : null;
     state.templeOrbSim = new TempleOrbSim(bound.sceneData, audioUrl);
+    cathedralLight.bind(bound);
     actionButtons.push({
       id: 'btn-temple-orb',
       label: 'Activate Orb',
       onClick: () => {
+        cancelCathedralLight();
         state.templeOrbSim?.trigger();
         hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
       },
     });
     actionButtons.push({
       id: 'btn-temple-ritual',
-      label: state.earnedStamps.has('orb_keeper') ? 'Orb Keeper ★' : 'Resonance Ritual (Hold R)',
+      label: state.earnedStamps.has('orb_keeper') ? 'Orb Keeper ★' : 'Ritual (R)',
       onClick: () => {
+        cancelCathedralLight();
         stepOrbRitual(1.5, true);
       },
+    });
+    actionButtons.push({
+      id: 'btn-temple-light',
+      label: 'Light (G)',
+      onClick: () => triggerCathedralLight(),
     });
     if (state.earnedStamps.has('orb_keeper')) {
       initTempleWelcome(bound);
@@ -1575,6 +1639,7 @@ async function enterExhibit(exhibitId, opts = {}) {
   hud.setExhibitMode(bound.manifest, bound.sceneData.viewpoints || [], state.edition, state.splitActive, state.splitRatio, actionButtons);
   syncFirstTouchBtn();
   syncCastleDrawBtn();
+  syncCathedralLightBtn();
   if (state.xrayActive) setXRay(true);
   else hud.updateArchaeologyUI(false, state.crtActive, '');
   applyViewpoint(opts.viewpoint ?? 0);
@@ -5591,6 +5656,7 @@ function stepOrbRitual(dt, isCharging) {
   const r = state.orbRitual;
   const fx = state.bound?.fxRefs;
   if (isCharging && !state.templeOrbSim.active) {
+    if (cathedralLight.isActive()) cancelCathedralLight();
     r.charge = Math.min(1.0, r.charge + dt * 0.75);
     xrRig.pulseHaptic('both', 0.15 + r.charge * 0.4, 25);
     if (r.charge >= 1.0) {
@@ -5637,6 +5703,7 @@ function triggerPrimaryExhibitAction() {
   if (state.exhibitId === 'squisher') triggerSquishBoing();
   else if (state.exhibitId === 'castle') cycleCastleMood();
   else if (state.exhibitId === 'temple') {
+    cancelCathedralLight();
     state.templeOrbSim?.trigger();
     hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
   } else if (state.exhibitId === 'scuba') triggerWhaleAnswer();
@@ -5782,9 +5849,11 @@ function setTimeLens(active) {
     cancelSlabLightMemory();
     cancelFirstTouch();
     cancelCastleDraw();
+    cancelCathedralLight();
   }
   syncFirstTouchBtn();
   syncCastleDrawBtn();
+  syncCathedralLightBtn();
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
   xrRig.setTimeLensVisible(state.timeLensActive);
@@ -5912,6 +5981,15 @@ function applyTempleOrbToVisuals() {
       ? 0.28 + tw.eyeAlignment * 0.34 + tw.heartbeatBoost * 0.25
       : (st.active ? 0.35 + st.lightIntensity * 0.45 : 0.0);
   }
+  cathedralLight.syncRingRims(Boolean(
+    state.edition === 'enhanced'
+    && !state.splitActive
+    && !state.timeLensActive
+    && !state.xrayActive
+    && st.active
+    && !tw.active
+    && !cathedralLight.isActive()
+  ));
 }
 
 function setSlabsHeadlight(on) {
@@ -6187,6 +6265,7 @@ function handleRayInteraction(rc, phase = 'click') {
   }
 
   if (state.exhibitId === 'temple' && phase === 'click') {
+    cancelCathedralLight();
     state.templeOrbSim?.trigger();
     hud.showToast('Temple Orb awakened — 12s cyan resonance cycle!');
     return;
@@ -6373,6 +6452,8 @@ window.addEventListener('keydown', (e) => {
     triggerFirstTouch();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'castle') {
     triggerCastleDraw();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'temple') {
+    triggerCathedralLight();
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -6534,7 +6615,9 @@ renderer.setAnimationLoop((_timestamp, xrFrame) => {
       const aim = xrRig.getTwoHandedAimState(new THREE.Vector3(0, 1.8, 0));
       stepOrbRitual(dt, state.orbRitual.holdingDesktop || (aim.bothAiming && aim.separationMeters > 0.42));
       stepTempleWelcome(dt);
+      cathedralLight.step(dt, isCathedralLightModeAllowed() && !state.templeWelcome.active && !state.templeOrbSim.active);
       applyTempleOrbToVisuals();
+      syncCathedralLightBtn();
     }
     if (state.squisherSim) {
       state.squisherSim.step(dt);
@@ -6924,7 +7007,11 @@ window.__ZIPPIELAND__ = {
       if (state.exhibitId === 'figures') applyDragonPuppets(d);
       if (state.exhibitId === 'car') stepCarWind(d);
       if (state.exhibitId === 'monolith') stepMonolithBlink(d);
-      if (state.exhibitId === 'temple') stepTempleWelcome(d);
+      if (state.exhibitId === 'temple') {
+        stepTempleWelcome(d);
+        cathedralLight.step(d, isCathedralLightModeAllowed() && !state.templeWelcome.active && !(state.templeOrbSim?.active));
+        syncCathedralLightBtn();
+      }
       if (state.exhibitId === 'stairway') {
         updateStairwaySeals();
         stepStairwayMemory();
@@ -7084,8 +7171,21 @@ window.__ZIPPIELAND__ = {
       origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (sl.origExtrasBaseline ?? 0)),
     };
   },
-  triggerTempleOrb: () => state.templeOrbSim?.trigger() ?? false,
+  triggerTempleOrb: () => {
+    cancelCathedralLight();
+    return state.templeOrbSim?.trigger() ?? false;
+  },
   getTempleOrbState: () => state.templeOrbSim?.getState() ?? null,
+  triggerCathedralLight: () => triggerCathedralLight(),
+  cancelCathedralLight: () => cancelCathedralLight(),
+  getCathedralLightState: () => ({
+    ...cathedralLight.getDebugState(),
+    welcomeActive: Boolean(state.templeWelcome.active),
+    welcomePending: Boolean(state.templeWelcome.knowsVisitor && !state.templeWelcome.fired),
+    orbActive: Boolean(state.templeOrbSim?.active),
+    camPos: [Number(camera.position.x.toFixed(4)), Number(camera.position.y.toFixed(4)), Number(camera.position.z.toFixed(4))],
+    camTarget: [Number(controls.target.x.toFixed(4)), Number(controls.target.y.toFixed(4)), Number(controls.target.z.toFixed(4))],
+  }),
   getSquisherState: () => state.squisherSim?.getState() ?? null,
   attemptSquishBoing: (opts) => triggerSquishBoing(opts),
   triggerSquisherFreeze: (opts) => triggerSquisherFreeze(opts),

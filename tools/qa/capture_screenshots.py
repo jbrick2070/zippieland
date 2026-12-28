@@ -1213,8 +1213,13 @@ def main() -> int:
             orig_rings_em = page.evaluate("() => window.__ZIPPIELAND__.getTempleOrigRingEmissives()")
             assertions["temple_orig_ring_emissives"] = orig_rings_em
             assertions["temple_orig_rings_emissive"] = bool(len(orig_rings_em) == 4 and all(e[2] > 0.5 for e in orig_rings_em))
-            page.screenshot(path=str(OUT_DIR / "15_temple_orb_1997.png"))
-            print("Captured 15_temple_orb_1997.png")
+            cl_rim_active_count = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()?.rimVisibleCount ?? 0")
+            p15_path = OUT_DIR / "15_temple_orb_1997.png"
+            if not p15_path.exists():
+                page.screenshot(path=str(p15_path))
+                print("Captured 15_temple_orb_1997.png")
+            else:
+                print("Preserved existing archival baseline 15_temple_orb_1997.png")
 
             # 15b. THE TEMPLE REMEMBERS — return-visit recognition (column ripple, eye alignment, heartbeat!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 })")
@@ -1222,6 +1227,8 @@ def main() -> int:
             page.evaluate("() => { for (let i = 0; i < 23; i++) window.__ZIPPIELAND__.stepSim(0.095); }")
             wait_frames(page, 6)
             tw = page.evaluate("() => window.__ZIPPIELAND__.getTempleWelcomeState()")
+            cl_welcome_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            cl_rim_during_welcome = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()?.rimVisibleCount ?? 99")
             assertions["temple_welcome_state"] = tw
             assertions["temple_welcome_proven"] = bool(
                 tw
@@ -1234,13 +1241,183 @@ def main() -> int:
                 and tw.get("bannerOpacity", 0) > 0.85
             )
             assertions["temple_welcome_orig_untouched"] = bool(tw and tw.get("origOrbScale", 99) < 0.05)
-            page.screenshot(path=str(OUT_DIR / "15b_temple_remembers.png"))
-            print("Captured 15b_temple_remembers.png")
+            p15b_path = OUT_DIR / "15b_temple_remembers.png"
+            if not p15b_path.exists():
+                page.screenshot(path=str(p15b_path))
+                print("Captured 15b_temple_remembers.png")
+            else:
+                print("Preserved existing archival baseline 15b_temple_remembers.png")
             page.evaluate("() => { for (let i = 0; i < 40; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
             tw_end = page.evaluate("() => window.__ZIPPIELAND__.getTempleWelcomeState()")
             assertions["temple_welcome_end_state"] = tw_end
             assertions["temple_welcome_settled"] = bool(
                 tw_end and tw_end.get("fired") is True and tw_end.get("active") is False and tw_end.get("bannerOpacity", 1) == 0
+            )
+
+            # 15c-15e. SPRINT 42: 1997 TEMPLE OF THE ORB — "THE CATHEDRAL OF LIGHT" (0 cr, zero AI meshes!)
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(true)")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            cl_orig_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            cl_split_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            cl_dock_split = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            cl_tl_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            cl_xray_rej = page.evaluate("() => window.__ZIPPIELAND__.triggerCathedralLight()")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+            cl_dock_enh = page.evaluate("""() => {
+                const dock = document.getElementById('hud-dock');
+                return { vrRight: document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999, scrollW: dock?.scrollWidth ?? 0, clientW: dock?.clientWidth ?? 0 };
+            }""")
+
+            cl_chimes_before = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+            wait_frames(page, 2)
+            cl_mem_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+
+            # Real DOM 'g' start -> invocation (0.90s) -> 15c resonance (3.20s) -> procession (6.90s) -> 15d vault (9.20s) -> 15e benediction (10.60s) -> idle (12.10s)
+            page.keyboard.press("g")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.90)")
+            cl_inv = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.30)")
+            cl_15c = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            cl_15c_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "15c_temple_resonance_waves.png"))
+            print("Captured 15c_temple_resonance_waves.png")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(3.70)")
+            cl_proc = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+
+            # Switch to Gothic Vaults upward shot (vp 2) for 15d MONEY SHOT at 9.20s!
+            page.click('[data-vp-index="2"]')
+            page.wait_for_timeout(200)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(2.30)")
+            cl_15d = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            cl_15d_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "15d_temple_vault_tracery.png"))
+            print("Captured 15d_temple_vault_tracery.png")
+
+            # Return to Nave & Orb (vp 0) for 15e Benediction at 10.60s!
+            page.click('[data-vp-index="0"]')
+            page.wait_for_timeout(200)
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.40)")
+            cl_15e = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            cl_15e_toast_hidden = page.evaluate("() => document.getElementById('toast-banner')?.classList?.contains('hidden') ?? true")
+            wait_frames(page, 2)
+            page.screenshot(path=str(OUT_DIR / "15e_temple_benediction.png"))
+            print("Captured 15e_temple_benediction.png")
+
+            # Finish cleanly at 12.10s!
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.50)")
+            cl_done = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            cl_chimes_after = page.evaluate("() => window.__ZIPPIELAND__.getChimeStarts()")
+
+            # Real dock button start/cancel + mode interruptions + authentic Orb priority
+            page.click('#btn-temple-light')
+            cl_btn_phase = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()?.phase")
+            page.click('#btn-temple-light')
+            cl_btn_cancel = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()?.phase")
+            cl_interrupts = {}
+            for lbl, js in [
+                ("orig", "window.__ZIPPIELAND__.setEdition('original', false)"),
+                ("split", "window.__ZIPPIELAND__.setEdition('enhanced', true)"),
+                ("timelens", "window.__ZIPPIELAND__.setTimeLens(true)"),
+                ("xray", "window.__ZIPPIELAND__.setXRay(true)"),
+            ]:
+                page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.triggerCathedralLight(); window.__ZIPPIELAND__.stepSim(1.5); }")
+                page.evaluate(f"() => {{ {js}; }}")
+                si = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+                cl_interrupts[lbl] = bool(si and si.get("phase") == "idle" and si.get("rootPresent") is False)
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(false); window.__ZIPPIELAND__.setEdition('enhanced', false); }")
+
+            # Authentic Orb priority interrupts Cathedral!
+            page.evaluate("() => { window.__ZIPPIELAND__.triggerCathedralLight(); window.__ZIPPIELAND__.stepSim(1.5); window.__ZIPPIELAND__.triggerTempleOrb(); }")
+            cl_orb_prio = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            # Wait out orb or re-enter clean temple for 10-cycle rendered stress test
+            page.evaluate("async () => { await window.__ZIPPIELAND__.enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 }); window.__ZIPPIELAND__.stepSim(6.5); }")
+            wait_frames(page, 2)
+            cl_mem_stress_base = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("""async () => {
+                const z = window.__ZIPPIELAND__;
+                for (let c = 0; c < 10; c++) {
+                    z.triggerCathedralLight();
+                    if (c % 2 === 0) {
+                        z.stepSim(6.5); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(2.7); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.stepSim(2.9);
+                    } else {
+                        z.stepSim(5.5); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        z.cancelCathedralLight();
+                    }
+                    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }
+            }""")
+            wait_frames(page, 2)
+            cl_stress = page.evaluate("() => window.__ZIPPIELAND__.getCathedralLightState()")
+            cl_mem_stress_after = page.evaluate("() => window.__ZIPPIELAND__.getRendererMemoryInfo()")
+            page.evaluate("() => window.__ZIPPIELAND__.setQaManualClock(false)")
+
+            expected_radii = [3.02, 2.30, 1.58, 0.86]
+            cl_radii_ok = bool(cl_15c and len(cl_15c.get("waveRadii", [])) == 4 and all(abs(cl_15c["waveRadii"][i] - expected_radii[i]) <= 0.015 for i in range(4)))
+            assertions["cathedral_light_state"] = {
+                "rim_active_count": cl_rim_active_count,
+                "rim_during_welcome": cl_rim_during_welcome,
+                "welcome_rej": cl_welcome_rej,
+                "orig_rej": cl_orig_rej,
+                "split_rej": cl_split_rej,
+                "tl_rej": cl_tl_rej,
+                "xray_rej": cl_xray_rej,
+                "dock_enh": cl_dock_enh,
+                "dock_split": cl_dock_split,
+                "inv": cl_inv,
+                "p15c": cl_15c,
+                "p15c_toast_hidden": cl_15c_toast_hidden,
+                "radii_ok": cl_radii_ok,
+                "proc": cl_proc,
+                "p15d": cl_15d,
+                "p15d_toast_hidden": cl_15d_toast_hidden,
+                "p15e": cl_15e,
+                "p15e_toast_hidden": cl_15e_toast_hidden,
+                "done": cl_done,
+                "chimes_delta": cl_chimes_after - cl_chimes_before,
+                "btn_phase": cl_btn_phase,
+                "btn_cancel": cl_btn_cancel,
+                "interrupts": cl_interrupts,
+                "orb_prio": cl_orb_prio,
+                "mem_base": cl_mem_stress_base,
+                "mem_after": cl_mem_stress_after,
+                "stress_10": cl_stress,
+            }
+            assertions["cathedral_light_proven"] = bool(
+                cl_rim_active_count == 4 and cl_rim_during_welcome == 0 and cl_welcome_rej is False
+                and cl_orig_rej is False and cl_split_rej is False and cl_tl_rej is False and cl_xray_rej is False
+                and cl_dock_enh["vrRight"] <= 1438 and cl_dock_enh["scrollW"] == cl_dock_enh["clientW"]
+                and cl_dock_split["vrRight"] <= 1438 and cl_dock_split["scrollW"] == cl_dock_split["clientW"]
+                and cl_inv and cl_inv.get("phase") == "invocation" and cl_inv.get("sparkVisible") is True and cl_inv.get("floorHaloVisible") is True
+                and cl_15c and cl_15c.get("meshCount") == 108 and cl_15c.get("columnCount") == 12 and cl_15c.get("rowCounts") == [2,4,4,2]
+                and cl_15c.get("ribCount") == 20 and cl_15c.get("diagCount") == 20 and cl_15c.get("ringCount") == 4
+                and cl_15c.get("maxAnchorErr", 99) <= 0.001
+                and cl_radii_ok is True and cl_15c_toast_hidden is True
+                and cl_proc and cl_proc.get("completedColumns") == 12
+                and cl_15d and cl_15d.get("phase") == "vault" and cl_15d.get("completedRibs") == 20 and cl_15d.get("completedDiags") == 20 and cl_15d.get("litApexes") == 5
+                and cl_15d_toast_hidden is True
+                and cl_15e and cl_15e.get("phase") == "benediction" and cl_15e.get("moteCount") == 192 and cl_15e.get("motesVisible") is True
+                and cl_15e_toast_hidden is True
+                and cl_done and cl_done.get("phase") == "idle" and cl_done.get("completedCount") == 1 and cl_done.get("rootPresent") is False
+                and cl_done.get("ownedGeos") == 0 and cl_done.get("ownedMats") == 0 and cl_done.get("ownedTexs") == 0
+                and cl_chimes_after == cl_chimes_before
+                and cl_btn_phase == "invocation" and cl_btn_cancel == "idle"
+                and all(cl_interrupts.values())
+                and cl_orb_prio and cl_orb_prio.get("phase") == "idle" and cl_orb_prio.get("orbActive") is True
+                and cl_stress and cl_stress.get("ownedGeos") == 0 and cl_stress.get("ownedMats") == 0 and cl_stress.get("ownedTexs") == 0
+                and cl_mem_stress_after["geometries"] == cl_mem_stress_base["geometries"]
+                and cl_mem_stress_after["textures"] == cl_mem_stress_base["textures"]
             )
 
             # 16. 1997 The Stairway (stairwy.wrl — 2nd Festival Hub, Stairway of Secrets Six Seals!)
@@ -2743,6 +2920,9 @@ def main() -> int:
         failed = True
     if not assertions.get("castle_draws_proven"):
         print(f"FAIL: Sprint 41 Castle Draws Itself failed: {assertions.get('castle_draws_state')}")
+        failed = True
+    if not assertions.get("cathedral_light_proven"):
+        print(f"FAIL: Sprint 42 Cathedral of Light failed: {assertions.get('cathedral_light_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

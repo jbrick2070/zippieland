@@ -544,6 +544,7 @@ export class CastleAwakensController {
     this._buildSurvey(root, flareTex);
     this._buildMasonry(root);
     this._buildCoronation(root, flareTex);
+    this.maxAnchorErr = 0;
     this._buildPennants(root);
     this._buildWindows(root);
     this._buildDrawbridge(root);
@@ -553,7 +554,6 @@ export class CastleAwakensController {
     this.toastHidden = false;
     this.firedPhases.clear();
     this.firedPhases.add('survey');
-    this.maxAnchorErr = 0;
 
     const btn = document.getElementById('btn-castle-draw');
     if (btn) btn.classList.add('active');

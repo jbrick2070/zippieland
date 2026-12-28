@@ -546,7 +546,8 @@ body.exhibit-hand #hud-dock .dock-btn {
 }
 
 #btn-first-touch:disabled,
-#btn-castle-draw:disabled {
+#btn-castle-draw:disabled,
+#btn-temple-light:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
