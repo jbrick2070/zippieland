@@ -1,0 +1,53 @@
+{
+  "ARCH": {
+    "label": "SANCTUARY ARCH \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/gap_arch_clay.glb",
+    "verts": 34661,
+    "tris": 16955,
+    "sizeMeters": [
+      0.8198,
+      0.9995,
+      0.2212
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 934540
+  },
+  "OCULUS": {
+    "label": "CELESTIAL OCULUS v2 \u00b7 Meshy 7.5 2K (25 cr, tri)",
+    "url": "/commissions/museum-in-the-gap/masters/gap_oculus_clay.glb",
+    "verts": 16802,
+    "tris": 20000,
+    "sizeMeters": [
+      1.9016,
+      1.9019,
+      0.1545
+    ],
+    "centerMeters": [
+      -0.0001,
+      0.0001,
+      -0.0002
+    ],
+    "fileSizeBytes": 1047808
+  },
+  "PLINTH": {
+    "label": "ALTAR PLINTH \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/gap_plinth_clay.glb",
+    "verts": 31110,
+    "tris": 16214,
+    "sizeMeters": [
+      0.9995,
+      0.4956,
+      0.9995
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 844864
+  }
+}

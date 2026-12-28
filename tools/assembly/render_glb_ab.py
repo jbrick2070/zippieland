@@ -32,6 +32,15 @@ elif PRESET == "hub_v1":
     ]
     SHEET_NAME = "hub_v1_clay_sheet.png"
     METRICS_NAME = "hub_v1_clay_metrics.json"
+elif PRESET == "gap_arch":
+    QA_DIR = REPO_ROOT / "commissions" / "museum-in-the-gap" / "qa"
+    MODELS = [
+        ("ARCH", "SANCTUARY ARCH · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/gap_arch_clay.glb"),
+        ("OCULUS", "CELESTIAL OCULUS v2 · Meshy 7.5 2K (25 cr, tri)", "/commissions/museum-in-the-gap/masters/gap_oculus_clay.glb"),
+        ("PLINTH", "ALTAR PLINTH · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/gap_plinth_clay.glb"),
+    ]
+    SHEET_NAME = "gap_arch_clay_sheet.png"
+    METRICS_NAME = "gap_arch_clay_metrics.json"
 else:
     MODELS = [
         ("A", "A · Meshy 7.5 (20 cr, tri)", "/commissions/museum-in-the-gap/masters/crown_A_meshy75_clay.glb"),
@@ -117,7 +126,7 @@ def main() -> int:
     metrics = {}
     tile_w, tile_h = 512, 512
     header_h = 44
-    sheet = Image.new("RGB", (tile_w * 4, (tile_h + header_h) * 2), (216, 220, 226))
+    sheet = Image.new("RGB", (tile_w * 4, (tile_h + header_h) * len(MODELS)), (216, 220, 226))
     draw = ImageDraw.Draw(sheet)
     font = get_font(18)
 

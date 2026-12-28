@@ -451,8 +451,13 @@ def main() -> int:
             page.wait_for_timeout(1400)
             wait_frames(page, 12)
             gap_status = page.evaluate("() => window.__ZIPPIELAND__.getGapCommissionStatus()")
+            gap_arch = page.evaluate("() => window.__ZIPPIELAND__.getGapArchitectureStatus()")
             assertions["gap_chamber_active"] = True
             assertions["gap_commission_status"] = gap_status
+            assertions["gap_architecture_status"] = gap_arch
+            assertions["gap_architecture_loaded"] = bool(
+                gap_arch and gap_arch.get("arch") and gap_arch.get("oculus") and gap_arch.get("plinth")
+            )
             assertions["gap_crown_commissioned"] = bool(gap_status and gap_status.get("crown") is True)
             assertions["gap_triptych_commissioned"] = bool(
                 gap_status and gap_status.get("crown") and gap_status.get("hand") and gap_status.get("eye")
@@ -487,6 +492,12 @@ def main() -> int:
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "20d_orbital_eye_closeup.png"))
             print("Captured 20d_orbital_eye_closeup.png")
+
+            # 20h. SUSPENDED CELESTIAL OCULUS + 26-TRIANGLE MOON + RIBBED ARCHES (viewpoint 4)
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(4)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20h_gap_celestial_oculus.png"))
+            print("Captured 20h_gap_celestial_oculus.png")
 
             # 20e. ARCHIVAL REVELATION + PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
             page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true); }")
@@ -652,7 +663,10 @@ def main() -> int:
             c_end = page.evaluate("() => window.__ZIPPIELAND__.getHubConstellationState()")
             assertions["hub_constellation_end_state"] = c_end
             assertions["hub_constellation_settled"] = bool(
-                c_end and c_end.get("ceremonyActive") is False and c_end.get("bannerOpacity", 1) == 0
+                c_end
+                and c_end.get("ceremonyActive") is False
+                and c_end.get("bannerOpacity", 1) == 0
+                and c_end.get("curatorAction") == "idle"
             )
 
             # 01f. MUSEUM CURATOR AUTOMATON & ASTROLABE CLOSE-UP (waving hello!)
@@ -771,6 +785,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_triptych_commissioned"):
         print(f"FAIL: Full Gap triptych did not load: {assertions.get('gap_commission_status')}")
+        failed = True
+    if not assertions.get("gap_architecture_loaded"):
+        print(f"FAIL: Sprint 20 Gap architecture did not load: {assertions.get('gap_architecture_status')}")
         failed = True
     if not assertions.get("gap_breath_enforced"):
         print(f"FAIL: Breath Between trigger/cooldown failed: pair={assertions.get('gap_breath_pair')} state={assertions.get('gap_breath_state')}")

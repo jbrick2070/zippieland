@@ -2849,6 +2849,7 @@ window.__ZIPPIELAND__ = {
     hand: Boolean(state.gapChamber?.slots.get('hand')?.loadedCommission),
     eye: Boolean(state.gapChamber?.slots.get('eye')?.loadedCommission),
   }),
+  getGapArchitectureStatus: () => state.gapChamber?.getArchitectureStatus?.() ?? null,
   triggerGapBreath: (key = 'crown') => state.gapChamber?.triggerBreath(key) ?? false,
   getGapBreathState: () => state.gapChamber?.getBreathState() ?? null,
   triggerGapHighFive: () => triggerGapHighFive(),

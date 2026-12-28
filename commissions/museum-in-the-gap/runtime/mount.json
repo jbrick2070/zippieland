@@ -19,5 +19,37 @@
     "offsetY": 0.0,
     "offsetZ": 0.0,
     "rotY": 0.0
+  },
+  "architecture": {
+    "arch": {
+      "file": "gap-sanctuary-arch.glb",
+      "concept": "gap_arch_concept.png (4 cr Meshy nano-banana-3)",
+      "geoTaskId": "01a2ba90-a43a-7371-9425-079224cd471f",
+      "geoModel": "meshy-t3-preview (quad, 16955t)",
+      "textureTaskId": "01a2ba91-63f6-709b-829d-43e95f9d7968",
+      "textureModel": "meshy-7 (2k PBR)",
+      "heightMeters": 9.2,
+      "arcRadius": 11.4,
+      "anglesDeg": [-64, -32, 0, 32, 64]
+    },
+    "oculus": {
+      "file": "gap-celestial-oculus.glb",
+      "concept": "gap_oculus_concept_gray.png (4 cr Meshy nano-banana-3, composited onto #D8DCE2)",
+      "geoTaskId": "01a2ba92-8e9b-7633-ae9e-8da3cbf26bd5",
+      "geoModel": "meshy-7.5 (2k, tri, 20000t; rerolled after rejecting sealed t3-preview disc)",
+      "textureTaskId": "01a2ba93-71a7-7399-91b3-ab3eda704656",
+      "textureModel": "meshy-7 (2k PBR)",
+      "diameterMeters": 6.4,
+      "position": [0, 9.95, -6.5]
+    },
+    "plinth": {
+      "file": "gap-altar-plinth.glb",
+      "concept": "gap_plinth_concept.jpg (0 cr built-in Nano Banana)",
+      "geoTaskId": "01a2ba90-adf7-7768-8dff-05cc0ee2dce2",
+      "geoModel": "meshy-t3-preview (quad, 16214t)",
+      "textureTaskId": "01a2ba91-67cf-70d7-aea9-8610178cfa32",
+      "textureModel": "meshy-7 (2k PBR)",
+      "heightMeters": 0.62
+    }
   }
 }

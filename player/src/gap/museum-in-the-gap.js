@@ -334,9 +334,55 @@ export async function buildGapChamber(opts = {}) {
   const slots = new Map();
   const housingGroups = [];
   const relicSpinners = [];
+  const legacyPedestals = [];
+  const sanctuaryArchGroup = new THREE.Group();
+  sanctuaryArchGroup.name = 'GapSanctuaryArchitecture';
+  group.add(sanctuaryArchGroup);
+  housingGroups.push(sanctuaryArchGroup);
+
+  // Sprint 20: 2-step circular marble ceremonial dais (FREE local Tatami PBR, hides in Archival Revelation!)
+  if (tatamiBase) {
+    const daisBase = tatamiBase.clone(); daisBase.needsUpdate = true; daisBase.repeat.set(4, 4);
+    const daisNorm = tatamiNorm ? tatamiNorm.clone() : null; if (daisNorm) { daisNorm.needsUpdate = true; daisNorm.repeat.set(4, 4); }
+    const daisRough = tatamiRough ? tatamiRough.clone() : null; if (daisRough) { daisRough.needsUpdate = true; daisRough.repeat.set(4, 4); }
+    const daisAo = tatamiAo ? tatamiAo.clone() : null; if (daisAo) { daisAo.needsUpdate = true; daisAo.repeat.set(4, 4); }
+    const daisMat = new THREE.MeshStandardMaterial({
+      color: '#a8849e',
+      map: daisBase,
+      normalMap: daisNorm,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: daisRough,
+      aoMap: daisAo,
+      aoMapIntensity: 0.45,
+      roughness: 0.88,
+      metalness: 0.14,
+      envMapIntensity: 0.72,
+    });
+    const step1Geo = new THREE.CylinderGeometry(8.6, 8.8, 0.09, 64);
+    step1Geo.setAttribute('uv2', step1Geo.attributes.uv);
+    const step1 = new THREE.Mesh(step1Geo, daisMat);
+    step1.position.set(0, 0.045, -2.4);
+    sanctuaryArchGroup.add(step1);
+
+    const step2Geo = new THREE.CylinderGeometry(7.5, 7.65, 0.09, 64);
+    step2Geo.setAttribute('uv2', step2Geo.attributes.uv);
+    const step2 = new THREE.Mesh(step2Geo, daisMat);
+    step2.position.set(0, 0.135, -2.4);
+    sanctuaryArchGroup.add(step2);
+
+    const brassTrimMat = new THREE.MeshStandardMaterial({ color: '#c8a862', roughness: 0.32, metalness: 0.82, envMapIntensity: 1.2 });
+    const trim1 = new THREE.Mesh(new THREE.TorusGeometry(8.6, 0.024, 10, 96), brassTrimMat);
+    trim1.rotation.x = Math.PI / 2;
+    trim1.position.set(0, 0.092, -2.4);
+    sanctuaryArchGroup.add(trim1);
+    const trim2 = new THREE.Mesh(new THREE.TorusGeometry(7.5, 0.024, 10, 96), brassTrimMat);
+    trim2.rotation.x = Math.PI / 2;
+    trim2.position.set(0, 0.182, -2.4);
+    sanctuaryArchGroup.add(trim2);
+  }
 
   for (const def of socketDefs) {
-    // Stepped rose-marble pedestal column
+    // Stepped rose-marble pedestal column (fallback until gap-altar-plinth.glb loads)
     const pedGeo = new THREE.CylinderGeometry(def.radius * 0.62, def.radius * 0.78, 0.72, 32);
     pedGeo.setAttribute('uv2', pedGeo.attributes.uv);
     const ped = new THREE.Mesh(
@@ -345,6 +391,7 @@ export async function buildGapChamber(opts = {}) {
     );
     ped.position.set(def.pos[0], 0.36, def.pos[2]);
     group.add(ped);
+    legacyPedestals.push(ped);
 
     const trim = new THREE.Mesh(
       new THREE.TorusGeometry(def.radius * 0.64, 0.032, 10, 48),
@@ -353,6 +400,7 @@ export async function buildGapChamber(opts = {}) {
     trim.rotation.x = Math.PI / 2;
     trim.position.set(def.pos[0], 0.725, def.pos[2]);
     group.add(trim);
+    legacyPedestals.push(trim);
 
     // Subtle colored reflection pool beneath each reliquary housing
     const pool = new THREE.PointLight(def.accent, 4.9, 6.2, 1.6);
@@ -449,7 +497,7 @@ export async function buildGapChamber(opts = {}) {
     new THREE.PlaneGeometry(2.8, 0.8),
     new THREE.MeshBasicMaterial({ map: retTex, side: THREE.DoubleSide, toneMapped: false })
   );
-  retMesh.position.set(0, 2.2, 11.2);
+  retMesh.position.set(0, 2.2, 15.8);
   retMesh.rotation.y = Math.PI;
   retMesh.userData.gapAction = 'returnRoom';
   group.add(retMesh);
@@ -544,7 +592,7 @@ export async function buildGapChamber(opts = {}) {
   });
   const shockPlane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), shockMat);
   shockPlane.rotation.x = -Math.PI / 2;
-  shockPlane.position.set(-5.1, 0.025, -2.0);
+  shockPlane.position.set(-5.1, 0.195, -2.0);
   shockPlane.visible = false;
   group.add(shockPlane);
 
@@ -774,8 +822,107 @@ export async function buildGapChamber(opts = {}) {
     loadCommissionGlb('eye', '/commissions/museum-in-the-gap/runtime/orbital-eye.glb', mountConfig.eye),
   ]);
 
+  // Sprint 20: Load contemporary Gap Sanctuary Architecture GLBs (all fade with Archival Revelation!)
+  const archStatus = { arch: false, oculus: false, plinth: false };
+  let oculusSpinner = null;
+  const applyStdEnv = (root, intensity = 1.1) => {
+    root.traverse((o) => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+            m.envMapIntensity = intensity;
+            m.needsUpdate = true;
+          }
+        }
+      }
+    });
+  };
+  await Promise.all([
+    gltfLoader.loadAsync('/commissions/museum-in-the-gap/runtime/gap-sanctuary-arch.glb').then((gltf) => {
+      const proto = gltf.scene;
+      proto.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(proto);
+      const sz = b.getSize(new THREE.Vector3());
+      const sc = 9.2 / Math.max(sz.y, 0.01);
+      proto.scale.setScalar(sc);
+      proto.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(proto);
+      const ct = b2.getCenter(new THREE.Vector3());
+      proto.position.set(-ct.x, -b2.min.y, -ct.z);
+      applyStdEnv(proto, 1.05);
+
+      const angles = [-64, -32, 0, 32, 64];
+      const radius = 11.4;
+      for (const deg of angles) {
+        const rad = THREE.MathUtils.degToRad(deg);
+        const ax = Math.sin(rad) * radius;
+        const az = -2.0 - Math.cos(rad) * radius;
+        const inst = proto.clone(true);
+        const wrap = new THREE.Group();
+        wrap.position.set(ax, 0, az);
+        wrap.lookAt(0, 0, -2.0);
+        wrap.add(inst);
+        sanctuaryArchGroup.add(wrap);
+      }
+      // Subtle uplights bathing the fluted porcelain arches
+      for (const [lx, lz, col, inten] of [[-7.2, -9.2, '#6ce6ff', 3.4], [0, -11.6, '#ffd690', 4.0], [7.2, -9.2, '#ff86dc', 3.2]]) {
+        const ul = new THREE.PointLight(col, inten, 16, 1.4);
+        ul.position.set(lx, 2.2, lz);
+        sanctuaryArchGroup.add(ul);
+      }
+      archStatus.arch = true;
+    }).catch((err) => console.warn('Gap sanctuary arch load skipped:', err)),
+
+    gltfLoader.loadAsync('/commissions/museum-in-the-gap/runtime/gap-celestial-oculus.glb').then((gltf) => {
+      const oc = gltf.scene;
+      oc.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(oc);
+      const sz = b.getSize(new THREE.Vector3());
+      const sc = 6.4 / Math.max(sz.x, sz.y, 0.01);
+      oc.scale.setScalar(sc);
+      oc.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(oc);
+      const ct = b2.getCenter(new THREE.Vector3());
+      oc.position.set(-ct.x, -ct.y, -ct.z);
+      applyStdEnv(oc, 1.2);
+      const tiltGroup = new THREE.Group();
+      tiltGroup.position.set(0, 9.95, -6.5);
+      tiltGroup.rotation.x = 0.22;
+      oculusSpinner = new THREE.Group();
+      oculusSpinner.add(oc);
+      tiltGroup.add(oculusSpinner);
+      sanctuaryArchGroup.add(tiltGroup);
+      archStatus.oculus = true;
+    }).catch((err) => console.warn('Gap celestial oculus load skipped:', err)),
+
+    gltfLoader.loadAsync('/commissions/museum-in-the-gap/runtime/gap-altar-plinth.glb').then((gltf) => {
+      const proto = gltf.scene;
+      proto.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(proto);
+      const sz = b.getSize(new THREE.Vector3());
+      const sc = 0.62 / Math.max(sz.y, 0.01);
+      proto.scale.setScalar(sc);
+      proto.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(proto);
+      const ct = b2.getCenter(new THREE.Vector3());
+      proto.position.set(-ct.x, -b2.min.y, -ct.z);
+      applyStdEnv(proto, 1.1);
+      for (const def of socketDefs) {
+        const inst = proto.clone(true);
+        const w = new THREE.Group();
+        w.position.set(def.pos[0], 0.175, def.pos[2]);
+        w.scale.setScalar(def.key === 'crown' ? 1.18 : 1.0);
+        w.add(inst);
+        sanctuaryArchGroup.add(w);
+      }
+      for (const lp of legacyPedestals) lp.visible = false;
+      archStatus.plinth = true;
+    }).catch((err) => console.warn('Gap altar plinth load skipped:', err)),
+  ]);
+
   const viewpoints = [
-    { id: 'vista', label: 'Sanctuary Vista', position: [0, 2.85, 11.4], target: [0, 3.35, -4.5] },
+    { id: 'vista', label: 'Sanctuary Vista', position: [0, 3.05, 13.0], target: [0, 3.95, -4.5] },
     { id: 'hand', label: 'Hand Oracle', position: [-4.15, 3.05, 2.65], target: [-5.1, 1.88, -2.0] },
     { id: 'crown', label: 'First Crown', position: [0, 3.15, 0.9], target: [0, 2.02, -4.5] },
     { id: 'eye', label: 'Orbital Eye', position: [5.0, 3.15, 2.85], target: [5.1, 1.88, -2.0] },
@@ -935,6 +1082,9 @@ export async function buildGapChamber(opts = {}) {
         alpha: Number(housingFade.alpha.toFixed(4)),
       };
     },
+    getArchitectureStatus() {
+      return { ...archStatus };
+    },
     loadCommissionGlb,
     update(dt, time, activeCamera = null, controllerPositions = []) {
       const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
@@ -949,6 +1099,7 @@ export async function buildGapChamber(opts = {}) {
       }
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
+      if (oculusSpinner) oculusSpinner.rotation.z = -time * 0.06;
       relicSpinners.forEach((r, i) => {
         if (i === 1 && handRelicObj) {
           r.rotation.y = Math.sin(time * 0.6) * 0.35;

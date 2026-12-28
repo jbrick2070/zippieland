@@ -1048,6 +1048,32 @@ export async function buildFestivalHub(catalog, envMap = null) {
   const astroLightRim = new THREE.PointLight('#5ef6ff', 1.6, 7.5, 1.5);
   astroLightRim.position.set(0, 1.5, -3.6);
   group.add(astroLightRim);
+  const astroBackWarm = new THREE.PointLight('#ffd27d', 3.4, 8.5, 1.4);
+  astroBackWarm.position.set(0, 2.35, -3.9);
+  group.add(astroBackWarm);
+
+  // Subtle radial contact shadows beneath Astrolabe & Curator (Astra #19 polish)
+  const shCanvas = document.createElement('canvas');
+  shCanvas.width = shCanvas.height = 128;
+  const shCtx = shCanvas.getContext('2d');
+  const shGrad = shCtx.createRadialGradient(64, 64, 8, 64, 64, 62);
+  shGrad.addColorStop(0.0, 'rgba(0, 0, 0, 0.72)');
+  shGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.34)');
+  shGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  shCtx.fillStyle = shGrad;
+  shCtx.fillRect(0, 0, 128, 128);
+  const contactTex = new THREE.CanvasTexture(shCanvas);
+  const mkContactShadow = (x, z, radius) => {
+    const m = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 36),
+      new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.015, z);
+    group.add(m);
+  };
+  mkContactShadow(0, -2.2, 1.65);
+  mkContactShadow(6.6, 2.2, 1.15);
 
   const curatorKey = new THREE.PointLight('#fff4df', 3.4, 9.5, 1.4);
   curatorKey.position.set(5.4, 2.7, 4.3);
@@ -1075,7 +1101,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
   cpCtx.font = 'bold 34px system-ui, sans-serif';
   cpCtx.fillText('MUSEUM CURATOR', 256, 94);
   cpCtx.fillStyle = '#8ef0ff';
-  cpCtx.font = 'bold 19px system-ui, sans-serif';
+  cpCtx.font = 'bold 23px system-ui, sans-serif';
   cpCtx.fillText('Click to greet · Meshy 7.5 + Mixamo', 256, 130);
   const curPlaqueTex = new THREE.CanvasTexture(curPlaqueCanvas);
   curPlaqueTex.colorSpace = THREE.SRGBColorSpace;
@@ -1109,7 +1135,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
   apCtx.font = 'bold 31px system-ui, sans-serif';
   apCtx.fillText('ARCHIVAL ASTROLABE', 256, 86);
   apCtx.fillStyle = '#8ef0ff';
-  apCtx.font = 'bold 17px system-ui, sans-serif';
+  apCtx.font = 'bold 21px system-ui, sans-serif';
   apCtx.fillText('Centerpiece · Meshy 7.5 2K PBR', 256, 114);
   const astPlaqueTex = new THREE.CanvasTexture(astPlaqueCanvas);
   astPlaqueTex.colorSpace = THREE.SRGBColorSpace;
@@ -1430,6 +1456,7 @@ export async function buildFestivalHub(catalog, envMap = null) {
       tr.comet.material.opacity = 0;
     }
     archGroup.scale.setScalar(1.0);
+    if (curatorAction === 'bow') playCuratorAction('idle');
   }
 
   function triggerConstellationCeremony() {

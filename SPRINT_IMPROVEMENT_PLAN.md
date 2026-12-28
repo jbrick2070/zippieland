@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–19 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **34 verified screenshots**, 0 console/page errors, 19 CLI Astra read-only sign-offs — latest **`🟢 GO — 9.2/10` · `01e` `9.5/10` · Archival Separation `9.6/10`**, **`182 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–20 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Cathedral** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **35 verified screenshots**, 0 console/page errors, 20 CLI Astra read-only sign-offs — latest **`🟢 GO — 9.2/10` · `20` `9.4/10` · `20h` `9.3/10`**, **`275 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -129,12 +129,17 @@
 - ***The Constellation of Memory* (`0 cr`):** 3 radiant curved trails + traveling comet flares launching from `scuba`, `hand`, and `temple` into procedural **Whale, Hand & Orb** star motifs linked by golden ley-lines + **`THE MUSEUM REMEMBERS YOU.`** ceremony banner + synchronized Curator bow (`hub_constellation_proven: true`, `hub_constellation_settled: true`, `hub_curator_wave_proven: true`).
 - **Cumulative Meshy Spend:** **`182 / 3,000 cr`** (`6.07%` of cap).
 
-### 🔜 Sprint 20 — *Gap Sanctuary Architecture Upgrade* (Meshy + Local Tatami PBR, authorized!)
-1. **Monumental ribbed sanctuary arches** (framing the triptych with sacred architectural scale)
-2. **Suspended celestial oculus** (framing the 26-triangle moon while keeping sky unobstructed)
-3. **Stepped marble ceremonial dais** (unifying the three reliquaries & grounding pedestals)
-- All architecture remains contemporary and independently hideable during Archival Revelation (`20e`).
-- **Sprint 21 queued:** Gap Wing 2 (4–6 new contemporary reliquaries for `SCUBA`, `METALMAN`, `CAR`, `SQUISHER`!).
+### ✅ Sprint 20 — *Gap Sanctuary Architecture Upgrade & Hub Polish* (`93 cr`, Astra #20: **`🟢 GO — 9.2/10` · `20` `9.4/10` · `20h` `9.3/10`**)
+- **Strict 4-View Clay QA Reroll Honored:** Rejected sealed RGBA `gap_oculus_clay_v1_rejected.glb` (`t3-preview`, 10 cr) → composited onto solid `#D8DCE2` gray & rerolled cleanly on `meshy-7.5 2k` (`25 cr`, 20,000t, **100% open ring!**) + `meshy-7` 2K PBR (`gap-celestial-oculus.glb`, 10 cr).
+- **5 Monumental Ribbed Sanctuary Arches + 3 Sculpted Octagonal Altar Plinths + 2-Step Tatami PBR Ceremonial Dais:** `gap-sanctuary-arch.glb` (`t3-preview` + `meshy-7` 2K PBR), `gap-altar-plinth.glb` (`0 cr` concept + `t3-preview` + `meshy-7` 2K PBR), and gold-trimmed Tatami ceremonial dais (`0 cr`), all inside `sanctuaryArchGroup` fading cleanly to zero in Archival Revelation (`20e`, legacy trim rings hidden, exit sign moved to `z=15.8`, `Sanctuary Vista` pulled back to `z=13.0` framing full Oculus!).
+- **Astra #19 Hub Polish:** Added contact shadows beneath Astrolabe & Curator, warm golden back-rim light separating Astrolabe metalwork, larger plaque attribution fonts, and Curator returning cleanly to `'idle'` on settled Constellation ceremony.
+- **Cumulative Meshy Spend:** **`275 / 3,000 cr`** (`9.17%` of cap).
+
+### 🔜 Sprint 21 — *Wing 2: The Cathedral of Motion* (Meshy reliquaries, authorized!)
+1. `WHALE.PLG` (c.1995) — ***The Leviathan*** · sweeping tidal ribs
+2. `METALMAN.FIG` (1992) — ***The First Body*** · articulated ivory exoskeleton
+3. `CAR.WLD` roadster (c.1994) — ***The Sunday Machine*** · streamlined chrome speed halo
+4. `squisher.wrl` Squishee (1997) — ***The Heartbeat*** · opposing kinetic crescents
 
 ---
 
