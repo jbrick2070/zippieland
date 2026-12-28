@@ -257,6 +257,21 @@ const state = {
     activeReplayCol: -1,
     activeRippleT: 0,
   },
+  squisherFreeze: {
+    phase: 'idle', // 'idle' | 'unfolding' | 'suspended' | 'collapsing'
+    startSimTime: 0,
+    targetImpactTime: 0,
+    manualTriggered: false,
+    freezesCompleted: 0,
+    chimeFiredCount: 0,
+    lastConvergencePhaseError: null,
+    root: null,
+    echoes: [], // exact 14 + 14 + 9 = 37 Marey silhouettes
+    sharedSphereGeo: null,
+    sharedContourGeo: null,
+    sharedStemGeo: null,
+    origExtrasBaseline: 0,
+  },
   templeWelcome: {
     knowsVisitor: false,
     fired: false,
@@ -650,6 +665,7 @@ function buildExhibitLights(exhibitId, sceneData) {
 
 function setXRay(enabled) {
   state.xrayActive = Boolean(enabled);
+  if (state.xrayActive) cancelSquisherFreeze();
   if (state.bound) state.bound.setXRay(state.xrayActive);
   let pillHtml = '';
   if (state.xrayActive && state.bound) {
@@ -691,6 +707,9 @@ function setEdition(mode, splitActive = false) {
   }
   if (state.keyboardMemory.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
     cancelKeyboardMemory();
+  }
+  if (state.squisherFreeze.phase !== 'idle' && (mode !== 'enhanced' || splitActive)) {
+    cancelSquisherFreeze();
   }
   const tlBtn = document.getElementById('btn-time-lens');
   if (tlBtn) tlBtn.classList.remove('active');
@@ -757,6 +776,7 @@ function clearExhibit() {
   disposeCarWind();
   disposeMonolithBlink();
   disposeKeyboardMemory();
+  disposeSquisherFreeze();
   state.monolithFacadeMatsOrig.clear();
   state.monolithFacadeMatsEnh.clear();
   state.keyboardMeshesOrig.clear();
@@ -1312,8 +1332,13 @@ async function enterExhibit(exhibitId, opts = {}) {
     };
     actionButtons.push({
       id: 'btn-squish-boing',
-      label: 'Boing! (Hit Peak)',
+      label: 'Boing!',
       onClick: () => triggerSquishBoing(),
+    });
+    actionButtons.push({
+      id: 'btn-squisher-freeze',
+      label: 'Freeze (G)',
+      onClick: () => triggerSquisherFreeze({ manual: true }),
     });
   }
 
@@ -1640,6 +1665,368 @@ function stepWhaleWelcome(dt) {
     wel.active = false;
     if (wel.bubbles) wel.bubbles.visible = false;
     if (wel.banner) wel.banner.visible = false;
+  }
+}
+
+// Sprint 37: "The Moment Before Impact" — 1997 Squisher 37-slice Marey chronophotograph (Enhanced only, 0 cr!)
+const SF_PIVOT_Y = 4.0;
+const SF_ARM_LEN = 4.0;
+const SF_COLOR_APPROACH = new THREE.Color('#56e9ff'); // Ice cyan approach
+const SF_COLOR_REBOUND = new THREE.Color('#ac91ff');  // Ultraviolet rebound
+const SF_COLOR_CENTER = new THREE.Color('#ff70bc');   // Center rose ellipsoid
+const SF_COLOR_PEAK = new THREE.Color('#ffe49b');     // Peak champagne compression
+
+function disposeSquisherFreeze() {
+  const sf = state.squisherFreeze;
+  if (!sf) return;
+  if (sf.root) {
+    sf.root.traverse((o) => {
+      if (o.material) o.material.dispose?.();
+    });
+    sf.root.parent?.remove(sf.root);
+    sf.root = null;
+  }
+  if (sf.sharedSphereGeo) {
+    sf.sharedSphereGeo.dispose();
+    sf.sharedSphereGeo = null;
+  }
+  if (sf.sharedContourGeo) {
+    sf.sharedContourGeo.dispose();
+    sf.sharedContourGeo = null;
+  }
+  if (sf.sharedStemGeo) {
+    sf.sharedStemGeo.dispose();
+    sf.sharedStemGeo = null;
+  }
+  sf.echoes = [];
+  sf.phase = 'idle';
+  sf.startSimTime = 0;
+  sf.targetImpactTime = 0;
+  sf.manualTriggered = false;
+  const btn = document.getElementById('btn-squisher-freeze');
+  if (btn) btn.classList.remove('active');
+}
+
+function cancelSquisherFreeze() {
+  const sf = state.squisherFreeze;
+  if (!sf || sf.phase === 'idle') return false;
+  disposeSquisherFreeze();
+  return true;
+}
+
+function _evalSquisherSample(p) {
+  const q = 1.0 - Math.abs(2.0 * p - 1.0);
+  const aL = -0.5 + 0.3 * q;
+  const aR = 0.5 - 0.3 * q;
+  return {
+    q,
+    leftPos: new THREE.Vector3(Math.sin(aL) * SF_ARM_LEN, SF_PIVOT_Y - Math.cos(aL) * SF_ARM_LEN, 0),
+    rightPos: new THREE.Vector3(Math.sin(aR) * SF_ARM_LEN, SF_PIVOT_Y - Math.cos(aR) * SF_ARM_LEN, 0),
+    scale: new THREE.Vector3(1.0 - 0.5 * q, 1.0 + 0.4 * q, 1.0 + 0.4 * q),
+  };
+}
+
+function buildSquisherFreezeSculpture(bound) {
+  const sf = state.squisherFreeze;
+  disposeSquisherFreeze();
+  sf.origExtrasBaseline = bound.originalExtrasGroup?.children?.length ?? 0;
+
+  const root = new THREE.Group();
+  root.name = 'SquisherFreezeRoot';
+  bound.enhancedExtrasGroup.add(root);
+  sf.root = root;
+
+  // Shared geometries disposed ONCE in disposeSquisherFreeze()!
+  const sphereGeo = new THREE.SphereGeometry(1, 20, 14);
+  const ringPts = [];
+  for (let s = 0; s < 36; s++) {
+    const a = (s / 36) * Math.PI * 2;
+    ringPts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+  }
+  const contourGeo = new THREE.BufferGeometry().setFromPoints(ringPts);
+  const stemGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 1, 0),
+  ]);
+  sf.sharedSphereGeo = sphereGeo;
+  sf.sharedContourGeo = contourGeo;
+  sf.sharedStemGeo = stemGeo;
+
+  const glassVert = /* glsl */ `
+    varying vec3 vNormalW;
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vNormalW = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+  const glassFrag = /* glsl */ `
+    uniform vec3 uColor;
+    uniform float uAlpha;
+    uniform float uBright;
+    varying vec3 vNormalW;
+    varying vec3 vWorldPos;
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float ndv = clamp(abs(dot(normalize(vNormalW), V)), 0.0, 1.0);
+      float F = pow(1.0 - ndv, 2.4);
+      float a = (0.14 + 0.62 * F) * uAlpha;
+      vec3 col = uColor * (1.05 + F * 0.85) * uBright;
+      gl_FragColor = vec4(col, a);
+    }
+  `;
+
+  const impactLeft = _evalSquisherSample(0.5).leftPos;
+  const impactRight = _evalSquisherSample(0.5).rightPos;
+  const impactCenter = new THREE.Vector3(0, 0, 0);
+  const pivot = new THREE.Vector3(0, SF_PIVOT_Y, 0);
+
+  const addEcho = ({ groupName, p, targetPos, originPos, targetScale, color, isPeak, withStem }) => {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: color.clone() },
+        uAlpha: { value: 0 },
+        uBright: { value: isPeak ? 1.32 : 1.0 },
+      },
+      vertexShader: glassVert,
+      fragmentShader: glassFrag,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+      side: THREE.FrontSide,
+    });
+    const mesh = new THREE.Mesh(sphereGeo, mat);
+    mesh.position.copy(originPos);
+    mesh.scale.copy(targetScale).multiplyScalar(0.35);
+    mesh.name = `SquisherEcho_${groupName}_${sf.echoes.length}`;
+
+    const contourMat = new THREE.LineBasicMaterial({
+      color: color.clone(),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const contour = new THREE.LineLoop(contourGeo, contourMat);
+    mesh.add(contour);
+    root.add(mesh);
+
+    let stem = null;
+    let stemMat = null;
+    if (withStem) {
+      stemMat = new THREE.LineBasicMaterial({
+        color: color.clone(),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      stem = new THREE.Line(stemGeo, stemMat);
+      root.add(stem);
+    }
+
+    sf.echoes.push({
+      groupName,
+      p,
+      originPos: originPos.clone(),
+      targetPos: targetPos.clone(),
+      targetScale: targetScale.clone(),
+      pivot: withStem ? pivot : null,
+      mesh,
+      mat,
+      contourMat,
+      stem,
+      stemMat,
+      isPeak: Boolean(isPeak),
+    });
+  };
+
+  // 14 Left Pendulum echoes (7 approach #56E9FF + 7 rebound #AC91FF)
+  for (let i = 0; i < 7; i++) {
+    const pA = i / 14;
+    const sA = _evalSquisherSample(pA);
+    const xFanA = 1.95 + 1.30 * (1.0 - sA.q);
+    addEcho({
+      groupName: 'left',
+      p: pA,
+      originPos: impactLeft,
+      targetPos: new THREE.Vector3(sA.leftPos.x - xFanA, sA.leftPos.y + 0.95, -0.45),
+      targetScale: new THREE.Vector3(0.22, 0.22, 0.22),
+      color: SF_COLOR_APPROACH,
+      isPeak: false,
+      withStem: true,
+    });
+    const pR = 1.0 - i / 14;
+    const sR = _evalSquisherSample(pR);
+    const xFanR = 1.95 + 1.30 * (1.0 - sR.q);
+    addEcho({
+      groupName: 'left',
+      p: pR,
+      originPos: impactLeft,
+      targetPos: new THREE.Vector3(sR.leftPos.x - xFanR, sR.leftPos.y + 1.85, 0.45),
+      targetScale: new THREE.Vector3(0.22, 0.22, 0.22),
+      color: SF_COLOR_REBOUND,
+      isPeak: false,
+      withStem: true,
+    });
+  }
+
+  // 14 Right Pendulum echoes (7 approach #56E9FF + 7 rebound #AC91FF)
+  for (let i = 0; i < 7; i++) {
+    const pA = i / 14;
+    const sA = _evalSquisherSample(pA);
+    const xFanA = 1.95 + 1.30 * (1.0 - sA.q);
+    addEcho({
+      groupName: 'right',
+      p: pA,
+      originPos: impactRight,
+      targetPos: new THREE.Vector3(sA.rightPos.x + xFanA, sA.rightPos.y + 0.95, -0.45),
+      targetScale: new THREE.Vector3(0.22, 0.22, 0.22),
+      color: SF_COLOR_APPROACH,
+      isPeak: false,
+      withStem: true,
+    });
+    const pR = 1.0 - i / 14;
+    const sR = _evalSquisherSample(pR);
+    const xFanR = 1.95 + 1.30 * (1.0 - sR.q);
+    addEcho({
+      groupName: 'right',
+      p: pR,
+      originPos: impactRight,
+      targetPos: new THREE.Vector3(sR.rightPos.x + xFanR, sR.rightPos.y + 1.85, 0.45),
+      targetScale: new THREE.Vector3(0.22, 0.22, 0.22),
+      color: SF_COLOR_REBOUND,
+      isPeak: false,
+      withStem: true,
+    });
+  }
+
+  // 9 Center Squishee Compression Crown ellipsoids (5th slice i=4 peak champagne #FFE49B!)
+  for (let i = 0; i < 9; i++) {
+    const pC = i / 8;
+    const sC = _evalSquisherSample(pC);
+    const cx = (i - 4) * 0.36;
+    const cy = 2.65 + 0.28 * sC.q;
+    const cz = 0.95 - 0.4 * cx;
+    const isPeak = i === 4;
+    addEcho({
+      groupName: 'center',
+      p: pC,
+      originPos: impactCenter,
+      targetPos: new THREE.Vector3(cx, cy, cz),
+      targetScale: sC.scale.clone().multiplyScalar(0.20),
+      color: isPeak ? SF_COLOR_PEAK : SF_COLOR_CENTER,
+      isPeak,
+      withStem: false,
+    });
+  }
+}
+
+function triggerSquisherFreeze({ manual = false } = {}) {
+  if (
+    state.mode !== 'exhibit' ||
+    state.exhibitId !== 'squisher' ||
+    state.edition !== 'enhanced' ||
+    state.splitActive ||
+    state.timeLensActive ||
+    state.xrayActive ||
+    !state.bound ||
+    !state.squisherSim
+  ) {
+    return false;
+  }
+  const sf = state.squisherFreeze;
+  if (sf.phase !== 'idle') {
+    if (manual) cancelSquisherFreeze();
+    return false;
+  }
+  buildSquisherFreezeSculpture(state.bound);
+  const t0 = state.squisherSim.time;
+  const minEnd = t0 + 4.0;
+  const n = Math.ceil((minEnd - 1.0) / 2.0);
+  sf.startSimTime = t0;
+  sf.targetImpactTime = 2 * n + 1;
+  sf.manualTriggered = Boolean(manual);
+  sf.phase = 'unfolding';
+  const btn = document.getElementById('btn-squisher-freeze');
+  if (btn) btn.classList.add('active');
+  if (manual) {
+    hud.showToast('The Moment Before Impact — 37 slices suspended! (G to cancel)', 2800);
+  }
+  return true;
+}
+
+const _sfStemDir = new THREE.Vector3();
+const _sfUp = new THREE.Vector3(0, 1, 0);
+
+function stepSquisherFreeze() {
+  const sf = state.squisherFreeze;
+  if (!sf || state.exhibitId !== 'squisher' || sf.phase === 'idle') return;
+  if (state.edition !== 'enhanced' || state.splitActive || state.timeLensActive || state.xrayActive || !state.squisherSim || !sf.root) {
+    cancelSquisherFreeze();
+    return;
+  }
+
+  const t = state.squisherSim.time;
+  const elapsed = t - sf.startSimTime;
+  const collapseStart = sf.targetImpactTime - 0.40;
+
+  if (t >= sf.targetImpactTime) {
+    sf.lastConvergencePhaseError = Number(Math.abs(state.squisherSim.phase - 0.5).toFixed(4));
+    sf.freezesCompleted += 1;
+    sf.chimeFiredCount += 1;
+    spatialAudio.playChime(1320.0, [0, 0.8, 0], 0.20);
+    xrRig.pulseHaptic?.('both', 0.20, 32);
+    disposeSquisherFreeze();
+    return;
+  }
+
+  if (t >= collapseStart) {
+    sf.phase = 'collapsing';
+  } else if (elapsed >= 0.60) {
+    sf.phase = 'suspended';
+  } else {
+    sf.phase = 'unfolding';
+  }
+
+  let alphaMul = 1.0;
+  let posBlend = 1.0;
+  let scaleMul = 1.0;
+  if (sf.phase === 'unfolding') {
+    const u = THREE.MathUtils.clamp(elapsed / 0.60, 0, 1);
+    const e = 1 - Math.pow(1 - u, 3);
+    posBlend = e;
+    scaleMul = THREE.MathUtils.lerp(0.35, 1.0, e);
+    alphaMul = THREE.MathUtils.clamp(u * 1.35, 0, 1);
+  } else if (sf.phase === 'collapsing') {
+    const u = THREE.MathUtils.clamp((t - collapseStart) / 0.40, 0, 1);
+    const e = u * u * (3 - 2 * u);
+    posBlend = 1.0 - e;
+    scaleMul = THREE.MathUtils.lerp(1.0, 0.30, e);
+    alphaMul = Math.max(0.0, 1.0 - e * 0.92);
+  }
+
+  for (let i = 0; i < sf.echoes.length; i++) {
+    const ec = sf.echoes[i];
+    ec.mesh.position.lerpVectors(ec.originPos, ec.targetPos, posBlend);
+    if (sf.phase === 'suspended') {
+      ec.mesh.position.y += Math.sin(t * 2.2 + i * 0.32) * 0.025;
+    }
+    ec.mesh.scale.copy(ec.targetScale).multiplyScalar(scaleMul);
+    ec.mat.uniforms.uAlpha.value = alphaMul * (ec.isPeak ? 1.24 : 1.0);
+    ec.contourMat.opacity = alphaMul * (ec.isPeak ? 0.92 : 0.66);
+    if (ec.stem && ec.stemMat && ec.pivot) {
+      ec.stem.position.copy(ec.mesh.position);
+      _sfStemDir.subVectors(ec.pivot, ec.mesh.position);
+      const len = _sfStemDir.length();
+      if (len > 0.01) {
+        _sfStemDir.divideScalar(len);
+        ec.stem.quaternion.setFromUnitVectors(_sfUp, _sfStemDir);
+        ec.stem.scale.set(1, len, 1);
+      }
+      ec.stemMat.opacity = alphaMul * 0.22;
+    }
   }
 }
 
@@ -3915,11 +4302,15 @@ function stepOrbRitual(dt, isCharging) {
   }
 }
 
-function triggerSquishBoing() {
+function triggerSquishBoing(opts = {}) {
   const res = state.squisherSim?.attemptBoing();
   if (res) {
     const hz = res.hit === 'perfect' ? 880 : res.hit === 'good' ? 660 : res.hit === 'locked' ? 320 : 220;
     spatialAudio.playChime(hz, [0, 0.5, 0], 0.25);
+    // Sprint 37: trigger ONLY on freshly returned res.hit === 'perfect' (never poll lastHitType!)
+    if (res.hit === 'perfect' && !opts.suppressFreeze && state.squisherFreeze.phase === 'idle') {
+      triggerSquisherFreeze({ manual: false });
+    }
     // Avoid conflicting "Already scored" toast immediately after a successful hit!
     const suppressToast = res.hit === 'locked' && state.squisherSim && (state.squisherSim.time - state.squisherSim.lastHitAt) < 0.65;
     if (!suppressToast) hud.showToast(res.message, 2000);
@@ -4069,6 +4460,7 @@ function setTimeLens(active) {
     cancelWhaleLookingGlass();
     cancelMonolithBlink();
     cancelKeyboardMemory();
+    cancelSquisherFreeze();
   }
   const btn = document.getElementById('btn-time-lens');
   if (btn) btn.classList.toggle('active', state.timeLensActive);
@@ -4646,6 +5038,8 @@ window.addEventListener('keydown', (e) => {
     triggerCarWind();
   } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'monolith') {
     triggerMonolithBlink();
+  } else if (k === 'g' && !e.repeat && state.mode === 'exhibit' && state.exhibitId === 'squisher') {
+    triggerSquisherFreeze({ manual: true });
   } else if (/^[1-5]$/.test(k) && state.mode === 'exhibit') {
     applyViewpoint(parseInt(k, 10) - 1);
   }
@@ -4814,6 +5208,7 @@ renderer.setAnimationLoop(() => {
     }
     if (state.squisherSim) {
       state.squisherSim.step(dt);
+      stepSquisherFreeze();
       applySquisherToVisuals();
     }
     if (state.exhibitId === 'stairway') {
@@ -5180,7 +5575,10 @@ window.__ZIPPIELAND__ = {
       }
       if (state.handSim) state.handSim.step(d);
       if (state.templeOrbSim) state.templeOrbSim.step(d);
-      if (state.squisherSim) state.squisherSim.step(d);
+      if (state.squisherSim) {
+        state.squisherSim.step(d);
+        stepSquisherFreeze();
+      }
       if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
       if (state.exhibitId === 'scuba') {
         stepWhaleWelcome(d);
@@ -5256,7 +5654,62 @@ window.__ZIPPIELAND__ = {
   triggerTempleOrb: () => state.templeOrbSim?.trigger() ?? false,
   getTempleOrbState: () => state.templeOrbSim?.getState() ?? null,
   getSquisherState: () => state.squisherSim?.getState() ?? null,
-  attemptSquishBoing: () => triggerSquishBoing(),
+  attemptSquishBoing: (opts) => triggerSquishBoing(opts),
+  triggerSquisherFreeze: (opts) => triggerSquisherFreeze(opts),
+  cancelSquisherFreeze: () => cancelSquisherFreeze(),
+  getSquisherFreezeState: () => {
+    const sf = state.squisherFreeze;
+    const uniqueTargets = new Set();
+    let leftCount = 0;
+    let rightCount = 0;
+    let centerCount = 0;
+    let allEchoesInFrustum = false;
+    let minProjectedSepPx = 9999;
+    let geometryCount = 0;
+    if (sf.sharedSphereGeo) geometryCount += 1;
+    if (sf.sharedContourGeo) geometryCount += 1;
+    if (sf.sharedStemGeo) geometryCount += 1;
+    if (sf.echoes.length > 0) {
+      camera.updateMatrixWorld(true);
+      const pm = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const fr = new THREE.Frustum().setFromProjectionMatrix(pm);
+      allEchoesInFrustum = true;
+      const proj = [];
+      for (const ec of sf.echoes) {
+        uniqueTargets.add(`${ec.targetPos.x.toFixed(3)},${ec.targetPos.y.toFixed(3)},${ec.targetPos.z.toFixed(3)}`);
+        if (ec.groupName === 'left') leftCount += 1;
+        else if (ec.groupName === 'right') rightCount += 1;
+        else if (ec.groupName === 'center') centerCount += 1;
+        if (!fr.containsPoint(ec.mesh.position)) allEchoesInFrustum = false;
+        const p2 = ec.mesh.position.clone().project(camera);
+        proj.push([(p2.x * 0.5 + 0.5) * 1440, (-p2.y * 0.5 + 0.5) * 900]);
+      }
+      for (let i = 0; i < proj.length; i++) {
+        for (let j = i + 1; j < proj.length; j++) {
+          const d = Math.hypot(proj[i][0] - proj[j][0], proj[i][1] - proj[j][1]);
+          if (d < minProjectedSepPx) minProjectedSepPx = d;
+        }
+      }
+    } else {
+      minProjectedSepPx = 0;
+    }
+    return {
+      phase: sf.phase,
+      echoCount: sf.echoes.length,
+      uniqueTargetCount: uniqueTargets.size,
+      leftCount,
+      rightCount,
+      centerCount,
+      allEchoesInFrustum,
+      minProjectedSepPx: Number(minProjectedSepPx.toFixed(2)),
+      targetImpactTime: sf.targetImpactTime,
+      lastConvergencePhaseError: sf.lastConvergencePhaseError,
+      freezesCompleted: sf.freezesCompleted,
+      chimeFiredCount: sf.chimeFiredCount,
+      geometryCount,
+      origUntouched: Boolean((state.bound?.originalExtrasGroup?.children?.length ?? 0) === (sf.origExtrasBaseline ?? 0)),
+    };
+  },
   getPassportCount: () => state.discoveredWorlds.size,
   getEarnedStamps: () => [...state.earnedStamps],
   focusPassportStamp: (id) => {

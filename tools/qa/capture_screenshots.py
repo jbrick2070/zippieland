@@ -374,14 +374,23 @@ def main() -> int:
             }""")
             km_stress = page.evaluate("() => window.__ZIPPIELAND__.getKeyboardMemoryState()")
 
-            # Verify exact recorded vs replayed keyIds & rhythm intervals (<= 0.14s tolerance)
+            # Verify exact recorded vs replayed keyIds, onset offsets & 5 adjacent intervals (<= 0.14s tolerance)
             rec_notes = km_fold.get("recordedNotes", []) if km_fold else []
             rep_notes = km_fold.get("replayedNotes", []) if km_fold else []
+            intervals_ok = (
+                len(rec_notes) == 6
+                and len(rep_notes) == 6
+                and all(
+                    abs((rep_notes[i]["offset"] - rep_notes[i - 1]["offset"]) - (rec_notes[i]["offset"] - rec_notes[i - 1]["offset"])) <= 0.14
+                    for i in range(1, 6)
+                )
+            )
             rhythm_ok = (
                 len(rec_notes) == 6
                 and len(rep_notes) == 6
                 and all(rec_notes[i]["keyId"] == rep_notes[i]["keyId"] for i in range(6))
                 and all(abs(rec_notes[i]["offset"] - rep_notes[i]["offset"]) <= 0.14 for i in range(6))
+                and intervals_ok
             )
 
             assertions["keyboard_memory_state"] = {
@@ -397,6 +406,7 @@ def main() -> int:
                 "cancelled": km_cancelled,
                 "stress_10": km_stress,
                 "rhythm_ok": rhythm_ok,
+                "intervals_ok": intervals_ok,
                 "keyboard_vr_right_px": kbd_vr_right,
             }
             assertions["keyboard_memory_proven"] = bool(
@@ -656,8 +666,8 @@ def main() -> int:
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
             page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.0); }")
-            boing1 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
-            boing2 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
+            boing1 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing({ suppressFreeze: true })")
+            boing2 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing({ suppressFreeze: true })")
             sq_state = page.evaluate("() => window.__ZIPPIELAND__.getSquisherState()")
             sq_orig_em = page.evaluate("() => window.__ZIPPIELAND__.getSquisherOrigEmissives()")
             assertions["squisher_boing_pair"] = [boing1["hit"] if boing1 else None, boing2["hit"] if boing2 else None]
@@ -670,7 +680,7 @@ def main() -> int:
             # Re-enter cleanly for crisp screenshot with single PERFECT SQUISH! (no conflicting duplicate toast!)
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
             page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
-            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.0); window.__ZIPPIELAND__.attemptSquishBoing(); }")
+            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.0); window.__ZIPPIELAND__.attemptSquishBoing({ suppressFreeze: true }); }")
             wait_frames(page, 6)
             sq_shot_state = page.evaluate("() => window.__ZIPPIELAND__.getSquisherState()")
             assertions["squisher_state"] = sq_shot_state
@@ -678,6 +688,142 @@ def main() -> int:
             assertions["passport_count"] = page.evaluate("() => window.__ZIPPIELAND__.getPassportCount()")
             page.screenshot(path=str(OUT_DIR / "17_squisher_1997.png"))
             print("Captured 17_squisher_1997.png")
+
+            # 17b-17d. SPRINT 37: 1997 SQUISHER — "THE MOMENT BEFORE IMPACT" (37-slice Marey chronophotograph!)
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('original', false)")
+            sf_orig_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSquisherFreeze({ manual: true })")
+            page.evaluate("() => window.__ZIPPIELAND__.setEdition('enhanced', true)")
+            sf_split_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSquisherFreeze({ manual: true })")
+            page.evaluate("() => { window.__ZIPPIELAND__.setEdition('enhanced', false); window.__ZIPPIELAND__.setTimeLens(true); }")
+            sf_tl_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSquisherFreeze({ manual: true })")
+            page.evaluate("() => { window.__ZIPPIELAND__.setTimeLens(false); window.__ZIPPIELAND__.setXRay(true); }")
+            sf_xray_rejected = page.evaluate("() => window.__ZIPPIELAND__.triggerSquisherFreeze({ manual: true })")
+            page.evaluate("() => window.__ZIPPIELAND__.setXRay(false)")
+
+            # Clean auto trigger on Perfect Boing! (and verify locked second Boing does not restart!)
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
+            page.evaluate("() => { window.__ZIPPIELAND__.stepSim(1.0); }")
+            sf_p1 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
+            sf_p2 = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.35)")
+            sf_unfold = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            squisher_vr_right = page.evaluate("() => document.getElementById('btn-vr')?.getBoundingClientRect()?.right ?? 9999")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "17b_squisher_unfolding.png"))
+            print("Captured 17b_squisher_unfolding.png")
+
+            # 17c hero shot: Pendulum Angle (viewpoint 1), fully suspended!
+            page.evaluate("() => { window.__ZIPPIELAND__.setCamera([6.8, 2.8, 7.2], [0, 1.4, 0]); window.__ZIPPIELAND__.stepSim(1.2); }")
+            sf_susp = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "17c_squisher_marey_37.png"))
+            print("Captured 17c_squisher_marey_37.png")
+
+            # 17d mid-collapse from Squish Front right before targetImpactTime!
+            page.evaluate("""() => {
+                window.__ZIPPIELAND__.setCamera([0, 2, 11.2], [0, 1.05, 0]);
+                const sf = window.__ZIPPIELAND__.getSquisherFreezeState();
+                const st = window.__ZIPPIELAND__.getSquisherState();
+                // step close to targetImpactTime - 0.18
+                let dtNeed = Math.max(0, (sf.targetImpactTime - 0.18) - (st ? st.phase : 0));
+                // safer: query targetImpactTime relative to current stepSim time via loop while phase !== 'collapsing'
+                for (let k = 0; k < 40; k++) {
+                    const cur = window.__ZIPPIELAND__.getSquisherFreezeState();
+                    if (cur.phase === 'collapsing') break;
+                    window.__ZIPPIELAND__.stepSim(0.1);
+                }
+                window.__ZIPPIELAND__.stepSim(0.15);
+            }""")
+            sf_collapse = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            wait_frames(page, 1)
+            page.screenshot(path=str(OUT_DIR / "17d_squisher_collapse.png"))
+            print("Captured 17d_squisher_collapse.png")
+
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.45)")
+            sf_done = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+
+            # Non-perfect Boings produce NO freeze; manual G bypasses scoring & cancels silently!
+            page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('squisher', { edition: 'enhanced', viewpoint: 0 })")
+            page.wait_for_function("() => window.__ZIPPIELAND__.getState().exhibitId === 'squisher'")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.65)")
+            sf_good = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
+            sf_after_good = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.55)")
+            sf_miss = page.evaluate("() => window.__ZIPPIELAND__.attemptSquishBoing()")
+            sf_after_miss = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            sq_before_manual = page.evaluate("() => window.__ZIPPIELAND__.getSquisherState()")
+            page.keyboard.press("g")
+            sf_manual_on = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            sq_after_manual = page.evaluate("() => window.__ZIPPIELAND__.getSquisherState()")
+            page.keyboard.press("g")
+            sf_manual_cancel = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+            page.evaluate("""() => {
+                for (let c = 0; c < 10; c++) {
+                    window.__ZIPPIELAND__.triggerSquisherFreeze({ manual: true });
+                    window.__ZIPPIELAND__.cancelSquisherFreeze();
+                }
+            }""")
+            sf_stress = page.evaluate("() => window.__ZIPPIELAND__.getSquisherFreezeState()")
+
+            manual_score_unchanged = bool(
+                sq_before_manual and sq_after_manual
+                and sq_before_manual["score"] == sq_after_manual["score"]
+                and sq_before_manual["combo"] == sq_after_manual["combo"]
+                and sq_before_manual["lastScoredCycle"] == sq_after_manual["lastScoredCycle"]
+            )
+
+            assertions["squisher_freeze_state"] = {
+                "orig_rejected": sf_orig_rejected,
+                "split_rejected": sf_split_rejected,
+                "tl_rejected": sf_tl_rejected,
+                "xray_rejected": sf_xray_rejected,
+                "pair": [sf_p1["hit"] if sf_p1 else None, sf_p2["hit"] if sf_p2 else None],
+                "unfold": sf_unfold,
+                "suspended": sf_susp,
+                "collapse": sf_collapse,
+                "done": sf_done,
+                "good_hit": sf_good["hit"] if sf_good else None,
+                "miss_hit": sf_miss["hit"] if sf_miss else None,
+                "manual_score_unchanged": manual_score_unchanged,
+                "manual_on_phase": sf_manual_on["phase"] if sf_manual_on else None,
+                "manual_cancel": sf_manual_cancel,
+                "stress_10": sf_stress,
+                "squisher_vr_right_px": squisher_vr_right,
+            }
+            assertions["squisher_freeze_proven"] = bool(
+                sf_orig_rejected is False
+                and sf_split_rejected is False
+                and sf_tl_rejected is False
+                and sf_xray_rejected is False
+                and sf_p1 and sf_p1["hit"] == "perfect"
+                and sf_p2 and sf_p2["hit"] == "locked"
+                and sf_unfold and sf_unfold.get("phase") == "unfolding"
+                and sf_susp and sf_susp.get("phase") == "suspended"
+                and sf_susp.get("echoCount") == 37
+                and sf_susp.get("uniqueTargetCount") == 37
+                and sf_susp.get("leftCount") == 14
+                and sf_susp.get("rightCount") == 14
+                and sf_susp.get("centerCount") == 9
+                and sf_susp.get("allEchoesInFrustum") is True
+                and sf_susp.get("minProjectedSepPx", 0) > 4.0
+                and sf_susp.get("origUntouched") is True
+                and sf_collapse and sf_collapse.get("phase") == "collapsing"
+                and sf_done and sf_done.get("phase") == "idle"
+                and sf_done.get("freezesCompleted", 0) >= 1
+                and sf_done.get("chimeFiredCount", 0) == 1
+                and (sf_done.get("lastConvergencePhaseError") is not None and sf_done.get("lastConvergencePhaseError") <= 0.08)
+                and sf_done.get("geometryCount") == 0
+                and sf_good and sf_good["hit"] == "good" and sf_after_good and sf_after_good.get("phase") == "idle"
+                and sf_miss and sf_miss["hit"] == "miss" and sf_after_miss and sf_after_miss.get("phase") == "idle"
+                and manual_score_unchanged
+                and sf_manual_on and sf_manual_on.get("phase") == "unfolding"
+                and sf_manual_cancel and sf_manual_cancel.get("phase") == "idle"
+                and sf_manual_cancel.get("chimeFiredCount") == sf_done.get("chimeFiredCount")
+                and sf_manual_cancel.get("geometryCount") == 0
+                and sf_stress and sf_stress.get("geometryCount") == 0 and sf_stress.get("origUntouched") is True
+                and squisher_vr_right <= 1438
+            )
 
             # 18. Signature Interaction: 1992/1995 Time Lens + Museum-Wide Sky Parity!
             page.evaluate("() => window.__ZIPPIELAND__.enterExhibit('scuba', { edition: 'enhanced', viewpoint: 0 })")
@@ -1443,6 +1589,8 @@ def main() -> int:
             )
 
             # 01l. THE SYMPHONY OF THIRTY — 30 luminous halo beats, tempo bounds, 3D Golden Crown finale! (Sprint 30!)
+            # Ensure async Curator GLB finished loading after 01k's page.reload() so wave/bow animations trigger deterministically!
+            page.wait_for_function("() => window.__ZIPPIELAND__.getHubCommissionState()?.curatorLoaded === true")
             page.keyboard.press("y")
             sym_start = page.evaluate("() => window.__ZIPPIELAND__.getSymphonyState()")
             page.keyboard.press("ArrowUp")
@@ -1866,6 +2014,9 @@ def main() -> int:
         failed = True
     if not assertions.get("keyboard_memory_proven"):
         print(f"FAIL: Sprint 36 Keyboard Memory failed: {assertions.get('keyboard_memory_state')}")
+        failed = True
+    if not assertions.get("squisher_freeze_proven"):
+        print(f"FAIL: Sprint 37 Squisher Marey 37 failed: {assertions.get('squisher_freeze_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")

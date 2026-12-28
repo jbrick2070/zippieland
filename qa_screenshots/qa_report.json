@@ -6,11 +6,11 @@
     "scuba_bound_nodes": 168,
     "scuba_bound_rep_groups": 15,
     "scuba_toggle_preserves_clock": true,
-    "scuba_vm_ticks_after": 479,
+    "scuba_vm_ticks_after": 488,
     "scuba_sail_rep": 1,
-    "scuba_swap_ms": 0.2,
-    "scuba_whale_moved_m": 59.674,
-    "scuba_wheel_quat_delta": 0.1716,
+    "scuba_swap_ms": 0.3,
+    "scuba_whale_moved_m": 60.892,
+    "scuba_wheel_quat_delta": 0.1756,
     "scuba_sail_reps_seen": [
       1,
       2,
@@ -20,8 +20,8 @@
     "xray_enabled_clean": true,
     "monolith_mid_fade": true,
     "monolith_opacities": [
-      0.2237,
-      0.4877,
+      0.2238,
+      0.4878,
       0.7627
     ],
     "monolith_blink_state": {
@@ -47,8 +47,8 @@
       },
       "glyph": {
         "phase": "glyph",
-        "phaseElapsed": 0.45,
-        "totalElapsed": 6.257,
+        "phaseElapsed": 0.4,
+        "totalElapsed": 6.207,
         "shardCount": 35,
         "uniqueGlyphTargetCount": 35,
         "digit3Count": 18,
@@ -142,7 +142,7 @@
       "tl_rejected": false,
       "ascent": {
         "phase": "recording",
-        "phaseElapsed": 1.305,
+        "phaseElapsed": 1.3,
         "recordedCount": 3,
         "recordedNotes": [
           {
@@ -175,7 +175,7 @@
       },
       "full": {
         "phase": "suspended",
-        "phaseElapsed": 0.6,
+        "phaseElapsed": 0.643,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -199,19 +199,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9956,
+            "offset": 1.9442,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2956,
+            "offset": 2.2442,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6956,
+            "offset": 2.6442,
             "col": 5
           }
         ],
@@ -226,7 +226,7 @@
       },
       "replay": {
         "phase": "replaying",
-        "phaseElapsed": 1.05,
+        "phaseElapsed": 1.1,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -250,19 +250,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9956,
+            "offset": 1.9442,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2956,
+            "offset": 2.2442,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6956,
+            "offset": 2.6442,
             "col": 5
           }
         ],
@@ -293,7 +293,7 @@
       },
       "fold": {
         "phase": "folding",
-        "phaseElapsed": 0.6,
+        "phaseElapsed": 0.648,
         "recordedCount": 6,
         "recordedNotes": [
           {
@@ -317,19 +317,19 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 1.9956,
+            "offset": 1.9442,
             "col": 3
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.2956,
+            "offset": 2.2442,
             "col": 4
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.6956,
+            "offset": 2.6442,
             "col": 5
           }
         ],
@@ -352,17 +352,17 @@
           {
             "keyId": "Fs4",
             "pitch": 1.414,
-            "offset": 2.0448
+            "offset": 1.9944
           },
           {
             "keyId": "A5",
             "pitch": 1.682,
-            "offset": 2.3448
+            "offset": 2.2944
           },
           {
             "keyId": "C5",
             "pitch": 2,
-            "offset": 2.7448
+            "offset": 2.6944
           }
         ],
         "prismCount": 36,
@@ -416,6 +416,7 @@
         "origUntouched": true
       },
       "rhythm_ok": true,
+      "intervals_ok": true,
       "keyboard_vr_right_px": 1230.34375
     },
     "keyboard_memory_proven": true,
@@ -562,34 +563,34 @@
       },
       "landing": {
         "phase": "landing",
-        "elapsed": 8.544,
+        "elapsed": 8.408,
         "ribbonVisible": false,
         "planeVisible": true,
         "planeInFrustum": true,
         "carPos": [
-          -149.582,
+          -149.802,
           1.5,
-          -11.189
+          -7.705
         ],
         "carCenter": [
-          -149.918,
+          -150.033,
           4,
-          -6.701
+          -3.211
         ],
         "carForward": [
-          0.0746,
+          0.0514,
           0,
-          -0.9972
+          -0.9987
         ],
         "carSide": [
-          -0.9972,
+          -0.9987,
           0,
-          -0.0746
+          -0.0514
         ],
         "planePos": [
-          -150.425,
+          -150.632,
           5.95,
-          -10.65
+          -7.147
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 0,
@@ -602,29 +603,29 @@
         "planeVisible": false,
         "planeInFrustum": false,
         "carPos": [
-          -143.573,
+          -145.258,
           1.5,
-          -43.438
+          -37.416
         ],
         "carCenter": [
-          -144.876,
+          -146.381,
           4,
-          -39.131
+          -33.058
         ],
         "carForward": [
-          0.2896,
+          0.2494,
           0,
-          -0.9572
+          -0.9684
         ],
         "carSide": [
-          -0.9572,
+          -0.9684,
           0,
-          -0.2896
+          -0.2494
         ],
         "planePos": [
-          -150.203,
+          -150.393,
           5.95,
-          -13.419
+          -11.088
         ],
         "bannerOpacity": 0,
         "flightsCompleted": 1,
@@ -700,7 +701,7 @@
       "active": true,
       "elapsed": 2.248,
       "eyeAlignment": 1,
-      "orbScale": 2.9055,
+      "orbScale": 2.9056,
       "columnsLit": 10,
       "bannerOpacity": 1,
       "origOrbScale": 0.01
@@ -711,7 +712,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": false,
-      "elapsed": 5.37,
+      "elapsed": 5.352,
       "eyeAlignment": 0,
       "orbScale": 0.01,
       "columnsLit": 0,
@@ -735,18 +736,18 @@
     "squisher_orig_emissive_zero": true,
     "squisher_judgement_cleared": true,
     "squisher_state": {
-      "phase": 0.6607,
-      "swing1Z": -0.2964,
-      "swing2Z": 0.2964,
+      "phase": 0.6646,
+      "swing1Z": -0.2987,
+      "swing2Z": 0.2987,
       "squishScale": [
-        0.6607,
-        1.2714,
-        1.2714
+        0.6646,
+        1.2684,
+        1.2684
       ],
       "squishColor": [
-        0.6786,
-        0.1607,
-        0.3214
+        0.6709,
+        0.1646,
+        0.3291
       ],
       "score": 100,
       "combo": 1,
@@ -756,6 +757,118 @@
     },
     "squisher_compressed": true,
     "passport_count": 7,
+    "squisher_freeze_state": {
+      "orig_rejected": false,
+      "split_rejected": false,
+      "tl_rejected": false,
+      "xray_rejected": false,
+      "pair": [
+        "perfect",
+        "locked"
+      ],
+      "unfold": {
+        "phase": "unfolding",
+        "echoCount": 37,
+        "uniqueTargetCount": 37,
+        "leftCount": 14,
+        "rightCount": 14,
+        "centerCount": 9,
+        "allEchoesInFrustum": true,
+        "minProjectedSepPx": 23.59,
+        "targetImpactTime": 7,
+        "lastConvergencePhaseError": null,
+        "freezesCompleted": 0,
+        "chimeFiredCount": 0,
+        "geometryCount": 3,
+        "origUntouched": true
+      },
+      "suspended": {
+        "phase": "suspended",
+        "echoCount": 37,
+        "uniqueTargetCount": 37,
+        "leftCount": 14,
+        "rightCount": 14,
+        "centerCount": 9,
+        "allEchoesInFrustum": true,
+        "minProjectedSepPx": 12.68,
+        "targetImpactTime": 7,
+        "lastConvergencePhaseError": null,
+        "freezesCompleted": 0,
+        "chimeFiredCount": 0,
+        "geometryCount": 3,
+        "origUntouched": true
+      },
+      "collapse": {
+        "phase": "collapsing",
+        "echoCount": 37,
+        "uniqueTargetCount": 37,
+        "leftCount": 14,
+        "rightCount": 14,
+        "centerCount": 9,
+        "allEchoesInFrustum": true,
+        "minProjectedSepPx": 14.67,
+        "targetImpactTime": 7,
+        "lastConvergencePhaseError": null,
+        "freezesCompleted": 0,
+        "chimeFiredCount": 0,
+        "geometryCount": 3,
+        "origUntouched": true
+      },
+      "done": {
+        "phase": "idle",
+        "echoCount": 0,
+        "uniqueTargetCount": 0,
+        "leftCount": 0,
+        "rightCount": 0,
+        "centerCount": 0,
+        "allEchoesInFrustum": false,
+        "minProjectedSepPx": 0,
+        "targetImpactTime": 0,
+        "lastConvergencePhaseError": 0.0441,
+        "freezesCompleted": 1,
+        "chimeFiredCount": 1,
+        "geometryCount": 0,
+        "origUntouched": true
+      },
+      "good_hit": "good",
+      "miss_hit": "miss",
+      "manual_score_unchanged": true,
+      "manual_on_phase": "unfolding",
+      "manual_cancel": {
+        "phase": "idle",
+        "echoCount": 0,
+        "uniqueTargetCount": 0,
+        "leftCount": 0,
+        "rightCount": 0,
+        "centerCount": 0,
+        "allEchoesInFrustum": false,
+        "minProjectedSepPx": 0,
+        "targetImpactTime": 0,
+        "lastConvergencePhaseError": 0.0441,
+        "freezesCompleted": 1,
+        "chimeFiredCount": 1,
+        "geometryCount": 0,
+        "origUntouched": true
+      },
+      "stress_10": {
+        "phase": "idle",
+        "echoCount": 0,
+        "uniqueTargetCount": 0,
+        "leftCount": 0,
+        "rightCount": 0,
+        "centerCount": 0,
+        "allEchoesInFrustum": false,
+        "minProjectedSepPx": 0,
+        "targetImpactTime": 0,
+        "lastConvergencePhaseError": 0.0441,
+        "freezesCompleted": 1,
+        "chimeFiredCount": 1,
+        "geometryCount": 0,
+        "origUntouched": true
+      },
+      "squisher_vr_right_px": 1206.328125
+    },
+    "squisher_freeze_proven": true,
     "time_lens_captured": true,
     "time_lens_sky_rgb": [
       0,
@@ -791,7 +904,7 @@
       "knowsVisitor": true,
       "fired": true,
       "active": true,
-      "elapsed": 1.443,
+      "elapsed": 1.433,
       "bannerOpacity": 1
     },
     "whale_welcome_proven": true,
@@ -822,7 +935,7 @@
         },
         "screenRadius": 0.28,
         "worldRadius": 7.509,
-        "whaleDistanceM": 6.906,
+        "whaleDistanceM": 6.946,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -837,7 +950,7 @@
         },
         "screenRadius": 0.1907,
         "worldRadius": 12.451,
-        "whaleDistanceM": 5.565,
+        "whaleDistanceM": 5.568,
         "bannerOpacity": 1,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -847,12 +960,12 @@
         "elapsed": 1.1,
         "visible": true,
         "screenCenter": {
-          "x": 0.4282,
-          "y": 0.4744
+          "x": 0.4265,
+          "y": 0.4739
         },
-        "screenRadius": 0.2004,
+        "screenRadius": 0.2009,
         "worldRadius": 7.517,
-        "whaleDistanceM": 48.185,
+        "whaleDistanceM": 48.361,
         "bannerOpacity": 0,
         "encountersCompleted": 0,
         "origUntouched": true
@@ -862,12 +975,12 @@
         "elapsed": 0,
         "visible": false,
         "screenCenter": {
-          "x": 0.4988,
-          "y": 0.4996
+          "x": 0.4987,
+          "y": 0.4995
         },
         "screenRadius": 0,
         "worldRadius": 1.5,
-        "whaleDistanceM": 106.536,
+        "whaleDistanceM": 106.879,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -882,7 +995,7 @@
         },
         "screenRadius": 0,
         "worldRadius": 2,
-        "whaleDistanceM": 109.803,
+        "whaleDistanceM": 110.138,
         "bannerOpacity": 0,
         "encountersCompleted": 1,
         "origUntouched": true
@@ -996,7 +1109,7 @@
       },
       "act5": {
         "active": true,
-        "elapsed": 22.754,
+        "elapsed": 22.706,
         "duration": 24,
         "act": 5,
         "runCount": 1,
@@ -1198,10 +1311,10 @@
     "gap_high_five_proximity_stamped": true,
     "gap_high_five_state": {
       "active": true,
-      "elapsed": 1.253,
-      "cooldown": 6.797,
-      "echoOpacity": 0.396,
-      "shockwaveRadius": 8.519,
+      "elapsed": 1.254,
+      "cooldown": 6.796,
+      "echoOpacity": 0.3959,
+      "shockwaveRadius": 8.526,
       "bannerOpacity": 1
     },
     "gap_high_five_proven": true,
@@ -1211,7 +1324,7 @@
       "active": true,
       "elapsed": 1.313,
       "bannerOpacity": 1,
-      "waveAngle": 0.2331
+      "waveAngle": 0.2333
     },
     "gap_wave_back_proven": true,
     "hub_commissions_state": {
@@ -1289,13 +1402,13 @@
       },
       "intertwined": {
         "phase": "intertwined",
-        "elapsed": 1.95,
+        "elapsed": 2,
         "curatorNotesPlayed": 4,
         "visitorNoteCount": 3,
         "bridgeCount": 4,
         "duetsCompleted": 0,
         "maestroStarCount": 4,
-        "ringScale": 1.047,
+        "ringScale": 1.0473,
         "curatorAction": "bow"
       },
       "done": {
@@ -1328,12 +1441,12 @@
       "curtain": {
         "active": true,
         "phase": "curtain_call",
-        "elapsed": 9.65,
+        "elapsed": 9.6,
         "totalPortals": 13,
         "litCount": 13,
         "orchestrasCompleted": 0,
-        "ringScale": 1.05,
-        "peakFillIntensity": 7.904,
+        "ringScale": 1.0495,
+        "peakFillIntensity": 7.812,
         "allPortalsRestored": false,
         "curatorAction": "bow"
       },
@@ -1395,7 +1508,7 @@
           },
           {
             "id": "castle",
-            "t": 4.2
+            "t": 4.25
           },
           {
             "id": "squisher",
@@ -1431,7 +1544,7 @@
           },
           {
             "id": "castle",
-            "t": 4.2
+            "t": 4.25
           },
           {
             "id": "squisher",
@@ -1473,7 +1586,7 @@
           },
           {
             "id": "castle",
-            "t": 4.2
+            "t": 4.25
           },
           {
             "id": "squisher",
@@ -1511,7 +1624,7 @@
       ],
       "expected_times": [
         9.55,
-        11.8,
+        11.75,
         13.25,
         13.6,
         15.1
@@ -1830,14 +1943,14 @@
           "keyboard",
           "figures"
         ],
-        "saluteElapsed": 1.2,
+        "saluteElapsed": 1.25,
         "eternalEncoresCompleted": 0,
         "crownVisible": true,
         "haloGeometryCount": 1,
         "crownGeometryCount": 27,
-        "peakFillIntensity": 8.279,
+        "peakFillIntensity": 8.343,
         "allPortalsRestored": false,
-        "ringScale": 1.0507,
+        "ringScale": 1.0513,
         "curatorAction": "bow"
       },
       "done": {
@@ -1971,7 +2084,7 @@
     "hub_dream_proven": true,
     "hub_dream_after_key": {
       "active": false,
-      "elapsed": 1.6,
+      "elapsed": 1.555,
       "idleSeconds": 0,
       "stampId": "time_traveler",
       "lastStampId": "time_traveler"
