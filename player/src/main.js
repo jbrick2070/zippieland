@@ -59,6 +59,7 @@ function loadPassport() {
   let stamps = new Set();
   let maestroSong = [];
   let livingScore = [];
+  let eternalEncore = [];
   try {
     const rawP = localStorage.getItem('zippieland_passport');
     if (rawP) {
@@ -88,8 +89,15 @@ function loadPassport() {
           .slice(0, 32);
       }
     }
+    const rawE = localStorage.getItem('zippieland_eternal_encore');
+    if (rawE) {
+      const arr = JSON.parse(rawE);
+      if (Array.isArray(arr)) {
+        eternalEncore = arr.filter((x) => typeof x === 'string').slice(0, 30);
+      }
+    }
   } catch {}
-  return { discovered, stamps, maestroSong, livingScore };
+  return { discovered, stamps, maestroSong, livingScore, eternalEncore };
 }
 
 function savePassport() {
@@ -98,6 +106,7 @@ function savePassport() {
     localStorage.setItem('zippieland_stamps', JSON.stringify([...state.earnedStamps]));
     localStorage.setItem('zippieland_maestro_song', JSON.stringify(state.maestroSong || []));
     localStorage.setItem('zippieland_living_score', JSON.stringify(state.livingScore || []));
+    localStorage.setItem('zippieland_eternal_encore', JSON.stringify(state.eternalEncore || []));
   } catch {}
 }
 
@@ -138,6 +147,7 @@ const state = {
   earnedStamps: initialPassport.stamps,
   maestroSong: initialPassport.maestroSong,
   livingScore: initialPassport.livingScore,
+  eternalEncore: initialPassport.eternalEncore,
   symphonyVrHold: 0,
   symphonyVrLatched: false,
   pendingHomecomingStamp: null,
@@ -2246,6 +2256,8 @@ function handleRayInteraction(rc, phase = 'click') {
     const hits = rc.intersectObjects(state.hub.portalTargets, false);
     const found = findHitUserData(hits, 'portalExhibitId');
     if (found) {
+      const eePhase = state.hub.getEternalEncorePhase?.();
+      if (eePhase && eePhase !== 'idle') return;
       const symPhase = state.hub.getSymphonyPhase?.();
       if (symPhase && symPhase !== 'idle') {
         if (symPhase === 'conducting_30') state.hub.queueSymphonyPortal?.(found.value);
@@ -2445,6 +2457,8 @@ window.addEventListener('keydown', (e) => {
     }
   } else if (k === 'y' && !e.repeat && state.mode === 'hub' && state.hub) {
     state.hub.triggerSymphonyOfThirty?.();
+  } else if (k === 'k' && !e.repeat && state.mode === 'hub' && state.hub) {
+    state.hub.triggerEternalEncore?.();
   } else if (e.key === 'ArrowUp' && state.mode === 'hub' && state.hub?.getSymphonyPhase?.() === 'conducting_30') {
     e.preventDefault();
     state.hub.nudgeSymphonyTempo?.(0.15);
@@ -3137,6 +3151,10 @@ window.__ZIPPIELAND__ = {
   nudgeSymphonyTempo: (d) => state.hub?.nudgeSymphonyTempo?.(d) ?? 1.0,
   queueSymphonyPortal: (id) => state.hub?.queueSymphonyPortal?.(id) ?? false,
   getSymphonyState: () => state.hub?.getSymphonyState?.() ?? null,
+  syncEternalEncore: (seq) => state.hub?.syncEternalEncore?.(seq, true),
+  triggerEternalEncore: () => state.hub?.triggerEternalEncore?.() ?? false,
+  cancelEternalEncore: () => state.hub?.cancelEternalEncore?.() ?? false,
+  getEternalEncoreState: () => state.hub?.getEternalEncoreState?.() ?? null,
   getTempleOrigRingEmissives: () => {
     if (!state.bound?.origDefs) return [];
     const out = [];
@@ -3281,10 +3299,26 @@ async function boot() {
         hud.showToast('The Symphony of Thirty cancelled.', 2000);
       }
     },
+    onEternalEncoreSaved: (seq) => {
+      state.eternalEncore = Array.isArray(seq) ? [...seq] : [];
+      savePassport();
+    },
+    onEternalEncorePhase: (phase, info) => {
+      if (phase === 'eternal_replaying') {
+        hud.showToast('The Eternal Encore · Replaying your 30-beat symphony! (K to cancel)', 3800);
+      } else if (phase === 'eternal_salute') {
+        hud.showToast('★ Final 13-Portal Salute beneath the Golden Crown! ★', 3200);
+      } else if (phase === 'idle' && info?.reason === 'completed') {
+        hud.showToast('Eternal Encore complete — all 13 portals restored.', 3000);
+      } else if (phase === 'idle' && info?.reason === 'cancelled') {
+        hud.showToast('The Eternal Encore cancelled.', 2000);
+      }
+    },
   });
   state.hub.syncPassport?.(state.discoveredWorlds, state.earnedStamps);
   state.hub.syncMaestroSong?.(state.maestroSong);
   state.hub.syncLivingScore?.(state.livingScore);
+  state.hub.syncEternalEncore?.(state.eternalEncore);
   scene.add(state.hub.group);
 
   const params = new URLSearchParams(window.location.search);

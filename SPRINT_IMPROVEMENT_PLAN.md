@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–30 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score & Symphony of Thirty**, 13/13 automated tests, **49 verified screenshots**, 0 console/page errors, 30 CLI Astra read-only reviews — **`10/10` Archival Purity × 6**, Monumentality & Joy **`9.8/10`**, `01l` **`9.5/10`**, **`371 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–31 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral w/ Interactive Demos, 24 s Midnight Performance & Encore Orchestra** + **Hub Meshy Commissions, 4-Stamp Living Passport, Maestro's Constellation, Curator's Duet, Portal Orchestra, Portal Conductor, Living Score, Symphony of Thirty & Eternal Encore**, 13/13 automated tests, **50 verified screenshots**, 0 console/page errors, 31 CLI Astra read-only reviews — **`10/10` Archival Purity × 7**, **Celebration & Arc `10/10`**, `01l` **`9.9/10`**, `01m` **`9.8/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -185,9 +185,14 @@
 - Summons **30 instanced golden octahedra beats** around a horizontal halo (`R = 6.5, y = 11.55, z = -2.2`, 90 BPM), **`↑/↓`** or left-hand tempo control (`0.6×–1.8×`), mouse/right-controller portal-sweep queueing harmonized in fifths, full mutual exclusion across all Hub performances, and at **Beat 30** reveals a **procedural 3D Golden Crown** (`(0, 14.5, -2.2)`, 2 gold torus bands, 10 alternating tapered spires, 10 cyan jewels, 5 spire tip flares, Curator `bow`, `peakFillIntensity: 5.042`, `ringScale: 1.0287`), followed by clean teardown (`haloGeometryCount: 0, crownGeometryCount: 0, 1.65`).
 - **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
 
-### 🔜 Sprint 31 — *The Eternal Encore* (`0` Meshy credits — from Astra #30!)
-- Replay the visitor's exact **30-portal symphony** beneath the Golden Crown with the Curator conducting the remembered sequence and a final synchronized 13-portal salute.
-- **Fold in Astra #30 minor polish items:** (1) add `4–6%` vertical headroom above the Golden Crown glow, (2) explicitly call `InstancedMesh.dispose()` on halo teardown, and (3) skip redundant banner repaints when formatted tempo is unchanged.
+### ✅ Sprint 31 — *The Eternal Encore* (`0` Meshy credits, Astra #31: **`🟢 GO` · `01m` `9.8/10` · `01l` `9.9/10` · **Celebration & Arc `10/10`** · **Archival Purity `10/10` (7th straight!)**`**)
+- Persists every completed 30-beat Symphony of Thirty (`localStorage` `zippieland_eternal_encore`) and lets visitors press **`K`** inside Festival Hub to replay their exact 30-portal performance beneath the lowered 3D Golden Crown (`y = 13.85`, `+5%` top headroom) with alternating cyan/gold halo diamonds and a final **`2.8 s` 13-portal salute** (`ringScale: 1.0511`, Curator `bow`).
+- **All 3 Astra #30 polish items resolved & verified:** `+5%` Golden Crown headroom (`01l`: **`9.5 → 9.9/10`**), explicit `InstancedMesh.dispose()` on halo teardown, and tempo-label banner cache avoiding redundant Canvas2D uploads per VR frame. Full `page.reload()` persistence (`savedCount: 30`), `K`/`O` mutual exclusion, and 5-cycle cleanup verified across **`50/50`** screenshots!
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap; **`2,629 cr` headroom**).
+
+### 🔜 Sprint 32 — *The Whale's Looking Glass* (`0` Meshy credits — from Astra #31!)
+- Inside **Enhanced SCUBA** (`c. 1995`, Dennis McKenzie), blow a luminous bubble between VR controllers (or desktop hotkey), stretch it into a floating hand-held Time-Lens window revealing the **original 1995 underwater world**, then release it toward the swimming whale — the whale approaches, peers through its own past, and gently nudges it back!
+- **Fold in minor Astra #31 polish:** add `"Press K to replay"` to the Symphony completion toast & validate full 30-beat sequence length before starting Eternal Encore.
 
 ---
 

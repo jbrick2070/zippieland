@@ -475,6 +475,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   const onLivingScoreHapticCallback = typeof opts.onLivingScoreHaptic === 'function' ? opts.onLivingScoreHaptic : null;
   const onConductorPhaseCallback = typeof opts.onConductorPhase === 'function' ? opts.onConductorPhase : null;
   const onSymphonyPhaseCallback = typeof opts.onSymphonyPhase === 'function' ? opts.onSymphonyPhase : null;
+  const onEternalEncoreSavedCallback = typeof opts.onEternalEncoreSaved === 'function' ? opts.onEternalEncoreSaved : null;
+  const onEternalEncorePhaseCallback = typeof opts.onEternalEncorePhase === 'function' ? opts.onEternalEncorePhase : null;
   const group = new THREE.Group();
   group.name = 'ZippielandFestivalHub';
   const gltfLoader = new GLTFLoader();
@@ -1592,6 +1594,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerMaestroReplay() {
     if (maestro.song.length === 0) return false;
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
@@ -1712,6 +1715,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerCuratorsDuet() {
     if (maestro.stars.length === 0 || duet.phase !== 'idle') return false;
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
@@ -1924,6 +1928,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
   function triggerPortalOrchestra() {
     if (orchestra.active || sortedExhibits.length === 0) return false;
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
@@ -2204,6 +2209,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecomingSpark.visible = false;
     maestro.active = false;
     if (constellation.ceremonyActive) cancelConstellationCeremony();
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
@@ -2569,6 +2575,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       return false;
     }
     if (conductor.phase !== 'idle') cancelPortalConductor();
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (orchestra.active) cancelPortalOrchestra();
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
@@ -2642,7 +2649,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   symphonyGroup.add(symphonyHaloGroup);
 
   const symphonyCrownGroup = new THREE.Group();
-  symphonyCrownGroup.position.set(0, 14.5, -2.2);
+  symphonyCrownGroup.position.set(0, 13.85, -2.2); // Astra #30 polish: +5% top headroom for spire glow
   symphonyGroup.add(symphonyCrownGroup);
 
   const _symDummy = new THREE.Object3D();
@@ -2663,12 +2670,14 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     crownMats: [],
     pulses: new Map(),
     beatFlare: new Float32Array(SYMPHONY_TOTAL_BEATS),
+    lastTempoLabel: '1.00',
   };
 
   function clearSymphonyGroup(g) {
     while (g.children.length > 0) {
       const ch = g.children[0];
       ch.traverse((o) => {
+        if (o.isInstancedMesh && typeof o.dispose === 'function') o.dispose(); // Astra #30 polish: release instance buffers!
         if (o.geometry) o.geometry.dispose();
         if (o.material) {
           if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose?.());
@@ -2785,7 +2794,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     spireShortGeo.dispose();
     jewelGeo.dispose();
     symphonyCrownGroup.rotation.set(0, 0, 0);
-    symphonyCrownGroup.scale.setScalar(0.85);
+    symphonyCrownGroup.scale.setScalar(0.80);
   }
 
   function restoreSymphonyPortals() {
@@ -2821,6 +2830,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     homecomingSpark.visible = false;
     maestro.active = false;
     if (constellation.ceremonyActive) cancelConstellationCeremony();
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (duet.phase !== 'idle') cancelCuratorsDuet(true);
     if (orchestra.active) cancelPortalOrchestra();
     if (conductor.phase !== 'idle') cancelPortalConductor();
@@ -2833,6 +2843,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     symphony.beatsCompleted = 0;
     symphony.beatAccum = 0;
     symphony.tempo = 1.0;
+    symphony.lastTempoLabel = '1.00';
     symphony.queuedPortalId = null;
     symphony.playedPortals = [];
     symphony.finaleElapsed = 0;
@@ -2873,8 +2884,13 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   function setSymphonyTempo(mult) {
     const clamped = Math.max(0.6, Math.min(1.8, Number(mult) || 1.0));
     symphony.tempo = clamped;
-    if (symphony.phase === 'conducting_30') paintSymphonyBanner();
-    return Number(symphony.tempo.toFixed(2));
+    const label = symphony.tempo.toFixed(2);
+    // Astra #30 polish: avoid repainting Canvas2D banner every VR frame if displayed tempo unchanged!
+    if (symphony.phase === 'conducting_30' && label !== symphony.lastTempoLabel) {
+      symphony.lastTempoLabel = label;
+      paintSymphonyBanner();
+    }
+    return Number(label);
   }
 
   function nudgeSymphonyTempo(delta) {
@@ -2912,6 +2928,126 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       crownGeometryCount: symphonyCrownGroup.children.length,
       symphoniesCompleted: symphony.symphoniesCompleted,
       playedCount: symphony.playedPortals.length,
+      peakFillIntensity: Number(peakFillIntensity.toFixed(3)),
+      allPortalsRestored,
+      ringScale: Number(archGroup.scale.x.toFixed(4)),
+      curatorAction,
+    };
+  }
+
+  // Sprint 31: "The Eternal Encore" — replay the visitor's 30-portal symphony beneath the Golden Crown + 13-portal salute! (0 cr!)
+  const ETERNAL_BEAT_SEC = 0.24; // 30 beats = 7.2s brisk replay
+  const ETERNAL_SALUTE_SEC = 2.8;
+
+  const eternalEncore = {
+    phase: 'idle', // 'idle' | 'eternal_replaying' | 'eternal_salute'
+    savedSequence: [], // exact 30 portal IDs persisted in localStorage
+    beatsCompleted: 0,
+    beatAccum: 0,
+    replayedPortals: [],
+    saluteElapsed: 0,
+    eternalEncoresCompleted: 0,
+    ringBoost: 0,
+    hadMaestroVisible: false,
+    pulses: new Map(),
+    beatFlare: new Float32Array(SYMPHONY_TOTAL_BEATS),
+  };
+
+  function syncEternalEncore(seq, notifySave = false) {
+    const clean = Array.isArray(seq)
+      ? seq.filter((id) => typeof id === 'string' && portalCards.has(id)).slice(0, SYMPHONY_TOTAL_BEATS)
+      : [];
+    eternalEncore.savedSequence = clean;
+    if (notifySave) onEternalEncoreSavedCallback?.([...clean]);
+  }
+
+  function cancelEternalEncore() {
+    if (eternalEncore.phase === 'idle') return false;
+    eternalEncore.phase = 'idle';
+    eternalEncore.beatsCompleted = 0;
+    eternalEncore.beatAccum = 0;
+    eternalEncore.saluteElapsed = 0;
+    eternalEncore.ringBoost = 0;
+    eternalEncore.pulses.clear();
+    clearSymphonyVisuals();
+    restoreSymphonyPortals();
+    maestroStarsGroup.visible = true;
+    livingScoreGroup.visible = livingScore.stars.length > 0 && !focusedStampId && !orchestra.active;
+    if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
+    else maestroGroup.visible = eternalEncore.hadMaestroVisible;
+    if (curatorLoaded) playCuratorAction('idle');
+    onEternalEncorePhaseCallback?.('idle', { reason: 'cancelled' });
+    return true;
+  }
+
+  function triggerEternalEncore() {
+    if (eternalEncore.phase !== 'idle') {
+      cancelEternalEncore();
+      return false;
+    }
+    if (eternalEncore.savedSequence.length === 0) return false;
+    dream.idleSeconds = 0;
+    dream.active = false;
+    homecoming.active = false;
+    homecomingSpark.visible = false;
+    maestro.active = false;
+    if (constellation.ceremonyActive) cancelConstellationCeremony();
+    if (duet.phase !== 'idle') cancelCuratorsDuet(true);
+    if (orchestra.active) cancelPortalOrchestra();
+    if (conductor.phase !== 'idle') cancelPortalConductor();
+    if (livingScore.replaying) cancelLivingScoreReplay();
+    if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
+    focusPassportStamp(null, true);
+    restoreSymphonyPortals();
+    buildSymphonyHalo();
+    buildGoldenCrown();
+    for (const m of symphony.crownMats) m.opacity = m.isSpriteMaterial ? 0.85 : 0.96;
+    symphonyCrownGroup.position.y = 13.85;
+    symphonyCrownGroup.scale.setScalar(0.95);
+
+    eternalEncore.phase = 'eternal_replaying';
+    eternalEncore.beatsCompleted = 0;
+    eternalEncore.beatAccum = 0;
+    eternalEncore.replayedPortals = [];
+    eternalEncore.saluteElapsed = 0;
+    eternalEncore.ringBoost = 0;
+    eternalEncore.pulses.clear();
+    eternalEncore.beatFlare.fill(0);
+    eternalEncore.hadMaestroVisible = maestroGroup.visible;
+    maestroStarsGroup.visible = false;
+    livingScoreGroup.visible = false;
+    maestroGroup.visible = true;
+    symphonyGroup.visible = true;
+    paintConductorBanner(`★ ETERNAL ENCORE · BEAT 0 / ${eternalEncore.savedSequence.length} ★`, '#ffcf56');
+    if (curatorLoaded) playCuratorAction('wave');
+    onEternalEncorePhaseCallback?.('eternal_replaying', { count: eternalEncore.savedSequence.length });
+    return true;
+  }
+
+  function getEternalEncorePhase() {
+    return eternalEncore.phase;
+  }
+
+  function getEternalEncoreState() {
+    let allPortalsRestored = true;
+    let peakFillIntensity = 0;
+    for (const card of portalCards.values()) {
+      const fi = card.pFill?.intensity ?? 0;
+      if (fi > peakFillIntensity) peakFillIntensity = fi;
+      if (Math.abs(fi - 1.65) > 0.01 || Math.abs(card.arch.scale.x - 1.0) > 0.005) {
+        allPortalsRestored = false;
+      }
+    }
+    return {
+      phase: eternalEncore.phase,
+      savedCount: eternalEncore.savedSequence.length,
+      beatsCompleted: eternalEncore.beatsCompleted,
+      replayedPortals: [...eternalEncore.replayedPortals],
+      saluteElapsed: Number(eternalEncore.saluteElapsed.toFixed(3)),
+      eternalEncoresCompleted: eternalEncore.eternalEncoresCompleted,
+      crownVisible: symphonyCrownGroup.children.length > 0,
+      haloGeometryCount: symphonyHaloGroup.children.length,
+      crownGeometryCount: symphonyCrownGroup.children.length,
       peakFillIntensity: Number(peakFillIntensity.toFixed(3)),
       allPortalsRestored,
       ringScale: Number(archGroup.scale.x.toFixed(4)),
@@ -2976,6 +3112,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
   function triggerConstellationCeremony() {
     const unlocked = ['whale_whisperer', 'orb_keeper', 'time_traveler'].every((id) => lastStampsSet.has(id));
     if (!unlocked) return false;
+    if (eternalEncore.phase !== 'idle') cancelEternalEncore();
     if (symphony.phase !== 'idle') cancelSymphonyOfThirty();
     if (livingScore.replaying) cancelLivingScoreReplay();
     if (conductor.phase !== 'idle') cancelPortalConductor();
@@ -3043,6 +3180,11 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
     queueSymphonyPortal,
     getSymphonyPhase,
     getSymphonyState,
+    syncEternalEncore,
+    triggerEternalEncore,
+    cancelEternalEncore,
+    getEternalEncorePhase,
+    getEternalEncoreState,
     getHubCommissionState() {
       return {
         astrolabeLoaded,
@@ -3479,7 +3621,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
 
       // Sprint 29: The Living Score — idle star twinkle + gold reverse retrace replay!
       let lsRingBoost = 0;
-      const shouldShowLS = livingScore.stars.length > 0 && !focusedStampId && !orchestra.active && conductor.phase === 'idle' && symphony.phase === 'idle';
+      const shouldShowLS = livingScore.stars.length > 0 && !focusedStampId && !orchestra.active && conductor.phase === 'idle' && symphony.phase === 'idle' && eternalEncore.phase === 'idle';
       livingScoreGroup.visible = shouldShowLS || livingScore.replaying;
       if (livingScore.stars.length > 0 && !livingScore.replaying) {
         livingScore.stars.forEach((s, idx) => {
@@ -3596,6 +3738,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           if (symphony.beatsCompleted >= SYMPHONY_TOTAL_BEATS) {
             symphony.phase = 'crown_finale';
             symphony.finaleElapsed = 0;
+            syncEternalEncore(symphony.playedPortals, true); // Sprint 31: persist exact 30-portal performance!
             buildGoldenCrown();
             paintSymphonyBanner();
             if (curatorLoaded) playCuratorAction('bow');
@@ -3656,8 +3799,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         symphony.ringBoost = symRingBoost;
         for (const m of symphony.crownMats) m.opacity = alpha * (m.isSpriteMaterial ? 0.88 : 1.0);
         symphonyCrownGroup.rotation.y = ft * 0.55;
-        symphonyCrownGroup.position.y = 14.5 + Math.sin(ft * 2.0) * 0.18;
-        symphonyCrownGroup.scale.setScalar(0.85 + alpha * 0.18);
+        symphonyCrownGroup.position.y = 13.85 + Math.sin(ft * 2.0) * 0.14;
+        symphonyCrownGroup.scale.setScalar(0.80 + alpha * 0.15);
         if (symphony.haloInstanced) {
           for (let i = 0; i < SYMPHONY_TOTAL_BEATS; i++) {
             const ang = (i / SYMPHONY_TOTAL_BEATS) * Math.PI * 2 - Math.PI / 2 + ft * 0.25;
@@ -3697,6 +3840,138 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           else maestroGroup.visible = symphony.hadMaestroVisible;
           if (curatorLoaded) playCuratorAction('idle');
           onSymphonyPhaseCallback?.('idle', { reason: 'completed' });
+        }
+      }
+
+      // Sprint 31: The Eternal Encore — 30-beat remembered replay beneath Golden Crown + 13-portal salute!
+      let eeRingBoost = 0;
+      if (eternalEncore.phase === 'eternal_replaying') {
+        eternalEncore.beatAccum += safeDt;
+        const total = eternalEncore.savedSequence.length;
+        while (eternalEncore.phase === 'eternal_replaying' && eternalEncore.beatAccum >= ETERNAL_BEAT_SEC) {
+          eternalEncore.beatAccum -= ETERNAL_BEAT_SEC;
+          const bIdx = eternalEncore.beatsCompleted;
+          const portalId = eternalEncore.savedSequence[bIdx];
+          eternalEncore.beatsCompleted += 1;
+          if (bIdx < SYMPHONY_TOTAL_BEATS) eternalEncore.beatFlare[bIdx] = 1.0;
+          if (portalId) {
+            eternalEncore.replayedPortals.push(portalId);
+            eternalEncore.pulses.set(portalId, 0.7);
+            const pPos = getPortalLocalCenter(portalId);
+            const hz = getPortalNoteHz(portalId);
+            onMaestroNoteCallback?.({
+              key: portalId,
+              hz,
+              harmonicHz: hz * 1.498,
+              position: pPos ? [pPos.x, pPos.y, pPos.z] : [0, 8, -6],
+            });
+            onLivingScoreHapticCallback?.();
+          }
+          paintConductorBanner(`★ ETERNAL ENCORE · BEAT ${eternalEncore.beatsCompleted} / ${total} ★`, '#ffcf56');
+          if (eternalEncore.beatsCompleted >= total) {
+            eternalEncore.phase = 'eternal_salute';
+            eternalEncore.saluteElapsed = 0;
+            paintConductorBanner('★ ETERNAL ENCORE · 13-PORTAL SALUTE ★', '#2cf0ff');
+            if (curatorLoaded) playCuratorAction('bow');
+            onMaestroNoteCallback?.({ key: 'salute1', hz: 261.63, harmonicHz: 392.0, position: [0, 12, -4] });
+            onMaestroNoteCallback?.({ key: 'salute2', hz: 523.25, harmonicHz: 659.25, position: [0, 12, -4] });
+            onMaestroNoteCallback?.({ key: 'salute3', hz: 783.99, harmonicHz: 1046.5, position: [0, 12, -4] });
+            onLivingScoreHapticCallback?.();
+            onEternalEncorePhaseCallback?.('eternal_salute', { count: total });
+            break;
+          }
+        }
+        symphonyCrownGroup.rotation.y = time * 0.45;
+        symphonyCrownGroup.position.y = 13.85 + Math.sin(time * 2.0) * 0.14;
+        if (symphony.haloInstanced) {
+          for (let i = 0; i < SYMPHONY_TOTAL_BEATS; i++) {
+            const ang = (i / SYMPHONY_TOTAL_BEATS) * Math.PI * 2 - Math.PI / 2;
+            const lit = i < eternalEncore.beatsCompleted;
+            if (eternalEncore.beatFlare[i] > 0) eternalEncore.beatFlare[i] = Math.max(0, eternalEncore.beatFlare[i] - safeDt * 2.8);
+            const sc = lit ? 1.05 + eternalEncore.beatFlare[i] * 0.55 : 0.62;
+            _symDummy.position.set(
+              SYMPHONY_HALO_CENTER.x + Math.cos(ang) * SYMPHONY_HALO_RADIUS,
+              SYMPHONY_HALO_CENTER.y + (lit ? Math.sin(time * 2.8 + i * 0.35) * 0.14 : 0),
+              SYMPHONY_HALO_CENTER.z + Math.sin(ang) * SYMPHONY_HALO_RADIUS
+            );
+            _symDummy.rotation.set(lit ? time * 1.6 : 0, -ang, 0);
+            _symDummy.scale.setScalar(sc);
+            _symDummy.updateMatrix();
+            symphony.haloInstanced.setMatrixAt(i, _symDummy.matrix);
+            symphony.haloInstanced.setColorAt(
+              i,
+              lit ? _symColor.set('#ffdf6b').lerp(new THREE.Color('#2cf0ff'), eternalEncore.beatFlare[i] * 0.65) : _symColor.set('#4a3714')
+            );
+          }
+          symphony.haloInstanced.instanceMatrix.needsUpdate = true;
+          if (symphony.haloInstanced.instanceColor) symphony.haloInstanced.instanceColor.needsUpdate = true;
+        }
+        for (const card of portalCards.values()) {
+          const rem = eternalEncore.pulses.get(card.id) || 0;
+          let pVal = 0;
+          if (rem > 0) {
+            const next = Math.max(0, rem - safeDt);
+            eternalEncore.pulses.set(card.id, next);
+            pVal = Math.sin(Math.PI * (1 - next / 0.7));
+            card.archMat.color.set('#ffcf56').lerp(new THREE.Color(card.accent), 1 - pVal * 0.85);
+          } else {
+            const disc = Boolean(lastDiscoveredSet.has(card.id));
+            card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
+          }
+          card.arch.scale.setScalar(1.0 + pVal * 0.13);
+          card.pFill.intensity = 1.65 + pVal * 5.8;
+        }
+      } else if (eternalEncore.phase === 'eternal_salute') {
+        eternalEncore.saluteElapsed += safeDt;
+        const st = eternalEncore.saluteElapsed;
+        const u = Math.min(1, st / ETERNAL_SALUTE_SEC);
+        const env = Math.sin(Math.PI * u);
+        const alpha = st > 2.0 ? Math.max(0, (ETERNAL_SALUTE_SEC - st) / 0.8) : 1.0;
+        eeRingBoost = 0.052 * env;
+        eternalEncore.ringBoost = eeRingBoost;
+        for (const m of symphony.crownMats) m.opacity = alpha * (m.isSpriteMaterial ? 0.88 : 1.0);
+        symphonyCrownGroup.rotation.y = time * 0.85;
+        symphonyCrownGroup.position.y = 13.85 + Math.sin(st * 2.5) * 0.14;
+        symphonyCrownGroup.scale.setScalar(0.88 + env * 0.10);
+        if (symphony.haloInstanced) {
+          for (let i = 0; i < SYMPHONY_TOTAL_BEATS; i++) {
+            const ang = (i / SYMPHONY_TOTAL_BEATS) * Math.PI * 2 - Math.PI / 2 + st * 0.35;
+            _symDummy.position.set(
+              SYMPHONY_HALO_CENTER.x + Math.cos(ang) * (SYMPHONY_HALO_RADIUS * (1 + env * 0.06)),
+              SYMPHONY_HALO_CENTER.y + Math.sin(st * 3.5 + i * 0.4) * 0.16,
+              SYMPHONY_HALO_CENTER.z + Math.sin(ang) * (SYMPHONY_HALO_RADIUS * (1 + env * 0.06))
+            );
+            _symDummy.rotation.set(st * 2.0, -ang, 0);
+            _symDummy.scale.setScalar(1.18 * Math.max(0.4, alpha));
+            _symDummy.updateMatrix();
+            symphony.haloInstanced.setMatrixAt(i, _symDummy.matrix);
+            symphony.haloInstanced.setColorAt(i, i % 2 === 0 ? _symColor.set('#ffdf6b') : _symColor.set('#2cf0ff'));
+          }
+          symphony.haloInstanced.instanceMatrix.needsUpdate = true;
+          if (symphony.haloInstanced.instanceColor) symphony.haloInstanced.instanceColor.needsUpdate = true;
+        }
+        portalCards.forEach((card, id) => {
+          const pVal = env * (0.82 + 0.18 * Math.sin(st * 8.0 + (PORTAL_META[id]?.order ?? 0) * 0.5));
+          card.archMat.color.set('#2cf0ff').lerp(new THREE.Color('#ffcf56'), 0.5 + 0.5 * Math.sin(st * 6.0));
+          card.arch.scale.setScalar(1.0 + pVal * 0.14);
+          card.pFill.intensity = 1.65 + pVal * 6.8;
+        });
+        if (st >= ETERNAL_SALUTE_SEC) {
+          eternalEncore.phase = 'idle';
+          eternalEncore.beatsCompleted = 0;
+          eternalEncore.beatAccum = 0;
+          eternalEncore.saluteElapsed = 0;
+          eternalEncore.ringBoost = 0;
+          eternalEncore.pulses.clear();
+          eternalEncore.eternalEncoresCompleted += 1;
+          clearSymphonyVisuals();
+          restoreSymphonyPortals();
+          maestroStarsGroup.visible = true;
+          livingScoreGroup.visible = livingScore.stars.length > 0 && !focusedStampId;
+          if (maestro.stars.length > 0) paintMaestroCaption(false, maestro.stars.length);
+          else maestroGroup.visible = eternalEncore.hadMaestroVisible;
+          if (curatorLoaded) playCuratorAction('idle');
+          onEternalEncorePhaseCallback?.('idle', { reason: 'completed' });
         }
       }
 
@@ -3790,7 +4065,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
           archGroup.scale.setScalar(1.0);
           focusPassportStamp(null, true);
         }
-      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && (!focusedStampId || dream.active)) {
+      } else if (lastStampsSet.size > 0 && !maestro.active && duet.phase === 'idle' && !orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle' && (!focusedStampId || dream.active)) {
         // "The Museum Dreams" — after 8 s idle, reminisce through earned stamps every 12 s!
         dream.idleSeconds += safeDt;
         if (!dream.active && dream.idleSeconds >= dream.nextAt) {
@@ -3839,6 +4114,8 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
         archGroup.scale.setScalar(1.0 + lsRingBoost);
       } else if (symphony.phase === 'crown_finale') {
         archGroup.scale.setScalar(1.0 + symRingBoost);
+      } else if (eternalEncore.phase === 'eternal_salute') {
+        archGroup.scale.setScalar(1.0 + eeRingBoost);
       } else {
         archGroup.scale.setScalar(1.0);
       }
@@ -3858,7 +4135,7 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
       tetherMat.opacity = memCardAlpha * (0.78 + 0.22 * Math.sin(time * 4.5));
 
-      if (!orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle') {
+      if (!orchestra.active && conductor.phase === 'idle' && !livingScore.replaying && symphony.phase === 'idle' && eternalEncore.phase === 'idle') {
         const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
         const ceremonySet = constellation.ceremonyActive ? new Set(['scuba', 'hand', 'temple']) : null;
         for (const card of portalCards.values()) {

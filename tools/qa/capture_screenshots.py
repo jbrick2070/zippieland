@@ -1131,6 +1131,74 @@ def main() -> int:
                 and sym_after_5.get("crownGeometryCount") == 0
             )
 
+            # 01m. THE ETERNAL ENCORE — persisted 30-portal replay beneath Golden Crown + 13-portal salute! (Sprint 31!)
+            ee_saved = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+            ee_raw = page.evaluate("() => localStorage.getItem('zippieland_eternal_encore')")
+            page.keyboard.press("k")
+            ee_start = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+            # 30 beats * 0.24s = 7.2s; step 8.4s -> 1.2s into 2.8s eternal_salute (peak 13-portal salute!)
+            page.evaluate("() => { for (let i = 0; i < 84; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            ee_salute = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+            wait_frames(page, 6)
+            page.screenshot(path=str(OUT_DIR / "01m_hub_eternal_encore.png"))
+            print("Captured 01m_hub_eternal_encore.png")
+            # Finish salute cleanly (2.2s more -> 10.6s total)
+            page.evaluate("() => { for (let i = 0; i < 24; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+            ee_done = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+
+            # Mutual exclusion: K then O cancels Eternal Encore cleanly
+            page.keyboard.press("k")
+            page.keyboard.press("o")
+            ee_cancelled_by_o = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+            page.evaluate("() => { for (let i = 0; i < 124; i++) window.__ZIPPIELAND__.stepSim(0.1); }")
+
+            # Verify full browser reload restores 30-portal Eternal Encore sequence!
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_function("() => window.__ZIPPIELAND__ && window.__ZIPPIELAND__.getEternalEncoreState()?.savedCount === 30")
+            ee_reloaded = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+
+            # 5-cycle GPU teardown check
+            for _ in range(5):
+                page.keyboard.press("k")
+                page.evaluate("() => window.__ZIPPIELAND__.stepSim(0.2)")
+                page.keyboard.press("k")
+            ee_after_5 = page.evaluate("() => window.__ZIPPIELAND__.getEternalEncoreState()")
+
+            assertions["eternal_encore_state"] = {
+                "saved": ee_saved,
+                "start": ee_start,
+                "salute": ee_salute,
+                "done": ee_done,
+                "cancelled_by_o": ee_cancelled_by_o,
+                "reloaded": ee_reloaded,
+                "after_5_cycles": ee_after_5,
+                "persisted": bool(ee_raw and len(ee_raw) > 50),
+            }
+            assertions["eternal_encore_proven"] = bool(
+                ee_saved and ee_saved.get("savedCount") == 30
+                and ee_start and ee_start.get("phase") == "eternal_replaying"
+                and ee_start.get("crownVisible") is True
+                and ee_start.get("curatorAction") == "wave"
+                and ee_salute and ee_salute.get("phase") == "eternal_salute"
+                and ee_salute.get("beatsCompleted") == 30
+                and len(ee_salute.get("replayedPortals", [])) == 30
+                and ee_salute.get("peakFillIntensity", 0) > 6.5
+                and ee_salute.get("ringScale", 1.0) > 1.02
+                and ee_salute.get("curatorAction") == "bow"
+                and ee_done and ee_done.get("phase") == "idle"
+                and ee_done.get("eternalEncoresCompleted", 0) >= 1
+                and ee_done.get("haloGeometryCount") == 0
+                and ee_done.get("crownGeometryCount") == 0
+                and ee_done.get("allPortalsRestored") is True
+                and ee_done.get("peakFillIntensity") == 1.65
+                and ee_cancelled_by_o and ee_cancelled_by_o.get("phase") == "idle"
+                and ee_reloaded and ee_reloaded.get("savedCount") == 30
+                and ee_after_5 and ee_after_5.get("phase") == "idle"
+                and ee_after_5.get("haloGeometryCount") == 0
+                and ee_after_5.get("crownGeometryCount") == 0
+                and bool(ee_raw and len(ee_raw) > 50)
+            )
+
             # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
             page.keyboard.press("Shift")  # ensure idle dream from 01g wait isn't capping cardOpacity at 0.84
             page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
@@ -1385,6 +1453,9 @@ def main() -> int:
         failed = True
     if not assertions.get("symphony_of_thirty_proven"):
         print(f"FAIL: Sprint 30 Symphony of Thirty failed: {assertions.get('symphony_of_thirty_state')}")
+        failed = True
+    if not assertions.get("eternal_encore_proven"):
+        print(f"FAIL: Sprint 31 Eternal Encore failed: {assertions.get('eternal_encore_state')}")
         failed = True
     if not assertions.get("gap_high_five_proven"):
         print(f"FAIL: High Five Across Time failed: pair={assertions.get('gap_high_five_pair')} state={assertions.get('gap_high_five_state')}")
