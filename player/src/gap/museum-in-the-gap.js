@@ -333,6 +333,7 @@ export async function buildGapChamber(opts = {}) {
 
   const slots = new Map();
   const housingGroups = [];
+  const accentPoolLights = [];
   const relicSpinners = [];
   const legacyPedestals = [];
   const sanctuaryArchGroup = new THREE.Group();
@@ -402,10 +403,11 @@ export async function buildGapChamber(opts = {}) {
     group.add(trim);
     legacyPedestals.push(trim);
 
-    // Subtle colored reflection pool beneath each reliquary housing
+    // Subtle colored reflection pool beneath each reliquary housing (fades during Archival Revelation!)
     const pool = new THREE.PointLight(def.accent, 4.9, 6.2, 1.6);
     pool.position.set(def.pos[0], 0.55, def.pos[2] + 0.35);
     group.add(pool);
+    accentPoolLights.push({ light: pool, baseIntensity: 4.9 });
 
     // Reliquary Socket Group
     const sGroup = new THREE.Group();
@@ -468,13 +470,13 @@ export async function buildGapChamber(opts = {}) {
     const cardY = def.key === 'hand' ? 0.58 : (def.key === 'eye' ? 0.68 : 0.78);
     card.position.set(def.pos[0], cardY, def.pos[2] + def.radius * 0.92);
     card.lookAt(0, 1.5, 9.5);
-    group.add(card);
+    sanctuaryArchGroup.add(card);
 
     group.add(sGroup);
     slots.set(def.key, { def, sGroup, housing, relicAnchor, breathMat, loadedCommission: false });
   }
 
-  // Provenance Banner above the center First Crown (clear separation from horns & moon)
+  // Provenance Banner above the center First Crown (lowered/compacted per Astra #20; fades in Revelation!)
   const bannerTex = makePlaqueCanvas(
     'THE MUSEUM IN THE GAP',
     'AN IMPOSSIBLE SANCTUARY INSIDE 100 MM OF 1992',
@@ -485,22 +487,128 @@ export async function buildGapChamber(opts = {}) {
     '#ffcf56'
   );
   const banner = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.4, 2.1),
+    new THREE.PlaneGeometry(5.6, 1.82),
     new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
   );
-  banner.position.set(0, 6.45, -5.2);
-  group.add(banner);
+  banner.position.set(0, 6.08, -5.2);
+  sanctuaryArchGroup.add(banner);
 
-  // Clickable "Return to 1992 Room" arch behind the visitor
+  // Clickable "Return to 1992 Room" sign relocated to West transept so Wing 1 & Wing 2 are unobstructed!
   const retTex = makeSlotCard('← RETURN TO 1992 ROOM', 'ROOM5.WLD · EXIT GAP', 'Click or press dock button', '#a78bfa');
   const retMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(2.8, 0.8),
     new THREE.MeshBasicMaterial({ map: retTex, side: THREE.DoubleSide, toneMapped: false })
   );
-  retMesh.position.set(0, 2.2, 15.8);
-  retMesh.rotation.y = Math.PI;
+  retMesh.position.set(-12.8, 2.2, 5.5);
+  retMesh.lookAt(0, 2.2, 5.5);
   retMesh.userData.gapAction = 'returnRoom';
   group.add(retMesh);
+
+  // --- Sprint 21: WING 2 — THE CATHEDRAL OF MOTION (South Apse, facing North!) ---
+  const wing2Defs = [
+    { key: 'leviathan', pos: [-6.4, 2.25, 17.2], radius: 1.08, label: 'THE LEVIATHAN', era: 'WHALE.PLG · c.1995 SCUBA', detail: 'Wing 2 · Contemporary Reliquary', accent: '#2cf0ff', kind: 'eye' },
+    { key: 'first_body', pos: [-2.2, 2.35, 19.2], radius: 1.12, label: 'THE FIRST BODY', era: 'METALMAN.FIG · JUNE 1992', detail: 'Wing 2 · Contemporary Reliquary', accent: '#c084fc', kind: 'crown' },
+    { key: 'sunday_machine', pos: [2.2, 2.35, 19.2], radius: 1.12, label: 'THE SUNDAY MACHINE', era: 'CAR.WLD · c.1994 ROADSTER', detail: 'Wing 2 · Contemporary Reliquary', accent: '#ffcf56', kind: 'eye' },
+    { key: 'heartbeat', pos: [6.4, 2.25, 17.2], radius: 1.08, label: 'THE HEARTBEAT', era: 'SQUISHER.WRL · 1997 SQUISHEE', detail: 'Wing 2 · Contemporary Reliquary', accent: '#ff47c2', kind: 'hand' },
+  ];
+  const wing2HeartHousings = [];
+  if (tatamiBase) {
+    const d2b = tatamiBase.clone(); d2b.needsUpdate = true; d2b.repeat.set(4, 4);
+    const d2n = tatamiNorm ? tatamiNorm.clone() : null; if (d2n) { d2n.needsUpdate = true; d2n.repeat.set(4, 4); }
+    const d2r = tatamiRough ? tatamiRough.clone() : null; if (d2r) { d2r.needsUpdate = true; d2r.repeat.set(4, 4); }
+    const d2a = tatamiAo ? tatamiAo.clone() : null; if (d2a) { d2a.needsUpdate = true; d2a.repeat.set(4, 4); }
+    const d2Mat = new THREE.MeshStandardMaterial({
+      color: '#a8849e',
+      map: d2b,
+      normalMap: d2n,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: d2r,
+      aoMap: d2a,
+      aoMapIntensity: 0.45,
+      roughness: 0.88,
+      metalness: 0.14,
+      envMapIntensity: 0.72,
+    });
+    const s1 = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.4, 0.09, 64), d2Mat);
+    s1.geometry.setAttribute('uv2', s1.geometry.attributes.uv);
+    s1.position.set(0, 0.045, 17.5);
+    sanctuaryArchGroup.add(s1);
+    const s2 = new THREE.Mesh(new THREE.CylinderGeometry(8.1, 8.25, 0.09, 64), d2Mat);
+    s2.geometry.setAttribute('uv2', s2.geometry.attributes.uv);
+    s2.position.set(0, 0.135, 17.5);
+    sanctuaryArchGroup.add(s2);
+    const bTrim = new THREE.MeshStandardMaterial({ color: '#c8a862', roughness: 0.32, metalness: 0.82, envMapIntensity: 1.2 });
+    const t1 = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.024, 10, 96), bTrim);
+    t1.rotation.x = Math.PI / 2; t1.position.set(0, 0.092, 17.5); sanctuaryArchGroup.add(t1);
+    const t2 = new THREE.Mesh(new THREE.TorusGeometry(8.1, 0.024, 10, 96), bTrim);
+    t2.rotation.x = Math.PI / 2; t2.position.set(0, 0.182, 17.5); sanctuaryArchGroup.add(t2);
+  }
+  for (const def of wing2Defs) {
+    const pool = new THREE.PointLight(def.accent, 4.6, 6.5, 1.6);
+    pool.position.set(def.pos[0], 0.58, def.pos[2] - 0.35);
+    group.add(pool);
+    accentPoolLights.push({ light: pool, baseIntensity: 4.6 });
+
+    const sGroup = new THREE.Group();
+    sGroup.name = `GapSocket_${def.key}`;
+    sGroup.position.set(...def.pos);
+    sGroup.lookAt(0, 2.3, 5.2);
+
+    const housing = new THREE.Group();
+    housing.add(makePlaceholderHousing(def.kind, def.radius));
+    sGroup.add(housing);
+    housingGroups.push(housing);
+    if (def.key === 'heartbeat') wing2HeartHousings.push(housing);
+
+    const breathMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: { uPhase: { value: 0 }, uIntensity: { value: 0 }, uColor: { value: new THREE.Color(def.accent) } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `uniform float uPhase; uniform float uIntensity; uniform vec3 uColor; varying vec2 vUv; void main(){ vec2 p = vUv*2.0-1.0; float a = atan(p.y,p.x); float arc = pow(0.5+0.5*cos(a-uPhase),3.0); float e = smoothstep(0.0,0.25,1.0-abs(length(p)-0.88)/0.14); float al = uIntensity*(0.28+0.72*arc)*e; if(al<0.004) discard; gl_FragColor=vec4(uColor*(1.2+0.6*arc),al); }`,
+    });
+    const bRing = new THREE.Mesh(new THREE.RingGeometry(def.radius * 0.66, def.radius * 0.77, 64), breathMat);
+    bRing.position.z = 0.14;
+    sGroup.add(bRing);
+
+    const relicAnchor = new THREE.Group();
+    sGroup.add(relicAnchor);
+    relicSpinners.push(relicAnchor);
+
+    const cardTex = makeSlotCard(def.label, def.era, def.detail, def.accent);
+    const card = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.15, 0.58),
+      new THREE.MeshBasicMaterial({ map: cardTex, side: THREE.DoubleSide, toneMapped: false })
+    );
+    card.position.set(def.pos[0], 0.72, def.pos[2] - def.radius * 0.92);
+    card.lookAt(0, 1.5, 5.2);
+    sanctuaryArchGroup.add(card);
+
+    group.add(sGroup);
+    slots.set(def.key, { def, sGroup, housing, relicAnchor, breathMat, loadedCommission: false });
+  }
+  const w2BannerTex = makePlaqueCanvas(
+    'WING 2 · THE CATHEDRAL OF MOTION',
+    '1992 – 1997 · BODIES, LEVIATHANS & MACHINES',
+    [
+      'Untouched original geometry cradled inside independent contemporary apertures',
+      'RECOVERED: WHALE.PLG, METALMAN.FIG, CAR.WLD, squisher.wrl · NEW: T3 + Meshy 7 PBR',
+    ],
+    '#2cf0ff'
+  );
+  const w2Banner = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 1.85),
+    new THREE.MeshBasicMaterial({ map: w2BannerTex, transparent: true, side: THREE.DoubleSide, toneMapped: false })
+  );
+  w2Banner.position.set(0, 6.15, 20.6);
+  w2Banner.rotation.y = Math.PI;
+  sanctuaryArchGroup.add(w2Banner);
+  // Wing 2 gentle daylight/studio key so roadster, whale, metalman & squishee read richly
+  const w2Key = new THREE.DirectionalLight('#fff6e8', 1.65);
+  w2Key.position.set(-4, 10, 6);
+  group.add(w2Key);
 
   // Sanctuary Lighting
   group.add(new THREE.HemisphereLight('#d8e6ff', '#402238', 1.15));
@@ -669,10 +777,13 @@ export async function buildGapChamber(opts = {}) {
 
   // Load the REAL untouched archival relics straight from the deterministic Exhibit GLBs!
   try {
-    const [roomGltf, handGltf, templeGltf] = await Promise.all([
+    const [roomGltf, handGltf, templeGltf, scubaGltf, carGltf, squisherGltf] = await Promise.all([
       gltfLoader.loadAsync('/exhibits/room/original/scene.glb'),
       gltfLoader.loadAsync('/exhibits/hand/original/scene.glb'),
       gltfLoader.loadAsync('/exhibits/temple/original/scene.glb'),
+      gltfLoader.loadAsync('/exhibits/scuba/original/scene.glb'),
+      gltfLoader.loadAsync('/exhibits/car/original/scene.glb'),
+      gltfLoader.loadAsync('/exhibits/squisher/original/scene.glb'),
     ]);
 
     // 1. METHEAD.PLG (20 verts, 26 tris) — Center Relic AND colossal overhead canopy moon!
@@ -754,17 +865,13 @@ export async function buildGapChamber(opts = {}) {
     handEchoMats = { solid: echoSolidMats, wire: echoWireMats };
     slots.get('hand').relicAnchor.add(handEchoObj);
 
-    // 3. temple.wrl OrbAll (1997, David R. Nadeau) — Right Relic (unobstructed opening tilt!)
+    // 3. temple.wrl OrbAll (1997, David R. Nadeau) — Right Relic (100% untouched original emissives!)
     templeGltf.scene.updateMatrixWorld(true);
     const orbWrap = new THREE.Group();
     templeGltf.scene.traverse((o) => {
       if (o.isMesh && findVrmlDefOnAncestors(o, 'OrbAll')) {
         const mat = o.material.clone();
         mat.side = THREE.DoubleSide;
-        if (mat.emissive && mat.emissive.b > 0.2) {
-          mat.toneMapped = false;
-          mat.emissive.set('#5ef6ff');
-        }
         const m = new THREE.Mesh(o.geometry, mat);
         m.applyMatrix4(o.matrixWorld);
         orbWrap.add(m);
@@ -775,6 +882,79 @@ export async function buildGapChamber(opts = {}) {
       orbFitted.rotation.x = 0.22;
       slots.get('eye').relicAnchor.add(orbFitted);
     }
+
+    // --- WING 2: UNTOUCHED 1992–1997 MOTION ARTIFACTS ---
+    // 4. WHALE.PLG (c.1995, SCUBA) -> The Leviathan
+    scubaGltf.scene.updateMatrixWorld(true);
+    const whaleWrap = new THREE.Group();
+    scubaGltf.scene.traverse((o) => {
+      if (o.isMesh && findPlgOnAncestors(o).includes('WHALE')) {
+        const mat = o.material.clone();
+        mat.flatShading = true;
+        mat.side = THREE.DoubleSide;
+        const m = new THREE.Mesh(o.geometry, mat);
+        m.applyMatrix4(o.matrixWorld);
+        whaleWrap.add(m);
+      }
+    });
+    if (whaleWrap.children.length > 0) {
+      const wf = centerAndScale(whaleWrap, 1.32);
+      wf.rotation.y = Math.PI * 0.25;
+      slots.get('leviathan').relicAnchor.add(wf);
+    }
+
+    // 5. METALMAN.FIG (June 1992, ROOM5.WLD#50) -> The First Body
+    roomGltf.scene.updateMatrixWorld(true);
+    let metalRoot = null;
+    roomGltf.scene.traverse((o) => {
+      if (!metalRoot && o.userData?.placementId === 'ROOM5.WLD#50') metalRoot = o;
+    });
+    if (metalRoot) {
+      const mc = metalRoot.clone(true);
+      mc.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mat = o.material.clone();
+          mat.flatShading = true;
+          mat.side = THREE.DoubleSide;
+          o.material = mat;
+        }
+      });
+      const mf = centerAndScale(mc, 1.28);
+      slots.get('first_body').relicAnchor.add(mf);
+    }
+
+    // 6. CAR.WLD roadster (c.1994, CAR.WLD#2) -> The Sunday Machine
+    carGltf.scene.updateMatrixWorld(true);
+    let carRoot = null;
+    carGltf.scene.traverse((o) => {
+      if (!carRoot && o.userData?.placementId === 'CAR.WLD#2') carRoot = o;
+    });
+    if (carRoot) {
+      const cc = carRoot.clone(true);
+      cc.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mat = o.material.clone();
+          mat.flatShading = true;
+          mat.side = THREE.DoubleSide;
+          o.material = mat;
+        }
+      });
+      const cf = centerAndScale(cc, 1.36);
+      cf.rotation.set(0.12, Math.PI * 0.28, 0);
+      slots.get('sunday_machine').relicAnchor.add(cf);
+    }
+
+    // 7. squisher.wrl Squishee (1997) -> The Heartbeat
+    const sqClone = squisherGltf.scene.clone(true);
+    sqClone.traverse((o) => {
+      if (o.isMesh && o.material) {
+        const mat = o.material.clone();
+        mat.side = THREE.DoubleSide;
+        o.material = mat;
+      }
+    });
+    const sf = centerAndScale(sqClone, 1.18);
+    slots.get('heartbeat').relicAnchor.add(sf);
   } catch (err) {
     console.warn('Gap chamber relic load warning:', err);
   }
@@ -820,6 +1000,10 @@ export async function buildGapChamber(opts = {}) {
     loadCommissionGlb('crown', '/commissions/museum-in-the-gap/runtime/crown-methead.glb', mountConfig.crown),
     loadCommissionGlb('hand', '/commissions/museum-in-the-gap/runtime/hand-oracle.glb', mountConfig.hand),
     loadCommissionGlb('eye', '/commissions/museum-in-the-gap/runtime/orbital-eye.glb', mountConfig.eye),
+    loadCommissionGlb('leviathan', '/commissions/museum-in-the-gap/runtime/wing2-leviathan.glb', mountConfig.wing2?.leviathan),
+    loadCommissionGlb('first_body', '/commissions/museum-in-the-gap/runtime/wing2-first-body.glb', mountConfig.wing2?.first_body),
+    loadCommissionGlb('sunday_machine', '/commissions/museum-in-the-gap/runtime/wing2-sunday-machine.glb', mountConfig.wing2?.sunday_machine),
+    loadCommissionGlb('heartbeat', '/commissions/museum-in-the-gap/runtime/wing2-heartbeat.glb', mountConfig.wing2?.heartbeat),
   ]);
 
   // Sprint 20: Load contemporary Gap Sanctuary Architecture GLBs (all fade with Archival Revelation!)
@@ -865,11 +1049,30 @@ export async function buildGapChamber(opts = {}) {
         wrap.add(inst);
         sanctuaryArchGroup.add(wrap);
       }
-      // Subtle uplights bathing the fluted porcelain arches
+      // Subtle uplights bathing the fluted porcelain arches (Wing 1 North Apse)
       for (const [lx, lz, col, inten] of [[-7.2, -9.2, '#6ce6ff', 3.4], [0, -11.6, '#ffd690', 4.0], [7.2, -9.2, '#ff86dc', 3.2]]) {
         const ul = new THREE.PointLight(col, inten, 16, 1.4);
         ul.position.set(lx, 2.2, lz);
         sanctuaryArchGroup.add(ul);
+        accentPoolLights.push({ light: ul, baseIntensity: inten });
+      }
+      // Wing 2 South Apse Cathedral of Motion (5 matching ribbed arches!)
+      for (const deg of angles) {
+        const rad = THREE.MathUtils.degToRad(deg);
+        const ax = Math.sin(rad) * 11.8;
+        const az = 17.5 + Math.cos(rad) * 11.8;
+        const inst = proto.clone(true);
+        const wrap = new THREE.Group();
+        wrap.position.set(ax, 0, az);
+        wrap.lookAt(0, 0, 17.5);
+        wrap.add(inst);
+        sanctuaryArchGroup.add(wrap);
+      }
+      for (const [lx, lz, col, inten] of [[-7.6, 23.8, '#2cf0ff', 3.4], [0, 26.2, '#ffd690', 4.0], [7.6, 23.8, '#ff47c2', 3.4]]) {
+        const ul = new THREE.PointLight(col, inten, 16, 1.4);
+        ul.position.set(lx, 2.2, lz);
+        sanctuaryArchGroup.add(ul);
+        accentPoolLights.push({ light: ul, baseIntensity: inten });
       }
       archStatus.arch = true;
     }).catch((err) => console.warn('Gap sanctuary arch load skipped:', err)),
@@ -908,7 +1111,7 @@ export async function buildGapChamber(opts = {}) {
       const ct = b2.getCenter(new THREE.Vector3());
       proto.position.set(-ct.x, -b2.min.y, -ct.z);
       applyStdEnv(proto, 1.1);
-      for (const def of socketDefs) {
+      for (const def of [...socketDefs, ...wing2Defs]) {
         const inst = proto.clone(true);
         const w = new THREE.Group();
         w.position.set(def.pos[0], 0.175, def.pos[2]);
@@ -927,6 +1130,8 @@ export async function buildGapChamber(opts = {}) {
     { id: 'crown', label: 'First Crown', position: [0, 3.15, 0.9], target: [0, 2.02, -4.5] },
     { id: 'eye', label: 'Orbital Eye', position: [5.0, 3.15, 2.85], target: [5.1, 1.88, -2.0] },
     { id: 'moon', label: 'Look Up (26-Tri Moon)', position: [0, 2.2, 5.4], target: [0, 8.9, -6.2] },
+    { id: 'wing2', label: 'Wing 2: Motion', position: [0, 3.05, 4.8], target: [0, 2.55, 19.2] },
+    { id: 'wing2_close', label: 'Wing 2 Close-Up', position: [-3.4, 2.55, 12.2], target: [-2.2, 2.25, 19.2] },
   ];
 
   // Curatorial Housing Fade Reveal state (0.9 s smooth fade between enclosures & bare 1992-1997 artifacts!)
@@ -955,6 +1160,7 @@ export async function buildGapChamber(opts = {}) {
   function applyHousingAlpha(alpha) {
     const visible = alpha > 0.015;
     for (const h of housingGroups) h.visible = visible;
+    for (const pl of accentPoolLights) pl.light.intensity = pl.baseIntensity * alpha;
     for (const entry of housingMatCache) {
       const m = entry.mat;
       const fading = alpha < 0.995;
@@ -1100,6 +1306,7 @@ export async function buildGapChamber(opts = {}) {
       domeMat.uniforms.uTime.value = time;
       if (canopyMoon) canopyMoon.rotation.y = time * 0.14;
       if (oculusSpinner) oculusSpinner.rotation.z = -time * 0.06;
+      for (const hh of wing2HeartHousings) hh.rotation.z = Math.sin(time * 1.1) * 0.14;
       relicSpinners.forEach((r, i) => {
         if (i === 1 && handRelicObj) {
           r.rotation.y = Math.sin(time * 0.6) * 0.35;

@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–20 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Cathedral** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **35 verified screenshots**, 0 console/page errors, 20 CLI Astra read-only sign-offs — latest **`🟢 GO — 9.2/10` · `20` `9.4/10` · `20h` `9.3/10`**, **`275 / 3,000 cr`**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–21 COMPLETE** (13 cleared Tier-A exhibits + **Gap Sanctuary Wing 1+2 Cathedral** + **Hub Meshy Commissions** + interactive Living Passport + **The Constellation of Memory**, 13/13 automated tests, **37 verified screenshots**, 0 console/page errors, 21 CLI Astra read-only sign-offs — latest **`🟢 GO` · `20e` `9.7/10` · Cohesion `9.5/10` · Purity `9.6/10`**, **`371 / 3,000 cr`**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -135,11 +135,13 @@
 - **Astra #19 Hub Polish:** Added contact shadows beneath Astrolabe & Curator, warm golden back-rim light separating Astrolabe metalwork, larger plaque attribution fonts, and Curator returning cleanly to `'idle'` on settled Constellation ceremony.
 - **Cumulative Meshy Spend:** **`275 / 3,000 cr`** (`9.17%` of cap).
 
-### 🔜 Sprint 21 — *Wing 2: The Cathedral of Motion* (Meshy reliquaries, authorized!)
-1. `WHALE.PLG` (c.1995) — ***The Leviathan*** · sweeping tidal ribs
-2. `METALMAN.FIG` (1992) — ***The First Body*** · articulated ivory exoskeleton
-3. `CAR.WLD` roadster (c.1994) — ***The Sunday Machine*** · streamlined chrome speed halo
-4. `squisher.wrl` Squishee (1997) — ***The Heartbeat*** · opposing kinetic crescents
+### ✅ Sprint 21 — *Wing 2: The Cathedral of Motion & Purity Audit* (`96 cr`, **0 rerolls!**, Astra #21: **`🟢 GO` · `20e` `9.7/10` · Cohesion `9.5/10` · Purity `9.6/10`**)
+- **4-for-4 Open-Aperture First Pass (`#D8DCE2` RGB flattened):** `wing2-leviathan.glb` (`WHALE.PLG`, `15,623t`), `wing2-first-body.glb` (`METALMAN.FIG`, `15,421t`), `wing2-sunday-machine.glb` (`CAR.WLD` roadster, `13,187t`), `wing2-heartbeat.glb` (`squisher.wrl` Squishee, `15,322t`), all textured with `meshy-7` 2K PBR inside matching South Apse dais + 5 ribbed arches + 4 octagonal plinths.
+- **Astra #20 Preservation Purity Fixes:** Removed `#5ef6ff` emissive override on cloned `OrbAll` rings, lowered/compacted Wing 1 banner (`y=6.08`), and faded ALL contemporary banners, plaques, and colored floor/arch accent lights to zero during Archival Revelation (`20e`: **`9.7/10`!**).
+- **Cumulative Meshy Spend:** **`371 / 3,000 cr`** (`12.37%` of cap).
+
+### 🔜 Sprint 22 — *Bring the Cathedral to Life* (`0` Meshy credits — from Astra #21!)
+- Make all 4 Wing 2 artifacts individually interactive (click/gaze-triggered historically grounded motion demos, dedicated close-ups, provenance reveals), plus Astra #21 polish: reframe `20j`, scale up roadster/artifacts inside their apertures, brighten *Leviathan* silhouette, and hide Photo Mode exit button during clean captures.
 
 ---
 

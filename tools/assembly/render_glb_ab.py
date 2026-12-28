@@ -41,6 +41,16 @@ elif PRESET == "gap_arch":
     ]
     SHEET_NAME = "gap_arch_clay_sheet.png"
     METRICS_NAME = "gap_arch_clay_metrics.json"
+elif PRESET == "wing2":
+    QA_DIR = REPO_ROOT / "commissions" / "museum-in-the-gap" / "qa"
+    MODELS = [
+        ("LEVIATHAN", "THE LEVIATHAN · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/wing2_leviathan_clay.glb"),
+        ("FIRSTBODY", "THE FIRST BODY · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/wing2_first_body_clay.glb"),
+        ("SUNDAY", "THE SUNDAY MACHINE · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/wing2_sunday_machine_clay.glb"),
+        ("HEARTBEAT", "THE HEARTBEAT · T3 Preview (10 cr, quad)", "/commissions/museum-in-the-gap/masters/wing2_heartbeat_clay.glb"),
+    ]
+    SHEET_NAME = "wing2_clay_sheet.png"
+    METRICS_NAME = "wing2_clay_metrics.json"
 else:
     MODELS = [
         ("A", "A · Meshy 7.5 (20 cr, tri)", "/commissions/museum-in-the-gap/masters/crown_A_meshy75_clay.glb"),

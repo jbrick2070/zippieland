@@ -1,0 +1,70 @@
+{
+  "LEVIATHAN": {
+    "label": "THE LEVIATHAN \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/wing2_leviathan_clay.glb",
+    "verts": 32585,
+    "tris": 15623,
+    "sizeMeters": [
+      0.9995,
+      0.9995,
+      0.0679
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 876720
+  },
+  "FIRSTBODY": {
+    "label": "THE FIRST BODY \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/wing2_first_body_clay.glb",
+    "verts": 31713,
+    "tris": 15421,
+    "sizeMeters": [
+      0.8071,
+      0.9995,
+      0.1128
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 854576
+  },
+  "SUNDAY": {
+    "label": "THE SUNDAY MACHINE \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/wing2_sunday_machine_clay.glb",
+    "verts": 27179,
+    "tris": 13187,
+    "sizeMeters": [
+      0.9995,
+      0.7847,
+      0.1763
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 732356
+  },
+  "HEARTBEAT": {
+    "label": "THE HEARTBEAT \u00b7 T3 Preview (10 cr, quad)",
+    "url": "/commissions/museum-in-the-gap/masters/wing2_heartbeat_clay.glb",
+    "verts": 31580,
+    "tris": 15322,
+    "sizeMeters": [
+      0.9995,
+      0.9722,
+      0.1685
+    ],
+    "centerMeters": [
+      0,
+      0,
+      0
+    ],
+    "fileSizeBytes": 850788
+  }
+}

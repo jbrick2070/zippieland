@@ -51,5 +51,47 @@
       "textureModel": "meshy-7 (2k PBR)",
       "heightMeters": 0.62
     }
+  },
+  "wing2": {
+    "leviathan": {
+      "file": "wing2-leviathan.glb",
+      "artifact": "WHALE.PLG (c.1995 SCUBA)",
+      "geoTaskId": "01a2baab-31f3-70e6-994a-09c2c511ca37",
+      "textureTaskId": "01a2baac-212d-70d1-8051-d52c29410b4c",
+      "scale": 1.15,
+      "offsetX": 0.0,
+      "offsetY": 0.0,
+      "offsetZ": 0.0
+    },
+    "first_body": {
+      "file": "wing2-first-body.glb",
+      "artifact": "METALMAN.FIG (June 1992)",
+      "geoTaskId": "01a2baab-3679-727f-8a4d-0f25fbf9e413",
+      "textureTaskId": "01a2baac-240b-70e2-8a7e-b8c5bcc11ed9",
+      "scale": 1.12,
+      "offsetX": 0.0,
+      "offsetY": 0.0,
+      "offsetZ": 0.0
+    },
+    "sunday_machine": {
+      "file": "wing2-sunday-machine.glb",
+      "artifact": "CAR.WLD roadster (c.1994)",
+      "geoTaskId": "01a2baab-3c1f-7028-ab29-281140a4a4cd",
+      "textureTaskId": "01a2baac-26f9-7309-8a37-c0675cb79ae1",
+      "scale": 1.24,
+      "offsetX": 0.0,
+      "offsetY": 0.0,
+      "offsetZ": 0.0
+    },
+    "heartbeat": {
+      "file": "wing2-heartbeat.glb",
+      "artifact": "squisher.wrl Squishee (1997)",
+      "geoTaskId": "01a2baab-419f-770d-80fb-c19380636099",
+      "textureTaskId": "01a2baac-2a2c-76b3-b5a6-b9960e7f2901",
+      "scale": 1.08,
+      "offsetX": 0.0,
+      "offsetY": 0.0,
+      "offsetZ": 0.0
+    }
   }
 }

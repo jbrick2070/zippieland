@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–20 Report
+# Zippieland — Vertical Slice & Sprints A–21 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (35 PNGs incl. Gap Sanctuary Architecture!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (37 PNGs incl. Wing 2 Cathedral of Motion!)
 npm run qa:screenshots
 ```
 
@@ -48,8 +48,9 @@ npm run qa:screenshots
   - Geometry: **`meshy-t3-preview` quad** won 3-for-3 (`15,066`t Crown, `14,722`t Hand, `13,794`t Eye; all 100% open unsealed circular apertures, `10 cr` each).
   - Texturing: **`meshy-7` 2K PBR** (`10 cr` each) → `crown-methead.glb` (`8.62 MB`), `hand-oracle.glb` (`8.58 MB`), `orbital-eye.glb` (`8.56 MB`).
   - Sanctuary Environment PBR: **Local ComfyUI Tatami** (`tools/assembly/run_tatami_pbr.py`, **0 cr**, RTX 5080, 56.7s) → seamless `1024×1024` `gap_marble_{basecolor,normal,roughness,ao}.png`.
-  - **Total Meshy Credit Spend (Gap Triptych + A/B Pilot + Sprint 19 Hub + Sprint 20 Gap Architecture):** **`275 / 3,000 cr`** (`9.17%` of authorized budget; **2,725 cr headroom under cap!**).
-  - **Sprint 20 Gap Sanctuary Architecture (`93 cr`, under `commissions/museum-in-the-gap/runtime/`):** 5 **Monumental Ribbed Sanctuary Arches** (`gap-sanctuary-arch.glb`, `t3-preview` + `meshy-7` 2K PBR), **Suspended Celestial Oculus** (`gap-celestial-oculus.glb`, rerolled onto `#D8DCE2` matte gray on `meshy-7.5 2k` 20,000t after rejecting sealed RGBA `t3-preview` disc + `meshy-7` 2K PBR), 3 **Sculpted Octagonal Altar Plinths** (`gap-altar-plinth.glb`, `0 cr` concept + `t3-preview` + `meshy-7` 2K PBR), and **2-step Tatami PBR Ceremonial Dais** (`0 cr`). All fade cleanly during Archival Revelation (`20e`).
+  - **Total Meshy Credit Spend (Gap Wing 1+2 + Architecture + Hub + A/B Pilot):** **`371 / 3,000 cr`** (`12.37%` of authorized budget; **2,629 cr headroom under cap!**).
+  - **Sprint 21 Gap Wing 2 — *The Cathedral of Motion* (`96 cr`, 0 rerolls!, under `commissions/museum-in-the-gap/runtime/`):** 4 first-pass open-aperture reliquaries flattened onto `#D8DCE2` RGB gray (`t3-preview` quad + `meshy-7` 2K PBR) cradling untouched 1992–1997 artifacts: **`wing2-leviathan.glb`** (`WHALE.PLG`), **`wing2-first-body.glb`** (`METALMAN.FIG`), **`wing2-sunday-machine.glb`** (`CAR.WLD` roadster), **`wing2-heartbeat.glb`** (`squisher.wrl` Squishee) + matching South Apse dais, 5 ribbed arches & 4 plinths.
+  - **Sprint 20 Gap Sanctuary Architecture (`93 cr`):** 5 **Monumental Ribbed Sanctuary Arches**, **Suspended Celestial Oculus**, 3 **Sculpted Octagonal Altar Plinths**, and **2-step Tatami PBR Ceremonial Dais** (`0 cr`).
   - **Sprint 19 Hub Commissions (`94 cr`, under `commissions/festival-hub/`):** **Archival Astrolabe Centerpiece** (`meshy-7.5 2k` reroll after rejecting flat `t3-preview` v1 clay + `meshy-7` 2K PBR) + rigged/animated **Museum Curator Automaton** (`curator_concept.png` 4 cr + `meshy-7.5` T-pose 20 cr + `check_rigging` 1 cr + `meshy-7` 2K PBR 10 cr + `rig_model` Mixamo w/ fingers 5 cr + 3 clips: `Idle`, `Big_Wave_Hello`, `Formal_Bow`, 9 cr).
 - WebXR Wrist HUD: 6 buttons including **Time Lens** (stereo stencil aperture mounted on real `left` controller!) + **Action** button wired to `triggerPrimaryExhibitAction()`!
 
@@ -99,13 +100,13 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych & Sprints 11–20:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_architecture_loaded: true` (`{ arch: true, oculus: true, plinth: true }`), `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `temple_welcome_proven: true` (`eyeAlignment: 1`, `orbScale: 2.9053`, `columnsLit: 10`, `bannerOpacity: 1`), `temple_welcome_orig_untouched: true` (`origOrbScale: 0.01`), `temple_welcome_settled: true`, `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `hub_homecoming_proven: true` (`sparkVisible: true`, `ringScale: 1.0441`), `hub_dream_proven: true`, `hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`, `hub_dream_interrupted: true`, `hub_commissions_loaded: true` (`astrolabeLoaded: true`, `curatorLoaded: true`, 3 Mixamo clips), `hub_constellation_proven: true` (`cometsVisible: true`, `bannerOpacity: 1`, `curatorAction: "bow"`), `hub_constellation_settled: true` (`curatorAction: "idle"`), `hub_curator_wave_proven: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
+- **Museum in the Gap Wing 1+2 & Sprints 11–21:** `gap_chamber_active: true`, `gap_commission_status: { crown, hand, eye, leviathan, first_body, sunday_machine, heartbeat: true }`, `gap_wing2_commissioned: true`, `gap_architecture_loaded: true` (`{ arch: true, oculus: true, plinth: true }`), `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `temple_welcome_proven: true` (`eyeAlignment: 1`, `orbScale: 2.9086`, `columnsLit: 10`, `bannerOpacity: 1`), `temple_welcome_orig_untouched: true` (`origOrbScale: 0.01`), `temple_welcome_settled: true`, `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `hub_homecoming_proven: true` (`sparkVisible: true`, `ringScale: 1.0441`), `hub_dream_proven: true`, `hub_dream_keydown_interrupted: true`, `hub_dream_pointerdown_interrupted: true`, `hub_dream_no_repeat_multi: true`, `hub_dream_interrupted: true`, `hub_commissions_loaded: true` (`astrolabeLoaded: true`, `curatorLoaded: true`, 3 Mixamo clips), `hub_constellation_proven: true` (`cometsVisible: true`, `bannerOpacity: 1`, `curatorAction: "bow"`), `hub_constellation_settled: true` (`curatorAction: "idle"`), `hub_curator_wave_proven: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 35 Verified Screenshots (`1440 × 900`)
+## 4. All 37 Verified Screenshots (`1440 × 900`)
 
 1. [01_hub.png](qa_screenshots/01_hub.png) — 13-Portal Festival Hub (**`9.0/10`** w/ Astrolabe Centerpiece, Curator Automaton, pill-badged 3-stamp Living Passport banner!)
    - [01b_hub_passport_alive.png](qa_screenshots/01b_hub_passport_alive.png) — **The Passport Comes Alive** (**`9.3/10`**, enlarged VR memory-card typography inside orbital rings + curved portal tether!)
@@ -141,7 +142,9 @@ npm run qa:screenshots
 25. [20e_gap_archival_revelation.png](qa_screenshots/20e_gap_archival_revelation.png) — **Archival Revelation + Photo Mode (`P`)** (**`9.5/10`**, bare 1992–1997 artifacts suspended in darkness!)
 26. [20f_high_five_across_time.png](qa_screenshots/20f_high_five_across_time.png) — **High Five Across Time** (**`9.8/10`**, polygonal hand echo, Tatami shockwave, `1992 ↔ 2026 · 34 YEARS APART. ONE TOUCH.`)
 27. [20g_hand_waves_back.png](qa_screenshots/20g_hand_waves_back.png) — **The Hand That Waves Back** (**`9.7/10`**, return-visit recognition, waving echo, `1992 REMEMBERS YOU.`)
-28. [20h_gap_celestial_oculus.png](qa_screenshots/20h_gap_celestial_oculus.png) — **Suspended Celestial Oculus** (**`9.3/10`**, 100% open ring reroll framing untouched 26-tri `METHEAD` moon + ribbed cathedral arches!)
+28. [20h_gap_celestial_oculus.png](qa_screenshots/20h_gap_celestial_oculus.png) — **Suspended Celestial Oculus** (**`9.4/10`**, 100% open ring framing untouched 26-tri `METHEAD` moon + lowered banner!)
+29. [20i_gap_wing2_cathedral_of_motion.png](qa_screenshots/20i_gap_wing2_cathedral_of_motion.png) — **Wing 2: The Cathedral of Motion** (**`9.3/10`**, *Heartbeat*, *Sunday Machine*, *First Body*, *Leviathan* under 5 ribbed South Apse arches!)
+30. [20j_gap_wing2_closeup.png](qa_screenshots/20j_gap_wing2_closeup.png) — **Wing 2 Reliquary Close-Up** (**`8.7/10`**, untouched 1992–1995 geometry inside porcelain/brass/chrome apertures!)
 
 ---
 
@@ -166,7 +169,8 @@ npm run qa:screenshots
 17. **Consult #17 (Sprint 17 *The Museum Dreams* QA):** [research/Astra_Sprint17_Dreams_QA.md](research/Astra_Sprint17_Dreams_QA.md) — **`01d`: `9.6/10` · COMPLETE 31-SHOT MUSEUM ARC: `9.8/10`!!** All Astra #17 technical items closed (`keydown`, stationary `pointerdown`, and passive `wheel` interrupts wired & verified via real Playwright DOM events; single-stamp & multi-stamp no-repeat enforced; `31` screenshots, `0` errors, `88/3,000 cr`).
 18. **Consult #18 (Sprint 18 *The Temple Remembers* QA):** [research/Astra_Sprint18_TempleRemembers_QA.md](research/Astra_Sprint18_TempleRemembers_QA.md) — **`15b`: `9.3/10` · 3-STAMP SACRED MEMORY TRILOGY: `9.6/10` · 32-SHOT ARC: `9.4/10` — 🟢 GO!** Verified 10-column cyan ripple, eye alignment (`1.0`), double heartbeat (`orbScale: 2.9048`), Original orb untouched (`0.01`), clean settlement (`settled: true`), stale toast cleared, `32` screenshots, `0` errors, `88/3,000 cr`.
 19. **Consult #19 (Sprint 19 *Hub Commissions & Constellation of Memory* QA):** [research/Astra_Sprint19_HubCommissions_QA.md](research/Astra_Sprint19_HubCommissions_QA.md) — **`🟢 GO — 9.2/10` (`01e`: `9.5/10`, `01f`: `9.2/10`, `01`: `9.0/10`, Cohesion: `9.3/10`, Archival Separation: `9.6/10`)!** Rejected flat Astrolabe v1 `t3-preview` clay and rerolled cleanly on `meshy-7.5 2k` (`94 cr` spent; `182/3,000 cr` total). Rigged/animated Museum Curator Automaton (`Idle`, `Big_Wave_Hello`, `Formal_Bow`) + fixed `curatorMixer` `'finished'` clobber bug.
-20. **Consult #20 (Sprint 20 *Gap Sanctuary Architecture Upgrade* QA):** [research/Astra_Sprint20_GapArchitecture_QA.md](research/Astra_Sprint20_GapArchitecture_QA.md) — **`🟢 GO — 9.2/10` (`20`: `9.4/10`, `20h`: `9.3/10`, `20e`: `9.0/10`, `01f`: `8.9/10`)!** Rejected sealed RGBA `t3-preview` Oculus disc and rerolled cleanly onto `#D8DCE2` matte gray on `meshy-7.5 2k` (`93 cr` spent; `275/3,000 cr` total). Next: **Sprint 21 — Wing 2: *The Cathedral of Motion*** (`WHALE.PLG`, `METALMAN.FIG`, `CAR.WLD` roadster, `squisher.wrl` Squishee)!
+20. **Consult #20 (Sprint 20 *Gap Sanctuary Architecture Upgrade* QA):** [research/Astra_Sprint20_GapArchitecture_QA.md](research/Astra_Sprint20_GapArchitecture_QA.md) — **`🟢 GO — 9.2/10` (`20`: `9.4/10`, `20h`: `9.3/10`, `20e`: `9.0/10`, `01f`: `8.9/10`)!** Rejected sealed RGBA `t3-preview` Oculus disc and rerolled cleanly onto `#D8DCE2` matte gray on `meshy-7.5 2k` (`93 cr` spent; `275/3,000 cr` total).
+21. **Consult #21 (Sprint 21 *Wing 2: The Cathedral of Motion* QA):** [research/Astra_Sprint21_Wing2_QA.md](research/Astra_Sprint21_Wing2_QA.md) — **`🟢 GO — Accept Sprint 21` (`20e`: `9.7/10`!, Cohesion: `9.5/10`, Purity: `9.6/10`, `20h`: `9.4/10`, `20i`: `9.3/10`, `20j`: `8.7/10`)!** 4-for-4 first-pass open-aperture clay meshes (`0 rerolls`, `96 cr` spent; **`371/3,000 cr` total**). Next: **Sprint 22 — *Bring the Cathedral to Life*** (`0 cr` interactive Wing 2 motion demos, close-ups & `20j` polish)!
 
 ---
 

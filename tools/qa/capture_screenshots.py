@@ -462,6 +462,13 @@ def main() -> int:
             assertions["gap_triptych_commissioned"] = bool(
                 gap_status and gap_status.get("crown") and gap_status.get("hand") and gap_status.get("eye")
             )
+            assertions["gap_wing2_commissioned"] = bool(
+                gap_status
+                and gap_status.get("leviathan")
+                and gap_status.get("first_body")
+                and gap_status.get("sunday_machine")
+                and gap_status.get("heartbeat")
+            )
             br1 = page.evaluate("() => window.__ZIPPIELAND__.triggerGapBreath('crown')")
             br2 = page.evaluate("() => window.__ZIPPIELAND__.triggerGapBreath('hand')")
             page.evaluate("() => window.__ZIPPIELAND__.stepSim(1.5)")
@@ -498,6 +505,18 @@ def main() -> int:
             wait_frames(page, 10)
             page.screenshot(path=str(OUT_DIR / "20h_gap_celestial_oculus.png"))
             print("Captured 20h_gap_celestial_oculus.png")
+
+            # 20i. WING 2 — THE CATHEDRAL OF MOTION (viewpoint 5)
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(5)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20i_gap_wing2_cathedral_of_motion.png"))
+            print("Captured 20i_gap_wing2_cathedral_of_motion.png")
+
+            # 20j. WING 2 CLOSE-UP (Leviathan, First Body, Sunday Machine — viewpoint 6)
+            page.evaluate("() => window.__ZIPPIELAND__.setGapViewpoint(6)")
+            wait_frames(page, 10)
+            page.screenshot(path=str(OUT_DIR / "20j_gap_wing2_closeup.png"))
+            print("Captured 20j_gap_wing2_closeup.png")
 
             # 20e. ARCHIVAL REVELATION + PHOTO MODE (bare 1992-1997 artifacts suspended in darkness!)
             page.evaluate("() => { window.__ZIPPIELAND__.setGapViewpoint(0); window.__ZIPPIELAND__.setGapHousingVisible(false, false); window.__ZIPPIELAND__.setPhotoMode(true); }")
@@ -785,6 +804,9 @@ def main() -> int:
         failed = True
     if not assertions.get("gap_triptych_commissioned"):
         print(f"FAIL: Full Gap triptych did not load: {assertions.get('gap_commission_status')}")
+        failed = True
+    if not assertions.get("gap_wing2_commissioned"):
+        print(f"FAIL: Wing 2 reliquaries did not load: {assertions.get('gap_commission_status')}")
         failed = True
     if not assertions.get("gap_architecture_loaded"):
         print(f"FAIL: Sprint 20 Gap architecture did not load: {assertions.get('gap_architecture_status')}")
