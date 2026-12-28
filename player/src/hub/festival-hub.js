@@ -635,7 +635,16 @@ export async function buildFestivalHub(catalog, envMap = null, opts = {}) {
       portalTargets.push(disc);
 
       // Load manifest & credits for the plaque (resilient to transient fetch failures)
-      let manifest = { title: meta.short || id, era: meta.label || '1990s', author: meta.author || 'Archival', provenanceClaims: [] };
+      let manifest = {
+        exhibitId: id,
+        title: meta.short || id,
+        era: meta.label || '1990s',
+        format: 'archive',
+        creator: meta.author || 'Archival',
+        description: 'Metadata unavailable — click to retry loading exhibit.',
+        stats: {},
+        provenanceClaims: [],
+      };
       let credits = {};
       try {
         const [mRes, cRes] = await Promise.all([

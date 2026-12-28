@@ -489,12 +489,9 @@ test('Car Ride VR386 VM wraps rotations and completes multiple laps', () => {
         trackStates.add(s);
       }
     }
-    if (carPivot) {
-      const n = vm.nodes.get(carPivot.id);
-      if (n) {
-        for (let k = 0; k < 3; k++) {
-          assert.ok(Math.abs(n.rotDegRaw[k]) < 360, `rotation axis ${k} failed to wrap: ${n.rotDegRaw[k]}`);
-        }
+    for (const n of vm.nodes.values()) {
+      for (let k = 0; k < 3; k++) {
+        assert.ok(Math.abs(n.rotDegRaw[k]) < 360, `rotation axis ${k} failed to wrap: ${n.rotDegRaw[k]}`);
       }
     }
   }

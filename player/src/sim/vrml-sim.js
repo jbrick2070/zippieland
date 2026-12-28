@@ -119,12 +119,14 @@ export class KeyboardSim {
     this.audioLoadPromise = (async () => {
       try {
         const res = await fetch(this.audioUrl);
-        if (!res.ok) return;
+        if (!res.ok || this._disposed) return;
         const arrBuf = await res.arrayBuffer();
+        if (this._disposed) return;
         const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextCtor) return;
         if (!this.audioCtx) this.audioCtx = new AudioContextCtor();
         const decoded = await this.audioCtx.decodeAudioData(arrBuf.slice(0));
+        if (this._disposed) return;
         this.audioBuffer = decoded;
         this.rawSamples = decoded.getChannelData(0);
       } catch (err) {
@@ -222,6 +224,7 @@ export class KeyboardSim {
   }
 
   dispose() {
+    this._disposed = true;
     this.stopAllVoices?.();
     if (this.audioCtx) {
       this.audioCtx.close().catch(() => {});

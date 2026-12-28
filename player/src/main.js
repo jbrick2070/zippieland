@@ -6101,7 +6101,7 @@ const timeLensMat = new THREE.ShaderMaterial({
 timeLensScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), timeLensMat));
 
 function setTimeLens(active) {
-  if (active && state.mode !== 'exhibit') return;
+  if (active && (state.mode !== 'exhibit' || !state.bound)) return;
   state.timeLensActive = Boolean(active);
   if (state.timeLensActive) {
     state.splitActive = false;
