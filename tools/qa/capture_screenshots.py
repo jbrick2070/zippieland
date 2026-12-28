@@ -532,6 +532,19 @@ def main() -> int:
             page.screenshot(path=str(OUT_DIR / "01_hub.png"))
             print("Re-captured 01_hub.png (live Living Passport lit!)")
 
+            # 01b. THE PASSPORT COMES ALIVE — hover/focus commemorative memory card + portal tether!
+            page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp('time_traveler'); window.__ZIPPIELAND__.stepSim(0.45); }")
+            wait_frames(page, 8)
+            pf = page.evaluate("() => window.__ZIPPIELAND__.getPassportFocusState()")
+            assertions["hub_passport_focus_state"] = pf
+            assertions["hub_passport_alive_proven"] = bool(
+                pf and pf.get("focusedStampId") == "time_traveler" and pf.get("cardVisible") is True and pf.get("cardOpacity", 0) > 0.85
+            )
+            page.screenshot(path=str(OUT_DIR / "01b_hub_passport_alive.png"))
+            print("Captured 01b_hub_passport_alive.png")
+            cleared = page.evaluate("() => { window.__ZIPPIELAND__.focusPassportStamp(null); return window.__ZIPPIELAND__.getPassportFocusState(); }")
+            assertions["hub_passport_cleared"] = bool(cleared and cleared.get("focusedStampId") is None)
+
             browser.close()
     finally:
         kill_proc_tree(proc)
@@ -642,6 +655,9 @@ def main() -> int:
         failed = True
     if not assertions.get("passport_restored_ok"):
         print(f"FAIL: Passport/stamps localStorage restore failed: count={assertions.get('passport_restored_count')} stamps={assertions.get('restored_stamps')}")
+        failed = True
+    if not assertions.get("hub_passport_alive_proven"):
+        print(f"FAIL: Passport Comes Alive memory card failed: state={assertions.get('hub_passport_focus_state')}")
         failed = True
 
     return 1 if failed else 0

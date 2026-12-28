@@ -1,4 +1,4 @@
-# Zippieland — Vertical Slice & Sprints A–14 Report
+# Zippieland — Vertical Slice & Sprints A–15 Report
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
 **Safety & Vault Status:**
@@ -25,7 +25,7 @@ npm run test:converter
 # Production build check (player/dist/)
 npm run build
 
-# Automated headless Chrome WebGL2 screenshot & invariant QA (28 PNGs incl. The Whale That Knows You!)
+# Automated headless Chrome WebGL2 screenshot & invariant QA (29 PNGs incl. The Passport Comes Alive!)
 npm run qa:screenshots
 ```
 
@@ -97,15 +97,16 @@ npm run qa:screenshots
 - **Time Lens Museum-Wide Parity:** `scuba: [0,0,156]` vs `[0,0,156]`, `castle: [22,45,94]` (`#162d5e`), `squisher: [0,0,0]` (`#000000`) — **exact 0-delta match across all tested worlds!**
 - **Whale Whisperer Cooldown & Stamp:** `whale_rapid_results: [true, false, false]` (`whale_cooldown_enforced: true`), `whale_whisperer_stamped: true`
 - **Temple Orb Resonance Ritual:** `orb_keeper_stamped: true`, `temple_orb_active: true`, `temple_orig_rings_emissive: true`
-- **Museum in the Gap Triptych & Sprints 11–14:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
+- **Museum in the Gap Triptych & Sprints 11–15:** `gap_chamber_active: true`, `gap_commission_status: { crown: true, hand: true, eye: true }`, `gap_triptych_commissioned: true`, `gap_breath_pair: [true, false]`, `gap_breath_enforced: true`, `gap_housing_mid_alpha: 0.3333`, `gap_housing_end_alpha: 0`, `gap_archival_fade_proven: true`, `gap_high_five_proximity_stamped: true`, `gap_high_five_proven: true`, `gap_wave_back_proven: true`, `whale_welcome_proven: true` (`bannerOpacity: 1`), `hub_passport_alive_proven: true`, `hub_passport_cleared: true`, `restored_stamps: ["orb_keeper", "whale_whisperer", "time_traveler"]`
 - **Reload Persistence:** `passport_restored_count: 8`, `restored_stamps: ["orb_keeper", "whale_whisperer"]` (`passport_restored_ok: true`)
 - **Squish Machine:** `squisher_boing_pair: ["perfect", "locked"]`, `score: 100`, `squisher_single_hit_gate: true`, `squisher_orig_emissive_zero: true`, `squisher_judgement_cleared: true`, `squisher_compressed: true`
 
 ---
 
-## 4. All 28 Verified Screenshots (`1440 × 900`)
+## 4. All 29 Verified Screenshots (`1440 × 900`)
 
-1. [01_hub.png](qa_screenshots/01_hub.png) — 11-Portal Festival Hub w/ bold overhead banners, assembled Metalman, Castle & Temple
+1. [01_hub.png](qa_screenshots/01_hub.png) — 13-Portal Festival Hub (**`9.4/10`**) w/ crisp pill-badged 3-stamp Living Passport banner
+   - [01b_hub_passport_alive.png](qa_screenshots/01b_hub_passport_alive.png) — **The Passport Comes Alive** (**`9.6/10`**, floating commemorative memory card inside orbital rings + curved portal tether!)
 2. [02_scuba_original.png](qa_screenshots/02_scuba_original.png) — Virtual SCUBA Original (1995 flat-shaded)
 3. [03_scuba_enhanced.png](qa_screenshots/03_scuba_enhanced.png) — Virtual SCUBA Enhanced-Lite (Snell's Window, Beer-Lambert RGB fog, chromatic caustics, god-rays)
    - [03b_scuba_whale_remembers.png](qa_screenshots/03b_scuba_whale_remembers.png) — **The Whale That Knows You** (**`9.5/10`**, returning-visitor greeting, luminous cyan bubbles, `THE OCEAN REMEMBERS YOU.`)
@@ -151,7 +152,8 @@ npm run qa:screenshots
 11. **Consult #11 (Sprint 11 *The Descent into the Gap* QA):** [research/Astra_Sprint11_Descent_QA.md](research/Astra_Sprint11_Descent_QA.md) — **`9.5/10` OVERALL (`20b`: `9.8/10`, `20c`: `9.6/10`, `20e`: `9.5/10`, `20`/`20d`: `9.4/10`) — 🟢 GO!**
 12. **Consult #12 (Sprint 12 *High Five Across Time* QA):** [research/Astra_Sprint12_HighFive_QA.md](research/Astra_Sprint12_HighFive_QA.md) — **`9.3/10` overall (`20f`: `9.8/10`!, `20`: `9.6/10`!, `20d`: `9.3/10`, `01`: `9.0/10`) — WebXR proximity reward bypass FIXED!**
 13. **Consult #13 (Sprint 13 *The Hand That Waves Back* QA):** [research/Astra_Sprint13_WaveBack_QA.md](research/Astra_Sprint13_WaveBack_QA.md) — **`9.3/10` OVERALL · `9.7/10` `20g` · `9.8/10` EMOTIONAL ARC — 🟢 GO!**
-14. **Consult #14 (Sprint 14 *The Whale That Knows You* QA):** [research/Astra_Sprint14_WhaleRemembers_QA.md](research/Astra_Sprint14_WhaleRemembers_QA.md) — **`9.3/10` OVERALL · `9.5/10` `03b` · `8.8/10` Hub (+0.3!) · `9.6/10` MUSEUM MEMORY LOOP — 🟢 GO!** Verified Enhanced-only once-per-return-visit greeting (`whale_welcome_proven: true`) & crisp pill-badged 3-stamp Living Passport Hub (`01_hub.png`). Next zero-credit sprint queued: **Sprint 15 — *The Passport Comes Alive***!
+14. **Consult #14 (Sprint 14 *The Whale That Knows You* QA):** [research/Astra_Sprint14_WhaleRemembers_QA.md](research/Astra_Sprint14_WhaleRemembers_QA.md) — **`9.3/10` OVERALL · `9.5/10` `03b` · `8.8/10` Hub (+0.3!) · `9.6/10` MUSEUM MEMORY LOOP — 🟢 GO!**
+15. **Consult #15 (Sprint 15 *The Passport Comes Alive* QA):** [research/Astra_Sprint15_PassportAlive_QA.md](research/Astra_Sprint15_PassportAlive_QA.md) — **`9.5/10` OVERALL · `9.6/10` `01b` · `9.5/10` `03b` · `9.4/10` Hub (+0.6!) — 🟢 GO!** Verified unobstructed commemorative memory card inside orbital rings, curved Bezier tether to linked portal, hover/gaze dwell (`0.45 s`), click fast-travel, and clean redundant-toast removal in `03b`. Next zero-credit sprint queued: **Sprint 16 — *The Museum Awakens***!
 
 ---
 

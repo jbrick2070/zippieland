@@ -653,6 +653,11 @@ export async function buildFestivalHub(catalog) {
       banner.userData.portalExhibitId = id;
       pGroup.add(banner);
       portalTargets.push(banner);
+      // Dedicated subtle portal hero fill light so Room / OGRE / Hand pop clearly!
+      const pFill = new THREE.PointLight(accent, 1.65, 6.2, 1.6);
+      pFill.position.set(0, 2.9, 1.8);
+      pGroup.add(pFill);
+
       portalCards.set(id, {
         id,
         title: titleShort,
@@ -663,12 +668,9 @@ export async function buildFestivalHub(catalog) {
         bannerCtx: bannerBundle.ctx,
         bannerTex: bannerBundle.tex,
         archMat,
+        pGroup,
+        pFill,
       });
-
-      // Dedicated subtle portal hero fill light so Room / OGRE / Hand pop clearly!
-      const pFill = new THREE.PointLight(accent, 1.65, 6.2, 1.6);
-      pFill.position.set(0, 2.9, 1.8);
-      pGroup.add(pFill);
 
       // Load real converted GLB miniature hero preview spinning inside the portal!
       try {
@@ -750,6 +752,149 @@ export async function buildFestivalHub(catalog) {
   lpBanner.lookAt(0, 5.8, 28.6);
   group.add(lpBanner);
 
+  const STAMP_MEMORIES = {
+    whale_whisperer: {
+      id: 'whale_whisperer',
+      title: '★ WHALE WHISPERER',
+      era: '1995 · SCUBA.WLD · DENNIS McKENZIE',
+      memory: '“The ocean remembers you.”',
+      accent: '#2cf0ff',
+      border: '#ffcf56',
+      portals: ['scuba'],
+      action: 'Click to dive back beneath the surface →',
+    },
+    orb_keeper: {
+      id: 'orb_keeper',
+      title: '★ ORB KEEPER',
+      era: '1997 · TEMPLE.WRL · DAVID R. NADEAU',
+      memory: '“You awakened the temple.”',
+      accent: '#ffcf56',
+      border: '#2cf0ff',
+      portals: ['temple'],
+      action: 'Click to return to the Temple of the Orb →',
+    },
+    time_traveler: {
+      id: 'time_traveler',
+      title: '★ ONE TOUCH',
+      era: '1992 · HANDSM.FIG · DAVE STAMPE',
+      memory: '“A hand reached across time.”',
+      accent: '#ff6ad5',
+      border: '#ff47c2',
+      portals: ['hand', 'room'],
+      action: 'Click to return to The Museum in the Gap →',
+    },
+  };
+
+  let lastDiscoveredSet = new Set();
+  let lastStampsSet = new Set();
+  let focusedStampId = null;
+  let memCardAlpha = 0;
+  let gazeStampId = null;
+  let gazeHold = 0;
+
+  // 3 invisible raycast hit planes aligned to the 3 pill badges on lpBanner
+  const passportTargets = [];
+  const pillHitDefs = [
+    { id: 'whale_whisperer', x: -3.88, w: 3.82 },
+    { id: 'orb_keeper', x: 0.17, w: 3.10 },
+    { id: 'time_traveler', x: 3.68, w: 3.00 },
+  ];
+  for (const ph of pillHitDefs) {
+    const hit = new THREE.Mesh(
+      new THREE.PlaneGeometry(ph.w, 0.65),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    hit.position.set(ph.x, -0.35, 0.08);
+    hit.userData.passportStampId = ph.id;
+    lpBanner.add(hit);
+    passportTargets.push(hit);
+  }
+
+  // Large floating commemorative memory card hovering cleanly in open foreground
+  const memCanvas = document.createElement('canvas');
+  memCanvas.width = 1024;
+  memCanvas.height = 320;
+  const memCtx = memCanvas.getContext('2d');
+  const memTex = new THREE.CanvasTexture(memCanvas);
+  memTex.colorSpace = THREE.SRGBColorSpace;
+  memTex.anisotropy = 16;
+  const memCardMat = new THREE.MeshBasicMaterial({
+    map: memTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const memCard = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 3.05), memCardMat);
+  memCard.position.set(0, 10.45, -7.2);
+  memCard.lookAt(0, 5.8, 28.6);
+  memCard.visible = false;
+  group.add(memCard);
+  passportTargets.push(memCard);
+
+  // Luminous curved additive Bezier tether linking focused memory card to its primary portal!
+  const tetherPts = new Array(33).fill(null).map(() => new THREE.Vector3());
+  const tetherGeo = new THREE.BufferGeometry().setFromPoints(tetherPts);
+  const tetherMat = new THREE.LineBasicMaterial({
+    color: '#ff6ad5',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const tetherLine = new THREE.Line(tetherGeo, tetherMat);
+  tetherLine.visible = false;
+  group.add(tetherLine);
+
+  function drawMemoryCard(meta) {
+    memCtx.clearRect(0, 0, 1024, 320);
+    memCtx.fillStyle = 'rgba(6, 10, 26, 0.94)';
+    memCtx.fillRect(10, 10, 1004, 300);
+    memCtx.strokeStyle = meta.border;
+    memCtx.lineWidth = 8;
+    memCtx.strokeRect(14, 14, 996, 292);
+    memCtx.strokeStyle = meta.accent;
+    memCtx.lineWidth = 2;
+    memCtx.strokeRect(26, 26, 972, 268);
+    memCtx.textAlign = 'center';
+    memCtx.textBaseline = 'middle';
+    memCtx.fillStyle = meta.accent;
+    memCtx.font = 'bold 40px system-ui, sans-serif';
+    memCtx.fillText(meta.title, 512, 74);
+    memCtx.fillStyle = '#a5b4fc';
+    memCtx.font = 'bold 24px system-ui, sans-serif';
+    memCtx.fillText(meta.era, 512, 126);
+    memCtx.fillStyle = '#f8fafc';
+    memCtx.font = 'italic bold 44px system-ui, sans-serif';
+    memCtx.fillText(meta.memory, 512, 196);
+    memCtx.fillStyle = meta.border;
+    memCtx.font = 'bold 22px system-ui, sans-serif';
+    memCtx.fillText(meta.action, 512, 258);
+    memTex.needsUpdate = true;
+  }
+
+  function updateTetherToPortal(meta) {
+    const pId = meta.portals[0];
+    const card = portalCards.get(pId);
+    if (!card || !card.pGroup) {
+      tetherLine.visible = false;
+      return;
+    }
+    group.updateMatrixWorld(true);
+    const start = new THREE.Vector3(0, 8.95, -7.2);
+    const end = new THREE.Vector3(0, 3.2, 0.25);
+    card.pGroup.localToWorld(end);
+    group.worldToLocal(end);
+    const mid = start.clone().lerp(end, 0.5);
+    mid.y = Math.max(start.y, end.y) + 0.6;
+    const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+    const pts = curve.getPoints(32);
+    tetherGeo.setFromPoints(pts);
+    tetherMat.color.set(meta.accent);
+    tetherLine.visible = true;
+  }
+
   function drawLivingPassport(discoveredSet, stampsSet) {
     const discCount = sortedExhibits.filter((e) => discoveredSet?.has(e.exhibitId)).length;
     const hasWhale = Boolean(stampsSet?.has('whale_whisperer'));
@@ -768,23 +913,43 @@ export async function buildFestivalHub(catalog) {
     lpCtx.fillText(`LIVING PASSPORT  ·  ${discCount} / ${portalCount} WORLDS`, 512, 50);
 
     const pills = [
-      { label: hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', active: hasWhale, x: 186, w: 320, col: '#ffcf56' },
-      { label: hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', active: hasOrb, x: 526, w: 260, col: '#ffcf56' },
-      { label: hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', active: hasTouch, x: 822, w: 252, col: '#ff6ad5' },
+      { id: 'whale_whisperer', label: hasWhale ? '★ WHALE WHISPERER' : '☆ WHALE WHISPERER', active: hasWhale, x: 186, w: 320, col: '#ffcf56' },
+      { id: 'orb_keeper', label: hasOrb ? '★ ORB KEEPER' : '☆ ORB KEEPER', active: hasOrb, x: 526, w: 260, col: '#ffcf56' },
+      { id: 'time_traveler', label: hasTouch ? '★ ONE TOUCH' : '☆ ONE TOUCH', active: hasTouch, x: 822, w: 252, col: '#ff6ad5' },
     ];
     lpCtx.font = 'bold 26px system-ui, sans-serif';
     for (const p of pills) {
-      lpCtx.fillStyle = p.active ? 'rgba(28, 22, 48, 0.95)' : 'rgba(18, 24, 38, 0.75)';
+      const isFoc = p.active && focusedStampId === p.id;
+      lpCtx.fillStyle = isFoc ? 'rgba(48, 30, 74, 0.98)' : (p.active ? 'rgba(28, 22, 48, 0.95)' : 'rgba(18, 24, 38, 0.75)');
       lpCtx.fillRect(p.x - p.w / 2, 84, p.w, 48);
-      lpCtx.strokeStyle = p.active ? p.col : 'rgba(100,116,139,0.5)';
-      lpCtx.lineWidth = p.active ? 3 : 2;
+      lpCtx.strokeStyle = isFoc ? '#ffffff' : (p.active ? p.col : 'rgba(100,116,139,0.5)');
+      lpCtx.lineWidth = isFoc ? 4 : (p.active ? 3 : 2);
       lpCtx.strokeRect(p.x - p.w / 2, 84, p.w, 48);
-      lpCtx.fillStyle = p.active ? p.col : '#7c8ba1';
+      lpCtx.fillStyle = isFoc ? '#ffffff' : (p.active ? p.col : '#7c8ba1');
       lpCtx.fillText(p.label, p.x, 109);
     }
     lpTex.needsUpdate = true;
   }
   drawLivingPassport(new Set(), new Set());
+
+  function focusPassportStamp(stampId) {
+    if (!stampId || !STAMP_MEMORIES[stampId] || !lastStampsSet.has(stampId)) {
+      if (focusedStampId !== null) {
+        focusedStampId = null;
+        memCard.userData.passportStampId = null;
+        drawLivingPassport(lastDiscoveredSet, lastStampsSet);
+      }
+      return false;
+    }
+    if (focusedStampId === stampId) return true;
+    focusedStampId = stampId;
+    const meta = STAMP_MEMORIES[stampId];
+    memCard.userData.passportStampId = stampId;
+    drawMemoryCard(meta);
+    updateTetherToPortal(meta);
+    drawLivingPassport(lastDiscoveredSet, lastStampsSet);
+    return true;
+  }
 
   // Hub ambient & dramatic rim lights
   const hemi = new THREE.HemisphereLight('#78a6ff', '#26143b', 0.95);
@@ -799,19 +964,38 @@ export async function buildFestivalHub(catalog) {
   cyn.position.set(8, 6, -4);
   group.add(cyn);
 
+  const gazeRay = new THREE.Raycaster();
+  const gazeCenter = new THREE.Vector2(0, 0);
+
   return {
     group,
     portalTargets,
+    passportTargets,
+    focusPassportStamp,
+    getPassportFocusState() {
+      const linked = focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : [];
+      return {
+        focusedStampId,
+        cardOpacity: Number(memCardAlpha.toFixed(4)),
+        cardVisible: memCard.visible,
+        earnedStamps: [...lastStampsSet],
+        linkedPortals: linked,
+      };
+    },
     syncPassport(discoveredSet, stampsSet) {
-      drawLivingPassport(discoveredSet, stampsSet);
+      lastDiscoveredSet = new Set(discoveredSet || []);
+      lastStampsSet = new Set(stampsSet || []);
+      if (focusedStampId && !lastStampsSet.has(focusedStampId)) focusedStampId = null;
+      drawLivingPassport(lastDiscoveredSet, lastStampsSet);
       for (const card of portalCards.values()) {
-        const disc = Boolean(discoveredSet?.has(card.id));
+        const disc = Boolean(lastDiscoveredSet.has(card.id));
         drawPortalBannerCanvas(card.bannerCtx, card.title, card.era, card.authorShort, card.accent, disc);
         card.bannerTex.needsUpdate = true;
         card.archMat.color.set(disc ? '#3ce5a4' : card.accent);
       }
     },
-    update(dt, time) {
+    update(dt, time, activeCamera = null) {
+      const safeDt = Math.max(0, Math.min(dt || 0, 0.25));
       skyMat.uniforms.uTime.value = time;
       floorMat.uniforms.uTime.value = time;
       for (const vm of veilMaterials) vm.uniforms.uTime.value = time;
@@ -820,6 +1004,48 @@ export async function buildFestivalHub(catalog) {
       for (const p of animatedPreviews) {
         p.obj.rotation.y = 0.42 + time * p.speed;
         p.obj.position.y = 2.52 + Math.sin(time * 1.4 + p.bobPhase) * 0.08;
+      }
+
+      // WebXR gaze dwell auto-focus (0.45 s looking straight at a passport badge)
+      if (activeCamera && lastStampsSet.size > 0 && activeCamera.isPerspectiveCamera) {
+        gazeRay.setFromCamera(gazeCenter, activeCamera);
+        const pillHits = gazeRay.intersectObjects(passportTargets.slice(0, 3), false);
+        const hitId = pillHits[0]?.object?.userData?.passportStampId || null;
+        if (hitId && lastStampsSet.has(hitId)) {
+          if (hitId === gazeStampId) {
+            gazeHold += safeDt;
+            if (gazeHold >= 0.45 && focusedStampId !== hitId) focusPassportStamp(hitId);
+          } else {
+            gazeStampId = hitId;
+            gazeHold = 0;
+          }
+        } else {
+          gazeStampId = null;
+          gazeHold = 0;
+        }
+      }
+
+      // Smooth fade/scale commemorative memory card + pulsing linked portal tether
+      const targetA = focusedStampId ? 1 : 0;
+      const step = safeDt / 0.25;
+      if (Math.abs(memCardAlpha - targetA) > 0.001) {
+        memCardAlpha = memCardAlpha < targetA ? Math.min(targetA, memCardAlpha + step) : Math.max(targetA, memCardAlpha - step);
+      } else {
+        memCardAlpha = targetA;
+      }
+      memCard.visible = memCardAlpha > 0.01;
+      memCardMat.opacity = memCardAlpha;
+      memCard.scale.setScalar(0.92 + memCardAlpha * 0.08);
+      memCard.position.y = 10.45 + Math.sin(time * 1.6) * 0.08;
+      tetherLine.visible = memCardAlpha > 0.01 && Boolean(focusedStampId);
+      tetherMat.opacity = memCardAlpha * (0.65 + 0.25 * Math.sin(time * 4.5));
+
+      const linkedSet = new Set(focusedStampId && STAMP_MEMORIES[focusedStampId] ? STAMP_MEMORIES[focusedStampId].portals : []);
+      for (const card of portalCards.values()) {
+        if (!card.pFill) continue;
+        card.pFill.intensity = linkedSet.has(card.id)
+          ? 4.2 + Math.sin(time * 5.0) * 1.1
+          : 1.65;
       }
     },
   };

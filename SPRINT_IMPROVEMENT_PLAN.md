@@ -1,7 +1,7 @@
 # Zippieland — Sprint Improvement Plan (Sprints A–G)
 
 **Branch:** `feat/overnight-webxr-vertical-slice`  
-**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–14 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + museum-wide return-visit memory loop across `HANDSM.FIG` & `SCUBA`, 13/13 automated tests, 28 verified screenshots, 0 console/page errors, 14 CLI Astra read-only sign-offs — latest **`9.6/10` memory loop · `9.5/10` `03b` · `9.3/10` overall · 🟢 GO**).  
+**Status:** **Sprints A–E3, F1, G0–G3 & Sprints 11–15 COMPLETE** (13 cleared Tier-A exhibits + **The Museum in the Gap** triptych + interactive Living Passport memory cards + museum-wide return-visit memory loop, 13/13 automated tests, 29 verified screenshots, 0 console/page errors, 15 CLI Astra read-only sign-offs — latest **`9.5/10` overall · `9.6/10` `01b` · `9.4/10` Hub · 🟢 GO**).  
 **Hard Constraints:** Original / Enhanced-Lite / Gold modes remain strictly zero-AI archival preservation; commissioned Meshy reliquaries live strictly under `commissions/museum-in-the-gap/` clearly labeled `CONTEMPORARY INSTALLATION · ORIGINAL ARTIFACTS`; NEVER modify `sources/` or `credits/`; NEVER pull `sources/archival_unaltered_only/` (`kingme`, `chess`) or uncleared Tier-B worlds.
 
 ---
@@ -106,8 +106,12 @@
 - Once-per-return-visit reciprocal greeting in Virtual SCUBA for **`★ WHALE WHISPERER`** holders (Enhanced-only, Original 100% untouched): distant underwater chime (`146.83 → 220 Hz`), sonar flash, 64 luminous rising cyan bubbles, and floating **`THE OCEAN REMEMBERS YOU. · 1995 · WELCOME BACK BENEATH THE SURFACE`** (`4.2 s`).
 - Upgraded Living Passport Hub banner (`12.2 × 1.92` at `z = -8.6`) with dark framed pill badges around all 3 earned stamps (`★ WHALE WHISPERER`, `★ ORB KEEPER`, `★ ONE TOUCH`).
 
-### 🔜 Sprint 15 — *The Passport Comes Alive* (`0` Meshy credits — from Astra #14!)
-- Gaze/hover any earned Hub badge → smoothly pops out a readable floating commemorative memory card (`1995 · The ocean remembers you.`, `1997 · You awakened the temple.`, `1992 · A hand reached across time.`) and pulses its corresponding portal!
+### ✅ Sprint 15 — *The Passport Comes Alive* (`0` cr, Astra #15: **`9.5/10` overall · `9.6/10` `01b` · `9.4/10` Hub · 🟢 GO**)
+- Interactive floating commemorative memory cards positioned inside the orbital rings (`y: 10.45, z: -7.2`) with **zero portal or pill occlusion**, curved luminous Bezier tether dropping to the linked portal, pulsing portal fill light, hover / `0.45 s` WebXR gaze dwell, and click fast-travel to SCUBA, Temple, or The Museum in the Gap (`hub_passport_alive_proven: true`).
+- Removed redundant bottom toast during SCUBA's returning-visitor greeting (`03b`: **`9.5/10`**!).
+
+### 🔜 Sprint 16 — *The Museum Awakens* (`0` Meshy credits — from Astra #15!)
+- Personalized homecoming sequence when returning to the Hub right after earning a stamp: luminous particle travels along the curved tether from the visited portal → matching pill blooms gold → memory card unfolds for `4 s` → orbital rings emit one gentle synchronized pulse (stationary camera, immediately interruptible!).
 
 ---
 

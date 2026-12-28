@@ -1250,7 +1250,6 @@ function stepWhaleWelcome(dt) {
     if (wNode) wNode.getWorldPosition(wp);
     spatialAudio.playChime(146.83, [wp.x, wp.y, wp.z], 0.42);
     setTimeout(() => spatialAudio.playChime(220.0, [wp.x, wp.y, wp.z], 0.32), 260);
-    hud.showToast('THE OCEAN REMEMBERS YOU. · Welcome back beneath the surface.', 3600);
   }
   if (!wel.active) return;
   wel.elapsed += dt;
@@ -1733,6 +1732,14 @@ function findHitUserData(hits, key) {
 
 function handleRayInteraction(rc, phase = 'click') {
   if (state.mode === 'hub' && state.hub && phase === 'click') {
+    const pHits = rc.intersectObjects(state.hub.passportTargets || [], false);
+    const stampHit = findHitUserData(pHits, 'passportStampId');
+    if (stampHit && state.earnedStamps.has(stampHit.value)) {
+      if (stampHit.value === 'whale_whisperer') enterExhibit('scuba', { edition: 'enhanced', viewpoint: 0 });
+      else if (stampHit.value === 'orb_keeper') enterExhibit('temple', { edition: 'enhanced', viewpoint: 0 });
+      else if (stampHit.value === 'time_traveler') enterGapChamber({ descent: true });
+      return;
+    }
     const hits = rc.intersectObjects(state.hub.portalTargets, false);
     const found = findHitUserData(hits, 'portalExhibitId');
     if (found) enterExhibit(found.value);
@@ -1842,6 +1849,18 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (state.timeLensActive) {
     state.timeLensPos.x = e.clientX / window.innerWidth;
     state.timeLensPos.y = 1.0 - e.clientY / window.innerHeight;
+  }
+  if (state.mode === 'hub' && state.hub && !state.hubStampLocked) {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(state.hub.passportTargets || [], false);
+    const found = findHitUserData(hits, 'passportStampId');
+    if (found && state.earnedStamps.has(found.value)) {
+      state.hub.focusPassportStamp?.(found.value);
+    } else if (state.hub.getPassportFocusState?.().focusedStampId) {
+      state.hub.focusPassportStamp?.(null);
+    }
   }
 });
 renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -1989,7 +2008,7 @@ renderer.setAnimationLoop(() => {
   xrRig.update(dt);
 
   if (state.mode === 'hub' && state.hub) {
-    state.hub.update(dt, state.simTime);
+    state.hub.update(dt, state.simTime, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
   } else if (state.mode === 'gap' && state.gapChamber) {
     const ctrlPositions = [];
     if (xrRig.inVR && xrRig.controllers) {
@@ -2371,6 +2390,7 @@ window.__ZIPPIELAND__ = {
       if (state.whaleWhisper.cooldown > 0) state.whaleWhisper.cooldown = Math.max(0, state.whaleWhisper.cooldown - d);
       if (state.exhibitId === 'scuba') stepWhaleWelcome(d);
       if (state.exhibitId === 'stairway') updateStairwaySeals();
+      if (state.mode === 'hub' && state.hub) state.hub.update(d, state.simTime, camera);
       if (state.mode === 'gap' && state.gapChamber) state.gapChamber.update(d, state.simTime, camera);
       state.bound?.updateFx(d, state.simTime);
     }
@@ -2408,6 +2428,11 @@ window.__ZIPPIELAND__ = {
   attemptSquishBoing: () => triggerSquishBoing(),
   getPassportCount: () => state.discoveredWorlds.size,
   getEarnedStamps: () => [...state.earnedStamps],
+  focusPassportStamp: (id) => {
+    state.hubStampLocked = Boolean(id);
+    return state.hub?.focusPassportStamp?.(id) ?? false;
+  },
+  getPassportFocusState: () => state.hub?.getPassportFocusState?.() ?? null,
   chargeTempleRitual: (sec) => {
     for (let t = 0; t < sec; t += 0.1) stepOrbRitual(0.1, true);
     applyTempleOrbToVisuals();
